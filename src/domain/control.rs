@@ -1,8 +1,18 @@
 //! Native OBS operating controls. These values contain no protocol or GTK types.
 
+use std::time::Duration;
+
 use i18n_embed_fl::fl;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
+
+/// How long an observed control value may steer a toggle or a scene action.
+pub const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
+
+/// Ages compare in whole seconds, so up to 30.999 s still counts as fresh.
+pub fn is_fresh(age: Duration) -> bool {
+    age.as_secs() <= CONTROL_FRESHNESS.as_secs()
+}
 
 /// Controls whose state is independent of the currently inspected scene/source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -299,6 +309,14 @@ pub fn is_text_kind(kind: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn control_freshness_truncates_to_whole_seconds() {
+        assert!(is_fresh(Duration::ZERO));
+        assert!(is_fresh(Duration::from_millis(30_999)));
+        assert!(!is_fresh(Duration::from_secs(31)));
+    }
+
     #[test]
     fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
         assert!(is_text_kind("text_ft2_source"));

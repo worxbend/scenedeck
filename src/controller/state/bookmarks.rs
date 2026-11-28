@@ -2,11 +2,11 @@
 
 use super::{AppState, ObsStatus};
 use crate::domain::{
-    bookmark::{valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT},
+    bookmark::{valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE},
     output::OutputRunState,
 };
 use crate::storage::bookmarks::BookmarkArchive;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct BookmarksState {
@@ -124,7 +124,7 @@ impl AppState {
         let recording = self
             .record_observed_at
             .and_then(|at| now.checked_duration_since(at))
-            .filter(|age| *age <= Duration::from_secs(5) && !self.workspace.pending)
+            .filter(|age| *age <= RECORDING_SAMPLE_MAX_AGE && !self.workspace.pending)
             .map(|age| {
                 match (
                     self.record_status.active,
@@ -173,6 +173,7 @@ mod tests {
         controller::event::AppEvent,
         domain::output::{OutputKind, OutputStatus},
     };
+    use std::time::Duration;
 
     fn connected(start: Instant) -> AppState {
         let mut state = crate::controller::test_support::state::app_state();

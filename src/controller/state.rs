@@ -4,13 +4,13 @@
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::ThemeMode;
 use crate::domain::audio::AudioInput;
-use crate::domain::graph::SceneGraph;
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::{MixerMode, MixerSelection};
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::scene::{SceneId, SceneInventory};
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
+use crate::domain::{control::is_fresh, graph::SceneGraph};
 use crate::infra::clock::unix_ms;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
@@ -254,7 +254,7 @@ impl WorkspaceState {
             GlobalToggle::VirtualCamera => self.virtual_camera_observation,
         };
         if let Some((value, at)) = observed {
-            return (at.elapsed().as_secs() <= 30).then_some(value).flatten();
+            return is_fresh(at.elapsed()).then_some(value).flatten();
         }
         // Initial snapshots also support callers before the first GTK refresh.
         if !self.can_control() {
@@ -325,11 +325,11 @@ impl WorkspaceState {
             && self.error.is_none()
             && self
                 .observed_at
-                .is_some_and(|time| time.elapsed().as_secs() <= 30)
+                .is_some_and(|time| is_fresh(time.elapsed()))
     }
     pub fn scene_action(&self, scene: &str) -> Option<crate::domain::control::ControlAction> {
         let studio_enabled = if let Some((enabled, observed_at)) = self.scene_control_observation {
-            if observed_at.elapsed().as_secs() > 30
+            if !is_fresh(observed_at.elapsed())
                 || self.error.is_some()
                 || (self.pending && self.pending_scene.is_none())
             {

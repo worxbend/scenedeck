@@ -1,6 +1,7 @@
 //! Operator notes with separate local session time and observed OBS output time.
 
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 /// Timing evidence captured with a bookmark. Never an encoded-file offset.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +35,8 @@ pub(crate) struct Bookmark {
 
 pub(crate) const BOOKMARK_LIMIT: usize = 2_000;
 pub(crate) const NAME_LIMIT: usize = 120;
+/// An older recording observation no longer says where the recording is.
+pub(crate) const RECORDING_SAMPLE_MAX_AGE: Duration = Duration::from_secs(5);
 
 /// Reject empty/oversized notes without silently changing their identity.
 pub(crate) fn valid_name(name: &str) -> bool {
