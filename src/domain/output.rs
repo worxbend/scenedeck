@@ -1,9 +1,5 @@
 //! Streaming and recording output state.
 
-use i18n_embed_fl::fl;
-
-use crate::infra::i18n::LANGUAGE_LOADER;
-
 /// Which of the two OBS outputs a status, command, or label is about.
 ///
 /// Stream and record are handled identically nearly everywhere apart from the
@@ -45,19 +41,6 @@ pub enum OutputRunState {
 }
 
 impl OutputRunState {
-    /// User-facing label for compact output status text.
-    pub fn label(self) -> String {
-        match self {
-            Self::Inactive => fl!(LANGUAGE_LOADER, "output-state-inactive"),
-            Self::Starting => fl!(LANGUAGE_LOADER, "output-state-starting"),
-            Self::Active => fl!(LANGUAGE_LOADER, "output-state-active"),
-            Self::Stopping => fl!(LANGUAGE_LOADER, "output-state-stopping"),
-            Self::Reconnecting => fl!(LANGUAGE_LOADER, "output-state-reconnecting"),
-            Self::Paused => fl!(LANGUAGE_LOADER, "output-state-paused"),
-            Self::Unknown => fl!(LANGUAGE_LOADER, "output-state-unknown"),
-        }
-    }
-
     pub const fn is_transitioning(self) -> bool {
         matches!(self, Self::Starting | Self::Stopping | Self::Reconnecting)
     }

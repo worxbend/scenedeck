@@ -236,7 +236,7 @@ Localized labels for domain values. Depends on `src/domain/` and
 import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 `value.label()`.
 
-- `outputs.rs`: `OutputKind` labels.
+- `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 
 `src/services/`
 

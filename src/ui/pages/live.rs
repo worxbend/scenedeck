@@ -15,13 +15,13 @@ use crate::controller::state::{ObsStatus, Page};
 use crate::domain::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::scene::SceneInventory;
-use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::OutputConfig;
 use crate::storage::registry::SceneRegistry;
 use crate::ui::insert_compact_flow_child;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::scene_card::{SceneCardModel, SceneShortcut};
 use crate::ui::widgets::{audio_card, scene_card};
+use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 enum OutputAction {
