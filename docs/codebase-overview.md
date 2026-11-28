@@ -109,7 +109,10 @@ Application orchestration.
 
 Application data types that do not depend on GTK or OBS crate types.
 
-- `audio.rs`: OBS audio input identity and volume state.
+- `audio.rs`: OBS audio input identity and volume state, and `VolumeDb`, the
+  finite fader level a volume command carries.
+- `control/values.rs`: the range-checked values a `ControlAction` carries:
+  `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
 - `appearance.rs`: language, color mode, density, and theme preferences.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised

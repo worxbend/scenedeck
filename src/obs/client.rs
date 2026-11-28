@@ -11,7 +11,7 @@ use obws::client::ConnectConfig;
 use obws::requests::EventSubscription;
 use obws::Client;
 
-use crate::domain::audio::{volume_db_to_mul, MAX_VOLUME_DB, MIN_VOLUME_DB};
+use crate::domain::audio::volume_db_to_mul;
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
@@ -636,15 +636,12 @@ impl ObsClient {
                 self.mutation(valid, self.inner.transitions().set_current(name))
                     .await
             }
-            A::SetTransitionDuration(ms) => {
-                if !(50..=20000).contains(ms) {
-                    return Err(AppError::request("Transition duration must be 50–20000 ms"));
-                }
+            A::SetTransitionDuration(duration) => {
                 self.mutation(
                     valid,
                     self.inner
                         .transitions()
-                        .set_current_duration(time::Duration::milliseconds(*ms)),
+                        .set_current_duration(time::Duration::milliseconds(i64::from(*duration))),
                 )
                 .await
             }
@@ -799,14 +796,12 @@ impl ObsClient {
                 .await
             }
             A::SetInputVolumeDb { input, db } => {
-                if !db.is_finite() || !(MIN_VOLUME_DB..=MAX_VOLUME_DB).contains(db) {
-                    return Err(AppError::request("Audio level must be -100–0 dB"));
-                }
+                let mul = volume_db_to_mul(f64::from(*db)) as f32;
                 self.mutation(
                     valid,
                     self.inner.inputs().set_volume(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
-                        obws::requests::inputs::Volume::Mul(volume_db_to_mul(*db) as f32),
+                        obws::requests::inputs::Volume::Mul(mul),
                     ),
                 )
                 .await
@@ -827,28 +822,22 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetAudioSync { input, offset_ms } => {
-                if !(-950..=20000).contains(offset_ms) {
-                    return Err(AppError::request("Audio sync offset must be -950–20000 ms"));
-                }
+            A::SetAudioSync { input, offset } => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_sync_offset(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
-                        time::Duration::milliseconds(*offset_ms),
+                        time::Duration::milliseconds(i64::from(*offset)),
                     ),
                 )
                 .await
             }
             A::SetAudioBalance { input, balance } => {
-                if !balance.is_finite() || !(0.0..=1.0).contains(balance) {
-                    return Err(AppError::request("Audio balance must be between 0 and 1"));
-                }
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_balance(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
-                        *balance,
+                        f32::from(*balance),
                     ),
                 )
                 .await
@@ -858,7 +847,7 @@ impl ObsClient {
                     valid,
                     self.inner.inputs().set_audio_tracks(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
-                        tracks.map(Some),
+                        tracks.enabled().map(Some),
                     ),
                 )
                 .await

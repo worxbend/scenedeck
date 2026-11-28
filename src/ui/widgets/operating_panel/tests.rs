@@ -1186,7 +1186,7 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
             active_action(&nav),
             Some(ControlAction::SetAudioTracks {
                 input: "Mic".into(),
-                tracks: [true, true, true, false, true, false],
+                tracks: [true, true, true, false, true, false].into(),
             })
         );
     });

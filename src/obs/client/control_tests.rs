@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::audio::{VolumeDb, MAX_VOLUME_DB, MIN_VOLUME_DB};
 use crate::domain::control::{ControlAction, MediaAction};
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
@@ -207,26 +208,6 @@ async fn thumbnail_request_is_bounded_and_preserves_portrait_canvas() {
 }
 
 #[tokio::test]
-async fn invalid_audio_values_never_reach_obs() {
-    let (client, server) = mock_client(vec![]).await;
-    assert!(client
-        .execute_control(&ControlAction::SetAudioSync {
-            input: "Mic".into(),
-            offset_ms: -951
-        })
-        .await
-        .is_err());
-    assert!(client
-        .execute_control(&ControlAction::SetAudioBalance {
-            input: "Mic".into(),
-            balance: f32::NAN
-        })
-        .await
-        .is_err());
-    assert_eq!(server.await.unwrap().len(), 1);
-}
-
-#[tokio::test]
 async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
     let (client, server) = mock_client(vec![
         ("SetInputVolume", json!({})),
@@ -238,7 +219,7 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
         client
             .execute_control(&ControlAction::SetInputVolumeDb {
                 input: "Mic".into(),
-                db,
+                db: VolumeDb::try_from(db).unwrap(),
             })
             .await
             .unwrap();
@@ -251,21 +232,6 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
         .unwrap();
     assert!((finite - volume_db_to_mul(-6.0)).abs() < 0.000001);
     assert_eq!(requests.len(), 4);
-}
-
-#[tokio::test]
-async fn invalid_gain_commands_are_rejected_before_network_work() {
-    let (client, server) = mock_client(vec![]).await;
-    for db in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -100.1, 0.1] {
-        assert!(client
-            .execute_control(&ControlAction::SetInputVolumeDb {
-                input: "Mic".into(),
-                db
-            })
-            .await
-            .is_err());
-    }
-    assert_eq!(server.await.unwrap().len(), 1);
 }
 
 #[tokio::test]

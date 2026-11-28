@@ -58,9 +58,11 @@ fn action_description(action: &ControlAction) -> String {
         ControlAction::SetTransition(name) => {
             format!("{} · {name}", fl!(LANGUAGE_LOADER, "control-transition"))
         }
-        ControlAction::SetTransitionDuration(ms) => {
-            format!("{} · {ms}", fl!(LANGUAGE_LOADER, "control-duration"))
-        }
+        ControlAction::SetTransitionDuration(duration) => format!(
+            "{} · {}",
+            fl!(LANGUAGE_LOADER, "control-duration"),
+            i64::from(*duration)
+        ),
         ControlAction::SetInputMuted { input, .. } => {
             fl!(
                 LANGUAGE_LOADER,
@@ -69,12 +71,13 @@ fn action_description(action: &ControlAction) -> String {
             )
         }
         ControlAction::SetInputVolumeDb { input, db } => format!(
-            "{} · {db:.1} dB",
+            "{} · {:.1} dB",
             fl!(
                 LANGUAGE_LOADER,
                 "audio-source-volume",
                 source = input.as_str()
-            )
+            ),
+            f64::from(*db)
         ),
         ControlAction::SetAudioMonitor { input, .. }
         | ControlAction::SetAudioSync { input, .. }

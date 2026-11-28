@@ -12,7 +12,9 @@ use super::{
     text, LocalState,
 };
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
-use crate::domain::control::{AudioMonitor, ControlAction, SourceDetail};
+use crate::domain::control::{
+    AudioBalance, AudioMonitor, AudioSyncOffset, AudioTracks, ControlAction, SourceDetail,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{navigation::NavigationContext, workspace};
 
@@ -64,7 +66,11 @@ pub(super) fn build(
         );
     });
     content.append(&selector);
-    let sync = SpinButton::with_range(-950.0, 20000.0, 1.0);
+    let sync = SpinButton::with_range(
+        AudioSyncOffset::MIN_MS as f64,
+        AudioSyncOffset::MAX_MS as f64,
+        1.0,
+    );
     bind_numeric_draft(
         &sync,
         local,
@@ -82,11 +88,11 @@ pub(super) fn build(
             let input = detail.input.clone();
             move |value| ControlAction::SetAudioSync {
                 input: input.clone(),
-                offset_ms: value as i64,
+                offset: AudioSyncOffset::clamped(value as i64),
             }
         },
     );
-    let balance = SpinButton::with_range(0.0, 1.0, 0.01);
+    let balance = SpinButton::with_range(AudioBalance::MIN.into(), AudioBalance::MAX.into(), 0.01);
     balance.set_digits(2);
     bind_numeric_draft(
         &balance,
@@ -105,7 +111,7 @@ pub(super) fn build(
             let input = detail.input.clone();
             move |value| ControlAction::SetAudioBalance {
                 input: input.clone(),
-                balance: value as f32,
+                balance: AudioBalance::clamped(value as f32),
             }
         },
     );
@@ -165,7 +171,7 @@ pub(super) fn build(
             &nav,
             ControlAction::SetAudioTracks {
                 input: input.clone(),
-                tracks: std::array::from_fn(|index| checks[index].is_active()),
+                tracks: AudioTracks::from(std::array::from_fn(|index| checks[index].is_active())),
             },
         )
     });

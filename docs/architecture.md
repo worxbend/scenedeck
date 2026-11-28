@@ -377,7 +377,11 @@ Preview; the conditional transition row owns the only Take action. Sources is
 a separate topbar destination with adaptive list/detail navigation.
 
 `domain::control` holds protocol-free scene items, Studio state, source details
-and native actions. `domain::workflow` retains shared scope and bounded session
+and native actions. `domain::control::values` (`TransitionDuration`,
+`AudioSyncOffset`, `AudioBalance`, `AudioTracks`) and `domain::audio::VolumeDb`
+hold the ranges OBS accepts, so a `ControlAction` cannot carry an
+out-of-range value and the OBS adapter only translates it. Spin buttons take
+their bounds from the same constants. `domain::workflow` retains shared scope and bounded session
 activity; retired expectations, baselines and cues are gone. Existing
 `workflows.json` files are preserved without routine reads/writes.
 `domain::output_result` keeps command acknowledgements distinct from observed

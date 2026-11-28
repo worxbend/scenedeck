@@ -189,7 +189,7 @@ impl AppController {
                     scope,
                     crate::domain::control::ControlAction::SetInputVolumeDb {
                         input,
-                        db: db.clamp(-100.0, 0.0),
+                        db: crate::domain::audio::VolumeDb::clamped(db),
                     },
                 );
             }

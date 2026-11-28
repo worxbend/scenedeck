@@ -4,8 +4,14 @@ use std::time::Duration;
 
 use i18n_embed_fl::fl;
 
+use crate::domain::audio::VolumeDb;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
+
+mod values;
+pub use values::{
+    AudioBalance, AudioSyncOffset, AudioTracks, TransitionDuration, AUDIO_TRACK_COUNT,
+};
 
 /// How long an observed control value may steer a toggle or a scene action.
 pub const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
@@ -211,7 +217,7 @@ pub struct AudioSettings {
     pub balance: f32,
     pub sync_offset_ms: i64,
     pub monitor: AudioMonitor,
-    pub tracks: [bool; 6],
+    pub tracks: [bool; AUDIO_TRACK_COUNT],
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AudioMonitor {
@@ -245,7 +251,7 @@ pub enum ControlAction {
     SetProgram(SceneName),
     Take,
     SetTransition(String),
-    SetTransitionDuration(i64),
+    SetTransitionDuration(TransitionDuration),
     SetRecordingPaused(bool),
     SplitRecording,
     RecordChapter(String),
@@ -275,7 +281,7 @@ pub enum ControlAction {
     },
     SetInputVolumeDb {
         input: InputName,
-        db: f64,
+        db: VolumeDb,
     },
     SetAudioMonitor {
         input: InputName,
@@ -283,15 +289,15 @@ pub enum ControlAction {
     },
     SetAudioSync {
         input: InputName,
-        offset_ms: i64,
+        offset: AudioSyncOffset,
     },
     SetAudioBalance {
         input: InputName,
-        balance: f32,
+        balance: AudioBalance,
     },
     SetAudioTracks {
         input: InputName,
-        tracks: [bool; 6],
+        tracks: AudioTracks,
     },
 }
 

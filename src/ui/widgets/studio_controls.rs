@@ -3,7 +3,7 @@ use crate::{
     controller::state::ObsStatus,
     domain::{
         capabilities::ObsCapability,
-        control::{ControlAction, GlobalToggle},
+        control::{ControlAction, GlobalToggle, TransitionDuration},
     },
     infra::i18n::LANGUAGE_LOADER,
     ui::{navigation::NavigationContext, workspace},
@@ -122,7 +122,11 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
         LANGUAGE_LOADER,
         "control-transition"
     ))]);
-    let duration = SpinButton::with_range(50.0, 20000.0, 50.0);
+    let duration = SpinButton::with_range(
+        TransitionDuration::MIN_MS as f64,
+        TransitionDuration::MAX_MS as f64,
+        50.0,
+    );
     duration.set_width_chars(5);
     duration.update_property(&[gtk4::accessible::Property::Label(&fl!(
         LANGUAGE_LOADER,
@@ -161,7 +165,9 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             if !syncing.get() && studio_ready(&nav) {
                 workspace::act(
                     &nav,
-                    ControlAction::SetTransitionDuration(spin.value_as_int().into()),
+                    ControlAction::SetTransitionDuration(TransitionDuration::clamped(
+                        spin.value_as_int().into(),
+                    )),
                 );
             }
         }
