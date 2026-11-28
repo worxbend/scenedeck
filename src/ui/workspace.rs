@@ -2,7 +2,9 @@
 
 use crate::controller::{command::AppCommand, state::ObsStatus};
 use crate::domain::{
-    control::ControlAction, kernel::identity::SceneName, workflow::ActivityOrigin,
+    control::ControlAction,
+    kernel::identity::{InputName, SceneName},
+    workflow::ActivityOrigin,
     workspace::WorkspaceRequest,
 };
 use crate::infra::clock::Now;
@@ -60,14 +62,18 @@ fn action_description(action: &ControlAction) -> String {
             format!("{} · {ms}", fl!(LANGUAGE_LOADER, "control-duration"))
         }
         ControlAction::SetInputMuted { input, .. } => {
-            fl!(LANGUAGE_LOADER, "audio-source-mute", source = input.clone())
+            fl!(
+                LANGUAGE_LOADER,
+                "audio-source-mute",
+                source = input.as_str()
+            )
         }
         ControlAction::SetInputVolumeDb { input, db } => format!(
             "{} · {db:.1} dB",
             fl!(
                 LANGUAGE_LOADER,
                 "audio-source-volume",
-                source = input.clone()
+                source = input.as_str()
             )
         ),
         ControlAction::SetAudioMonitor { input, .. }
@@ -207,7 +213,7 @@ pub fn inspect_scene(nav: &NavigationContext, scene: Option<SceneName>) {
     }
     refresh(nav);
 }
-pub fn inspect_input(nav: &NavigationContext, input: Option<String>) {
+pub fn inspect_input(nav: &NavigationContext, input: Option<InputName>) {
     if !nav.is_current() {
         return;
     }
@@ -234,7 +240,7 @@ pub fn act(nav: &NavigationContext, action: ControlAction) {
     act_expected(nav, action, expected_text, None);
 }
 
-pub fn save_text(nav: &NavigationContext, input: String, text: String, expected: String) {
+pub fn save_text(nav: &NavigationContext, input: InputName, text: String, expected: String) {
     if !nav.is_current() {
         return;
     }

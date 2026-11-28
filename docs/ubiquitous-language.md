@@ -71,8 +71,12 @@ survives a rename in OBS. A name-only reference matches by name, for servers
 that report no uuid.
 Today: `ObsRef<N> { name, uuid: Option<ObsUuid> }` in `domain::kernel::identity`,
 with `ActionTarget = ObsRef<String>`. Scene and input names are the `SceneName`
-and `InputName` newtypes in the same module; some controller, OBS adapter and
-UI fields still carry them as `String`. `resolve` holds the rule for finding
+and `InputName` newtypes in the same module, and the controller, OBS adapter
+and UI hold them as those types. These still keep a plain `String`: a scene
+item's `SourceItem.input`, because the item can be a nested scene or group;
+the owner name in `WorkspaceWarning`; the Mixer page's scene-refresh tracking
+(`MixerPageHandle.requested_scene` and the `&str` mixer helpers it
+feeds); and the storage registry's keys. `resolve` holds the rule for finding
 the object a reference means.
 Target: `SceneName`, `InputName` as the `N` of `ObsRef<N>` *(planned)*.
 _Avoid_: scene id, source id (OBS ids are uuids, not names).

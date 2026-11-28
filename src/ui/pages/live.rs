@@ -894,7 +894,7 @@ pub(crate) fn rebuild_audio_cards(
     retained.retain(|card| {
         let unchanged = same_owner
             && presentation.inputs.iter().any(|input| {
-                input.0 == card.input_id && previous.as_ref().unwrap().inputs.contains(input)
+                card.input_id == input.0 && previous.as_ref().unwrap().inputs.contains(input)
             });
         if !unchanged {
             if let Some(wrapper) = card.root.parent() {
@@ -912,7 +912,7 @@ pub(crate) fn rebuild_audio_cards(
     for (index, input) in inputs.iter().enumerate() {
         let card = retained
             .iter()
-            .position(|card| card.input_id == input.id.as_str())
+            .position(|card| card.input_id == input.id)
             .map(|index| retained.remove(index))
             .unwrap_or_else(|| {
                 audio_card::build_compact(input, nav.clone(), handle.audio_expanded.get())

@@ -8,7 +8,7 @@ use obws::responses::scene_items::{SceneItem, SourceType};
 
 use crate::domain::control::{SourceItem, WorkspaceWarning};
 use crate::domain::graph::SceneGraph;
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
@@ -247,7 +247,7 @@ impl ObsClient {
     /// remain visible; attempted work is shared across roots, not output length.
     pub async fn get_source_usage(
         &self,
-        input: &str,
+        input: &InputName,
     ) -> Result<(Vec<SourceItem>, Vec<WorkspaceWarning>), AppError> {
         self.source_usage_with_limit(input, MAX_INSPECTED_ITEMS)
             .await

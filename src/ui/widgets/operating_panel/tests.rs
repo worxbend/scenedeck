@@ -647,14 +647,21 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
 #[test]
 fn editing_keeps_original_value_when_a_refresh_observes_an_external_edit() {
     let mut local = super::LocalState::default();
-    local.edit_text("Caption", "Original", "My draft".into());
-    assert_eq!(local.text_draft("Caption", "External edit"), "My draft");
-    local.edit_text("Caption", "External edit", "My updated draft".into());
+    local.edit_text(&"Caption".into(), "Original", "My draft".into());
+    assert_eq!(
+        local.text_draft(&"Caption".into(), "External edit"),
+        "My draft"
+    );
+    local.edit_text(
+        &"Caption".into(),
+        "External edit",
+        "My updated draft".into(),
+    );
     assert_eq!(
         local.text_origins.get("Caption").map(String::as_str),
         Some("Original")
     );
-    local.text_draft("Caption", "My updated draft");
+    local.text_draft(&"Caption".into(), "My updated draft");
     assert!(!local.text_origins.contains_key("Caption"));
 }
 use super::LocalState;
@@ -662,14 +669,17 @@ use super::LocalState;
 #[test]
 fn switching_inputs_retains_drafts_and_detects_only_the_changed_origin() {
     let mut local = LocalState::default();
-    local.edit_text("Caption", "Original", "Unsent caption".into());
-    local.edit_text("Title", "Original title", "Unsent title".into());
-    assert!(!local.text_conflict("Caption", "Original"));
-    assert!(local.text_conflict("Caption", "Edited externally"));
-    assert!(!local.text_conflict("Title", "Original title"));
-    assert_eq!(local.text_draft("Title", "Original title"), "Unsent title");
+    local.edit_text(&"Caption".into(), "Original", "Unsent caption".into());
+    local.edit_text(&"Title".into(), "Original title", "Unsent title".into());
+    assert!(!local.text_conflict(&"Caption".into(), "Original"));
+    assert!(local.text_conflict(&"Caption".into(), "Edited externally"));
+    assert!(!local.text_conflict(&"Title".into(), "Original title"));
     assert_eq!(
-        local.text_draft("Caption", "Edited externally"),
+        local.text_draft(&"Title".into(), "Original title"),
+        "Unsent title"
+    );
+    assert_eq!(
+        local.text_draft(&"Caption".into(), "Edited externally"),
         "Unsent caption"
     );
 }
@@ -684,19 +694,19 @@ fn media_refresh_preserves_numeric_and_track_drafts_until_readback_or_scope_loss
     local
         .track_drafts
         .insert("Media".into(), [true, false, false, false, false, true]);
-    assert_eq!(local.numeric_draft("Media", "sync", 0.0), 125.0);
-    assert_eq!(local.numeric_draft("Other", "sync", 0.0), 0.0);
-    assert!(local.tracks_draft("Media", [true; 6])[5]);
-    assert!(!local.tracks_draft("Media", [true; 6])[1]);
-    assert_eq!(local.numeric_draft("Media", "sync", 125.0), 125.0);
+    assert_eq!(local.numeric_draft(&"Media".into(), "sync", 0.0), 125.0);
+    assert_eq!(local.numeric_draft(&"Other".into(), "sync", 0.0), 0.0);
+    assert!(local.tracks_draft(&"Media".into(), [true; 6])[5]);
+    assert!(!local.tracks_draft(&"Media".into(), [true; 6])[1]);
+    assert_eq!(local.numeric_draft(&"Media".into(), "sync", 125.0), 125.0);
     assert!(local.numeric_drafts.is_empty());
-    local.tracks_draft("Media", [true, false, false, false, false, true]);
+    local.tracks_draft(&"Media".into(), [true, false, false, false, false, true]);
     assert!(local.track_drafts.is_empty());
     local
         .numeric_drafts
         .insert(("Media".into(), "sync".into()), 50.0);
     local.set_epoch(2);
-    assert_eq!(local.numeric_draft("Media", "sync", 0.0), 0.0);
+    assert_eq!(local.numeric_draft(&"Media".into(), "sync", 0.0), 0.0);
 }
 
 #[test]
@@ -707,9 +717,18 @@ fn ordinary_refresh_and_failed_save_preserve_text_draft() {
         .text_drafts
         .insert("Caption".into(), "Unsent edit".into());
     local.set_epoch(1);
-    assert_eq!(local.text_draft("Caption", "Original"), "Unsent edit");
-    assert_eq!(local.text_draft("Caption", "Original"), "Unsent edit");
-    assert_eq!(local.text_draft("Caption", "Unsent edit"), "Unsent edit");
+    assert_eq!(
+        local.text_draft(&"Caption".into(), "Original"),
+        "Unsent edit"
+    );
+    assert_eq!(
+        local.text_draft(&"Caption".into(), "Original"),
+        "Unsent edit"
+    );
+    assert_eq!(
+        local.text_draft(&"Caption".into(), "Unsent edit"),
+        "Unsent edit"
+    );
     assert!(!local.text_drafts.contains_key("Caption"));
 }
 
@@ -725,7 +744,7 @@ fn another_session_cannot_inherit_a_same_named_source_draft() {
     local.set_epoch(2);
     assert!(!local.usage_expanded);
     assert_eq!(
-        local.text_draft("Caption", "New collection"),
+        local.text_draft(&"Caption".into(), "New collection"),
         "New collection"
     );
     assert!(local.query.is_empty());

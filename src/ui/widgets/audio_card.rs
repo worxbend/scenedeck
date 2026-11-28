@@ -41,7 +41,7 @@ const OBS_FADER_INVERTED: bool = true;
 
 pub(crate) struct AudioCardHandle {
     pub(crate) root: GtkBox,
-    pub(crate) input_id: String,
+    pub(crate) input_id: InputName,
     mute_btn: ToggleButton,
     vol_scale: Scale,
     db_label: Label,
@@ -166,7 +166,7 @@ impl AudioCardHandle {
 /// The caller keeps the handler id so it can silence the toggle while applying
 /// a mute that came *from* OBS, instead of echoing it straight back.
 fn build_mute_button(
-    input_id: &str,
+    input_id: &InputName,
     muted: bool,
     nav: &NavigationContext,
 ) -> (ToggleButton, glib::SignalHandlerId) {
@@ -176,14 +176,14 @@ fn build_mute_button(
     mute_btn.update_property(&[gtk4::accessible::Property::Label(&fl!(
         LANGUAGE_LOADER,
         "audio-source-mute",
-        source = input_id
+        source = input_id.as_str()
     ))]);
     apply_mute_style(&mute_btn, muted);
 
     let signal_id = {
         let scope = AudioTargetScope::capture(nav);
         let nav = nav.clone();
-        let input_id = InputName::from(input_id);
+        let input_id = input_id.clone();
         mute_btn.connect_toggled(move |btn| {
             if !scope.is_current(&nav) {
                 return;
@@ -241,7 +241,7 @@ struct ScopeBar {
 ///
 /// OBS heads each mixer strip with a coloured scope tag; the user's chosen
 /// icon rides in the same bar so the card is identifiable at a glance.
-fn build_scope_bar(input: &AudioInput, input_id: &str, nav: &NavigationContext) -> ScopeBar {
+fn build_scope_bar(input: &AudioInput, input_id: &InputName, nav: &NavigationContext) -> ScopeBar {
     let root = GtkBox::builder()
         .orientation(Orientation::Horizontal)
         .spacing(5)
@@ -287,7 +287,7 @@ fn build_scope_bar(input: &AudioInput, input_id: &str, nav: &NavigationContext) 
 /// and navigation preserve the operator's lock.
 fn build_lock_button(
     nav: &NavigationContext,
-    input_id: &str,
+    input_id: &InputName,
     locked: bool,
     vol_scale: &Scale,
 ) -> ToggleButton {
@@ -299,13 +299,13 @@ fn build_lock_button(
     lock_btn.update_property(&[gtk4::accessible::Property::Label(&fl!(
         LANGUAGE_LOADER,
         "audio-source-lock",
-        source = input_id
+        source = input_id.as_str()
     ))]);
     lock_btn.add_css_class("flat");
     lock_btn.add_css_class("circular");
     lock_btn.connect_toggled({
         let nav = nav.clone();
-        let input_id = InputName::from(input_id);
+        let input_id = input_id.clone();
         let vol_scale = vol_scale.clone();
         move |btn| {
             let locked = btn.is_active();
@@ -368,7 +368,7 @@ struct VolumeControls {
 /// lose an in-flight drag.
 fn build_volume_controls(
     input: &AudioInput,
-    input_id: &str,
+    input_id: &InputName,
     nav: &NavigationContext,
 ) -> VolumeControls {
     let scope = AudioTargetScope::capture(nav);
@@ -382,7 +382,7 @@ fn build_volume_controls(
     vol_scale.update_property(&[gtk4::accessible::Property::Label(&fl!(
         LANGUAGE_LOADER,
         "audio-source-volume",
-        source = input_id
+        source = input_id.as_str()
     ))]);
     vol_scale.set_value(AudioService::slider_db_from_mul(input.volume_mul));
     vol_scale.set_inverted(OBS_FADER_INVERTED);
@@ -412,7 +412,7 @@ fn build_volume_controls(
     let vol_signal_id = {
         let scope = scope.clone();
         let nav = nav.clone();
-        let input_id = input_id.to_string();
+        let input_id = input_id.clone();
         let db_label = db_label.downgrade();
         let debouncer = volume_debouncer.clone();
         let debounce_source = volume_debounce_source.clone();
@@ -453,9 +453,9 @@ fn build_volume_controls(
 
 /// Build a single mixer card for `input` and return a handle.
 pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHandle {
-    let input_id = input.id.to_string();
+    let input_id = &input.id;
 
-    let (mute_btn, mute_signal_id) = build_mute_button(&input_id, input.muted, &nav);
+    let (mute_btn, mute_signal_id) = build_mute_button(input_id, input.muted, &nav);
 
     let name_label = build_name_label(input);
 
@@ -463,9 +463,9 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
         root: scope_bar,
         icon_slot: scope_icon_slot,
         selected_icon,
-    } = build_scope_bar(input, &input_id, &nav);
+    } = build_scope_bar(input, input_id, &nav);
 
-    let controls = build_volume_controls(input, &input_id, &nav);
+    let controls = build_volume_controls(input, input_id, &nav);
     let VolumeControls {
         scope: _,
         scale: vol_scale,
@@ -482,7 +482,7 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
         &vol_scale,
     );
 
-    let meter = volume_meter::build(&input_id, nav.clone());
+    let meter = volume_meter::build(input_id, nav.clone());
 
     let fader_row = GtkBox::builder()
         .orientation(Orientation::Horizontal)
@@ -550,7 +550,7 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
 
     AudioCardHandle {
         root,
-        input_id,
+        input_id: input_id.clone(),
         mute_btn,
         vol_scale,
         db_label,
@@ -598,7 +598,7 @@ pub(crate) fn build_compact(
     root.append(&detail);
     AudioCardHandle {
         root,
-        input_id: input.id.to_string(),
+        input_id: input.id.clone(),
         mute_btn,
         mute_signal_id,
         vol_scale: controls.scale,
@@ -640,8 +640,8 @@ fn set_scope_icon(slot: &GtkBox, icon: Option<&str>) {
 }
 
 /// Persist one audio input's icon and mirror it into the cached registry.
-fn set_input_icon(nav: &NavigationContext, input_id: &str, icon: Option<&str>) {
-    let owned_id = input_id.to_string();
+fn set_input_icon(nav: &NavigationContext, input_id: &InputName, icon: Option<&str>) {
+    let owned_id = input_id.clone();
     let owned_icon = icon.map(str::to_string);
     crate::ui::persist::persist_registry_field(
         nav,
@@ -757,14 +757,14 @@ fn build_fine_controls(
 /// value it is writing for one the user just dragged.
 fn connect_volume_action(
     button: &Button,
-    input_id: &str,
+    input_id: &InputName,
     controls: &VolumeControls,
     nav: &NavigationContext,
-    action: impl Fn(&NavigationContext, &str, f64, VolumeChangeContext<'_>) + 'static,
+    action: impl Fn(&NavigationContext, &InputName, f64, VolumeChangeContext<'_>) + 'static,
 ) {
     button.connect_clicked({
         let nav = nav.clone();
-        let input_id = input_id.to_string();
+        let input_id = input_id.clone();
         let controls = controls.clone();
         move |_| {
             let context = VolumeChangeContext {
@@ -782,7 +782,7 @@ fn connect_volume_action(
 
 fn dispatch_db_adjust(
     nav: &NavigationContext,
-    input_id: &str,
+    input_id: &InputName,
     current_db: f64,
     delta_db: f64,
     context: VolumeChangeContext<'_>,
@@ -799,7 +799,7 @@ fn dispatch_db_adjust(
 
 fn apply_volume_change(
     nav: &NavigationContext,
-    input_id: &str,
+    input_id: &InputName,
     volume_mul: f64,
     dispatch: VolumeDispatch,
     context: VolumeChangeContext<'_>,
@@ -824,7 +824,7 @@ fn apply_volume_change(
 
             let scope = context.scope.clone();
             let nav = nav.clone();
-            let input_id = input_id.to_string();
+            let input_id = input_id.clone();
             let debouncer = context.debouncer.clone();
             let debounce_source = context.debounce_source.clone();
             let debounce_source_for_timeout = debounce_source.clone();
@@ -852,12 +852,12 @@ fn apply_volume_change(
 fn dispatch_volume(
     nav: &NavigationContext,
     scope: &AudioTargetScope,
-    input_id: &str,
+    input_id: &InputName,
     volume_mul: f64,
 ) {
     nav.dispatch(AppCommand::SetInputVolume {
         scope: scope.scope.clone(),
-        input: input_id.into(),
+        input: input_id.clone(),
         volume_mul,
     });
     #[cfg(test)]

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use i18n_embed_fl::fl;
 
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// How long an observed control value may steer a toggle or a scene action.
@@ -72,7 +72,7 @@ pub struct SourceItem {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SourceDetail {
-    pub input: String,
+    pub input: InputName,
     pub kind: String,
     pub filters: Vec<SourceFilter>,
     pub media: Option<MediaStatus>,
@@ -253,44 +253,44 @@ pub enum ControlAction {
     SaveReplay,
     SetVirtualCamera(bool),
     Media {
-        input: String,
+        input: InputName,
         action: MediaAction,
     },
     SeekMedia {
-        input: String,
+        input: InputName,
         position_ms: i64,
     },
     SetFilterEnabled {
-        input: String,
+        input: InputName,
         filter: String,
         enabled: bool,
     },
     SetText {
-        input: String,
+        input: InputName,
         text: String,
     },
     SetInputMuted {
-        input: String,
+        input: InputName,
         muted: bool,
     },
     SetInputVolumeDb {
-        input: String,
+        input: InputName,
         db: f64,
     },
     SetAudioMonitor {
-        input: String,
+        input: InputName,
         monitor: AudioMonitor,
     },
     SetAudioSync {
-        input: String,
+        input: InputName,
         offset_ms: i64,
     },
     SetAudioBalance {
-        input: String,
+        input: InputName,
         balance: f32,
     },
     SetAudioTracks {
-        input: String,
+        input: InputName,
         tracks: [bool; 6],
     },
 }

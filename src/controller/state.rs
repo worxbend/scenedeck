@@ -4,6 +4,7 @@
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::ThemeMode;
 use crate::domain::audio::AudioInput;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::MixerSelection;
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
@@ -11,8 +12,7 @@ use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::revision::{Generation, Revision};
 use crate::domain::scene::SceneInventory;
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
-use crate::domain::workflow::ActivityOrigin;
-use crate::domain::{control::is_fresh, graph::SceneGraph, kernel::identity::SceneName};
+use crate::domain::{control::is_fresh, graph::SceneGraph, workflow::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
@@ -193,7 +193,7 @@ pub struct WorkspaceState {
     pub virtual_camera_observation: Option<(Option<bool>, Instant)>,
     pub error: Option<String>,
     pub selected_scene: Option<SceneName>,
-    pub selected_input: Option<String>,
+    pub selected_input: Option<InputName>,
     pub snapshot: Option<crate::domain::control::ControlSnapshot>,
     pub detail: Option<crate::domain::control::SourceDetail>,
     pub usage: Vec<crate::domain::control::SourceItem>,
@@ -283,7 +283,7 @@ impl WorkspaceState {
         }
     }
 
-    pub fn select_input(&mut self, input: Option<String>) {
+    pub fn select_input(&mut self, input: Option<InputName>) {
         // Explicit source inspection remains attached to its scene when Program changes.
         if input.is_some() && self.selected_scene.is_none() {
             self.selected_scene = self
@@ -1025,7 +1025,7 @@ impl AppState {
             }
             Err(message) => {
                 self.active_audio_status = ActiveAudioStatus::Failed(MixerAudioError {
-                    scene: scene.unwrap_or_else(|| SceneName::from("")),
+                    scene: scene.unwrap_or_default(),
                     message,
                 })
             }

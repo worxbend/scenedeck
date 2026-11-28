@@ -171,10 +171,7 @@ impl AppController {
             } => {
                 self.workspace.audio(
                     scope,
-                    crate::domain::control::ControlAction::SetInputMuted {
-                        input: input.into(),
-                        muted,
-                    },
+                    crate::domain::control::ControlAction::SetInputMuted { input, muted },
                 );
             }
 
@@ -191,7 +188,7 @@ impl AppController {
                 self.workspace.audio(
                     scope,
                     crate::domain::control::ControlAction::SetInputVolumeDb {
-                        input: input.into(),
+                        input,
                         db: db.clamp(-100.0, 0.0),
                     },
                 );

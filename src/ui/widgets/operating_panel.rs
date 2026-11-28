@@ -10,7 +10,7 @@ use i18n_embed_fl::fl;
 
 use crate::controller::state::ObsStatus;
 use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{navigation::NavigationContext, workspace};
 
@@ -21,11 +21,11 @@ struct LocalState {
     query: String,
     show_detail: bool,
     usage_expanded: bool,
-    text_drafts: HashMap<String, String>,
-    text_origins: HashMap<String, String>,
-    numeric_drafts: HashMap<(String, String), f64>,
-    numeric_text: HashMap<(String, String), String>,
-    track_drafts: HashMap<String, [bool; 6]>,
+    text_drafts: HashMap<InputName, String>,
+    text_origins: HashMap<InputName, String>,
+    numeric_drafts: HashMap<(InputName, String), f64>,
+    numeric_text: HashMap<(InputName, String), String>,
+    track_drafts: HashMap<InputName, [bool; 6]>,
 }
 
 impl LocalState {
@@ -43,7 +43,7 @@ impl LocalState {
         }
     }
 
-    fn text_draft(&mut self, input: &str, observed: &str) -> String {
+    fn text_draft(&mut self, input: &InputName, observed: &str) -> String {
         if self
             .text_drafts
             .get(input)
@@ -58,8 +58,8 @@ impl LocalState {
             .unwrap_or_else(|| observed.to_string())
     }
 
-    fn numeric_draft(&mut self, input: &str, field: &str, observed: f64) -> f64 {
-        let key = (input.to_owned(), field.to_owned());
+    fn numeric_draft(&mut self, input: &InputName, field: &str, observed: f64) -> f64 {
+        let key = (input.clone(), field.to_owned());
         if self
             .numeric_drafts
             .get(&key)
@@ -71,24 +71,24 @@ impl LocalState {
         self.numeric_drafts.get(&key).copied().unwrap_or(observed)
     }
 
-    fn tracks_draft(&mut self, input: &str, observed: [bool; 6]) -> [bool; 6] {
+    fn tracks_draft(&mut self, input: &InputName, observed: [bool; 6]) -> [bool; 6] {
         if self.track_drafts.get(input) == Some(&observed) {
             self.track_drafts.remove(input);
         }
         self.track_drafts.get(input).copied().unwrap_or(observed)
     }
 
-    fn text_conflict(&self, input: &str, observed: &str) -> bool {
+    fn text_conflict(&self, input: &InputName, observed: &str) -> bool {
         self.text_origins
             .get(input)
             .is_some_and(|origin| origin != observed)
     }
 
-    fn edit_text(&mut self, input: &str, observed: &str, value: String) {
+    fn edit_text(&mut self, input: &InputName, observed: &str, value: String) {
         self.text_origins
-            .entry(input.to_owned())
+            .entry(input.clone())
             .or_insert_with(|| observed.to_owned());
-        self.text_drafts.insert(input.to_owned(), value);
+        self.text_drafts.insert(input.clone(), value);
     }
 }
 
@@ -320,7 +320,7 @@ struct SourcesContent {
     epoch: u64,
     connected: bool,
     scene: Option<SceneName>,
-    input: Option<String>,
+    input: Option<InputName>,
     scenes: Vec<SceneName>,
     sources: Option<(
         Vec<crate::domain::control::SourceItem>,
@@ -402,13 +402,13 @@ fn update_observed_controls(
     local.borrow_mut().syncing = false;
 }
 
-fn observed_text(nav: &NavigationContext, input: &str) -> Option<String> {
+fn observed_text(nav: &NavigationContext, input: &InputName) -> Option<String> {
     nav.state
         .borrow()
         .workspace
         .detail
         .as_ref()
-        .filter(|detail| detail.input == input)
+        .filter(|detail| detail.input == *input)
         .and_then(|detail| detail.text.clone())
 }
 
@@ -874,7 +874,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
             inspect.add_css_class("sources-inspect");
         }
         let nav_input = nav.clone();
-        let input = item.input.clone();
+        let input = InputName::from(item.input.as_str());
         let local_input = local.clone();
         inspect.connect_clicked(move |_| {
             local_input.borrow_mut().show_detail = true;
@@ -935,7 +935,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
                     .contains(needle.as_str())
         }) {
             local_activate.borrow_mut().show_detail = true;
-            workspace::inspect_input(&nav_search, Some(item.input.clone()));
+            workspace::inspect_input(&nav_search, Some(InputName::from(item.input.as_str())));
         }
     });
     let scroll = gtk4::ScrolledWindow::builder()
@@ -1447,7 +1447,7 @@ fn build_source_detail(
                         .workspace
                         .detail
                         .as_ref()
-                        .filter(|detail| detail.input == input)
+                        .filter(|detail| detail.input == *input)
                         .and_then(|detail| detail.audio.as_ref())
                         .map(|audio| audio.tracks);
                     let Some(observed) = observed else { return };
@@ -1491,12 +1491,12 @@ fn build_source_detail(
 fn bind_numeric_draft(
     spin: &SpinButton,
     local: &Rc<RefCell<LocalState>>,
-    input: &str,
+    input: &InputName,
     field: &str,
     observed: f64,
 ) {
     spin.set_value(local.borrow_mut().numeric_draft(input, field, observed));
-    let key = (input.to_owned(), field.to_owned());
+    let key = (input.clone(), field.to_owned());
     if let Some(text) = local.borrow().numeric_text.get(&key) {
         spin.set_text(text);
     }

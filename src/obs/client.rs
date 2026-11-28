@@ -13,6 +13,7 @@ use obws::Client;
 
 use crate::domain::audio::{volume_db_to_mul, MAX_VOLUME_DB, MIN_VOLUME_DB};
 use crate::domain::connection::credential::ObsPassword;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::output::OutputStatus;
 use crate::domain::scene::SceneInventory;
@@ -318,7 +319,7 @@ impl ObsClient {
     /// Read a bounded, explicitly scoped operating snapshot. Optional facilities can fail independently.
     pub async fn get_control_snapshot(
         &self,
-        scene: Option<&crate::domain::kernel::identity::SceneName>,
+        scene: Option<&SceneName>,
         include_sources: bool,
     ) -> Result<crate::domain::control::ControlSnapshot, AppError> {
         use crate::domain::control::ControlSnapshot;
@@ -424,7 +425,7 @@ impl ObsClient {
 
     pub async fn get_source_detail(
         &self,
-        input: &str,
+        input: &InputName,
     ) -> Result<crate::domain::control::SourceDetail, AppError> {
         use crate::domain::control::*;
         use obws::requests::{inputs::InputId, sources::SourceId};
@@ -436,7 +437,7 @@ impl ObsClient {
             )
             .await;
         let mut detail = SourceDetail {
-            input: input.to_owned(),
+            input: input.clone(),
             ..Default::default()
         };
         match settings {

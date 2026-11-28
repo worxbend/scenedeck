@@ -278,7 +278,7 @@ pub enum AppEvent {
     WorkspaceMediaLoaded {
         epoch: u64,
         sequence: u64,
-        input: String,
+        input: InputName,
         result: Result<crate::domain::control::SourceDetail, String>,
     },
     WorkspaceLoaded {

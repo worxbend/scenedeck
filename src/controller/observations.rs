@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::event::AppEvent;
 use crate::domain::audio::AudioInput;
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::revision::Revision;
 
 const MAX_ECHO_INPUTS: usize = 4096;
@@ -19,7 +19,7 @@ struct InputEcho {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Observations {
-    inputs: BTreeMap<String, InputEcho>,
+    inputs: BTreeMap<InputName, InputEcho>,
     discarded_before: Revision,
     program: Option<(Revision, SceneName)>,
     stream_revision: Revision,
@@ -128,17 +128,17 @@ impl Observations {
         Some(event)
     }
 
-    fn admit(&mut self, input: &str, revision: Revision) -> &mut InputEcho {
+    fn admit(&mut self, input: &InputName, revision: Revision) -> &mut InputEcho {
         if self.inputs.len() == MAX_ECHO_INPUTS && !self.inputs.contains_key(input) {
             self.inputs.clear();
             self.discarded_before = revision;
         }
-        self.inputs.entry(input.to_owned()).or_default()
+        self.inputs.entry(input.clone()).or_default()
     }
 
     fn merge(&self, revision: Revision, inputs: &mut [AudioInput]) {
         for input in inputs {
-            let Some(echo) = self.inputs.get(input.id.as_str()) else {
+            let Some(echo) = self.inputs.get(&input.id) else {
                 continue;
             };
             if let Some((echo_revision, muted)) = echo.muted {

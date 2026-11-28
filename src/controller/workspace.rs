@@ -429,7 +429,7 @@ async fn read_observation(
     let mut warnings = Vec::new();
     let input = request
         .include_sources
-        .then_some(request.input.as_deref())
+        .then_some(request.input.as_ref())
         .flatten();
     let detail = if let Some(input) = input {
         match client.get_source_detail(input).await {

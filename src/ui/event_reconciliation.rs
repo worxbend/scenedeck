@@ -3,6 +3,7 @@
 use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
 use crate::domain::control::SourceDetail;
+use crate::domain::kernel::identity::InputName;
 use crate::domain::workspace::WorkspaceObservation;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -41,11 +42,11 @@ pub(super) fn media_loaded(
     state: &mut AppState,
     epoch: u64,
     sequence: u64,
-    input: String,
+    input: InputName,
     result: Result<SourceDetail, String>,
 ) {
     if !state.workspace.accepts(epoch, sequence)
-        || state.workspace.selected_input.as_deref() != Some(&input)
+        || state.workspace.selected_input.as_ref() != Some(&input)
         || state.workspace.pending
         || state.workspace.dirty
     {

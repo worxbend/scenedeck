@@ -18,8 +18,8 @@ use crate::controller::state::{
     MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
     MixerVisibleRenderSource,
 };
-use crate::domain::audio::AudioInput;
 use crate::domain::mixer::{MixerGrouping, MixerMode};
+use crate::domain::{audio::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::services::audio_service::AudioService;
 use crate::ui::navigation::NavigationContext;
@@ -54,7 +54,7 @@ pub(crate) struct MixerPageHandle {
     requested_scene: RefCell<Option<String>>,
     signature: RefCell<Option<String>>,
     binding: RefCell<Option<MixerBinding>>,
-    cards: RefCell<BTreeMap<String, audio_card::AudioCardHandle>>,
+    cards: RefCell<BTreeMap<InputName, audio_card::AudioCardHandle>>,
     controls_signature: RefCell<Option<String>>,
     groups: RefCell<Vec<glib::WeakRef<PreferencesGroup>>>,
     summary: glib::WeakRef<adw::ActionRow>,
@@ -138,7 +138,7 @@ impl MixerPageHandle {
         if self.signature.borrow().as_ref() == Some(&signature) {
             let inputs = visible_inputs(&state);
             for input in inputs {
-                if let Some(card) = self.cards.borrow().get(input.id.as_str()) {
+                if let Some(card) = self.cards.borrow().get(&input.id) {
                     card.set_available(true);
                 }
                 self.update_mute(&input.id, input.muted);
@@ -875,7 +875,7 @@ fn append_group(
             .tracker
             .cards
             .borrow_mut()
-            .insert(input.id.to_string(), card);
+            .insert(input.id.clone(), card);
     }
 
     group.add(&flow);

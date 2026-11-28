@@ -2,7 +2,7 @@
 
 use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
 use crate::domain::control::{ControlAction, MediaAction};
-use crate::domain::kernel::identity::{self, ObsUuid, SceneName};
+use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
@@ -140,7 +140,7 @@ pub(super) fn observed_label(state: &AppState, action: &OperatorAction) -> Optio
 #[derive(Debug, PartialEq)]
 enum Resolved {
     Control(ControlAction),
-    OpenSource(String),
+    OpenSource(InputName),
 }
 
 /// Re-evaluate identity, capability, scope readiness and freshness together.
@@ -201,27 +201,28 @@ fn resolve_with_inputs(
         _ => return None,
     };
     let input = identity::resolve(targets, target).unique()?;
+    let name = InputName::from(input.name.as_str());
     if matches!(action, OperatorAction::OpenSource { .. }) {
-        return Some(Resolved::OpenSource(input.name.clone()));
+        return Some(Resolved::OpenSource(name));
     }
     let observed = observed_input(state, input);
     let control = match action {
         OperatorAction::SetMuted { muted, .. } if supports("SetInputMute") => {
             observed_mute(state, input)?;
             ControlAction::SetInputMuted {
-                input: input.name.clone(),
+                input: name,
                 muted: *muted,
             }
         }
         OperatorAction::ToggleMuted { .. } if supports("SetInputMute") => {
             ControlAction::SetInputMuted {
-                input: input.name.clone(),
+                input: name,
                 muted: !observed_mute(state, input)?,
             }
         }
         OperatorAction::ToggleFilter { filter, .. } if supports("SetSourceFilterEnabled") => {
             ControlAction::SetFilterEnabled {
-                input: input.name.clone(),
+                input: name,
                 filter: filter.clone(),
                 enabled: !observed?
                     .filters
@@ -236,7 +237,7 @@ fn resolve_with_inputs(
         OperatorAction::RestartMedia { .. } if supports("TriggerMediaInputAction") => {
             observed?.media.as_ref()?.as_ref().ok()?;
             ControlAction::Media {
-                input: input.name.clone(),
+                input: name,
                 action: MediaAction::Restart,
             }
         }
@@ -251,7 +252,7 @@ fn resolve_with_inputs(
                 .iter()
                 .find(|observed| observed.name == *filter)?;
             ControlAction::SetFilterEnabled {
-                input: input.name.clone(),
+                input: name,
                 filter: filter.clone(),
                 enabled: *enabled,
             }
