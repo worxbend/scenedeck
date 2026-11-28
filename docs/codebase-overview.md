@@ -133,8 +133,9 @@ Application data types that do not depend on GTK or OBS crate types.
 - `graph.rs`: scene dependency graph.
 - `hotkey.rs`: Live scene-shortcut preferences, slot numbering, and the key
   symbols and modifier sets shortcuts are matched against.
-- `icon.rs`: the curated catalogue of scene and audio-source icons, mapping
-  persisted keys to Nerd Fonts icon names.
+- `icon.rs`: the curated catalogue of scene and audio-source icons, as the
+  stable keys persisted in the registry; `ui/presenters/icons.rs` maps each
+  key to its Nerd Fonts icon name.
 - `kernel.rs`: the shared kernel every context may use. It imports no other
   domain module, and `architecture_tests` enforces that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
@@ -334,7 +335,8 @@ GTK and libadwaita UI.
   give a Doctor severity and a graph edge status their icon and class, and
   `graph` words the notice shown while the scene topology is not ready;
   `connection` maps a connection status to its CSS class and
-  lists every such class; `page` gives each page its stack child name and
+  lists every such class; `icons` names the Nerd Fonts glyph for each
+  curated icon key and the placeholder; `page` gives each page its stack child name and
   sidebar icon.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page

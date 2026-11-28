@@ -10,11 +10,9 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Align, Button, FlowBox, FlowBoxChild, Image, MenuButton, Popover};
 
-use crate::domain::icon::{icon_name, ICON_CATALOGUE};
+use crate::domain::icon::ICON_CATALOGUE;
 use crate::presentation::{curation::no_icon_label, LocalizedLabel};
-
-/// Icon shown when a scene or source has none of its own.
-pub(crate) const PLACEHOLDER_ICON: &str = "image-missing-symbolic";
+use crate::ui::presenters::icons::{choice_icon_name, icon_name, PLACEHOLDER_ICON};
 /// Columns in the picker grid.
 const GRID_COLUMNS: u32 = 6;
 
@@ -87,7 +85,7 @@ where
 
     for icon in ICON_CATALOGUE {
         let is_selected = selected == Some(icon.key);
-        let choice = icon_button(icon.icon_name, &icon.label(), is_selected);
+        let choice = icon_button(choice_icon_name(icon), &icon.label(), is_selected);
         choice.connect_clicked({
             let button = button.downgrade();
             let popover = popover.downgrade();
@@ -97,7 +95,7 @@ where
                     return;
                 };
                 if let PickerDisplay::CurrentIcon = display {
-                    button.set_icon_name(icon.icon_name);
+                    button.set_icon_name(choice_icon_name(icon));
                 }
                 popover.popdown();
                 on_choose(Some(icon.key.to_string()));
