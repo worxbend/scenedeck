@@ -1,6 +1,8 @@
 //! Edit saved requirements without changing OBS or adopting its collection implicitly.
 use super::*;
-use crate::domain::{operator_action::ActionTarget, preflight::SavedPreflight};
+use crate::domain::{
+    kernel::identity::ObsUuid, operator_action::ActionTarget, preflight::SavedPreflight,
+};
 use std::cell::Cell;
 
 #[derive(Default)]
@@ -55,7 +57,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                                 inputs,
                                 &ActionTarget {
                                     name: audio.id.clone(),
-                                    uuid: audio.uuid.clone(),
+                                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
                                 },
                             )
                             .is_some()
@@ -63,7 +65,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 })
                 .map(|audio| ActionTarget {
                     name: audio.id.clone(),
-                    uuid: audio.uuid.clone(),
+                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
                 })
                 .collect::<Vec<_>>(),
         )
@@ -138,7 +140,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                     .iter()
                     .map(|scene| ActionTarget {
                         name: scene.id.clone(),
-                        uuid: scene.uuid.clone(),
+                        uuid: scene.uuid.clone().and_then(ObsUuid::new),
                     })
                     .collect()
             } else {

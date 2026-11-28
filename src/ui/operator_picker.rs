@@ -336,6 +336,7 @@ mod tests {
         controller::state::Page,
         domain::{
             control::{MediaState, MediaStatus},
+            kernel::identity::ObsUuid,
             operator_input::{InputIdentity, InputObservation},
         },
     };
@@ -349,7 +350,7 @@ mod tests {
             *nav.state.borrow_mut() = action_catalog::tests::connected();
             let target = ActionTarget {
                 name: "Clip <b>One</b>".into(),
-                uuid: Some("clip-1".into()),
+                uuid: ObsUuid::new("clip-1"),
             };
             {
                 let mut state = nav.state.borrow_mut();

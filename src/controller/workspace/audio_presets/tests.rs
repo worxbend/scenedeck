@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::operator_action::ActionTarget;
 use crate::obs::testing::scripted::ScriptedObs;
 use crate::obs::testing::wire::{self, Reply};
@@ -9,7 +10,7 @@ fn setting(muted: bool, gain: f64) -> PresetInput {
     PresetInput {
         target: ActionTarget {
             name: "Old microphone name".into(),
-            uuid: Some(UUID.into()),
+            uuid: ObsUuid::new(UUID),
         },
         muted,
         gain: PresetGain::try_from(gain).unwrap(),
@@ -108,7 +109,7 @@ async fn preset_gain_is_read_back_before_unmute_and_missing_inputs_are_reported(
     let (outcomes, requests) = run(script, |plan| {
         let mut missing = setting(false, 0.5);
         missing.target.name = "Missing".into();
-        missing.target.uuid = Some("00000000-0000-0000-0000-000000000002".into());
+        missing.target.uuid = ObsUuid::new("00000000-0000-0000-0000-000000000002");
         plan.inputs.push(PlannedInput {
             desired: missing,
             before: None,
@@ -209,7 +210,7 @@ async fn a_failed_input_does_not_hide_another_inputs_confirmed_result() {
     let (outcomes, requests) = run(script, |plan| {
         let mut before = setting(false, 1.0);
         before.target.name = "Other input".into();
-        before.target.uuid = Some("00000000-0000-0000-0000-000000000002".into());
+        before.target.uuid = ObsUuid::new("00000000-0000-0000-0000-000000000002");
         let desired = PresetInput {
             muted: true,
             ..before.clone()
@@ -376,7 +377,7 @@ async fn readback_timeout_keeps_gain_ack_and_cancels_unsent_inputs_without_repla
     let mut plan = plan(&mock.client);
     let mut next = plan.inputs[0].clone();
     next.desired.target.name = "Next".into();
-    next.desired.target.uuid = Some("00000000-0000-0000-0000-000000000002".into());
+    next.desired.target.uuid = ObsUuid::new("00000000-0000-0000-0000-000000000002");
     next.before.as_mut().unwrap().target = next.desired.target.clone();
     plan.inputs.push(next);
     controller.preset(plan);
@@ -438,7 +439,7 @@ async fn all_64_selected_inputs_receive_results_without_the_single_input_task_li
         script.push(collection());
         let mut input = setting(true, 1.0);
         input.target.name = format!("Input {index}");
-        input.target.uuid = Some(uuid);
+        input.target.uuid = ObsUuid::new(uuid);
         inputs.push(PlannedInput {
             desired: input.clone(),
             before: Some(input),

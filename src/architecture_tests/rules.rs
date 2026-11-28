@@ -397,6 +397,36 @@ fn domain_is_innermost() {
     );
 }
 
+/// The shared kernel is the one part of the domain every context depends on.
+///
+/// It stays small only while it depends on no context of its own. A kernel
+/// that imports, say, operator actions would pull that context into every
+/// other one that names an OBS object.
+///
+/// Scopes match whole path components, so the module root `kernel.rs` is
+/// scanned on its own; there `super` already names the rest of the domain.
+#[test]
+fn the_domain_kernel_depends_on_no_other_domain_module() {
+    let mut offenders = violations(
+        "domain/kernel.rs",
+        &crate_modules(&["crate::domain", "super"]),
+        &[],
+    );
+    offenders.extend(violations(
+        "domain/kernel",
+        &crate_modules(&["crate::domain", "super::super"]),
+        &[],
+    ));
+
+    assert!(
+        offenders.is_empty(),
+        "src/domain/kernel.rs and src/domain/kernel/ must not depend on the \
+         rest of src/domain/. Move \
+         the shared concept into the kernel, or keep it in its context:\n{}",
+        offenders.join("\n")
+    );
+}
+
 /// Infrastructure is a leaf that every layer may use.
 ///
 /// The domain calls `fl!` through `infra::i18n` and returns `infra::error`.

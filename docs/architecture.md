@@ -180,7 +180,9 @@ On disconnect or event-stream end, the client slot is cleared and a
 `rules.rs` holds the dependency directions: the domain is innermost, services
 see only the domain, storage and the OBS adapter see only the domain and
 `infra`, and `infra` is a leaf that imports no application module (so
-`i18n::init` takes a locale tag, not a domain `Language`). It also keeps
+`i18n::init` takes a locale tag, not a domain `Language`). Inside the domain,
+it keeps the shared kernel (`domain::kernel`) from importing any other domain
+module. It also keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer

@@ -157,7 +157,9 @@ mod tests {
             lifecycle::{OperationEvidence, OperationKind},
             state::ObsStatus,
         },
-        domain::{operator_action::ActionTarget, workflow::ScopeBinding},
+        domain::{
+            kernel::identity::ObsUuid, operator_action::ActionTarget, workflow::ScopeBinding,
+        },
     };
     use std::time::Instant;
     fn fixture() -> (AppState, PresetPlan) {
@@ -170,7 +172,7 @@ mod tests {
         let input = PresetInput {
             target: ActionTarget {
                 name: "Mic".into(),
-                uuid: Some("one".into()),
+                uuid: ObsUuid::new("one"),
             },
             gain: PresetGain::try_from(0.5).unwrap(),
             muted: false,

@@ -449,6 +449,7 @@ mod tests {
     use crate::{
         domain::{
             control::ControlAction,
+            kernel::identity::ObsUuid,
             operator_action::{ActionTarget, OperatorAction},
         },
         ui::{
@@ -499,7 +500,7 @@ mod tests {
         OperatorAction::SetMuted {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: Some("input-1".into()),
+                uuid: ObsUuid::new("input-1"),
             },
             muted: true,
         }
@@ -718,7 +719,7 @@ mod tests {
                 action: OperatorAction::ToggleMuted {
                     target: ActionTarget {
                         name: "Microphone".into(),
-                        uuid: Some("input-1".into()),
+                        uuid: ObsUuid::new("input-1"),
                     },
                 },
                 enabled: true,

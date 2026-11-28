@@ -1,7 +1,8 @@
 //! Workspace-owned opt-in rules; unavailable targets remain explicitly selected.
 use super::*;
 use crate::domain::{
-    health::AudioRule, operator_action::ActionTarget, operator_input::resolve_input,
+    health::AudioRule, kernel::identity::ObsUuid, operator_action::ActionTarget,
+    operator_input::resolve_input,
 };
 use gtk4::CheckButton;
 
@@ -223,7 +224,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 for audio in &state.workspace.audio {
                     let target = ActionTarget {
                         name: audio.id.clone(),
-                        uuid: audio.uuid.clone(),
+                        uuid: audio.uuid.clone().and_then(ObsUuid::new),
                     };
                     if resolve_input(inputs, &target).is_some()
                         && !rows

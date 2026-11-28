@@ -368,13 +368,14 @@ mod tests {
         use crate::domain::{
             action_shortcut::{ActionBinding, ActionShortcut},
             hotkey::Modifiers,
+            kernel::identity::ObsUuid,
             operator_action::{ActionTarget, OperatorAction, OperatorPin},
         };
         let mut state = super::super::action_catalog::tests::connected();
         state.workspace.selected_input = Some("Sources editor".into());
         let target = ActionTarget {
             name: "Clip".into(),
-            uuid: Some("clip-1".into()),
+            uuid: ObsUuid::new("clip-1"),
         };
         state.registry.action_bindings.push(ActionBinding {
             action: OperatorAction::SetFilterEnabled {
@@ -399,7 +400,7 @@ mod tests {
                 action: OperatorAction::ToggleFilter {
                     target: ActionTarget {
                         name: "Renamed".into(),
-                        uuid: Some("clip-1".into()),
+                        uuid: ObsUuid::new("clip-1"),
                     },
                     filter: "Crop".into(),
                 },

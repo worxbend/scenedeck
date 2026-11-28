@@ -207,7 +207,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             state.registry.audio_alerts = vec![crate::domain::health::AudioRule {
                 target: crate::domain::operator_action::ActionTarget {
                     name: "Microphone".into(),
-                    uuid: Some("input-1".into()),
+                    uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
                 },
                 enabled: true,
                 silence: true,

@@ -4,12 +4,13 @@ use serde_json::json;
 
 #[tokio::test]
 async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::domain::operator_action::ActionTarget;
     use crate::domain::operator_input::InputRead;
     let uuid = "00000000-0000-0000-0000-000000000001";
     let target = ActionTarget {
         name: "Old name".into(),
-        uuid: Some(uuid.into()),
+        uuid: ObsUuid::new(uuid),
     };
     let (client, server) = ScriptedObs::ordered(vec![
         ("GetInputList", Reply::Ok(json!({"inputs":[input("Renamed")]}))),
@@ -36,7 +37,7 @@ async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
         InputRead {
             target: ActionTarget {
                 name: "Renamed".into(),
-                uuid: Some("00000000-0000-0000-0000-000000000002".into()),
+                uuid: ObsUuid::new("00000000-0000-0000-0000-000000000002"),
             },
             media: true,
             filters: true,
@@ -73,6 +74,7 @@ async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
 
 #[tokio::test]
 async fn operator_read_failure_cannot_hide_filters_or_dispatch_invalid_identity() {
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::domain::operator_action::ActionTarget;
     use crate::domain::operator_input::InputRead;
     let (client, server) = ScriptedObs::ordered(vec![
@@ -96,7 +98,7 @@ async fn operator_read_failure_cannot_hide_filters_or_dispatch_invalid_identity(
     assert_eq!(observed[0].filters, Some(Ok(Vec::new())));
     inventory[0].target = ActionTarget {
         name: "Image".into(),
-        uuid: Some("invalid UUID".into()),
+        uuid: ObsUuid::new("invalid UUID"),
     };
     let observed = client
         .get_operator_inputs(

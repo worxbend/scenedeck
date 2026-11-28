@@ -17,6 +17,7 @@ use crate::{
             valid_name, AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun,
             PRESET_LIMIT,
         },
+        kernel::identity::ObsUuid,
         operator_action::ActionTarget,
         operator_input::resolve_input,
     },
@@ -53,7 +54,7 @@ fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
         .map(|audio| {
             let target = ActionTarget {
                 name: audio.id.clone(),
-                uuid: audio.uuid.clone(),
+                uuid: audio.uuid.clone().and_then(ObsUuid::new),
             };
             let target = resolve_input(catalog, &target)?.target.clone();
             Some(PresetInput {

@@ -2,6 +2,7 @@
 
 use crate::domain::{
     control::{MediaStatus, SourceFilter},
+    kernel::identity::{resolve, ObsIdentified},
     operator_action::{ActionTarget, OperatorAction},
 };
 
@@ -9,6 +10,16 @@ use crate::domain::{
 pub(crate) struct InputIdentity {
     pub target: ActionTarget,
     pub kind: String,
+}
+
+impl ObsIdentified for InputIdentity {
+    fn obs_name(&self) -> &str {
+        self.target.obs_name()
+    }
+
+    fn obs_uuid(&self) -> Option<&str> {
+        self.target.obs_uuid()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,30 +74,18 @@ pub(crate) fn resolve_input<'a>(
     inventory: &'a [InputIdentity],
     target: &ActionTarget,
 ) -> Option<&'a InputIdentity> {
-    let mut matches = inventory
-        .iter()
-        .filter(|input| target.matches(&input.target.name, input.target.uuid.as_deref()));
-    let input = matches.next()?;
-    if matches.next().is_some()
-        || inventory
-            .iter()
-            .filter(|other| other.target.name == input.target.name)
-            .count()
-            != 1
-    {
-        return None;
-    }
-    Some(input)
+    resolve(inventory, target).unique()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::identity::ObsUuid;
     #[test]
     fn reads_merge_by_identity_but_never_fall_back_to_a_reused_name() {
         let target = ActionTarget {
             name: "Old".into(),
-            uuid: Some("one".into()),
+            uuid: ObsUuid::new("one"),
         };
         let mut reads = vec![InputRead {
             target: target.clone(),
@@ -96,7 +95,7 @@ mod tests {
         InputRead {
             target: ActionTarget {
                 name: "Renamed".into(),
-                uuid: Some("one".into()),
+                uuid: ObsUuid::new("one"),
             },
             media: false,
             filters: true,
@@ -107,7 +106,7 @@ mod tests {
         let mut inventory = vec![InputIdentity {
             target: ActionTarget {
                 name: "Renamed".into(),
-                uuid: Some("one".into()),
+                uuid: ObsUuid::new("one"),
             },
             kind: "media".into(),
         }];
@@ -117,7 +116,7 @@ mod tests {
         );
         inventory[0].target = ActionTarget {
             name: "Old".into(),
-            uuid: Some("two".into()),
+            uuid: ObsUuid::new("two"),
         };
         assert!(resolve_input(&inventory, &target).is_none());
         inventory[0].target = target.clone();

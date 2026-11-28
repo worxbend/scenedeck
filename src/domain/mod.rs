@@ -12,6 +12,7 @@ pub mod graph;
 pub(crate) mod health;
 pub mod hotkey;
 pub mod icon;
+pub(crate) mod kernel;
 pub mod meter;
 pub mod mixer;
 pub mod obs;

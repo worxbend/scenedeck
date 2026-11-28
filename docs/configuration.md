@@ -356,7 +356,9 @@ editing the representation directly. Legacy registries default to an empty list.
 Bindings are independent of `scene_order`, saved decks and the first ten slots.
 
 Known target UUIDs are preserved through local saves and renames and used for OBS
-mutation requests. A known UUID never falls back to a reused name. YAML imports
+mutation requests. A known UUID never falls back to a reused name. A target
+`uuid` is either `null` or a non-empty, non-nil UUID; an empty string or the nil
+UUID makes the file fail to load. YAML imports
 keep the target identity but disable every binding for review in the destination
 workspace. Invalid, duplicate or reserved keys cannot dispatch a custom action.
 Changing the scene-slot configuration can disable a conflicting custom binding

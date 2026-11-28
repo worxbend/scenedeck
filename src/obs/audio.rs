@@ -33,7 +33,9 @@ impl ObsClient {
     pub(crate) async fn get_input_catalog(
         &self,
     ) -> Result<Vec<crate::domain::operator_input::InputIdentity>, AppError> {
-        use crate::domain::{operator_action::ActionTarget, operator_input::InputIdentity};
+        use crate::domain::{
+            kernel::identity::ObsUuid, operator_action::ActionTarget, operator_input::InputIdentity,
+        };
         let inputs = self
             .request(self.inner.inputs().list(None))
             .await
@@ -47,7 +49,7 @@ impl ObsClient {
             .into_iter()
             .map(|input| InputIdentity {
                 target: ActionTarget {
-                    uuid: (!input.id.uuid.is_nil()).then(|| input.id.uuid.to_string()),
+                    uuid: ObsUuid::new(input.id.uuid.to_string()),
                     name: input.id.name,
                 },
                 kind: input.kind,
@@ -62,7 +64,7 @@ impl ObsClient {
         let sources = inventory
             .iter()
             .map(|input| AudioInputSource {
-                uuid: input.target.uuid.clone(),
+                uuid: input.target.uuid.clone().map(String::from),
                 name: input.target.name.clone(),
                 scope: AudioSourceScope::Global,
                 parent_scene_path: Vec::new(),

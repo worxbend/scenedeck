@@ -69,8 +69,10 @@ An OBS scene or input named by its name plus an optional OBS uuid. A
 reference with a uuid matches only that uuid, never a reused name, so it
 survives a rename in OBS. A name-only reference matches by name, for servers
 that report no uuid.
-Today: `SceneId = String`, `InputId = String`, `ActionTarget { name, uuid }`.
-Target: `SceneName`, `InputName`, `ObsUuid`, `ObsRef<N>` *(planned)*.
+Today: `ObsRef<N> { name, uuid: Option<ObsUuid> }` in `domain::kernel::identity`,
+with `ActionTarget = ObsRef<String>`; `SceneId = String` and `InputId = String`
+elsewhere. `resolve` holds the rule for finding the object a reference means.
+Target: `SceneName`, `InputName` *(planned)* as the `N` of `ObsRef<N>`.
 _Avoid_: scene id, source id (OBS ids are uuids, not names).
 
 ## Operating workspace

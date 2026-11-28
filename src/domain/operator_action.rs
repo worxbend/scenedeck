@@ -1,25 +1,10 @@
 //! Stable operator intentions, resolved against current observations at execution.
 
+use super::kernel::identity::ObsRef;
 use serde::{Deserialize, Serialize};
 
 /// An OBS object identity with a name fallback for older servers.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ActionTarget {
-    pub name: String,
-    pub uuid: Option<String>,
-}
-
-impl ActionTarget {
-    /// A known UUID never falls back to a reused name. New identity information
-    /// also retires an old name-only target until it is selected again.
-    pub fn matches(&self, name: &str, uuid: Option<&str>) -> bool {
-        match (&self.uuid, uuid) {
-            (Some(expected), Some(actual)) => expected == actual,
-            (None, None) => self.name == name,
-            _ => false,
-        }
-    }
-}
+pub(crate) type ActionTarget = ObsRef<String>;
 
 /// Actions shared by the palette and configurable operator controls.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

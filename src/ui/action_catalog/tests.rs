@@ -60,7 +60,7 @@ pub(crate) fn connected() -> AppState {
     state.workspace.input_catalog = Some(Ok(vec![crate::domain::operator_input::InputIdentity {
         target: ActionTarget {
             name: "Microphone".into(),
-            uuid: Some("input-1".into()),
+            uuid: ObsUuid::new("input-1"),
         },
         kind: "audio".into(),
     }]));
@@ -72,7 +72,7 @@ pub(crate) fn connected() -> AppState {
     state.workspace.operator_inputs = vec![crate::domain::operator_input::InputObservation {
         target: ActionTarget {
             name: "Microphone".into(),
-            uuid: Some("input-1".into()),
+            uuid: ObsUuid::new("input-1"),
         },
         media: None,
         filters: Some(Ok(state.workspace.detail.as_ref().unwrap().filters.clone())),
@@ -93,7 +93,7 @@ fn scene() -> OperatorAction {
     OperatorAction::Scene {
         target: ActionTarget {
             name: "Camera <b>One</b>".into(),
-            uuid: Some("scene-1".into()),
+            uuid: ObsUuid::new("scene-1"),
         },
     }
 }
@@ -174,7 +174,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
     let mut state = connected();
     let target = ActionTarget {
         name: "Microphone".into(),
-        uuid: Some("input-1".into()),
+        uuid: ObsUuid::new("input-1"),
     };
     let mute = OperatorAction::SetMuted {
         target: target.clone(),
@@ -232,7 +232,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
         .as_ref()
         .unwrap()[0]
         .clone();
-    conflicting.target.uuid = Some("different".into());
+    conflicting.target.uuid = ObsUuid::new("different");
     state
         .workspace
         .input_catalog
@@ -254,7 +254,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
         .as_mut()
         .unwrap()[0]
         .target
-        .uuid = Some("replacement".into());
+        .uuid = ObsUuid::new("replacement");
     assert!(resolve(&state, &open).is_none());
 }
 
@@ -271,7 +271,7 @@ fn audio_actions_keep_identity_across_pages_and_renames() {
     let action = OperatorAction::SetMuted {
         target: ActionTarget {
             name: "Microphone".into(),
-            uuid: Some("input-1".into()),
+            uuid: ObsUuid::new("input-1"),
         },
         muted: true,
     };
@@ -320,7 +320,7 @@ fn replay_and_source_controls_require_current_observations() {
     }
     let target = ActionTarget {
         name: "Old".into(),
-        uuid: Some("id".into()),
+        uuid: ObsUuid::new("id"),
     };
     assert!(target.matches("Renamed", Some("id")));
     assert!(!target.matches("Old", None));
@@ -427,7 +427,7 @@ fn pin_state_reports_observations_instead_of_requested_values() {
                 .as_mut()
                 .unwrap()[0]
                 .target
-                .uuid = Some("replacement".into())
+                .uuid = ObsUuid::new("replacement")
         },
     ] {
         let mut state = connected();

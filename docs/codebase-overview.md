@@ -123,6 +123,15 @@ Application data types that do not depend on GTK or OBS crate types.
   symbols and modifier sets shortcuts are matched against.
 - `icon.rs`: the curated catalogue of scene and audio-source icons, mapping
   persisted keys to Nerd Fonts icon names.
+- `kernel.rs`: the shared kernel every context may use. It imports no other
+  domain module, and `architecture_tests` enforces that.
+- `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
+  never empty and never nil; a stored one that is either fails to parse.
+  `ObsRef<N>` is a name plus an optional `ObsUuid`, and `matches` never falls
+  back from a known uuid to a reused name. `resolve` returns a `Resolution`
+  (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and
+  `targets_distinct` checks that no two references in one configured set share
+  a name or an identity. `operator_action::ActionTarget` is `ObsRef<String>`.
 - `meter.rs`: audio level readings in decibels, the volume meter's zone
   thresholds, channel naming, and the per-input level snapshot.
 - `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and

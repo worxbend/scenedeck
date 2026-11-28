@@ -130,6 +130,7 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
     use crate::domain::{
         action_shortcut::{ActionBinding, ActionShortcut},
         hotkey::Modifiers,
+        kernel::identity::ObsUuid,
         operator_action::{ActionTarget, OperatorAction},
     };
     let mut registry = SceneRegistry::default();
@@ -141,7 +142,7 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
         action: OperatorAction::Scene {
             target: ActionTarget {
                 name: "Camera".into(),
-                uuid: Some("scene-1".into()),
+                uuid: ObsUuid::new("scene-1"),
             },
         },
         enabled: true,
@@ -167,7 +168,9 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
 
 #[test]
 fn audio_expectations_round_trip_locally_and_require_review_after_import() {
-    use crate::domain::{health::AudioRule, operator_action::ActionTarget};
+    use crate::domain::{
+        health::AudioRule, kernel::identity::ObsUuid, operator_action::ActionTarget,
+    };
     assert!(serde_json::from_str::<SceneRegistry>("{}")
         .unwrap()
         .audio_alerts
@@ -176,7 +179,7 @@ fn audio_expectations_round_trip_locally_and_require_review_after_import() {
         audio_alerts: vec![AudioRule {
             target: ActionTarget {
                 name: "Mic".into(),
-                uuid: Some("mic-one".into()),
+                uuid: ObsUuid::new("mic-one"),
             },
             enabled: true,
             silence: true,
@@ -203,7 +206,10 @@ fn audio_expectations_round_trip_locally_and_require_review_after_import() {
 
 #[test]
 fn live_pins_keep_order_and_identity_locally_but_import_disabled() {
-    use crate::domain::operator_action::{ActionTarget, OperatorAction, OperatorPin};
+    use crate::domain::{
+        kernel::identity::ObsUuid,
+        operator_action::{ActionTarget, OperatorAction, OperatorPin},
+    };
     assert!(serde_json::from_str::<SceneRegistry>("{}")
         .unwrap()
         .quick_actions
@@ -214,7 +220,7 @@ fn live_pins_keep_order_and_identity_locally_but_import_disabled() {
                 action: OperatorAction::SetMuted {
                     target: ActionTarget {
                         name: "Old name".into(),
-                        uuid: Some("mic-1".into()),
+                        uuid: ObsUuid::new("mic-1"),
                     },
                     muted: true,
                 },

@@ -226,6 +226,7 @@ impl PreflightReview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::domain::meter::{ChannelLevel, InputLevels};
     struct Fixture {
         plan: PreflightPlan,
@@ -240,14 +241,14 @@ mod tests {
             let start = Instant::now();
             let mic = ActionTarget {
                 name: "Mic".into(),
-                uuid: Some("mic-id".into()),
+                uuid: ObsUuid::new("mic-id"),
             };
             let mut fixture = Self {
                 plan: PreflightPlan {
                     expected_collection: "Show".into(),
                     required_scenes: vec![ActionTarget {
                         name: "Camera".into(),
-                        uuid: Some("scene-id".into()),
+                        uuid: ObsUuid::new("scene-id"),
                     }],
                     microphone: Some(mic.clone()),
                     manual_items: vec!["Guests ready".into()],
@@ -362,7 +363,7 @@ mod tests {
         fixture.scenes[0].id = "Camera".into();
         fixture.scenes[0].uuid = Some("replacement".into());
         fixture.inputs[0].target.name = "Mic".into();
-        fixture.inputs[0].target.uuid = Some("replacement".into());
+        fixture.inputs[0].target.uuid = ObsUuid::new("replacement");
         let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
         assert_eq!(report.scenes, [CheckStatus::Failed]);
         assert_eq!(report.microphone[0], CheckStatus::Failed);

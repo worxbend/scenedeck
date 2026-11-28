@@ -76,7 +76,7 @@ fn native_audio_rules_save_selected_inputs_and_preserve_missing_identity() {
                 .as_mut()
                 .unwrap()[0]
                 .target
-                .uuid = Some("replacement".into());
+                .uuid = ObsUuid::new("replacement");
             state.workspace.audio[0].uuid = Some("replacement".into());
         }
         show(parent.upcast_ref(), &nav);

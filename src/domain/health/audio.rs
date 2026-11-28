@@ -193,7 +193,9 @@ impl AudioMonitor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{meter::InputLevels, operator_action::ActionTarget};
+    use crate::domain::{
+        kernel::identity::ObsUuid, meter::InputLevels, operator_action::ActionTarget,
+    };
 
     struct Fixture {
         start: Instant,
@@ -207,7 +209,7 @@ mod tests {
         fn new() -> Self {
             let target = ActionTarget {
                 name: "Mic".into(),
-                uuid: Some("mic-id".into()),
+                uuid: ObsUuid::new("mic-id"),
             };
             Self {
                 start: Instant::now(),
@@ -399,7 +401,7 @@ mod tests {
             AudioState::Monitoring
         );
         f.inputs[0].target.name = "Mic".into();
-        f.inputs[0].target.uuid = Some("replacement".into());
+        f.inputs[0].target.uuid = ObsUuid::new("replacement");
         f.feed(2, 0.0, 0.0);
         assert_eq!(
             f.monitor.states(f.start + Duration::from_secs(2))[0].1,

@@ -2,6 +2,7 @@
 
 use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
 use crate::domain::control::{ControlAction, MediaAction};
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
@@ -360,7 +361,7 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
             OperatorAction::Scene {
                 target: ActionTarget {
                     name: scene.id.clone(),
-                    uuid: scene.uuid.clone(),
+                    uuid: scene.uuid.clone().and_then(ObsUuid::new),
                 },
             },
             label,
@@ -650,7 +651,9 @@ pub(super) fn execute(nav: &NavigationContext, action: &CatalogAction) -> bool {
                 | OperatorAction::ToggleMuted { target }
                 | OperatorAction::RestartMedia { target }
                 | OperatorAction::SetFilterEnabled { target, .. }
-                | OperatorAction::ToggleFilter { target, .. } => target.uuid.clone(),
+                | OperatorAction::ToggleFilter { target, .. } => {
+                    target.uuid.clone().map(String::from)
+                }
                 _ => None,
             };
             crate::ui::workspace::act_identified(nav, control, uuid);

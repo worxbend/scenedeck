@@ -412,6 +412,7 @@ mod tests {
     use crate::domain::{
         action_shortcut::ActionShortcut,
         hotkey::Modifiers,
+        kernel::identity::ObsUuid,
         operator_action::{ActionTarget, OperatorAction},
     };
 
@@ -422,7 +423,7 @@ mod tests {
             action: OperatorAction::OpenSource {
                 target: ActionTarget {
                     name: "Microphone".into(),
-                    uuid: Some("input-1".into()),
+                    uuid: ObsUuid::new("input-1"),
                 },
             },
             enabled: true,

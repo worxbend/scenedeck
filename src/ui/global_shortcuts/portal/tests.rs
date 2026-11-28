@@ -325,6 +325,7 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
             domain::{
                 action_shortcut::{ActionBinding, ActionShortcut},
                 hotkey::Modifiers,
+                kernel::identity::ObsUuid,
                 operator_action::{ActionTarget, OperatorAction},
             },
         };
@@ -334,7 +335,7 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
         let action = OperatorAction::OpenSource {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: Some("input-1".into()),
+                uuid: ObsUuid::new("input-1"),
             },
         };
         nav.state.borrow_mut().registry.action_bindings = vec![ActionBinding {

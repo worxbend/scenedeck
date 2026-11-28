@@ -227,6 +227,7 @@ pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
 mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::domain::output::OutputStatus;
     use crate::domain::output_result::{OutputResultKind, OutputResultStatus};
     use std::time::Instant;
@@ -515,7 +516,7 @@ mod tests {
         state.workspace.selected_input = Some("Editor".into());
         let target = ActionTarget {
             name: "Clip".into(),
-            uuid: Some("clip-1".into()),
+            uuid: ObsUuid::new("clip-1"),
         };
         let token = state.workspace.inspect_operator_input(target.clone());
         let mut event = completion(&state);

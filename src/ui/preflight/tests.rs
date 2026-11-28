@@ -2,6 +2,7 @@ use super::*;
 use crate::infra::clock::Now;
 use crate::{
     domain::{
+        kernel::identity::ObsUuid,
         operator_action::ActionTarget,
         output::{OutputKind, OutputStatus},
         preflight::SavedPreflight,
@@ -198,11 +199,11 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
                 expected_collection: "Missing collection".into(),
                 required_scenes: vec![ActionTarget {
                     name: "Missing <b>scene</b>".into(),
-                    uuid: Some("absent".into()),
+                    uuid: ObsUuid::new("absent"),
                 }],
                 microphone: Some(ActionTarget {
                     name: "Missing microphone".into(),
-                    uuid: Some("absent-mic".into()),
+                    uuid: ObsUuid::new("absent-mic"),
                 }),
                 ..Default::default()
             },

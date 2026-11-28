@@ -1,5 +1,6 @@
 //! Saved audio values retain exact observed gain and stable input identity.
 
+use super::kernel::identity::targets_distinct;
 use super::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -57,23 +58,11 @@ pub(crate) fn valid_name(name: &str) -> bool {
 
 impl AudioPreset {
     pub(crate) fn valid(&self) -> bool {
+        let targets: Vec<&ActionTarget> = self.inputs.iter().map(|input| &input.target).collect();
         !self.inputs.is_empty()
             && self.inputs.len() <= INPUT_LIMIT
-            && self.inputs.iter().all(|input| {
-                !input.target.name.is_empty()
-                    && input.target.uuid.as_ref().is_none_or(|id| !id.is_empty())
-                    && self
-                        .inputs
-                        .iter()
-                        .filter(|other| {
-                            other.target.name == input.target.name
-                                || input
-                                    .target
-                                    .matches(&other.target.name, other.target.uuid.as_deref())
-                        })
-                        .count()
-                        == 1
-            })
+            && targets.iter().all(|target| !target.name.is_empty())
+            && targets_distinct(&targets)
     }
 }
 
@@ -99,6 +88,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::storage::registry::SceneRegistry;
 
     #[test]
@@ -117,7 +107,7 @@ mod tests {
                     inputs: vec![PresetInput {
                         target: ActionTarget {
                             name: "Microphone".into(),
-                            uuid: Some("input-1".into()),
+                            uuid: ObsUuid::new("input-1"),
                         },
                         muted: false,
                         gain: PresetGain::try_from(gain).unwrap(),
