@@ -20,13 +20,13 @@ use crate::controller::state::{
 };
 use crate::domain::mixer::{MixerGrouping, MixerMode};
 use crate::domain::{audio::gain::Decibels, audio::AudioInput, kernel::identity::InputName};
+use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::fader_level_text;
-use crate::ui::widgets::audio_card;
-use crate::ui::widgets::status_page::status_page;
+use crate::ui::widgets::{audio_card, status_page::status_page};
 use crate::ui::{index_of, insert_compact_flow_child, string_list};
-use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 use i18n_embed_fl::fl;
 
 type MixerBinding = (
@@ -100,7 +100,7 @@ impl MixerPageHandle {
             ));
         }
         if let Some(controls) = self.controls.upgrade() {
-            controls.set_description(Some(&state.mixer.mode.description()));
+            controls.set_description(Some(&mixer_mode_description(state.mixer.mode)));
         }
     }
 
@@ -413,7 +413,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
 
         let controls = PreferencesGroup::builder()
             .title(fl!(LANGUAGE_LOADER, "mixer-controls-title"))
-            .description(mixer.mode.description())
+            .description(mixer_mode_description(mixer.mode))
             .build();
 
         let mode_row = build_mode_row(nav, mixer.mode, refresh_tracker);

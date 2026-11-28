@@ -18,22 +18,6 @@ impl MixerMode {
     /// Every mode, in the order the Mixer page lists them.
     pub const ALL: [Self; 3] = [Self::ActiveScene, Self::SelectedScene, Self::PinnedScene];
 
-    pub fn label(self) -> String {
-        match self {
-            Self::ActiveScene => fl!(LANGUAGE_LOADER, "mixer-mode-active"),
-            Self::SelectedScene => fl!(LANGUAGE_LOADER, "mixer-mode-selected"),
-            Self::PinnedScene => fl!(LANGUAGE_LOADER, "mixer-mode-pinned"),
-        }
-    }
-
-    pub fn description(self) -> String {
-        match self {
-            Self::ActiveScene => fl!(LANGUAGE_LOADER, "mixer-mode-active-desc"),
-            Self::SelectedScene => fl!(LANGUAGE_LOADER, "mixer-mode-selected-desc"),
-            Self::PinnedScene => fl!(LANGUAGE_LOADER, "mixer-mode-pinned-desc"),
-        }
-    }
-
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::ActiveScene => "active",
