@@ -1,5 +1,6 @@
 use i18n_embed_fl::fl;
 
+use super::kernel::identity::ObsIdentified;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Minimum fader gain; this position denotes exact digital silence.
@@ -122,5 +123,15 @@ impl AudioInput {
         } else {
             Some(self.parent_scene_path.join(" / "))
         }
+    }
+}
+
+impl ObsIdentified for AudioInput {
+    fn obs_name(&self) -> &str {
+        &self.id
+    }
+
+    fn obs_uuid(&self) -> Option<&str> {
+        self.uuid.as_deref()
     }
 }

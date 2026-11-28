@@ -2,7 +2,7 @@
 
 use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
 use crate::domain::control::{ControlAction, MediaAction};
-use crate::domain::kernel::identity::ObsUuid;
+use crate::domain::kernel::identity::{self, ObsUuid};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
@@ -79,15 +79,7 @@ pub(super) fn observed_label(state: &AppState, action: &OperatorAction) -> Optio
             fl!(LANGUAGE_LOADER, "output-state-inactive")
         }),
         OperatorAction::Scene { target } => {
-            let mut scenes = state
-                .scene_inventory
-                .scenes
-                .iter()
-                .filter(|scene| target.matches(&scene.id, scene.uuid.as_deref()));
-            let scene = scenes.next()?;
-            if scenes.next().is_some() {
-                return None;
-            }
+            let scene = identity::resolve(&state.scene_inventory.scenes, target).unique()?;
             let studio = &state.workspace.snapshot.as_ref()?.studio;
             Some(if studio.program.as_deref() == Some(&scene.id) {
                 fl!(LANGUAGE_LOADER, "scene-card-program-label")
@@ -171,19 +163,13 @@ fn resolve_with_inputs(
         if state.show_registry.status != RegistryStatus::Ready {
             return None;
         }
-        let mut matches = state
-            .scene_inventory
+        let scene = identity::resolve(&state.scene_inventory.scenes, target).unique()?;
+        if !state
+            .registry
             .scenes
-            .iter()
-            .filter(|scene| target.matches(&scene.id, scene.uuid.as_deref()));
-        let scene = matches.next()?;
-        if matches.next().is_some()
-            || !state
-                .registry
-                .scenes
-                .get(&scene.id)?
-                .role?
-                .is_live_switchable()
+            .get(&scene.id)?
+            .role?
+            .is_live_switchable()
         {
             return None;
         }
@@ -214,19 +200,7 @@ fn resolve_with_inputs(
         | OperatorAction::ToggleFilter { target, .. } => target,
         _ => return None,
     };
-    let mut matches = targets
-        .iter()
-        .filter(|input| target.matches(&input.name, input.uuid.as_deref()));
-    let input = matches.next()?;
-    if matches.next().is_some()
-        || targets
-            .iter()
-            .filter(|other| other.name == input.name)
-            .count()
-            != 1
-    {
-        return None;
-    }
+    let input = identity::resolve(targets, target).unique()?;
     if matches!(action, OperatorAction::OpenSource { .. }) {
         return Some(Resolved::OpenSource(input.name.clone()));
     }

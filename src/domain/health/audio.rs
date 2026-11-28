@@ -2,6 +2,7 @@
 use super::*;
 use crate::domain::{
     audio::AudioInput,
+    kernel::identity::resolve,
     meter::InputLevelSnapshot,
     operator_input::{resolve_input, InputIdentity},
 };
@@ -96,11 +97,7 @@ impl AudioMonitor {
                 continue;
             };
             watch.name = input.target.name.clone();
-            let mut matches = data
-                .audio
-                .iter()
-                .filter(|audio| input.target.matches(&audio.id, audio.uuid.as_deref()));
-            let audio = matches.next().filter(|_| matches.next().is_none());
+            let audio = resolve(data.audio, &input.target).unique();
             let reading = data
                 .levels
                 .get(&input.target.name)

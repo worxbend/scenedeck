@@ -40,8 +40,9 @@ pub(crate) struct SavedPreflight {
 
 use super::{
     audio::AudioInput,
+    kernel::identity::{resolve, Resolution},
     meter::InputLevelSnapshot,
-    operator_input::{resolve_input, InputIdentity},
+    operator_input::InputIdentity,
     scene::Scene,
 };
 use std::time::{Duration, Instant};
@@ -128,15 +129,10 @@ impl PreflightReview {
                     if collection != Passed {
                         return Unknown;
                     }
-                    match data
-                        .scenes
-                        .iter()
-                        .filter(|scene| target.matches(&scene.id, scene.uuid.as_deref()))
-                        .count()
-                    {
-                        0 => Failed,
-                        1 => Passed,
-                        _ => Unknown,
+                    match resolve(data.scenes, target) {
+                        Resolution::Unique(_) => Passed,
+                        Resolution::Missing => Failed,
+                        Resolution::Ambiguous => Unknown,
                     }
                 })
                 .collect(),
@@ -160,14 +156,11 @@ impl PreflightReview {
             report.microphone = [Skipped; 3];
         } else if collection == Passed {
             if let (Some(target), Some(inputs)) = (&plan.microphone, data.inputs) {
-                if let Some(input) = resolve_input(inputs, target) {
+                let resolution = resolve(inputs, target);
+                if let Resolution::Unique(input) = resolution {
                     report.microphone_name = Some(input.target.name.clone());
                     report.microphone[0] = Passed;
-                    let mut audio = data
-                        .audio
-                        .iter()
-                        .filter(|audio| input.target.matches(&audio.id, audio.uuid.as_deref()));
-                    if let Some(input_audio) = audio.next().filter(|_| audio.next().is_none()) {
+                    if let Some(input_audio) = resolve(data.audio, &input.target).unique() {
                         report.microphone[1] = outcome(!input_audio.muted);
                         if !input_audio.muted {
                             if let Some((levels, at)) = data
@@ -199,10 +192,7 @@ impl PreflightReview {
                             }
                         }
                     }
-                } else if !inputs
-                    .iter()
-                    .any(|input| target.matches(&input.target.name, input.target.uuid.as_deref()))
-                {
+                } else if matches!(resolution, Resolution::Missing) {
                     report.microphone[0] = Failed;
                 }
             }

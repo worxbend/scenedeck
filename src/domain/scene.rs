@@ -1,5 +1,7 @@
 //! Scene inventory state normalized from OBS.
 
+use super::kernel::identity::ObsIdentified;
+
 /// Current name used for OBS scene controls. Matches `sceneName`.
 pub type SceneId = String;
 
@@ -11,6 +13,16 @@ pub struct Scene {
     pub id: SceneId,
     /// Persistent OBS identity, when the server supplies a non-nil UUID.
     pub uuid: Option<String>,
+}
+
+impl ObsIdentified for Scene {
+    fn obs_name(&self) -> &str {
+        &self.id
+    }
+
+    fn obs_uuid(&self) -> Option<&str> {
+        self.uuid.as_deref()
+    }
 }
 
 /// Full scene list plus the currently active scene.
