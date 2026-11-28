@@ -2,7 +2,7 @@
 
 use std::{collections::VecDeque, time::Duration};
 
-use crate::services::audio_service::AudioService;
+use crate::domain::audio::gain::LinearGain;
 
 pub const VOLUME_SLIDER_DEBOUNCE: Duration = Duration::from_millis(120);
 
@@ -30,14 +30,14 @@ pub struct VolumeChangeDebouncer {
 impl VolumeChangeDebouncer {
     pub fn new(initial_volume: f64) -> Self {
         Self {
-            last_sent: Some(AudioService::sanitize_volume_mul(initial_volume)),
+            last_sent: Some(clamped_to_fader(initial_volume)),
             pending: None,
             sent_history: VecDeque::new(),
         }
     }
 
     pub fn queue(&mut self, volume_mul: f64) {
-        self.pending = Some(AudioService::sanitize_volume_mul(volume_mul));
+        self.pending = Some(clamped_to_fader(volume_mul));
     }
 
     pub fn take_due(&mut self) -> Option<f64> {
@@ -51,7 +51,7 @@ impl VolumeChangeDebouncer {
     }
 
     pub fn mark_sent(&mut self, volume_mul: f64) {
-        let volume_mul = AudioService::sanitize_volume_mul(volume_mul);
+        let volume_mul = clamped_to_fader(volume_mul);
         self.last_sent = Some(volume_mul);
         if self.sent_history.len() == MAX_SENT_GAIN_HISTORY {
             self.sent_history.pop_front();
@@ -64,7 +64,7 @@ impl VolumeChangeDebouncer {
     /// An echo of any retained send cannot supersede a newer unsent edit. Other
     /// observations remain authoritative, including readback after a failed send.
     pub fn reset_to_observed(&mut self, volume_mul: f64) -> bool {
-        let volume_mul = AudioService::sanitize_volume_mul(volume_mul);
+        let volume_mul = clamped_to_fader(volume_mul);
         let sent_echo = self.sent_history.iter().any(|sent| {
             // OBS receives f32 gain; tolerate its round-trip representation only.
             (sent - volume_mul).abs() <= f64::from(f32::EPSILON) * sent.abs().max(volume_mul.abs())
@@ -83,18 +83,27 @@ impl VolumeChangeDebouncer {
 
     fn should_send(&self, volume_mul: f64) -> bool {
         self.last_sent
-            .map(|last| {
-                (AudioService::volume_mul_to_db(volume_mul) - AudioService::volume_mul_to_db(last))
-                    .abs()
-                    >= VOLUME_MEANINGFUL_DELTA_DB
-            })
+            .map(|last| (decibels(volume_mul) - decibels(last)).abs() >= VOLUME_MEANINGFUL_DELTA_DB)
             .unwrap_or(true)
     }
+}
+
+fn clamped_to_fader(volume_mul: f64) -> f64 {
+    LinearGain::new(volume_mul).clamped_to_fader().into()
+}
+
+fn decibels(volume_mul: f64) -> f64 {
+    LinearGain::new(volume_mul).to_db().into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::audio::gain::VolumeDb;
+
+    fn gain_at(db: f64) -> f64 {
+        VolumeDb::clamped(db).to_gain().into()
+    }
 
     #[test]
     fn debouncer_coalesces_pending_slider_values() {
@@ -131,8 +140,8 @@ mod tests {
     #[test]
     fn delayed_sent_echo_preserves_newer_pending_gain() {
         let mut debouncer = VolumeChangeDebouncer::new(1.0);
-        let sent = AudioService::volume_db_to_mul(-6.0);
-        let newer = AudioService::volume_db_to_mul(-9.0);
+        let sent = gain_at(-6.0);
+        let newer = gain_at(-9.0);
         debouncer.queue(sent);
         assert_eq!(debouncer.take_due(), Some(sent));
         debouncer.queue(newer);
@@ -148,9 +157,9 @@ mod tests {
     fn multiple_outstanding_sends_preserve_newer_pending_gain() {
         for reverse_echoes in [false, true] {
             let mut debouncer = VolumeChangeDebouncer::new(1.0);
-            let a = AudioService::volume_db_to_mul(-6.0);
-            let b = AudioService::volume_db_to_mul(-9.0);
-            let c = AudioService::volume_db_to_mul(-12.0);
+            let a = gain_at(-6.0);
+            let b = gain_at(-9.0);
+            let c = gain_at(-12.0);
             debouncer.queue(a);
             assert_eq!(debouncer.take_due(), Some(a));
             debouncer.queue(b);
@@ -291,7 +300,7 @@ mod tests {
         debouncer.queue(f64::NAN);
         assert_eq!(debouncer.take_due(), Some(0.0));
 
-        debouncer.mark_sent(AudioService::max_volume_mul() + 1.0);
+        debouncer.mark_sent(gain_at(0.0) + 1.0);
         debouncer.queue(f64::INFINITY);
         assert_eq!(debouncer.take_due(), Some(0.0));
     }

@@ -109,8 +109,8 @@ only goes down: lower it in the change that lowers the count, never raise it.
 | --- | --- |
 | `src/obs/` | The **only** module allowed to import `obws`. `client.rs` wraps the client; `mapper.rs` converts OBS types into domain types before they cross out. |
 | `src/controller/` | Orchestration. `app_controller.rs` routes commands and delegates to `session_controller.rs` (connect/reconnect/disconnect task ownership), `refresh_controller.rs` (refresh helpers, stats polling, OBS event stream), `output_controller.rs` (stream/record guards). Runtime deps (config, keyring) are injected via `dependencies.rs`. |
-| `src/domain/` | Pure app concepts — scenes, roles, audio, graph, diagnostics, appearance, mixer selection, output/stats. No GTK, no `obws`. |
-| `src/services/` | Pure/mostly-pure logic over domain snapshots — Doctor checks, graph edge classification, audio dB conversion and debouncing. |
+| `src/domain/` | Pure app concepts — scenes, roles, audio (gain and decibels in `audio/gain.rs`), graph, diagnostics, appearance, mixer selection, output/stats. No GTK, no `obws`. |
+| `src/services/` | Pure/mostly-pure logic over domain snapshots — Doctor checks, graph edge classification, fader debouncing. |
 | `src/storage/` | Local persistence: `config.json`, `show-workspaces.json`, legacy `registry.json`, XDG paths, Secret Service keyring. Storage structs are the serde representation. Services take domain snapshots (`SceneRegistry::snapshot()` gives `SceneRegistrySnapshot`), but `AppState` and `src/ui/` still hold and mutate the storage `SceneRegistry` directly until the curation aggregate lands. |
 | `src/ui/` | GTK widget construction, pages, theme/CSS, actions, `background_io.rs`. |
 | `src/infra/` | `error.rs` (`AppError`), `logging.rs`, `i18n.rs`, `sync.rs` (`lock_or_recover`), `clock.rs` (`unix_ms`, `Now`). A leaf: imports no other application module, so it takes plain values (e.g. `i18n::init` takes a locale tag). |

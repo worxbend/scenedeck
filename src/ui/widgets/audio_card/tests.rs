@@ -62,7 +62,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
                     } else {
                         build(&input, nav.clone())
                     };
-                    let a = AudioService::volume_db_to_mul(-6.0);
+                    let a = f64::from(VolumeDb::clamped(-6.0).to_gain());
                     card.vol_scale.set_value(-6.0);
                     pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
                     let b_db = if immediate_b {
@@ -73,7 +73,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
                         pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
                         -9.0
                     };
-                    let b = AudioService::volume_db_to_mul(b_db);
+                    let b = f64::from(VolumeDb::clamped(b_db).to_gain());
                     let assert_dispatched = |gains: &[f64]| {
                         GAIN_DISPATCHES.with_borrow(|log| {
                             let log = log.as_ref().unwrap();
@@ -93,7 +93,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
                     card.vol_scale.set_value(-12.0);
                     for echo in if reverse_echoes { [b, a] } else { [a, b] } {
                         let echo = f64::from(echo as f32);
-                        card.update_volume(echo, AudioService::volume_mul_to_db(echo));
+                        card.update_volume(echo, f64::from(LinearGain::new(echo).to_db()));
                         assert_eq!(
                             card.vol_scale.value(),
                             -12.0,
@@ -106,12 +106,12 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
                         );
                     }
                     pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
-                    let c = AudioService::volume_db_to_mul(-12.0);
+                    let c = f64::from(VolumeDb::clamped(-12.0).to_gain());
                     assert_dispatched(&[a, b, c]);
 
                     // Unmatched actual external observations still win.
                     card.vol_scale.set_value(-15.0);
-                    card.update_volume(AudioService::volume_db_to_mul(-3.0), -3.0);
+                    card.update_volume(f64::from(VolumeDb::clamped(-3.0).to_gain()), -3.0);
                     assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
                     assert!(card.volume_debounce_source.borrow().is_none());
                     pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
@@ -157,8 +157,8 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
             assert!(card.volume_debounce_source.borrow().is_none());
             card.vol_scale.set_value(-9.0);
-            let sent = f64::from(AudioService::volume_db_to_mul(-6.0) as f32);
-            card.update_volume(sent, AudioService::volume_mul_to_db(sent));
+            let sent = f64::from(f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32);
+            card.update_volume(sent, f64::from(LinearGain::new(sent).to_db()));
             assert_eq!(
                 card.vol_scale.value(),
                 -9.0,
@@ -172,11 +172,11 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
             assert!(card.volume_debounce_source.borrow().is_none());
             let mut sent_state = card.volume_debouncer.borrow().clone();
-            sent_state.queue(AudioService::volume_db_to_mul(-9.0));
+            sent_state.queue(f64::from(VolumeDb::clamped(-9.0).to_gain()));
             assert_eq!(sent_state.take_due(), None, "newer gain was not sent");
 
             card.vol_scale.set_value(-12.0);
-            let external = AudioService::volume_db_to_mul(-3.0);
+            let external = f64::from(VolumeDb::clamped(-3.0).to_gain());
             card.update_volume(external, -3.0);
             assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
             assert!(card.volume_debounce_source.borrow().is_none());
@@ -201,7 +201,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             assert!(card.volume_debounce_source.borrow().is_none());
             assert_eq!(
                 card.volume_debouncer.borrow_mut().take_due(),
-                Some(AudioService::volume_db_to_mul(-15.0)),
+                Some(f64::from(VolumeDb::clamped(-15.0).to_gain())),
                 "stale scope consumed a send"
             );
             let root = card.root.downgrade();

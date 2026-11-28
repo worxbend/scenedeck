@@ -8,9 +8,10 @@ use crate::controller::state::{
     MixerVisibleAudioStatus,
 };
 use crate::controller::test_support::state::app_state;
+use crate::domain::audio::gain::Decibels;
 use crate::domain::audio::AudioInput;
 use crate::domain::mixer::MixerMode;
-use crate::services::audio_service::AudioService;
+use crate::ui::presenters::audio::fader_level_text;
 
 #[test]
 fn mixer_structure_ignores_audio_echoes_but_tracks_membership_and_scope() {
@@ -224,7 +225,7 @@ fn mixer_inspection_line_volume_labels_match_audio_card_formatter() {
         assert_eq!(card["name"], *name);
         assert_eq!(
             card["volume_label"],
-            AudioService::format_db(AudioService::sanitize_volume_db(*volume_db)),
+            fader_level_text(Decibels::new(*volume_db).fader_level()),
             "inspection label should match rendered audio-card formatter for {name}"
         );
     }

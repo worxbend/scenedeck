@@ -1,5 +1,6 @@
 //! Saved audio values retain exact observed gain and stable input identity.
 
+use super::audio::gain::PRESET_RANGE;
 use super::kernel::identity::targets_distinct;
 use super::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
@@ -22,7 +23,7 @@ impl Eq for PresetGain {}
 impl TryFrom<f64> for PresetGain {
     type Error = &'static str;
     fn try_from(value: f64) -> Result<Self, Self::Error> {
-        if value.is_finite() && (0.0..=20.0).contains(&value) {
+        if value.is_finite() && PRESET_RANGE.contains(&value) {
             Ok(Self(value))
         } else {
             Err("Audio preset gain must be finite and between 0 and 20")

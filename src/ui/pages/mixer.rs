@@ -19,11 +19,11 @@ use crate::controller::state::{
     MixerVisibleRenderSource,
 };
 use crate::domain::mixer::{MixerGrouping, MixerMode};
-use crate::domain::{audio::AudioInput, kernel::identity::InputName};
+use crate::domain::{audio::gain::Decibels, audio::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::services::audio_service::AudioService;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
+use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::audio_card;
 use crate::ui::widgets::status_page::status_page;
 use crate::ui::{index_of, insert_compact_flow_child, string_list};
@@ -959,7 +959,7 @@ fn format_mixer_inspection_line(
                 "muted": input.muted,
                 "volume_mul": input.volume_mul,
                 "volume_db": input.volume_db,
-                "volume_label": AudioService::format_db(AudioService::sanitize_volume_db(input.volume_db)),
+                "volume_label": fader_level_text(Decibels::new(input.volume_db).fader_level()),
             })
         })
         .collect();

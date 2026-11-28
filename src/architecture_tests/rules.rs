@@ -137,7 +137,7 @@ fn domain_types_depend_on_neither_gtk_nor_obs() {
 
 /// Services stay free of GTK.
 ///
-/// `src/services/` is pure logic over domain snapshots — dB conversion,
+/// `src/services/` is pure logic over domain snapshots — fader debouncing,
 /// graph edge classification, the Doctor's checks. Keeping GTK out is what
 /// lets those rules be tested by calling them, with no display, no main
 /// loop, and no widget tree to assemble first.

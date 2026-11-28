@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use i18n_embed_fl::fl;
 
-use crate::domain::audio::VolumeDb;
+use crate::domain::audio::gain::VolumeDb;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 

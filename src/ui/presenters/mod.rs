@@ -4,5 +4,6 @@
 //! builds no widgets and reads no `AppState`, so every surface that shows the
 //! same value renders the same text, and tests need no display.
 
+pub(crate) mod audio;
 pub(crate) mod output_status;
 pub(crate) mod save_error;

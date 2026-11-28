@@ -1,6 +1,7 @@
 use super::*;
 use crate::controller::app_controller::AppController;
 use crate::controller::test_support::state::{app_state, input};
+use crate::domain::audio::gain::{LinearGain, VolumeDb};
 use crate::domain::scene::{Scene, SceneInventory};
 
 #[test]
@@ -61,8 +62,8 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
             crate::services::audio_debounce::VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30),
         );
         scale.set_value(-9.0);
-        let sent = f64::from(AudioService::volume_db_to_mul(-6.0) as f32);
-        let sent_db = AudioService::volume_mul_to_db(sent);
+        let sent = f64::from(f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32);
+        let sent_db = f64::from(LinearGain::new(sent).to_db());
         {
             let mut state = nav.state.borrow_mut();
             state.audio_inputs[1].volume_mul = sent;
@@ -78,7 +79,7 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
         let focus = gtk4::prelude::RootExt::focus(&window).unwrap();
         for index in 0..128 {
             let mul = 0.1 + index as f64 / 200.0;
-            let db = AudioService::volume_mul_to_db(mul);
+            let db = f64::from(LinearGain::new(mul).to_db());
             {
                 let mut state = nav.state.borrow_mut();
                 state.audio_inputs[0].muted = index % 2 == 0;

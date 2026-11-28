@@ -12,11 +12,13 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::ObsStatus;
+use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};
 use crate::domain::workflow::ScopeBinding;
 use crate::domain::{audio::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::services::audio_service::{AudioService, VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
+use crate::services::audio_debounce::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::ui::navigation::NavigationContext;
+use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::{icon_picker, volume_meter};
 
 /// Icon on the card's overflow button, which opens the icon chooser.
@@ -49,7 +51,7 @@ pub(crate) struct AudioCardHandle {
     volume_debounce_source: Rc<RefCell<Option<SourceId>>>,
     mute_signal_id: glib::SignalHandlerId,
     vol_signal_id: Rc<glib::SignalHandlerId>,
-    observed_volume: Cell<(f64, f64)>,
+    observed_volume: Cell<(LinearGain, VolumeDb)>,
 }
 
 impl Drop for AudioCardHandle {
@@ -116,12 +118,11 @@ impl AudioCardHandle {
                 source.remove();
             }
             let (mul, db) = self.observed_volume.get();
-            *self.volume_debouncer.borrow_mut() = VolumeChangeDebouncer::new(mul);
+            *self.volume_debouncer.borrow_mut() = VolumeChangeDebouncer::new(mul.into());
             self.vol_scale.block_signal(self.vol_signal_id.as_ref());
-            self.vol_scale
-                .set_value(AudioService::slider_db_from_mul(mul));
+            self.vol_scale.set_value(mul.fader_level().into());
             self.vol_scale.unblock_signal(self.vol_signal_id.as_ref());
-            self.db_label.set_text(&AudioService::format_db(db));
+            self.db_label.set_text(&fader_level_text(db));
         }
         self.root.set_sensitive(available);
     }
@@ -136,15 +137,15 @@ impl AudioCardHandle {
 
     /// Update volume from an OBS event without triggering the dispatch signal.
     pub(crate) fn update_volume(&self, mul: f64, db: f64) {
-        let volume_mul = AudioService::sanitize_volume_mul(mul);
-        let volume_db = AudioService::sanitize_volume_db(db);
+        let volume_mul = LinearGain::new(mul).clamped_to_fader();
+        let volume_db = Decibels::new(db).fader_level();
         if self.observed_volume.replace((volume_mul, volume_db)) == (volume_mul, volume_db) {
             return;
         }
         if !self
             .volume_debouncer
             .borrow_mut()
-            .reset_to_observed(volume_mul)
+            .reset_to_observed(volume_mul.into())
         {
             return;
         }
@@ -152,10 +153,9 @@ impl AudioCardHandle {
             source_id.remove();
         }
         self.vol_scale.block_signal(self.vol_signal_id.as_ref());
-        self.vol_scale
-            .set_value(AudioService::slider_db_from_mul(volume_mul));
+        self.vol_scale.set_value(volume_mul.fader_level().into());
         self.vol_scale.unblock_signal(self.vol_signal_id.as_ref());
-        self.db_label.set_text(&AudioService::format_db(volume_db));
+        self.db_label.set_text(&fader_level_text(volume_db));
     }
 }
 
@@ -374,8 +374,8 @@ fn build_volume_controls(
     let scope = AudioTargetScope::capture(nav);
     let vol_scale = Scale::with_range(
         Orientation::Vertical,
-        AudioService::min_volume_db(),
-        AudioService::max_volume_db(),
+        *FADER_RANGE.start(),
+        *FADER_RANGE.end(),
         0.5,
     );
     vol_scale.set_widget_name(&format!("audio-fader-{input_id}"));
@@ -384,7 +384,7 @@ fn build_volume_controls(
         "audio-source-volume",
         source = input_id.as_str()
     ))]);
-    vol_scale.set_value(AudioService::slider_db_from_mul(input.volume_mul));
+    vol_scale.set_value(LinearGain::new(input.volume_mul).fader_level().into());
     vol_scale.set_inverted(OBS_FADER_INVERTED);
     vol_scale.set_draw_value(false);
     vol_scale.set_vexpand(false);
@@ -394,9 +394,9 @@ fn build_volume_controls(
     vol_scale.set_tooltip_text(Some(&fl!(LANGUAGE_LOADER, "audio-card-fader-tooltip")));
 
     let db_label = Label::builder()
-        .label(AudioService::format_db(AudioService::sanitize_volume_db(
-            input.volume_db,
-        )))
+        .label(fader_level_text(
+            Decibels::new(input.volume_db).fader_level(),
+        ))
         .xalign(0.0)
         .halign(Align::Start)
         // Reserve the longest readout ("-100.0 dB"). Otherwise changing gain
@@ -420,7 +420,7 @@ fn build_volume_controls(
             let Some(db_label) = db_label.upgrade() else {
                 return;
             };
-            let volume_mul = AudioService::volume_db_to_mul(scale.value());
+            let volume_mul = Decibels::new(scale.value()).fader_level().to_gain();
             let context = VolumeChangeContext {
                 scope: &scope,
                 vol_scale: scale,
@@ -432,7 +432,7 @@ fn build_volume_controls(
             apply_volume_change(
                 &nav,
                 &input_id,
-                volume_mul,
+                volume_mul.into(),
                 VolumeDispatch::Debounced,
                 context,
             );
@@ -559,8 +559,8 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
         mute_signal_id,
         vol_signal_id,
         observed_volume: Cell::new((
-            AudioService::sanitize_volume_mul(input.volume_mul),
-            AudioService::sanitize_volume_db(input.volume_db),
+            LinearGain::new(input.volume_mul).clamped_to_fader(),
+            Decibels::new(input.volume_db).fader_level(),
         )),
     }
 }
@@ -607,8 +607,8 @@ pub(crate) fn build_compact(
         volume_debounce_source: controls.debounce_source,
         vol_signal_id: controls.signal_id,
         observed_volume: Cell::new((
-            AudioService::sanitize_volume_mul(input.volume_mul),
-            AudioService::sanitize_volume_db(input.volume_db),
+            LinearGain::new(input.volume_mul).clamped_to_fader(),
+            Decibels::new(input.volume_db).fader_level(),
         )),
     }
 }
@@ -787,11 +787,11 @@ fn dispatch_db_adjust(
     delta_db: f64,
     context: VolumeChangeContext<'_>,
 ) {
-    let next_db = AudioService::adjust_volume_db(current_db, delta_db);
+    let next_db = Decibels::new(current_db).fader_level().nudged(delta_db);
     apply_volume_change(
         nav,
         input_id,
-        AudioService::volume_db_to_mul(next_db),
+        next_db.to_gain().into(),
         VolumeDispatch::Immediate,
         context,
     );
@@ -807,7 +807,7 @@ fn apply_volume_change(
     if !context.scope.is_current(nav) {
         return;
     }
-    let volume_mul = AudioService::sanitize_volume_mul(volume_mul);
+    let volume_mul = f64::from(LinearGain::new(volume_mul).clamped_to_fader());
     update_visible_volume(
         context.vol_scale,
         context.db_label,
@@ -870,16 +870,15 @@ fn update_visible_volume(
     vol_signal_id: Option<&glib::SignalHandlerId>,
     volume_mul: f64,
 ) {
+    let level = LinearGain::new(volume_mul).fader_level();
     if let Some(signal_id) = vol_signal_id {
         vol_scale.block_signal(signal_id);
-        vol_scale.set_value(AudioService::slider_db_from_mul(volume_mul));
+        vol_scale.set_value(level.into());
         vol_scale.unblock_signal(signal_id);
     } else {
-        vol_scale.set_value(AudioService::slider_db_from_mul(volume_mul));
+        vol_scale.set_value(level.into());
     }
-    db_label.set_text(&AudioService::format_db(AudioService::volume_mul_to_db(
-        volume_mul,
-    )));
+    db_label.set_text(&fader_level_text(level));
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@
 
 use i18n_embed_fl::fl;
 
+use crate::domain::audio::gain::LinearGain;
 use crate::domain::kernel::identity::InputName;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -88,17 +89,13 @@ impl ChannelLevel {
     }
 }
 
-/// Convert a linear level multiplier to decibels.
+/// Convert OBS's single-precision level multiplier to decibels.
 ///
 /// Zero, negative, and non-finite multipliers all mean "no signal" and map to
 /// negative infinity rather than to a huge negative number, so callers can test
 /// for silence without picking an arbitrary threshold.
-pub fn db_from_mul(mul: f32) -> f64 {
-    let mul = f64::from(mul);
-    if !mul.is_finite() || mul <= 0.0 {
-        return f64::NEG_INFINITY;
-    }
-    20.0 * mul.log10()
+fn db_from_mul(mul: f32) -> f64 {
+    LinearGain::new(f64::from(mul)).to_db().into()
 }
 
 /// The channels reported for one input in a single update.

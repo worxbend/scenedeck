@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::audio::{VolumeDb, MAX_VOLUME_DB, MIN_VOLUME_DB};
+use crate::domain::audio::gain::{VolumeDb, FADER_RANGE};
 use crate::domain::control::{ControlAction, MediaAction};
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
@@ -215,7 +215,7 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
         ("SetInputVolume", json!({})),
     ])
     .await;
-    for db in [MIN_VOLUME_DB, MAX_VOLUME_DB, -6.0] {
+    for db in [*FADER_RANGE.start(), *FADER_RANGE.end(), -6.0] {
         client
             .execute_control(&ControlAction::SetInputVolumeDb {
                 input: "Mic".into(),
@@ -230,7 +230,8 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
     let finite = request_data(&requests[3])["inputVolumeMul"]
         .as_f64()
         .unwrap();
-    assert!((finite - volume_db_to_mul(-6.0)).abs() < 0.000001);
+    let expected = f64::from(VolumeDb::clamped(-6.0).to_gain());
+    assert!((finite - expected).abs() < 0.000001);
     assert_eq!(requests.len(), 4);
 }
 

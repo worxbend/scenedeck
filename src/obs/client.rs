@@ -11,7 +11,6 @@ use obws::client::ConnectConfig;
 use obws::requests::EventSubscription;
 use obws::Client;
 
-use crate::domain::audio::volume_db_to_mul;
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
@@ -796,7 +795,7 @@ impl ObsClient {
                 .await
             }
             A::SetInputVolumeDb { input, db } => {
-                let mul = volume_db_to_mul(f64::from(*db)) as f32;
+                let mul = f64::from(db.to_gain()) as f32;
                 self.mutation(
                     valid,
                     self.inner.inputs().set_volume(

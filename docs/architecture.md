@@ -298,7 +298,8 @@ and action registration.
 
 `src/ui/presenters/` holds text formatters that several GTK surfaces share.
 `presenters::output_status` formats the stream and record labels for the
-transport bar and the window status bar. Presenters take domain values, build
+transport bar and the window status bar; `presenters::audio` formats the fader
+level readout for the audio cards and the Mixer inspection line. Presenters take domain values, build
 no widgets and read no `AppState`.
 
 Scene names and error messages come from OBS or the network, so the UI shows
@@ -625,7 +626,8 @@ current connection until another explicit opt-in or the next connection.
 ### Audio presets
 
 `domain::audio_preset` contains bounded named input snapshots. `PresetGain` has a
-private finite 0–20 multiplier with checked deserialization, allowing the registry
+private finite multiplier inside `domain::audio::gain::PRESET_RANGE` (0–20) with
+checked deserialization, allowing the registry
 to retain its equality contract without NaN or lossy decimal quantization.
 `SceneRegistry::audio_presets` is scoped and persisted with existing curation.
 `ui::audio_presets` captures from the fresh complete workspace input catalog/audio

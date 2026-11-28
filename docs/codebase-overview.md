@@ -109,8 +109,11 @@ Application orchestration.
 
 Application data types that do not depend on GTK or OBS crate types.
 
-- `audio.rs`: OBS audio input identity and volume state, and `VolumeDb`, the
-  finite fader level a volume command carries.
+- `audio.rs`: OBS audio input identity and volume state. Child
+  `audio/gain.rs`: `LinearGain` and `Decibels`, the two scales OBS reports a
+  level in, with the one gain-to-decibel formula; `VolumeDb`, the finite fader
+  level a volume command carries; `FADER_RANGE` (-100 to 0 dB, never a boost)
+  and `PRESET_RANGE` (0 to 20 linear, which a preset may store above 0 dB).
 - `control/values.rs`: the range-checked values a `ControlAction` carries:
   `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
 - `appearance.rs`: language, color mode, density, and theme preferences.
@@ -236,7 +239,8 @@ Higher-level logic over domain types.
   state machine.
 - `meter_service.rs`: volume meter ballistics — peak fall-off, peak hold, and
   the decibel-to-position mapping the meter is drawn against.
-- `audio_service.rs`: dB conversion, volume sanitization, and slider debouncing.
+- `audio_debounce.rs`: fader debouncing — which drag values are worth a
+  volume command, and which OBS gain echoes are our own sends.
 
 `src/storage/`
 
@@ -297,7 +301,8 @@ GTK and libadwaita UI.
 - `presenters/`: text formatters shared by several surfaces;
   `output_status` renders the stream and record labels and elapsed time;
   `save_error` renders the detail of a failed local save, including a save
-  refused by another SceneDeck process.
+  refused by another SceneDeck process; `audio` renders a fader level's dB
+  readout.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
   constructor; it escapes the description), and the
