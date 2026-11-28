@@ -236,6 +236,8 @@ Localized labels for domain values. Depends on `src/domain/` and
 import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 `value.label()`.
 
+- `appearance.rs`: the Settings language picker names (autonyms, plus the
+  localized system-default entry).
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label and the
   Inventory role descriptions.

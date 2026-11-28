@@ -1,0 +1,25 @@
+//! Labels for the Appearance context: the interface language.
+
+use i18n_embed_fl::fl;
+
+use crate::domain::appearance::Language;
+use crate::infra::i18n::LANGUAGE_LOADER;
+
+/// Name shown in the Settings language picker: the language's own
+/// autonym so a user can find their language regardless of the UI's
+/// current language. The system-following entry has no autonym — it is
+/// UI copy like any other and goes through Fluent.
+pub(crate) fn language_display_name(language: Language) -> String {
+    match language {
+        Language::System => fl!(LANGUAGE_LOADER, "language-system-default"),
+        Language::En => "English".to_string(),
+        Language::EnGb => "English (UK)".to_string(),
+        Language::De => "Deutsch".to_string(),
+        Language::DeCh => "Deutsch (Schweiz)".to_string(),
+        Language::Es => "Español".to_string(),
+        Language::It => "Italiano".to_string(),
+        Language::Pl => "Polski".to_string(),
+        Language::PtPt => "Português (Portugal)".to_string(),
+        Language::Uk => "Українська".to_string(),
+    }
+}

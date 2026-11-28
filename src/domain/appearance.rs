@@ -1,8 +1,6 @@
 //! Appearance preferences that are independent from GTK widgets.
 
 use crate::domain::string_enum_serde;
-use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -103,25 +101,6 @@ impl Language {
             Self::Pl => Some("pl"),
             Self::PtPt => Some("pt-PT"),
             Self::Uk => Some("uk"),
-        }
-    }
-
-    /// Name shown in the Settings language picker: the language's own
-    /// autonym so a user can find their language regardless of the UI's
-    /// current language. The system-following entry has no autonym — it is
-    /// UI copy like any other and goes through Fluent.
-    pub fn display_name(self) -> String {
-        match self {
-            Self::System => fl!(LANGUAGE_LOADER, "language-system-default"),
-            Self::En => "English".to_string(),
-            Self::EnGb => "English (UK)".to_string(),
-            Self::De => "Deutsch".to_string(),
-            Self::DeCh => "Deutsch (Schweiz)".to_string(),
-            Self::Es => "Español".to_string(),
-            Self::It => "Italiano".to_string(),
-            Self::Pl => "Polski".to_string(),
-            Self::PtPt => "Português (Portugal)".to_string(),
-            Self::Uk => "Українська".to_string(),
         }
     }
 }

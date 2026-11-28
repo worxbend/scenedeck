@@ -15,8 +15,8 @@ use crate::domain::hotkey::{
     LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MAX_SLOTS,
     MIN_LEADER_TIMEOUT_MS,
 };
-use crate::infra::i18n;
-use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::infra::i18n::{self, LANGUAGE_LOADER};
+use crate::presentation::appearance::language_display_name;
 use crate::storage::config::{AppConfig, OutputConfig};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::{persist_config, persist_config_with};
@@ -387,7 +387,7 @@ fn build_language_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferences
         .description(fl!(LANGUAGE_LOADER, "settings-language-description"))
         .build();
 
-    let language_names: Vec<String> = Language::ALL.iter().map(|l| l.display_name()).collect();
+    let language_names = Language::ALL.map(language_display_name);
     let language_refs: Vec<&str> = language_names.iter().map(String::as_str).collect();
     let language_model = gtk4::StringList::new(&language_refs);
     let selected_language_index = Language::ALL
