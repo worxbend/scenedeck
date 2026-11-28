@@ -267,7 +267,7 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
         );
         let stale = window("preflight-editor");
         entry(&stale, "preflight-expected", "Do not save");
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         click(&stale, "preflight-save");
         assert_eq!(plan(&nav).expected_collection, "Show");
         stale.close();
@@ -275,7 +275,7 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
             let mut state = nav.state.borrow_mut();
             state.config.preflight_plans.clear();
             state.scene_collections.current = Some(" Show ".into());
-            state.workspace.epoch += 1;
+            state.workspace.epoch.advance();
         }
         editor::show(
             parent.upcast_ref(),
@@ -344,7 +344,7 @@ fn native_preflight_start_review_is_opt_in_explicit_and_scope_bound() {
         let report = window("preflight-review")
             .downcast::<adw::MessageDialog>()
             .unwrap();
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         report.response("continue");
         assert_eq!(count.get(), 1);
         report.close();

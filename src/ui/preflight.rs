@@ -242,7 +242,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
             let mut run = run.borrow_mut();
             if run
                 .as_ref()
-                .is_none_or(|run| run.epoch != state.workspace.epoch || run.plan != plan)
+                .is_none_or(|run| run.epoch != state.workspace.epoch.get() || run.plan != plan)
             {
                 let review = Rc::new(RefCell::new(PreflightReview::new(&plan, Instant::now())));
                 super::clear_children(&manual);
@@ -253,12 +253,12 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                     manual.append(&check);
                     let review = Rc::downgrade(&review);
                     let expected = plan.clone();
-                    let epoch = state.workspace.epoch;
+                    let epoch = state.workspace.epoch.get();
                     let owner = owner.clone();
                     let nav = nav.clone();
                     check.connect_toggled(move |check| {
                         let state = nav.state.borrow();
-                        if state.workspace.epoch != epoch
+                        if state.workspace.epoch.get() != epoch
                             || !owner.as_ref().is_some_and(|owner| {
                                 owner.matches(&state) && owner.plan(&state) == expected
                             })
@@ -271,7 +271,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                     });
                 }
                 *run = Some(Run {
-                    epoch: state.workspace.epoch,
+                    epoch: state.workspace.epoch.get(),
                     plan: plan.clone(),
                     review,
                 });

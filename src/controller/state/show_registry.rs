@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::domain::revision::Generation;
 use crate::storage::{
     registry::SceneRegistry,
     show_workspaces::{RegistryTarget, WorkspaceKey},
@@ -18,8 +19,8 @@ pub(crate) enum RegistryStatus {
 #[derive(Debug, Clone)]
 pub(crate) struct ShowRegistryState {
     pub target: RegistryTarget,
-    pub generation: u64,
-    pub revision: u64,
+    pub generation: Generation,
+    pub revision: Generation,
     pub status: RegistryStatus,
     cache: HashMap<RegistryTarget, SceneRegistry>,
 }
@@ -28,8 +29,8 @@ impl Default for ShowRegistryState {
     fn default() -> Self {
         Self {
             target: RegistryTarget::legacy(),
-            generation: 0,
-            revision: 0,
+            generation: Generation::default(),
+            revision: Generation::default(),
             status: RegistryStatus::Ready,
             cache: HashMap::new(),
         }
@@ -47,7 +48,7 @@ impl super::AppState {
 
     pub(crate) fn invalidate_registry_selection(&mut self) {
         self.remember_registry();
-        self.show_registry.generation += 1;
+        self.show_registry.generation.advance();
         self.show_registry.status = RegistryStatus::Unavailable;
     }
 
@@ -81,7 +82,7 @@ impl super::AppState {
             return None;
         }
         self.remember_registry();
-        self.show_registry.generation += 1;
+        self.show_registry.generation.advance();
         self.show_registry.target = target;
         if let Some(registry) = self.show_registry.cache.get(&self.show_registry.target) {
             self.registry = registry.clone();
@@ -90,12 +91,23 @@ impl super::AppState {
         } else {
             self.registry = SceneRegistry::default();
             self.show_registry.status = RegistryStatus::Loading;
-            Some(self.show_registry.generation)
+            Some(self.show_registry.generation.get())
         }
     }
 
+    /// The workspace epoch and registry generation that scope audio health,
+    /// present only while the desired registry is loaded.
+    pub(crate) fn audio_health_scope(&self) -> Option<(u64, u64)> {
+        (self.show_registry.status == RegistryStatus::Ready
+            && self.desired_registry_target().as_ref() == Some(&self.show_registry.target))
+        .then_some((
+            self.workspace.epoch.get(),
+            self.show_registry.generation.get(),
+        ))
+    }
+
     pub(crate) fn accepts_registry_load(&self, generation: u64, target: &RegistryTarget) -> bool {
-        self.show_registry.generation == generation
+        self.show_registry.generation.get() == generation
             && &self.show_registry.target == target
             && self.show_registry.status == RegistryStatus::Loading
     }
@@ -112,7 +124,7 @@ impl super::AppState {
         if self.show_registry.target == target && self.show_registry.status == RegistryStatus::Ready
         {
             self.registry = registry.clone();
-            self.show_registry.generation += 1;
+            self.show_registry.generation.advance();
         }
         self.show_registry.cache.insert(target, registry);
     }

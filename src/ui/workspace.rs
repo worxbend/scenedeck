@@ -103,7 +103,7 @@ fn request(
     if scope.collection.is_empty() {
         return None;
     }
-    state.workspace.sequence = state.workspace.sequence.wrapping_add(1);
+    state.workspace.sequence.advance();
     if state.workspace.can_control() {
         state.workspace.observe_global_controls();
     }
@@ -129,8 +129,8 @@ fn request(
     Some(WorkspaceRequest {
         operator_reads: operator_reads(&state),
         target_uuid: None,
-        epoch: workspace.epoch,
-        sequence: workspace.sequence,
+        epoch: workspace.epoch.get(),
+        sequence: workspace.sequence.get(),
         scope,
         scene: workspace.selected_scene.clone(),
         input: workspace.selected_input.clone(),

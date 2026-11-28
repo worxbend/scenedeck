@@ -208,7 +208,7 @@ fn native_presets_recover_failed_saves_and_retire_on_workspace_or_external_edits
         std::fs::write(path, original).unwrap();
         save(&editor);
         assert!(target.read().unwrap().audio_presets.contains_key("Show"));
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         click(&editor, "preset-delete");
         assert!(nav
             .state

@@ -118,7 +118,7 @@ fn native_binding_editor_records_conflicts_persists_and_rejects_retired_scopes()
         let third = dialog();
         record(&third, gdk::Key::F9, gdk::ModifierType::empty());
         assert!(third.is_response_enabled("save"));
-        nav.state.borrow_mut().show_registry.generation += 1;
+        nav.state.borrow_mut().show_registry.generation.advance();
         third.response("save");
         third.close();
         assert_eq!(
@@ -260,18 +260,18 @@ fn native_custom_keys_work_across_pages_suppress_typing_and_repeats() {
             )
         };
         assert!(press());
-        let sequence = nav.state.borrow().workspace.sequence;
+        let sequence = nav.state.borrow().workspace.sequence.get();
         assert!(nav.state.borrow().workspace.active_action.is_some());
         assert!(press());
         assert_eq!(
-            nav.state.borrow().workspace.sequence,
+            nav.state.borrow().workspace.sequence.get(),
             sequence,
             "repeat cannot dispatch again"
         );
         release();
         entry.grab_focus();
         assert!(!press());
-        assert_eq!(nav.state.borrow().workspace.sequence, sequence);
+        assert_eq!(nav.state.borrow().workspace.sequence.get(), sequence);
         button.grab_focus();
         release();
         nav.state.borrow_mut().registry.action_bindings[0].enabled = false;

@@ -11,7 +11,7 @@ use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::scene::{SceneId, SceneInventory};
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::workflow::ActivityOrigin;
-use crate::domain::{control::is_fresh, graph::SceneGraph};
+use crate::domain::{control::is_fresh, graph::SceneGraph, revision::Generation};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
@@ -194,14 +194,14 @@ pub(crate) fn update_active_since(active: bool, active_since: &mut Option<Instan
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceState {
     pub operator_inspections: Vec<(u64, crate::domain::operator_action::ActionTarget)>,
-    next_operator_inspection: u64,
+    next_operator_inspection: Generation,
     pub input_catalog: Option<Result<Vec<crate::domain::operator_input::InputIdentity>, String>>,
     pub operator_inputs: Vec<crate::domain::operator_input::InputObservation>,
     pub dirty: bool,
-    pub epoch: u64,
-    pub sequence: u64,
+    pub epoch: Generation,
+    pub sequence: Generation,
     /// Render key: bump via `touch`/`mark_dirty` whenever visible state changes.
-    revision: u64,
+    revision: Generation,
     pub loading: bool,
     pub pending: bool,
     /// Scene activation is independent of Sources/output readback. The
@@ -235,8 +235,8 @@ impl WorkspaceState {
         &mut self,
         target: crate::domain::operator_action::ActionTarget,
     ) -> u64 {
-        self.next_operator_inspection = self.next_operator_inspection.wrapping_add(1);
-        let token = self.next_operator_inspection;
+        self.next_operator_inspection.advance();
+        let token = self.next_operator_inspection.get();
         self.operator_inspections.push((token, target));
         self.mark_dirty();
         token
@@ -367,8 +367,8 @@ impl WorkspaceState {
         self.queued_toggles.clear();
     }
     pub fn invalidate(&mut self, now_ms: u64) {
-        self.epoch = self.epoch.wrapping_add(1);
-        self.sequence = self.sequence.wrapping_add(1);
+        self.epoch.advance();
+        self.sequence.advance();
         self.touch();
         self.snapshot = None;
         self.detail = None;
@@ -406,10 +406,10 @@ impl WorkspaceState {
         self.touch();
     }
     pub fn revision(&self) -> u64 {
-        self.revision
+        self.revision.get()
     }
     pub fn touch(&mut self) {
-        self.revision = self.revision.wrapping_add(1);
+        self.revision.advance();
     }
     /// Observed values are stale and need readback.
     pub fn mark_dirty(&mut self) {
@@ -432,14 +432,14 @@ impl WorkspaceState {
         self.mark_dirty();
     }
     pub fn accepts(&self, epoch: u64, sequence: u64) -> bool {
-        self.epoch == epoch && self.sequence == sequence
+        self.epoch.get() == epoch && self.sequence.get() == sequence
     }
 }
 
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub(crate) preset_run: Option<crate::domain::audio_preset::PresetRun>,
-    preset_serial: u64,
+    preset_serial: Generation,
     pub report_history: ReportHistoryState,
     pub reports: ReportsState,
     pub bookmarks: BookmarksState,
@@ -504,7 +504,7 @@ impl AppState {
         let mixer = config.mixer.clone();
         Self {
             preset_run: None,
-            preset_serial: 0,
+            preset_serial: Generation::default(),
             report_history: ReportHistoryState::default(),
             reports: ReportsState::default(),
             bookmarks: BookmarksState::default(),
@@ -942,9 +942,7 @@ impl AppState {
 
     /// Evaluate only the actual, ready workspace, independent of the visible page.
     pub(crate) fn observe_audio_health(&mut self, now: Instant) -> bool {
-        let scope = (self.show_registry.status == RegistryStatus::Ready
-            && self.desired_registry_target().as_ref() == Some(&self.show_registry.target))
-        .then_some((self.workspace.epoch, self.show_registry.generation));
+        let scope = self.audio_health_scope();
         let inputs = self
             .workspace
             .can_control()

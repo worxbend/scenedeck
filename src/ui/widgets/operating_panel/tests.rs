@@ -65,7 +65,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
         });
         assert_eq!(checks.len(), 2);
         let first = page.first_child();
-        let sequence = nav.state.borrow().workspace.sequence;
+        let sequence = nav.state.borrow().workspace.sequence.get();
         for enabled in [false, true, false] {
             {
                 let mut state = nav.state.borrow_mut();
@@ -114,7 +114,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                 }
             });
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 sequence,
                 "readback emitted a command"
             );
@@ -135,7 +135,7 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
         ..Default::default()
     });
     let original = sources_content_from_state(&state);
-    state.workspace.sequence += 1;
+    state.workspace.sequence.advance();
     state.workspace.touch();
     state.workspace.loading = true;
     state.workspace.pending = true;
@@ -150,9 +150,10 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
     assert!(original != sources_content_from_state(&state));
     state.workspace.detail.as_mut().unwrap().text = Some("Original".into());
     assert!(original == sources_content_from_state(&state));
-    state.workspace.epoch += 1;
+    let epoch = state.workspace.epoch;
+    state.workspace.epoch.advance();
     assert!(original != sources_content_from_state(&state));
-    state.workspace.epoch -= 1;
+    state.workspace.epoch = epoch;
     state.scene_collections.current = Some("Different collection".into());
     assert!(original != sources_content_from_state(&state));
     state.scene_collections.current = None;
@@ -385,7 +386,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
         for stage in 0..4 {
             {
                 let mut state = nav.state.borrow_mut();
-                state.workspace.sequence += 1;
+                state.workspace.sequence.advance();
                 state.workspace.touch();
                 state.workspace.loading = stage == 1 || stage == 2;
                 state.workspace.pending = stage == 1;
@@ -519,17 +520,17 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             .downcast::<Button>()
             .unwrap();
         let old_scope = nav.scoped();
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         refresh();
         assert_ne!(
             expect_named::<gtk4::Widget>(&page, "control-focus-text-Shared caption"),
             replaced.upcast::<gtk4::Widget>()
         );
         assert!(!old_scope.is_current());
-        let sequence = nav.state.borrow().workspace.sequence;
+        let sequence = nav.state.borrow().workspace.sequence.get();
         old_usage.emit_clicked();
         assert_eq!(
-            nav.state.borrow().workspace.sequence,
+            nav.state.borrow().workspace.sequence.get(),
             sequence,
             "detached old callback must reject the new epoch"
         );
@@ -1235,7 +1236,7 @@ fn native_sources_numeric_drafts_survive_readback_until_observed_or_scope_loss()
         );
         assert_eq!(balance.text(), "-");
 
-        edit_state(&nav, |state| state.workspace.epoch += 1);
+        edit_state(&nav, |state| state.workspace.epoch.advance());
         refresh();
         let rebuilt: SpinButton = expect_named(&page, &balance_name);
         assert_ne!(rebuilt, balance, "a new epoch rebuilds the editors");

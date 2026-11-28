@@ -655,8 +655,8 @@ pub(crate) fn rebuild_scene_cards(
     let signature = {
         let state = nav.state.borrow();
         ScenePresentation {
-            epoch: state.workspace.epoch,
-            registry_generation: state.show_registry.generation,
+            epoch: state.workspace.epoch.get(),
+            registry_generation: state.show_registry.generation.get(),
             registry_status: state.show_registry.status.clone(),
             scope: state.workflow_scope(),
             language: state.config.language,
@@ -812,8 +812,8 @@ pub(crate) fn rebuild_audio_cards(
         let state = nav.state.borrow();
         (
             AudioPresentation {
-                epoch: state.workspace.epoch,
-                registry_generation: state.show_registry.generation,
+                epoch: state.workspace.epoch.get(),
+                registry_generation: state.show_registry.generation.get(),
                 registry_status: state.show_registry.status.clone(),
                 scope: state.workflow_scope(),
                 language: state.config.language,

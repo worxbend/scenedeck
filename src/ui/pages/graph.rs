@@ -42,7 +42,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
         move || {
             let state = read_nav.state.borrow();
             (
-                state.workspace.epoch,
+                state.workspace.epoch.get(),
                 state.config.language,
                 state
                     .scene_inventory

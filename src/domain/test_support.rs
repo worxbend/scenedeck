@@ -3,4 +3,5 @@
 
 pub(crate) mod health;
 pub(crate) mod meter;
+pub(crate) mod revision;
 pub(crate) mod session_report;

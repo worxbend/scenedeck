@@ -108,7 +108,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
                 studio_enabled: false,
             },
         );
-        let sequence = nav.state.borrow().workspace.sequence;
+        let sequence = nav.state.borrow().workspace.sequence.get();
         apply_event(&nav, AppEvent::WorkspaceValuesChanged, None, Now::capture());
         pump(Duration::from_millis(350));
         capture(&window, "global-controls-unrelated-action");
@@ -127,7 +127,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         // and not allowed to supersede the admitted command.
         camera.emit_clicked();
         pump(Duration::from_millis(280));
-        assert_eq!(nav.state.borrow().workspace.sequence, sequence);
+        assert_eq!(nav.state.borrow().workspace.sequence.get(), sequence);
         assert_eq!(nav.state.borrow().workspace.queued_toggles.len(), 1);
         assert!(switch.is_sensitive());
         assert!(!camera.is_sensitive());
@@ -143,8 +143,8 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         let complete = |snapshot: ControlSnapshot| {
             let state = nav.state.borrow();
             let event = AppEvent::WorkspaceLoaded {
-                epoch: state.workspace.epoch,
-                sequence: state.workspace.sequence,
+                epoch: state.workspace.epoch.get(),
+                sequence: state.workspace.sequence.get(),
                 result_id: None,
                 acknowledged: true,
                 uncertain: false,

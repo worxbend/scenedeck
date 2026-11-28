@@ -141,8 +141,8 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                 Some(crate::domain::workspace::WorkspaceRequest {
                     operator_reads: Vec::new(),
                     target_uuid: None,
-                    epoch: state.workspace.epoch,
-                    sequence: state.workspace.sequence,
+                    epoch: state.workspace.epoch.get(),
+                    sequence: state.workspace.sequence.get(),
                     scope: state.workflow_scope(),
                     scene: state.workspace.selected_scene.clone(),
                     input: state.workspace.selected_input.clone(),
@@ -516,7 +516,7 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
     }
     SourcesContent {
         scope: state.workflow_scope(),
-        epoch: workspace.epoch,
+        epoch: workspace.epoch.get(),
         connected: matches!(state.obs_status, ObsStatus::Connected { .. }),
         scene: workspace.selected_scene.clone().or_else(|| {
             workspace
@@ -679,7 +679,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
     let scoped_nav = nav.scoped();
     let nav = &scoped_nav;
     let state = nav.state.borrow();
-    local.borrow_mut().set_epoch(state.workspace.epoch);
+    local.borrow_mut().set_epoch(state.workspace.epoch.get());
     let snapshot = state.workspace.snapshot.clone();
     let detail = state.workspace.detail.clone();
     let selected_input = state.workspace.selected_input.clone();

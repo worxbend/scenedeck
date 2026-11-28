@@ -5,6 +5,7 @@ use crate::domain::{
     health::{AlertKind, AlertPhase},
     output::OutputKind,
     output_result::OutputResult,
+    revision::Generation,
     session_report::{ReportEvent, ReportSample, SessionReport},
 };
 use crate::infra::clock::Now;
@@ -29,7 +30,7 @@ pub(crate) struct ReportExit {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ReportsState {
     pub entries: VecDeque<SessionReport>,
-    pub revision: u64,
+    pub revision: Generation,
     activity_after: u64,
     output_baseline: u64,
     outputs: BTreeMap<u64, OutputResult>,
@@ -37,7 +38,7 @@ pub(crate) struct ReportsState {
     sample_at: Option<Instant>,
     health: BTreeMap<HealthKey, AlertPhase>,
     generations: BTreeMap<u64, String>,
-    next_run: u64,
+    next_run: Generation,
 }
 
 impl ReportsState {
@@ -57,7 +58,7 @@ impl ReportsState {
     fn push(&mut self, timestamp: u64, event: ReportEvent) {
         if let Some(report) = self.current() {
             report.push(timestamp, event);
-            self.revision += 1;
+            self.revision.advance();
         }
     }
 }
@@ -93,7 +94,7 @@ impl AppState {
             id: report.id.clone(),
             at: now.unix_ms,
         };
-        self.reports.revision += 1;
+        self.reports.revision.advance();
         self.stage_report_history();
         self.report_history.urgent = true;
         Some(marker)
@@ -127,7 +128,7 @@ impl AppState {
                 description: reason.into(),
             }),
         );
-        self.reports.revision += 1;
+        self.reports.revision.advance();
         self.collect_report(now);
         self.stage_report_history();
         self.report_history.urgent = true;
@@ -151,13 +152,13 @@ impl AppState {
             connection_id,
             endpoint,
         ));
-        reports.next_run += 1;
+        reports.next_run.advance();
         reports
             .entries
             .back_mut()
             .unwrap()
             .id
-            .push_str(&format!("-{}", reports.next_run));
+            .push_str(&format!("-{}", reports.next_run.get()));
         let report = reports.entries.back_mut().unwrap();
         report
             .id
@@ -193,7 +194,7 @@ impl AppState {
         reports.scene = None;
         reports.sample_at = None;
         reports.health.clear();
-        reports.revision += 1;
+        reports.revision.advance();
         reports.generations.retain(|_, id| {
             reports.entries.iter().any(|report| &report.id == id)
                 || self
@@ -215,7 +216,7 @@ impl AppState {
                 },
             );
             report.ended_unix_ms = Some(now.unix_ms);
-            self.reports.revision += 1;
+            self.reports.revision.advance();
             self.stage_report_history();
             self.report_history.urgent = true;
         }
@@ -257,7 +258,7 @@ impl AppState {
                 record.timestamp_unix_ms,
                 ReportEvent::Activity(record.clone()),
             );
-            reports.revision += 1;
+            reports.revision.advance();
         }
     }
 
@@ -276,7 +277,7 @@ impl AppState {
             let missed = first.saturating_sub(reports.activity_after.saturating_add(1));
             if missed > 0 {
                 reports.current().unwrap().activity_gaps += missed;
-                reports.revision += 1;
+                reports.revision.advance();
             }
         }
         for (sequence, record) in self.workspace.activity.numbered() {
@@ -327,7 +328,7 @@ impl AppState {
                     self.stream_health,
                 ));
                 reports.sample_at = Some(at);
-                reports.revision += 1;
+                reports.revision.advance();
             }
         }
         let mut alerts = BTreeMap::new();
@@ -401,7 +402,7 @@ impl AppState {
                 if report.session_id != session_id || report.bookmark_ids != ids {
                     report.session_id = session_id;
                     report.bookmark_ids = ids;
-                    reports.revision += 1;
+                    reports.revision.advance();
                 }
             }
         }

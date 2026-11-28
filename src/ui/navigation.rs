@@ -136,7 +136,7 @@ impl NavigationContext {
         if nav.binding.is_none() {
             let state = self.state.borrow();
             nav.binding = Some(NavigationBinding {
-                epoch: state.workspace.epoch,
+                epoch: state.workspace.epoch.get(),
                 scope: state.workflow_scope(),
             });
         }
@@ -147,7 +147,7 @@ impl NavigationContext {
         self.binding.as_ref().is_none_or(|binding| {
             let state = self.state.borrow();
             binding.accepts(
-                state.workspace.epoch,
+                state.workspace.epoch.get(),
                 &state.workflow_scope(),
                 matches!(state.obs_status, ObsStatus::Connected { .. }),
             )
@@ -161,7 +161,7 @@ impl NavigationContext {
             let state = self.state.borrow();
             nav.registry_binding = Some((
                 state.show_registry.target.clone(),
-                state.show_registry.generation,
+                state.show_registry.generation.get(),
             ));
         }
         nav
@@ -176,7 +176,7 @@ impl NavigationContext {
                 .as_ref()
                 .is_none_or(|(target, generation)| {
                     target == &state.show_registry.target
-                        && *generation == state.show_registry.generation
+                        && *generation == state.show_registry.generation.get()
                 })
     }
 

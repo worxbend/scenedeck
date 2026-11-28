@@ -459,7 +459,7 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
             .active
             .len()
             == 1));
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         fixture.key(session.clone(), &id, false);
         fixture.key(session.clone(), &id, true);
         assert!(pump_until(Duration::from_secs(2), || nav

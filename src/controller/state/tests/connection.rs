@@ -12,6 +12,7 @@ use crate::domain::graph::SceneGraph;
 use crate::domain::meter::InputLevels;
 use crate::domain::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::output::OutputStatus;
+use crate::domain::test_support::revision::generation;
 use crate::infra::clock::Now;
 
 fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
@@ -39,9 +40,9 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     state.set_mixer_audio_failure(failed, "old error".into());
     state.workspace = WorkspaceState {
         dirty: true,
-        epoch: 7,
-        sequence: 12,
-        revision: 20,
+        epoch: generation(7),
+        sequence: generation(12),
+        revision: generation(20),
         loading: true,
         pending: true,
         error: Some("old workspace error".into()),
@@ -109,7 +110,11 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     ));
     let workspace = &state.workspace;
     assert_eq!(
-        (workspace.epoch, workspace.sequence, workspace.revision),
+        (
+            workspace.epoch.get(),
+            workspace.sequence.get(),
+            workspace.revision()
+        ),
         (8, 13, revision)
     );
     assert!(!workspace.loading && !workspace.pending && !workspace.dirty);

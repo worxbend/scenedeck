@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use crate::controller::state::WorkspaceState;
+use crate::domain::test_support::revision::generation;
 
 fn controllable_workspace(studio: Option<bool>) -> WorkspaceState {
     WorkspaceState {
@@ -68,8 +69,8 @@ fn every_visible_workspace_mutation_advances_the_revision() {
 #[test]
 fn workspace_generation_rejects_old_and_out_of_order_results() {
     let mut workspace = WorkspaceState {
-        epoch: 7,
-        sequence: 12,
+        epoch: generation(7),
+        sequence: generation(12),
         loading: true,
         pending: true,
         selected_scene: Some("Old scene".into()),

@@ -475,7 +475,7 @@ mod tests {
             nav.state.borrow_mut().workspace.loading = true;
             picker.input.upgrade().unwrap().set_selected(1);
             assert_eq!(nav.state.borrow().workspace.operator_inspections.len(), 1);
-            nav.state.borrow_mut().show_registry.generation += 1;
+            nav.state.borrow_mut().show_registry.generation.advance();
             picker.refresh();
             assert!(nav.state.borrow().workspace.operator_inspections.is_empty());
             assert!(!picker.input.upgrade().unwrap().is_sensitive());
@@ -491,10 +491,10 @@ mod tests {
             *nav.state.borrow_mut() = action_catalog::tests::connected();
             nav.state.borrow_mut().current_page = Page::Settings;
             nav.state.borrow_mut().workspace.input_catalog = Some(Err("unavailable".into()));
-            let initial = nav.state.borrow().workspace.sequence;
+            let initial = nav.state.borrow().workspace.sequence.get();
             let (root, picker) = ActionPicker::new(&nav, None);
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 initial + 1,
                 "opening after a failed catalog retries the read"
             );
@@ -507,15 +507,15 @@ mod tests {
             let retry = picker.retry.upgrade().unwrap();
             assert!(retry.is_sensitive());
             retry.emit_clicked();
-            assert_eq!(nav.state.borrow().workspace.sequence, initial + 2);
+            assert_eq!(nav.state.borrow().workspace.sequence.get(), initial + 2);
             assert!(!retry.is_sensitive());
             nav.state.borrow_mut().workspace.loading = false;
-            nav.state.borrow_mut().show_registry.generation += 1;
+            nav.state.borrow_mut().show_registry.generation.advance();
             picker.refresh();
             assert!(!retry.is_sensitive());
             retry.emit_clicked();
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 initial + 2,
                 "retired callbacks cannot refresh another scope"
             );

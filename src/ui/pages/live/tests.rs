@@ -149,7 +149,7 @@ fn native_live_filters_keep_search_widget_and_original_shortcut_badges() {
             scene_for_slot(&inventory, &nav.state.borrow().registry, 1).as_deref(),
             Some("Slides")
         );
-        nav.state.borrow_mut().show_registry.generation += 1;
+        nav.state.borrow_mut().show_registry.generation.advance();
         nav.state.borrow_mut().registry.scene_filter.query = "Camera".into();
         rebuild_scene_cards(&live, &inventory, &nav);
         search.set_text("Slides");

@@ -1,7 +1,10 @@
 //! Desired and observed disk history stay separate; reload preserves local intent.
 
 use super::AppState;
-use crate::{domain::session_report::SessionReport, storage::report_history::HistoryArchive};
+use crate::{
+    domain::{revision::Generation, session_report::SessionReport},
+    storage::report_history::HistoryArchive,
+};
 use std::{collections::BTreeSet, sync::Arc, time::Instant};
 
 #[derive(Debug, Clone)]
@@ -22,7 +25,9 @@ pub(crate) struct ReportHistoryState {
     pub clear_pending: bool,
     pub eligible: BTreeSet<String>,
     pub owned: BTreeSet<String>,
-    collected_revision: u64,
+    /// The reports revision last staged into the archive; `None` forces the
+    /// next stage.
+    collected_revision: Option<Generation>,
 }
 
 impl Default for ReportHistoryState {
@@ -44,7 +49,7 @@ impl Default for ReportHistoryState {
             clear_pending: false,
             eligible: BTreeSet::new(),
             owned: BTreeSet::new(),
-            collected_revision: 0,
+            collected_revision: Some(Generation::default()),
         }
     }
 }
@@ -98,7 +103,7 @@ impl AppState {
             return;
         }
         let history = &mut self.report_history;
-        if history.collected_revision == self.reports.revision {
+        if history.collected_revision == Some(self.reports.revision) {
             return;
         }
         let mut next = history.archive.clone();
@@ -114,7 +119,7 @@ impl AppState {
             }
         }
         next.retain(self.config.session_history.limit());
-        history.collected_revision = self.reports.revision;
+        history.collected_revision = Some(self.reports.revision);
         if next != history.archive {
             history.archive = next;
             history.revision += 1;
@@ -156,7 +161,7 @@ impl AppState {
                 self.report_history.eligible.insert(report.id.clone());
                 self.report_history.owned.insert(report.id.clone());
             }
-            self.report_history.collected_revision = u64::MAX;
+            self.report_history.collected_revision = None;
             self.stage_report_history();
             let before = self.report_history.archive.entries.len();
             self.report_history
@@ -175,7 +180,7 @@ impl AppState {
         history.clear_pending = true;
         history.eligible.clear();
         history.owned.clear();
-        history.collected_revision = self.reports.revision;
+        history.collected_revision = Some(self.reports.revision);
         history.revision += 1;
         history.urgent = true;
     }
@@ -277,7 +282,7 @@ mod tests {
             state.report_history.archive.entries[0].connection_id,
             "next"
         );
-        state.reports.revision += 1;
+        state.reports.revision.advance();
         state.stage_report_history();
         assert_eq!(
             state.report_history.archive.entries[0].connection_id,
@@ -322,7 +327,7 @@ mod tests {
         state.clear_report_history();
         state.load_report_history(Ok(disk));
         assert!(state.report_history.archive.entries.is_empty());
-        state.reports.revision += 1;
+        state.reports.revision.advance();
         state.stage_report_history();
         assert!(state.report_history.archive.entries.is_empty());
         assert_eq!(

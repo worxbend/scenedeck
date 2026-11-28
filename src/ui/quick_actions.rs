@@ -100,8 +100,8 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
                     .collect();
                 (
                     (
-                        state.workspace.epoch,
-                        state.show_registry.generation,
+                        state.workspace.epoch.get(),
+                        state.show_registry.generation.get(),
                         state.show_registry.status.clone(),
                         state.workflow_scope(),
                         state.config.language,
@@ -592,7 +592,7 @@ mod tests {
             assert!(status
                 .label()
                 .contains(&fl!(LANGUAGE_LOADER, "output-state-unknown")));
-            nav.state.borrow_mut().show_registry.generation += 1;
+            nav.state.borrow_mut().show_registry.generation.advance();
             button.emit_clicked();
             assert!(nav.state.borrow().workspace.active_action.is_none());
             let weak = root.downgrade();
@@ -700,7 +700,7 @@ mod tests {
                 .emit_clicked();
             let retired = dialog();
             let before = nav.state.borrow().registry.quick_actions.clone();
-            nav.state.borrow_mut().show_registry.generation += 1;
+            nav.state.borrow_mut().show_registry.generation.advance();
             retired.response("save");
             retired.close();
             assert_eq!(nav.state.borrow().registry.quick_actions, before);
@@ -744,10 +744,10 @@ mod tests {
                     muted: false
                 })
             );
-            let sequence = nav.state.borrow().workspace.sequence;
+            let sequence = nav.state.borrow().workspace.sequence.get();
             button.emit_clicked();
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 sequence,
                 "pending mutations cannot be toggled again"
             );

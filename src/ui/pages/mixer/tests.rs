@@ -30,7 +30,7 @@ fn mixer_structure_ignores_audio_echoes_but_tracks_membership_and_scope() {
         .push(AudioInput::new("Other".into(), false, 1.0, 0.0));
     assert_ne!(initial, super::mixer_structure(&state));
     state.audio_inputs.pop();
-    state.workspace.epoch += 1;
+    state.workspace.epoch.advance();
     assert_ne!(initial, super::mixer_structure(&state));
 }
 

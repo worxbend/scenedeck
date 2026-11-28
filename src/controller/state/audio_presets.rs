@@ -5,15 +5,15 @@ use crate::infra::clock::Now;
 impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
         if !plan.valid()
-            || plan.epoch != self.workspace.epoch
+            || plan.epoch != self.workspace.epoch.get()
             || plan.scope != self.workflow_scope()
             || !matches!(self.obs_status, ObsStatus::Connected { .. })
             || self.preset_run.as_ref().is_some_and(PresetRun::active)
         {
             return None;
         }
-        self.preset_serial = self.preset_serial.checked_add(1)?;
-        plan.id = self.preset_serial;
+        self.preset_serial.advance();
+        plan.id = self.preset_serial.get();
         self.preset_run = Some(PresetRun {
             outcomes: vec![PresetOutcome::default(); plan.inputs.len()],
             plan: plan.clone(),
@@ -35,7 +35,7 @@ impl AppState {
         now: Now,
     ) {
         let Some(run) = self.preset_run.as_mut().filter(|run| {
-            run.plan.id == id && run.plan.epoch == epoch && epoch == self.workspace.epoch
+            run.plan.id == id && run.plan.epoch == epoch && epoch == self.workspace.epoch.get()
         }) else {
             return;
         };
@@ -171,7 +171,7 @@ mod tests {
         };
         let plan = PresetPlan {
             id: 0,
-            epoch: state.workspace.epoch,
+            epoch: state.workspace.epoch.get(),
             scope: ScopeBinding {
                 endpoint: "fixture:4455".into(),
                 collection: "Show".into(),
@@ -247,7 +247,7 @@ mod tests {
         );
         state.scene_collections.current = Some("Show".into());
         let mut next = plan.clone();
-        next.epoch = state.workspace.epoch;
+        next.epoch = state.workspace.epoch.get();
         let next = state.start_preset(next, Now::fixture(0)).unwrap();
         assert_ne!(next.id, plan.id);
         state.preset_terminal(&evidence);

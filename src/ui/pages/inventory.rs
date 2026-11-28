@@ -115,8 +115,8 @@ impl InventoryPresentation {
         stale.sort_by(|left, right| left.0.cmp(&right.0));
         Self {
             scope: state.workflow_scope(),
-            epoch: state.workspace.epoch,
-            registry_generation: state.show_registry.generation,
+            epoch: state.workspace.epoch.get(),
+            registry_generation: state.show_registry.generation.get(),
             registry_status: state.show_registry.status.clone(),
             language: state.config.language,
             rows,

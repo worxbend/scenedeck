@@ -215,7 +215,7 @@ mod tests {
             seek.set_text("7");
             assert_eq!(seek.text(), "7", "fixture uses the whole-second seek field");
             let focus = gtk4::prelude::RootExt::focus(&window).unwrap();
-            let sequence = nav.state.borrow().workspace.sequence;
+            let sequence = nav.state.borrow().workspace.sequence.get();
             for state in [
                 MediaState::Playing,
                 MediaState::Paused,
@@ -284,7 +284,7 @@ mod tests {
             assert!(!named(&page, "control-focus-seek-Media").is_sensitive());
             assert_eq!(seek.text(), "7");
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 sequence,
                 "readouts must never dispatch a seek"
             );

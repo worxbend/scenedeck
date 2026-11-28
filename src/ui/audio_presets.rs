@@ -482,7 +482,7 @@ impl Editor {
         };
         let plan = PresetPlan {
             id: 0,
-            epoch: state.workspace.epoch,
+            epoch: state.workspace.epoch.get(),
             scope: state.workflow_scope(),
             name,
             reviewed: Instant::now(),

@@ -21,6 +21,7 @@ pub mod output;
 pub mod output_result;
 pub(crate) mod preflight;
 pub mod registry;
+pub(crate) mod revision;
 pub mod role;
 pub mod scene;
 pub(crate) mod session_report;

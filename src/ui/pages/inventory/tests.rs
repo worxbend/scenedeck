@@ -85,7 +85,7 @@ fn native_scene_search_keeps_focus_empty_results_and_scope_fencing() {
             .set_scene_role("Other", Some(SceneRole::Debug));
         refresh();
         assert_eq!(search.text(), "draft before debounce");
-        nav.state.borrow_mut().show_registry.generation += 1;
+        nav.state.borrow_mut().show_registry.generation.advance();
         refresh();
         search.emit_by_name::<()>("search-changed", &[]);
         assert_eq!(nav.state.borrow().registry.scene_filter.query, "");
@@ -162,7 +162,7 @@ fn native_scene_tags_and_favorite_preserve_editor_and_reject_retired_callbacks()
         nav.state.borrow_mut().scene_inventory.current_id = Some("Main".into());
         refresh();
         assert_eq!(tags.text(), "unfinished draft");
-        nav.state.borrow_mut().show_registry.generation += 1;
+        nav.state.borrow_mut().show_registry.generation.advance();
         refresh();
         apply.emit_clicked();
         favorite.set_active(false);
@@ -312,7 +312,7 @@ fn native_inventory_rebuild_releases_yaml_rows_and_root() {
             assert!(old.len() >= 4, "real mapped YAML/list/scene rows required");
             gtk4::prelude::GtkWindowExt::set_focus(&window, gtk4::Widget::NONE);
             // Only a real scope retirement replaces the full page now.
-            nav.state.borrow_mut().workspace.epoch += 1;
+            nav.state.borrow_mut().workspace.epoch.advance();
             refresh();
             pump(Duration::from_millis(80));
             assert!(
@@ -473,7 +473,7 @@ fn native_inventory_changes_reconcile_without_replacing_the_page() {
         refresh();
         assert!(find(&page, "inventory-stale").is_none());
         assert_eq!(find(&page, "inventory-yaml-actions").unwrap(), yaml);
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         refresh();
         assert_ne!(
             find(&page, "scene-order-Main").unwrap(),
@@ -1027,7 +1027,7 @@ fn native_inventory_rows_name_identity_widgets_in_registry_order() {
         );
         assert!(find(&page, "deck-reorder-hint").unwrap().is_visible());
 
-        edit_state(&nav, |state| state.workspace.epoch += 1);
+        edit_state(&nav, |state| state.workspace.epoch.advance());
         refresh();
         assert_eq!(row_names(&page), ["scene-order-Main"]);
         assert!(

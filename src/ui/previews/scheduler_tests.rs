@@ -188,7 +188,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         obs_version: "synthetic fixture".into(),
     };
     let scope = state.borrow().workflow_scope();
-    let epoch = state.borrow().workspace.epoch;
+    let epoch = state.borrow().workspace.epoch.get();
     for scene in &inventory.scenes {
         let request = ThumbnailRequest {
             epoch,
@@ -217,7 +217,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
     for card in handle.scene_cards.borrow().iter() {
         card.picture.set_paintable(gdk::Paintable::NONE);
     }
-    state.borrow_mut().workspace.epoch = epoch + 1;
+    state.borrow_mut().workspace.epoch.advance();
     restore(&handle, &nav);
     assert!(
         handle

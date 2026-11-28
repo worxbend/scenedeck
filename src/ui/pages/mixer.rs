@@ -38,9 +38,9 @@ type MixerBinding = (
 
 fn mixer_binding(state: &crate::controller::state::AppState) -> MixerBinding {
     (
-        state.workspace.epoch,
+        state.workspace.epoch.get(),
         state.workflow_scope(),
-        state.show_registry.generation,
+        state.show_registry.generation.get(),
         state.show_registry.status.clone(),
     )
 }
@@ -203,8 +203,8 @@ fn mixer_structure(state: &crate::controller::state::AppState) -> String {
     format!(
         "{:?}{:?}{:?}{:?}{selection:?}{source:?}{inputs:?}",
         (
-            state.workspace.epoch,
-            state.show_registry.generation,
+            state.workspace.epoch.get(),
+            state.show_registry.generation.get(),
             state.show_registry.status.clone()
         ),
         state.workflow_scope(),
@@ -370,7 +370,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
 
     let controls_key = format!(
         "{:?}{:?}{:?}{:?}",
-        state.workspace.epoch,
+        state.workspace.epoch.get(),
         state.workflow_scope(),
         state.config.language,
         inventory.scenes.iter().map(|s| &s.id).collect::<Vec<_>>()

@@ -371,7 +371,7 @@ mod tests {
                 .unwrap()
                 .is_ancestor(&search));
             query(&search, "camera");
-            let sequence = nav.state.borrow().workspace.sequence;
+            let sequence = nav.state.borrow().workspace.sequence.get();
             nav.state
                 .borrow_mut()
                 .workspace
@@ -382,15 +382,15 @@ mod tests {
                 .enabled = Some(false);
             search.emit_by_name::<()>("activate", &[]);
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 sequence,
                 "old Stage label cannot switch Program"
             );
             assert!(window.is_visible());
-            nav.state.borrow_mut().workspace.epoch += 1;
+            nav.state.borrow_mut().workspace.epoch.advance();
             search.emit_by_name::<()>("activate", &[]);
             assert_eq!(
-                nav.state.borrow().workspace.sequence,
+                nav.state.borrow().workspace.sequence.get(),
                 sequence,
                 "retired scope cannot dispatch"
             );

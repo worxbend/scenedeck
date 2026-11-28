@@ -107,7 +107,7 @@ fn native_audio_rules_save_selected_inputs_and_preserve_missing_identity() {
         show(parent.upcast_ref(), &nav);
         let retired = window("health-audio-editor");
         toggle(&retired, "health-audio-select-0", true);
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         save(&retired);
         assert!(nav.state.borrow().registry.audio_alerts.is_empty());
         pump(Duration::from_millis(300));

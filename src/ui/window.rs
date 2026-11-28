@@ -298,7 +298,7 @@ fn add_pages(
     let weak_live = live_handle.root.downgrade();
     let weak_sources = sources_widget.downgrade();
     let last_revision = Rc::new(std::cell::Cell::new(u64::MAX));
-    let last_registry_generation = std::cell::Cell::new((u64::MAX, u64::MAX));
+    let last_registry_generation = std::cell::Cell::new(None);
     let registry_refreshers = [
         (Page::Inventory, inventory_refresh.clone()),
         (Page::Doctor, doctor_refresh.clone()),
@@ -318,7 +318,7 @@ fn add_pages(
                 let state = nav.state.borrow();
                 (state.show_registry.generation, state.show_registry.revision)
             };
-            if last_registry_generation.replace(generation) != generation {
+            if last_registry_generation.replace(Some(generation)) != Some(generation) {
                 let inventory = nav.state.borrow().scene_inventory.clone();
                 crate::ui::pages::live::rebuild_scene_cards(&live, &inventory, &nav);
                 let current = nav.state.borrow().current_page;
@@ -991,7 +991,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     result == SceneRenameResult::Renamed
                 });
                 if result == SceneRenameResult::Renamed {
-                    scoped.state.borrow_mut().show_registry.generation += 1;
+                    scoped.state.borrow_mut().show_registry.generation.advance();
                 }
                 if result == SceneRenameResult::Conflict {
                     report_failure(

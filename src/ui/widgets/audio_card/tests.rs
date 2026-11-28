@@ -119,7 +119,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
 
                     // Scope invalidation must not dispatch even with retained sends.
                     card.vol_scale.set_value(-18.0);
-                    nav.state.borrow_mut().workspace.epoch += 1;
+                    nav.state.borrow_mut().workspace.epoch.advance();
                     pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
                     assert!(card.volume_debounce_source.borrow().is_none());
                     assert_dispatched(&[a, b, c]);
@@ -196,7 +196,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             card.update_volume(external, -3.0);
             assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
             card.vol_scale.set_value(-15.0);
-            nav.state.borrow_mut().workspace.epoch += 1;
+            nav.state.borrow_mut().workspace.epoch.advance();
             pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
             assert!(card.volume_debounce_source.borrow().is_none());
             assert_eq!(

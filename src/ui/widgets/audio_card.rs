@@ -76,7 +76,7 @@ impl AudioTargetScope {
     fn capture(nav: &NavigationContext) -> Self {
         let state = nav.state.borrow();
         Self {
-            epoch: state.workspace.epoch,
+            epoch: state.workspace.epoch.get(),
             scope: state.workflow_scope(),
         }
     }
@@ -91,7 +91,7 @@ impl AudioTargetScope {
     fn is_current(&self, nav: &NavigationContext) -> bool {
         let state = nav.state.borrow();
         self.accepts(
-            state.workspace.epoch,
+            state.workspace.epoch.get(),
             &state.workflow_scope(),
             matches!(state.obs_status, ObsStatus::Connected { .. }),
         )

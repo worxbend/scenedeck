@@ -309,7 +309,7 @@ pub(crate) fn reconcile_registry(nav: &NavigationContext) {
         if !state.registry.reconcile_scenes(&inventory) {
             return;
         }
-        state.show_registry.generation += 1;
+        state.show_registry.generation.advance();
         (state.show_registry.target.clone(), state.registry.clone())
     };
     let (target, registry) = snapshot;
@@ -501,7 +501,7 @@ fn update_cached_registry(
     if !update(&mut state.registry) {
         return false;
     }
-    state.show_registry.revision = state.show_registry.revision.wrapping_add(1);
+    state.show_registry.revision.advance();
     true
 }
 
@@ -549,7 +549,7 @@ pub(crate) fn persist_registry_field<Cached, Disk>(
         let mut state = nav.state.borrow_mut();
         let changed = cached(&mut state.registry);
         if changed {
-            state.show_registry.revision = state.show_registry.revision.wrapping_add(1);
+            state.show_registry.revision.advance();
         }
         changed
     };

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::domain::mixer::MixerAudioRequest;
+use crate::domain::revision::Generation;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {
@@ -105,8 +106,8 @@ pub struct MixerInspectionSnapshot<'a> {
 
 #[derive(Debug, Default, Clone)]
 pub struct MixerAudioRefreshState {
-    pub(super) next_request_id: u64,
-    pub(super) scope_epoch: u64,
+    pub(super) next_request_id: Generation,
+    pub(super) scope_epoch: Generation,
     pub(super) requested: Option<MixerAudioRequest>,
     pub loaded: Option<MixerAudioSnapshot>,
     pub error: Option<MixerAudioError>,
@@ -114,13 +115,10 @@ pub struct MixerAudioRefreshState {
 
 impl MixerAudioRefreshState {
     pub fn loading(&mut self, scene: SceneId) -> MixerAudioRequest {
-        self.next_request_id = self
-            .next_request_id
-            .checked_add(1)
-            .expect("mixer request IDs exhausted");
+        self.next_request_id.advance();
         let request = MixerAudioRequest {
-            id: self.next_request_id,
-            scope_epoch: self.scope_epoch,
+            id: self.next_request_id.get(),
+            scope_epoch: self.scope_epoch.get(),
             scene,
         };
         if self.error.as_ref().map(|err| &err.scene) == Some(&request.scene) {
@@ -174,10 +172,7 @@ impl MixerAudioRefreshState {
     }
 
     pub fn invalidate(&mut self) {
-        self.scope_epoch = self
-            .scope_epoch
-            .checked_add(1)
-            .expect("mixer scope epochs exhausted");
+        self.scope_epoch.advance();
         self.clear_pending();
         self.loaded = None;
         self.error = None;

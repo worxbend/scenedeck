@@ -129,6 +129,10 @@ Application data types that do not depend on GTK or OBS crate types.
 - `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
   and named OBS lists such as profiles and scene collections.
 - `output.rs`: stream and record status.
+- `revision.rs`: `Generation`, the equality-fence counter behind AppState's
+  workspace epoch and sequence, request tokens and render keys. It wraps at
+  `u64::MAX`; `get()` issues the token a request carries back.
+  [ADR 0002](adr/0002-observation-fences-and-counters.md) gives the policy.
 - `role.rs`: local scene roles.
 - `scene.rs`: scene inventory.
 - `stats.rs`: OBS performance statistics, stream health, and the bounded
@@ -137,7 +141,8 @@ Application data types that do not depend on GTK or OBS crate types.
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`
   into a sampled alert. `test_support/meter.rs` holds `SILENT_CHANNEL`.
-  `test_support/session_report.rs` holds
+  `test_support/revision.rs` holds `generation(n)`, a `Generation` advanced
+  `n` times. `test_support/session_report.rs` holds
   `identifying_document()`, a report that quotes `ENDPOINT`, `HOST`,
   `CONNECTION_NAME` and `HOST_PATH` in every field that can carry them.
 - `workspace.rs`: the operating-view read messages. `WorkspaceRequest` asks

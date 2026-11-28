@@ -305,7 +305,7 @@ mod tests {
         window.present();
         pump(Duration::from_millis(150));
         assert!(switch.is_sensitive());
-        assert_eq!(state.borrow().workspace.sequence, 0);
+        assert_eq!(state.borrow().workspace.sequence.get(), 0);
 
         // An external OBS readback updates the switch, without echoing a setter.
         state
@@ -319,7 +319,7 @@ mod tests {
         pump(Duration::from_millis(150));
         assert!(switch.is_active());
         assert!(switch.state());
-        assert_eq!(state.borrow().workspace.sequence, 0);
+        assert_eq!(state.borrow().workspace.sequence.get(), 0);
         assert!(events.try_recv().is_err());
         state
             .borrow_mut()
@@ -335,7 +335,7 @@ mod tests {
         // A real widget activation must finish its animation despite periodic readback.
         assert!(switch.activate());
         pump(Duration::from_millis(350));
-        assert_eq!(state.borrow().workspace.sequence, 1);
+        assert_eq!(state.borrow().workspace.sequence.get(), 1);
         assert!(state.borrow().workspace.pending);
         assert_eq!(state.borrow().workspace.activity.entries.len(), 1);
         assert!(!switch.is_sensitive());
@@ -346,7 +346,7 @@ mod tests {
         switch.activate();
         pump(Duration::from_millis(350));
         assert_eq!(
-            state.borrow().workspace.sequence,
+            state.borrow().workspace.sequence.get(),
             1,
             "pending mode change cannot duplicate"
         );
@@ -362,7 +362,7 @@ mod tests {
         }
         pump(Duration::from_millis(150));
         assert!(!switch.is_sensitive());
-        assert_eq!(state.borrow().workspace.sequence, 1);
+        assert_eq!(state.borrow().workspace.sequence.get(), 1);
         // A readback can lose mode while an otherwise valid user animation is in flight.
         state
             .borrow_mut()
@@ -384,7 +384,7 @@ mod tests {
             .enabled = None;
         pump(Duration::from_millis(350));
         assert_eq!(
-            state.borrow().workspace.sequence,
+            state.borrow().workspace.sequence.get(),
             1,
             "losing known mode during activation must not dispatch"
         );

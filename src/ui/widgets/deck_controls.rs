@@ -537,7 +537,7 @@ mod tests {
                 .downcast::<gtk4::Entry>()
                 .unwrap()
                 .set_text("Wrong workspace");
-            nav.state.borrow_mut().show_registry.generation += 1;
+            nav.state.borrow_mut().show_registry.generation.advance();
             stale.response("save");
             assert!(!nav
                 .state

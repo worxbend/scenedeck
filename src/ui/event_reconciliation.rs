@@ -258,8 +258,8 @@ mod tests {
 
     fn completion(state: &AppState) -> WorkspaceCompletion {
         WorkspaceCompletion {
-            epoch: state.workspace.epoch,
-            sequence: state.workspace.sequence,
+            epoch: state.workspace.epoch.get(),
+            sequence: state.workspace.sequence.get(),
             result_id: None,
             acknowledged: false,
             uncertain: false,
@@ -432,8 +432,8 @@ mod tests {
             .workspace
             .output_results
             .request(OutputResultKind::ReplaySave, scope, 1);
-        let epoch = state.workspace.epoch;
-        let sequence = state.workspace.sequence;
+        let epoch = state.workspace.epoch.get();
+        let sequence = state.workspace.sequence.get();
         acknowledge(
             &mut state,
             epoch.wrapping_add(1),
@@ -491,8 +491,8 @@ mod tests {
             state.workspace.selected_input = Some("Mic".into());
             state.workspace.pending = pending;
             state.workspace.dirty = dirty;
-            let epoch = state.workspace.epoch;
-            let sequence = state.workspace.sequence;
+            let epoch = state.workspace.epoch.get();
+            let sequence = state.workspace.sequence.get();
             media_loaded(
                 &mut state,
                 epoch,

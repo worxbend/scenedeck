@@ -161,7 +161,7 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
             "structural replacement retained the old fader"
         );
         *handle.requested_scene.borrow_mut() = Some("Main".into());
-        nav.state.borrow_mut().workspace.epoch += 1;
+        nav.state.borrow_mut().workspace.epoch.advance();
         refresh();
         assert!(
             handle.requested_scene.borrow().is_none(),

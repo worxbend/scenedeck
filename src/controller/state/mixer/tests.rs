@@ -167,26 +167,6 @@ fn mixer_refresh_invalidation_discards_loaded_error_and_pending_without_reusing_
 }
 
 #[test]
-#[should_panic(expected = "mixer request IDs exhausted")]
-fn mixer_request_ids_fail_closed_instead_of_wrapping() {
-    let mut state = MixerAudioRefreshState {
-        next_request_id: u64::MAX,
-        ..Default::default()
-    };
-    state.loading("A".into());
-}
-
-#[test]
-#[should_panic(expected = "mixer scope epochs exhausted")]
-fn mixer_scope_epochs_fail_closed_instead_of_wrapping() {
-    let mut state = MixerAudioRefreshState {
-        scope_epoch: u64::MAX,
-        ..Default::default()
-    };
-    state.invalidate();
-}
-
-#[test]
 fn visible_mixer_audio_status_reports_loading_for_target_scene() {
     let mut state = app_state();
     state.set_mixer_audio_loading("Scene A".to_string());
