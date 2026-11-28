@@ -144,14 +144,14 @@ fn thread_local_ratchet() {
 /// `fl!(` calls per domain file.
 const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
     ("domain/control.rs", 16),
-    ("domain/hotkey.rs", 13),
+    ("domain/hotkey.rs", 8),
     ("domain/icon.rs", 32),
 ];
 
 /// `LANGUAGE_LOADER` mentions per domain file.
 const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[
     ("domain/control.rs", 17),
-    ("domain/hotkey.rs", 14),
+    ("domain/hotkey.rs", 9),
     ("domain/icon.rs", 33),
 ];
 

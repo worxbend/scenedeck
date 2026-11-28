@@ -1,10 +1,23 @@
-//! Labels for scene hotkeys (Program context): the shortcut on each scene
-//! card and the hint above the Live scene grid.
+//! Labels for scene hotkeys (Program context): leader keys, the shortcut on
+//! each scene card and the hint above the Live scene grid.
 
 use i18n_embed_fl::fl;
 
-use crate::domain::hotkey::{digit_for_slot, SceneHotkeyConfig, SceneHotkeyStyle};
+use super::LocalizedLabel;
+use crate::domain::hotkey::{digit_for_slot, LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle};
 use crate::infra::i18n::LANGUAGE_LOADER;
+
+impl LocalizedLabel for LeaderKey {
+    fn label(&self) -> String {
+        match self {
+            Self::Space => fl!(LANGUAGE_LOADER, "hotkey-leader-space"),
+            Self::Comma => fl!(LANGUAGE_LOADER, "hotkey-leader-comma"),
+            Self::Semicolon => fl!(LANGUAGE_LOADER, "hotkey-leader-semicolon"),
+            Self::Backslash => fl!(LANGUAGE_LOADER, "hotkey-leader-backslash"),
+            Self::Grave => fl!(LANGUAGE_LOADER, "hotkey-leader-grave"),
+        }
+    }
+}
 
 /// Modifier prefix shown in shortcut labels, e.g. `Ctrl+`.
 fn modifier_prefix(style: SceneHotkeyStyle) -> String {
@@ -64,7 +77,7 @@ pub(crate) fn hint_label(config: &SceneHotkeyConfig) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::hotkey::{LeaderKey, MAX_SLOTS};
+    use crate::domain::hotkey::MAX_SLOTS;
 
     #[test]
     fn shortcut_labels_describe_the_configured_binding() {

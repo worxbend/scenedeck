@@ -237,17 +237,6 @@ impl LeaderKey {
             Self::Grave => KeySymbol::Grave,
         }
     }
-
-    /// User-facing name, e.g. `Space`.
-    pub fn label(self) -> String {
-        match self {
-            Self::Space => fl!(LANGUAGE_LOADER, "hotkey-leader-space"),
-            Self::Comma => fl!(LANGUAGE_LOADER, "hotkey-leader-comma"),
-            Self::Semicolon => fl!(LANGUAGE_LOADER, "hotkey-leader-semicolon"),
-            Self::Backslash => fl!(LANGUAGE_LOADER, "hotkey-leader-backslash"),
-            Self::Grave => fl!(LANGUAGE_LOADER, "hotkey-leader-grave"),
-        }
-    }
 }
 
 impl std::str::FromStr for LeaderKey {

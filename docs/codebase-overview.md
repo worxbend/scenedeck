@@ -243,7 +243,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
   `PresetPhase`, and the audio preset outcome line the controller logs.
 - `diagnostics.rs`: `DiagnosticSeverity` group titles and the plural-aware
   Doctor count labels.
-- `hotkey.rs`: scene hotkey shortcut labels and the Live scene-grid hint.
+- `hotkey.rs`: `LeaderKey` labels, scene hotkey shortcut labels and the Live
+  scene-grid hint.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label, the
   Inventory role descriptions, and the graph `EdgeStatus` labels and
