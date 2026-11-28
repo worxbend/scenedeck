@@ -7,13 +7,8 @@
 use std::collections::BTreeMap;
 
 use crate::domain::kernel::identity::SceneName;
+use crate::domain::program::policy::GraphDependencyPolicy;
 use crate::domain::role::SceneRole;
-
-// Path from before the program context. P4-T13 moves the remaining callers to
-// program::policy and deletes this.
-pub use crate::domain::program::policy::GraphDependencyPolicy;
-#[cfg(test)]
-pub use crate::domain::program::policy::RoleDependency;
 
 /// Local metadata assigned to an OBS scene.
 #[derive(Debug, Clone, Eq, PartialEq)]

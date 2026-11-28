@@ -7,9 +7,9 @@ pub(crate) mod audio_preset;
 pub(crate) mod capabilities;
 pub(crate) mod connection;
 pub mod control;
+pub(crate) mod curation;
 pub mod diagnostic;
 pub(crate) mod health;
-pub mod icon;
 pub(crate) mod kernel;
 pub mod meter;
 pub mod mixer;
@@ -19,7 +19,6 @@ pub(crate) mod operator_input;
 pub(crate) mod outputs;
 pub(crate) mod preflight;
 pub(crate) mod program;
-pub mod registry;
 pub(crate) mod reporting;
 pub(crate) mod revision;
 #[cfg(test)]
@@ -28,10 +27,18 @@ pub(crate) mod workspace;
 
 // Paths from before the bounded-context directories. P4-T13 moves the
 // remaining callers to the context paths and deletes these.
+pub(crate) use curation::icon;
 pub(crate) use kernel::string_enum::string_enum_serde;
 pub(crate) use outputs::{output, output_result};
 pub(crate) use program::{graph, hotkey, role, scene};
 pub(crate) use reporting::{bookmark, session_report, stats};
+
+pub(crate) mod registry {
+    pub(crate) use super::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};
+    pub(crate) use super::program::policy::GraphDependencyPolicy;
+    #[cfg(test)]
+    pub(crate) use super::program::policy::RoleDependency;
+}
 
 pub(crate) mod workflow {
     pub(crate) use super::kernel::scope::ScopeBinding;
