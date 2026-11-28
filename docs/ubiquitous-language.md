@@ -1,0 +1,149 @@
+# Ubiquitous language
+
+One term per concept. Use these terms in new code, comments, commit messages
+and docs. [ADR 0001](adr/0001-bounded-contexts.md) lists the contexts and the
+rename rules.
+
+Each entry gives the term, what it means, today's identifiers and the target
+Rust identifier. A target identifier marked *(planned)* does not exist yet.
+Renames change Rust identifiers only, one concept per change. File names,
+serde keys and user-visible i18n keys stay as they are.
+
+## Overloaded words
+
+Two words carry several meanings today. Always qualify them.
+
+"Workspace" means four things:
+
+1. a **show workspace**: persisted curation for one connection and scene
+   collection (`storage::show_workspaces`);
+2. the **operating view**: the live, read-fenced source inventory and controls
+   (`WorkspaceState`);
+3. an **operating read**: one controller read of OBS for that view
+   (`WorkspaceRequest`, `WorkspaceObservation`, `controller::workspace`);
+4. the GTK-side commands that start operating reads (`ui/workspace.rs`).
+
+"Registry" means three things:
+
+1. the **legacy registry**: the pre-workspace `registry.json`;
+2. **show curation**: the curation content (`SceneRegistry`,
+   `SceneRegistrySnapshot`);
+3. the **workspace selection**: which show workspace is active
+   (`ShowRegistryState`).
+
+Bare "workspace" or "registry" in new names is ambiguous. Pick the term below.
+
+## Session
+
+**Endpoint**:
+The host and port of one OBS WebSocket server.
+Today: a `"host:port"` `String`, built in several places.
+Target: `ObsEndpoint { host: ObsHost, port: NonZeroU16 }`, `EndpointKey` *(planned)*.
+_Avoid_: address, URL, server.
+
+**Connection profile**:
+A saved connection with an id, a name, an endpoint and a password in Secret
+Service.
+Today: `SavedConnection`, `connection_id: String`, the `"default"` literal.
+Target: `ConnectionId` with `legacy_default()` *(planned)*.
+_Avoid_: account, server.
+
+**Capability**:
+An OBS request that the connected server says it supports.
+Today: `available_requests: Vec<String>` and request-name string literals.
+Target: `ObsCapabilities` with named `KnownRequests` *(planned)*.
+_Avoid_: feature, permission.
+
+**Production scope**:
+The (endpoint, scene collection) pair that a command or read is bound to. A
+result from another scope is dropped.
+Today: `ScopeBinding`, `AppState::workflow_scope()`.
+Target: `ProductionScope { endpoint, collection }` *(planned)*. The serde field
+names `endpoint` and `collection` stay.
+_Avoid_: workflow scope, binding.
+
+## Program and audio
+
+**Scene reference / input reference**:
+An OBS scene or input named by its name plus an optional OBS uuid. A
+reference with a uuid matches only that uuid, never a reused name, so it
+survives a rename in OBS. A name-only reference matches by name, for servers
+that report no uuid.
+Today: `SceneId = String`, `InputId = String`, `ActionTarget { name, uuid }`.
+Target: `SceneName`, `InputName`, `ObsUuid`, `ObsRef<N>` *(planned)*.
+_Avoid_: scene id, source id (OBS ids are uuids, not names).
+
+## Operating workspace
+
+**Operating view**:
+The live view of the source inventory and controls, guarded by a read fence so
+a stale read never overwrites a newer one.
+Today: `WorkspaceState`.
+Target: `OperatingView` *(planned, optional rename)*.
+_Avoid_: workspace (bare), workspace state.
+
+**Operating read / operating observation**:
+One controller read of OBS for the operating view, and what it observed.
+Today: `WorkspaceRequest`, `WorkspaceObservation`.
+Target: `OperatingRead`, `OperatingObservation` *(planned)*.
+_Avoid_: workspace request, refresh.
+
+**Inventory read warning**:
+A warning that a source inventory read was partial: truncated, a failed
+lookup, or a stopped nested scan.
+Today: `WorkspaceWarning`.
+Target: `InventoryReadWarning` *(planned)*.
+_Avoid_: workspace warning.
+
+## Show curation
+
+**Show workspace**:
+The persisted curation for one (connection profile, endpoint, scene
+collection) key, stored in `show-workspaces.json`.
+Today: `RegistryTarget::Workspace`, `StoredWorkspace`, `WorkspaceKey`.
+Target: `ShowWorkspace`, `ShowWorkspaceId`, `WorkspaceKey` in the domain
+*(planned)*.
+_Avoid_: workspace (bare), registry.
+
+**Show curation**:
+The content of a show workspace: scene roles, order, accent colors, icons,
+retained scenes, decks, filters, operator setup and audio setup.
+Today: `SceneRegistry` (the storage DTO, also used as the aggregate) and
+`domain::registry::SceneRegistrySnapshot`.
+Target: `ShowCuration` in the domain, `SceneRegistryDto` in storage
+*(planned)*.
+_Avoid_: registry, scene registry.
+
+**Legacy registry**:
+The pre-workspace `registry.json`, read once and adopted into show workspaces.
+Today: `RegistryTarget::File`, `registry.json`.
+Target: `LegacyRegistry` in code *(planned)*. The file name stays.
+_Avoid_: registry (bare).
+
+**Workspace selection**:
+Which show workspace is active, with the generation and revision that fence
+edits to it.
+Today: `ShowRegistryState`.
+Target: `ShowWorkspaceSelection` *(planned)*.
+_Avoid_: registry state.
+
+## Fences
+
+**Generation**:
+A counter compared for equality. A new value only has to differ from the old
+one, so it wraps.
+Today and target: `domain::revision::Generation`. See
+[ADR 0002](adr/0002-observation-fences-and-counters.md).
+_Avoid_: epoch, serial, version (in new names).
+
+**Revision**:
+A counter compared for order. It must never move backwards, so it saturates.
+Today and target: `domain::revision::Revision`. See
+[ADR 0002](adr/0002-observation-fences-and-counters.md).
+_Avoid_: generation, sequence (in new names).
+
+## Known leftovers
+
+Some user-visible strings use "workspace" for the operating view, for example
+the `controller-workspace-*` messages. Their ids and texts stay until a change
+updates all eight locales together.

@@ -23,6 +23,11 @@ This directory contains the detailed SceneDeck documentation.
   validation, logging, and contribution workflow.
 - [Architecture overview](architecture.md): runtime model, controller flow,
   OBS boundary, state ownership, and threading rules.
+- [ADR 0001: bounded contexts inside one crate](adr/0001-bounded-contexts.md):
+  the contexts SceneDeck is reorganized around, their dependency rules, and the
+  rename rule.
+- [Ubiquitous language](ubiquitous-language.md): one term per concept, with
+  today's and target identifiers.
 - [ADR 0002: observation fences and counter policies](adr/0002-observation-fences-and-counters.md):
   why AppState keeps a revision fence and an Instant fence, and how its
   counters behave at `u64::MAX`.

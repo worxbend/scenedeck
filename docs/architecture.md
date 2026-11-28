@@ -3,6 +3,11 @@
 SceneDeck separates GTK UI code, command orchestration, OBS WebSocket access,
 domain models, services, and local storage.
 
+[ADR 0001](adr/0001-bounded-contexts.md) records the bounded contexts these
+layers are being reorganized around, and the dependency rules between them.
+[The ubiquitous language](ubiquitous-language.md) gives one term per concept;
+use it for new names.
+
 ## Runtime Model
 
 `src/app.rs` creates a Tokio runtime before the GTK application starts. The
@@ -225,9 +230,13 @@ domain-facing snapshots and policies instead of storage adapter structs.
 
 `src/storage/` owns local persistence: config JSON, collection-specific show
 workspaces, legacy registry JSON,
-XDG paths, and keyring integration. The scene registry storage type remains the
-serde representation for JSON/YAML, and converts to `SceneRegistrySnapshot`
-before application services use it.
+XDG paths, and keyring integration. The scene registry storage type
+`storage::registry::SceneRegistry` is the serde representation for JSON/YAML
+and also the in-memory show curation: `AppState`, `ui::persist` and the Live
+page hold and mutate it directly. Doctor and the graph page read the domain
+`SceneRegistrySnapshot` that `SceneRegistry::snapshot()` builds. Splitting the
+storage DTO from a domain curation aggregate is planned
+([ADR 0001](adr/0001-bounded-contexts.md)).
 
 A YAML import is a file the user picked from anywhere, so
 `storage::registry::import` parses it under a tighter budget than the parser
