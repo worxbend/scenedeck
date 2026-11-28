@@ -150,7 +150,6 @@ const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
     ("domain/hotkey.rs", 23),
     ("domain/icon.rs", 32),
     ("domain/meter.rs", 12),
-    ("domain/mixer.rs", 3),
 ];
 
 /// `LANGUAGE_LOADER` mentions per domain file.
@@ -162,7 +161,6 @@ const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[
     ("domain/hotkey.rs", 24),
     ("domain/icon.rs", 33),
     ("domain/meter.rs", 13),
-    ("domain/mixer.rs", 4),
 ];
 
 /// Translated text leaves the domain; it does not spread through it.

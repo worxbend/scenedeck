@@ -1,7 +1,5 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::string_enum_serde;
-use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -52,14 +50,6 @@ pub enum MixerGrouping {
 impl MixerGrouping {
     /// Every grouping, in the order the Mixer page lists them.
     pub const ALL: [Self; 3] = [Self::Scope, Self::ScenePath, Self::None];
-
-    pub fn label(self) -> String {
-        match self {
-            Self::Scope => fl!(LANGUAGE_LOADER, "mixer-grouping-scope"),
-            Self::ScenePath => fl!(LANGUAGE_LOADER, "mixer-grouping-scene-path"),
-            Self::None => fl!(LANGUAGE_LOADER, "mixer-grouping-none"),
-        }
-    }
 
     pub const fn as_str(self) -> &'static str {
         match self {
