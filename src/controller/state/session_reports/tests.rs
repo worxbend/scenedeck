@@ -1,7 +1,8 @@
 use super::*;
 use crate::{
-    controller::{event::AppEvent, state::ObsStatus},
+    controller::event::AppEvent,
     domain::{
+        connection::status::ObsStatus,
         obs::ConnectionInfo,
         output_result::{OutputResultKind, OutputResultStatus},
         workflow::{ActivityOrigin, ActivityRecord},

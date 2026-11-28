@@ -1,6 +1,6 @@
 //! Studio controls follow authoritative OBS state; refresh never emits a command.
 use crate::{
-    controller::state::ObsStatus,
+    domain::connection::status::ObsStatus,
     domain::{
         capabilities::ObsCapability,
         control::{ControlAction, GlobalToggle, TransitionDuration},

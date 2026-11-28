@@ -67,7 +67,7 @@ impl MixerPageHandle {
         let state = self.nav.state.borrow();
         matches!(
             state.obs_status,
-            crate::controller::state::ObsStatus::Connected { .. }
+            crate::domain::connection::status::ObsStatus::Connected { .. }
         ) && self.binding.borrow().as_ref() == Some(&mixer_binding(&state))
     }
 

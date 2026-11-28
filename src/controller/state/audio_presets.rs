@@ -152,11 +152,9 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::connection::status::ObsStatus;
     use crate::{
-        controller::{
-            lifecycle::{OperationEvidence, OperationKind},
-            state::ObsStatus,
-        },
+        controller::lifecycle::{OperationEvidence, OperationKind},
         domain::{
             kernel::identity::ObsUuid, operator_action::ActionTarget, workflow::ScopeBinding,
         },

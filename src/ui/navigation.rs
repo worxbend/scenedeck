@@ -16,7 +16,8 @@ use gtk4::{ListBox, Stack};
 
 use crate::controller::app_controller::AppController;
 use crate::controller::command::AppCommand;
-use crate::controller::state::{AppState, ObsStatus, Page};
+use crate::controller::state::{AppState, Page};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::workflow::ScopeBinding;
 use crate::infra::clock::Now;
 
@@ -394,7 +395,8 @@ mod tests {
     #[test]
     fn scene_switch_dispatch_waits_for_ready_curation() {
         use crate::controller::command::AppCommand;
-        use crate::controller::state::{ObsStatus, RegistryStatus};
+        use crate::controller::state::RegistryStatus;
+        use crate::domain::connection::status::ObsStatus;
         let (_runtime, nav) = borrow_nav();
         nav.update(|state| {
             state.obs_status = ObsStatus::Connected {

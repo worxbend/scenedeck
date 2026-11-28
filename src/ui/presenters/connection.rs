@@ -3,7 +3,7 @@
 //! The sidebar status line and the status bar colour themselves by connection
 //! state, so they share these classes.
 
-use crate::controller::state::ObsStatus;
+use crate::domain::connection::status::ObsStatus;
 
 /// Every CSS class [`connection_css_class`] can return.
 ///

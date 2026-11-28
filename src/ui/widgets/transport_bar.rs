@@ -1,6 +1,7 @@
 //! Compact Live outputs; contextual operations preserve scoped OBS safeguards.
 
-use crate::controller::state::{ObsStatus, Page};
+use crate::controller::state::Page;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     capabilities::ObsCapability,
     control::ControlAction,

@@ -445,7 +445,7 @@ mod tests {
             open().response("acknowledge");
             pump(Duration::from_millis(300));
             assert!(!root.is_visible());
-            let lost = crate::controller::state::ObsStatus::Error("lost".into());
+            let lost = crate::domain::connection::status::ObsStatus::Error("lost".into());
             nav.update(|state| state.reset_obs_session(lost, Now::fixture(0)))
                 .expect("no borrow is held between test steps");
             pump(Duration::from_millis(300));

@@ -11,7 +11,8 @@ use i18n_embed_fl::fl;
 
 use crate::app_info::{APP_ID, APP_NAME};
 use crate::controller::command::AppCommand;
-use crate::controller::state::{AppState, ObsStatus, Page};
+use crate::controller::state::{AppState, Page};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::OutputStatus;
 use crate::infra::i18n::LANGUAGE_LOADER;

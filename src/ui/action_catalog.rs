@@ -1,7 +1,8 @@
 //! One observed-state catalog for operator actions and application navigation.
 
-use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
+use crate::controller::state::{AppState, Page, RegistryStatus};
 use crate::domain::capabilities::ObsCapability;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::{ControlAction, MediaAction};
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};

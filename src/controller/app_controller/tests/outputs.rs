@@ -207,7 +207,7 @@ fn active_status() -> OutputStatus {
 }
 
 fn mark_obs_connected(state: &mut crate::controller::state::AppState) {
-    state.set_obs_status(crate::controller::state::ObsStatus::Connected {
+    state.set_obs_status(crate::domain::connection::status::ObsStatus::Connected {
         obs_version: "32.1.2".to_string(),
     });
 }
@@ -215,7 +215,7 @@ fn mark_obs_connected(state: &mut crate::controller::state::AppState) {
 fn assert_obs_connected(state: &crate::controller::state::AppState) {
     assert_eq!(
         state.obs_status,
-        crate::controller::state::ObsStatus::Connected {
+        crate::domain::connection::status::ObsStatus::Connected {
             obs_version: "32.1.2".to_string()
         }
     );

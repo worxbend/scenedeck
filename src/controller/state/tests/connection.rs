@@ -4,11 +4,12 @@ use std::time::Instant;
 
 use super::fixtures::{app_state, input, seed_session_observations};
 use crate::controller::state::{
-    AppState, MixerAudioRefreshTransition, MixerVisibleAudioStatus, ObsStatus, Page,
-    TopologyStatus, WorkspaceState,
+    AppState, MixerAudioRefreshTransition, MixerVisibleAudioStatus, Page, TopologyStatus,
+    WorkspaceState,
 };
 use crate::domain::appearance::ThemeMode;
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::graph::SceneGraph;
 use crate::domain::meter::InputLevels;
 use crate::domain::mixer::{MixerAudioRequest, MixerMode};

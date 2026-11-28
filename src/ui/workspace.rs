@@ -1,6 +1,7 @@
 //! GTK-side scoped OBS workspace commands.
 
-use crate::controller::{command::AppCommand, state::ObsStatus};
+use crate::controller::command::AppCommand;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     control::ControlAction,
     kernel::identity::{InputName, SceneName},

@@ -9,8 +9,8 @@ use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
 use i18n_embed_fl::fl;
 
-use crate::controller::state::ObsStatus;
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;

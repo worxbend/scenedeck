@@ -43,10 +43,8 @@ fn native_settings_constructor_releases_entries_and_hotkey_rows() {
 #[ignore = "requires a native GTK display; no keyring or OBS access"]
 fn native_settings_rows_render_external_status_and_notice_literally() {
     if !crate::ui::background_io::isolated_test_child("ui::pages::settings::tests::native_settings_rows_render_external_status_and_notice_literally") { return; }
-    use crate::controller::{
-        app_controller::AppController,
-        state::{AppState, ObsStatus},
-    };
+    use crate::controller::{app_controller::AppController, state::AppState};
+    use crate::domain::connection::status::ObsStatus;
     use adw::prelude::*;
     crate::ui::test_support::require_native_runner();
     adw::init().expect("native GTK display");

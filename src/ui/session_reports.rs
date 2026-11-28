@@ -565,7 +565,7 @@ fn export_to_path(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::controller::state::ObsStatus;
+    use crate::domain::connection::status::ObsStatus;
     use crate::domain::obs::ConnectionInfo;
     use crate::infra::clock::Now;
     use crate::ui::{

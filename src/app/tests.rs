@@ -179,7 +179,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
         let detached = adw::Window::builder().application(&app).build();
         detached.present();
         nav.state.borrow_mut().reset_obs_session(
-            crate::controller::state::ObsStatus::Disconnected,
+            crate::domain::connection::status::ObsStatus::Disconnected,
             Now::fixture(0),
         );
         connect_report(&mut nav.state.borrow_mut());

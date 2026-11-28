@@ -11,7 +11,8 @@ use gtk4::{Box as GtkBox, Image};
 use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
-use crate::controller::state::{AppState, ObsStatus, TopologyStatus};
+use crate::controller::state::{AppState, TopologyStatus};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostic::{Diagnostic, DiagnosticSeverity};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::services::doctor_service::DoctorService;

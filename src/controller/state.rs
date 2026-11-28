@@ -3,6 +3,7 @@
 
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::ThemeMode;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::MixerSelection;
@@ -27,7 +28,6 @@ mod report_history;
 mod session_reports;
 mod show_registry;
 
-pub(crate) use crate::domain::connection::status::ObsStatus;
 pub(crate) use bookmarks::{BookmarkError, BookmarksState};
 pub(crate) use mixer::{
     MixerAudioError, MixerAudioRefreshState, MixerAudioRefreshTransition,

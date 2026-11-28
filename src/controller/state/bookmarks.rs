@@ -164,8 +164,9 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::connection::status::ObsStatus;
     use crate::{
-        controller::{event::AppEvent, state::ObsStatus},
+        controller::event::AppEvent,
         domain::output::{OutputKind, OutputStatus},
     };
     use std::time::Duration;

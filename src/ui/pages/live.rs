@@ -11,10 +11,10 @@ use gtk4::{
 use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
-use crate::controller::state::{ObsStatus, Page};
+use crate::controller::state::Page;
 use crate::domain::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::scene::SceneInventory;
+use crate::domain::{connection::status::ObsStatus, scene::SceneInventory};
 use crate::storage::config::OutputConfig;
 use crate::storage::registry::SceneRegistry;
 use crate::ui::insert_compact_flow_child;

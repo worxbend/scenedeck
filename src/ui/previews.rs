@@ -1,9 +1,9 @@
 //! Visible-only scene still scheduler and bounded GTK texture cache.
 use crate::{
-    controller::{command::AppCommand, state::ObsStatus},
+    controller::command::AppCommand,
     domain::{
-        capabilities::ObsCapability, kernel::identity::SceneName, workflow::ScopeBinding,
-        workspace::ThumbnailRequest,
+        capabilities::ObsCapability, connection::status::ObsStatus, kernel::identity::SceneName,
+        workflow::ScopeBinding, workspace::ThumbnailRequest,
     },
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
 };

@@ -4,7 +4,7 @@ use crate::ui::{
     test_support::{navigation, pump, pump_until},
 };
 use crate::{
-    controller::state::ObsStatus,
+    domain::connection::status::ObsStatus,
     domain::{obs::ConnectionInfo, session_report::SessionReport, workflow::ActivityOrigin},
     storage::report_history::{read, write},
 };

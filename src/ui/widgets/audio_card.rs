@@ -11,8 +11,8 @@ use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, Scale, ToggleButton
 use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
-use crate::controller::state::ObsStatus;
 use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::workflow::ScopeBinding;
 use crate::domain::{audio::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;

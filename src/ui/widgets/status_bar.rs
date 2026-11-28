@@ -6,7 +6,7 @@ use adw::prelude::*;
 use gtk4::{Box as GtkBox, Image, Label, Orientation, Separator};
 use i18n_embed_fl::fl;
 
-use crate::controller::state::ObsStatus;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::stats::ObsStats;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;

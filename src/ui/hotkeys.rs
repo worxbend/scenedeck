@@ -322,7 +322,8 @@ mod tests {
     #[ignore = "requires a native GTK display"]
     fn native_slot_hotkeys_wait_for_ready_curation() {
         crate::ui::native_test!(|| {
-            use crate::controller::state::{ObsStatus, RegistryStatus};
+            use crate::controller::state::RegistryStatus;
+            use crate::domain::connection::status::ObsStatus;
             let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
             nav.update(|state| {
                 state.obs_status = ObsStatus::Connected {

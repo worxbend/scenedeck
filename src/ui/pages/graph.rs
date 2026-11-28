@@ -788,7 +788,7 @@ mod tests {
     use crate::infra::clock::Now;
     use std::collections::BTreeMap;
 
-    use crate::controller::state::ObsStatus;
+    use crate::domain::connection::status::ObsStatus;
     use crate::domain::registry::SceneMetadata;
     use crate::domain::scene::Scene;
 

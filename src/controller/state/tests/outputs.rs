@@ -5,8 +5,9 @@ use std::time::Instant;
 
 use super::fixtures::{app_state, output_status};
 use crate::controller::event::OutputCommandFailureRecovery;
-use crate::controller::state::{ObsStatus, Page};
+use crate::controller::state::Page;
 use crate::controller::test_support::output;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::clock::Now;
 

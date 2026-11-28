@@ -5,8 +5,9 @@ use super::{
     navigation::NavigationContext,
 };
 use crate::{
-    controller::state::{AppState, BookmarkError, ObsStatus},
+    controller::state::{AppState, BookmarkError},
     domain::bookmark::{Bookmark, RecordingTime, NAME_LIMIT},
+    domain::connection::status::ObsStatus,
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;

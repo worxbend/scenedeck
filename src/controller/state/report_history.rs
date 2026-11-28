@@ -205,9 +205,10 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::connection::status::ObsStatus;
     use crate::infra::clock::Now;
     use crate::{
-        controller::{state::ObsStatus, test_support::state::app_state},
+        controller::test_support::state::app_state,
         domain::{obs::ConnectionInfo, session_report::HistoryPolicy, workflow::ActivityOrigin},
     };
 

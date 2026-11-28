@@ -144,7 +144,8 @@ mod tests {
     #[ignore = "requires isolated GTK; synthetic media observations only"]
     fn native_media_progress_preserves_seek_drafts_and_marks_unavailable_timing() {
         crate::ui::native_test!(|| {
-            use crate::controller::state::{ObsStatus, Page};
+            use crate::controller::state::Page;
+            use crate::domain::connection::status::ObsStatus;
             use crate::domain::control::{ControlSnapshot, SourceDetail};
             use crate::ui::test_support::{navigation, pump};
             use std::time::{Duration, Instant};

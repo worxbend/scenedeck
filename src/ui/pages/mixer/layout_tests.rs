@@ -12,7 +12,7 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
         let (nav, stack, _runtime, _events) = crate::ui::test_support::navigation();
         {
             let mut state = nav.state.borrow_mut();
-            state.obs_status = crate::controller::state::ObsStatus::Connected {
+            state.obs_status = crate::domain::connection::status::ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
             state.scene_collections.current = Some("Fixture".into());
@@ -185,7 +185,7 @@ fn native_inspected_scene_without_snapshot_issues_one_request_without_borrowing_
             let (nav, stack, _runtime, _events) = crate::ui::test_support::navigation();
             {
                 let mut state = nav.state.borrow_mut();
-                state.obs_status = crate::controller::state::ObsStatus::Connected {
+                state.obs_status = crate::domain::connection::status::ObsStatus::Connected {
                     obs_version: "fixture".into(),
                 };
                 state.scene_collections.current = Some("Fixture".into());

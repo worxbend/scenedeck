@@ -8,9 +8,9 @@ use adw::{
 };
 use i18n_embed_fl::fl;
 
-use crate::controller::state::ObsStatus;
 use crate::domain::appearance::{Language, MotionLevel, ThemeId, ThemeMode};
 use crate::domain::connection::credential::CredentialStore;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::hotkey::{
     LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MAX_SLOTS,
     MIN_LEADER_TIMEOUT_MS,

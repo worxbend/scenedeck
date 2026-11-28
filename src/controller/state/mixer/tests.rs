@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::controller::state::tests::fixtures::*;
-use crate::controller::state::ObsStatus;
+use crate::domain::connection::status::ObsStatus;
 use crate::infra::clock::Now;
 
 #[test]

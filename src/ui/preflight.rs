@@ -5,11 +5,11 @@ pub(crate) mod tests;
 
 use super::navigation::NavigationContext;
 use crate::{
-    controller::{
-        command::AppCommand,
-        state::{AppState, ObsStatus},
+    controller::{command::AppCommand, state::AppState},
+    domain::{
+        connection::status::ObsStatus,
+        preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
     },
-    domain::preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
     infra::i18n::LANGUAGE_LOADER,
     presentation::LocalizedLabel,
 };
