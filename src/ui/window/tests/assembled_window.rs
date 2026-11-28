@@ -67,8 +67,8 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
         .downcast::<gtk4::Stack>()
         .unwrap();
         let split = find(window.upcast_ref(), &|w| w.is::<adw::NavigationSplitView>()).unwrap();
-        let stats = stack.child_by_name(Page::Stats.id()).unwrap();
-        stack.set_visible_child_name(Page::Stats.id());
+        let stats = stack.child_by_name(page_id(Page::Stats)).unwrap();
+        stack.set_visible_child_name(page_id(Page::Stats));
         let popout_button = find(&stats, &|w| {
             w.downcast_ref::<gtk4::Button>()
                 .is_some_and(|b| b.icon_name().as_deref() == Some("window-new-symbolic"))
@@ -86,13 +86,19 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
         let weak_window = window.downgrade();
         let weak_stack = stack.downgrade();
         let weak_split = split.downgrade();
-        let live = stack.child_by_name(Page::Live.id()).unwrap().downgrade();
+        let live = stack
+            .child_by_name(page_id(Page::Live))
+            .unwrap()
+            .downgrade();
         let status = find(window.upcast_ref(), &|w| {
             w.has_css_class("scenedeck-status-bar")
         })
         .expect("production status bar")
         .downgrade();
-        let sources_page = stack.child_by_name(Page::Sources.id()).unwrap().downgrade();
+        let sources_page = stack
+            .child_by_name(page_id(Page::Sources))
+            .unwrap()
+            .downgrade();
         drop((stack, split, stats, popout_button));
         window.close();
         let weak_state = Rc::downgrade(&state);

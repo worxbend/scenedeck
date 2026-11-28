@@ -20,6 +20,7 @@ use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::pages::live;
 use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};
+use crate::ui::presenters::page::page_icon_name;
 
 pub(super) const NAV_PAGES: [Page; 8] = [
     Page::Live,
@@ -286,14 +287,14 @@ pub(super) fn build(nav: &NavigationContext) -> (adw::NavigationPage, ListBox, S
 
     // Output events tint this icon while streaming, so keep its handle before
     // constructing the rows instead of recovering it from the widget tree.
-    let live_icon = Image::from_icon_name(Page::Live.icon_name());
+    let live_icon = Image::from_icon_name(page_icon_name(Page::Live));
     live_icon.add_css_class("scenedeck-sidebar-live-icon");
 
     for page in NAV_PAGES {
         let icon = if page == Page::Live {
             live_icon.clone()
         } else {
-            Image::from_icon_name(page.icon_name())
+            Image::from_icon_name(page_icon_name(page))
         };
         let row = adw::ActionRow::builder()
             .title(page.title())

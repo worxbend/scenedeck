@@ -334,7 +334,8 @@ GTK and libadwaita UI.
   give a Doctor severity and a graph edge status their icon and class, and
   `graph` words the notice shown while the scene topology is not ready;
   `connection` maps a connection status to its CSS class and
-  lists every such class.
+  lists every such class; `page` gives each page its stack child name and
+  sidebar icon.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
   constructor; it escapes the description), and the

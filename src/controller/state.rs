@@ -57,21 +57,6 @@ pub enum Page {
 }
 
 impl Page {
-    /// Stable `gtk4::Stack` child name.
-    pub const fn id(self) -> &'static str {
-        match self {
-            Self::Live => "live",
-            Self::Sources => "sources",
-            Self::Mixer => "mixer",
-            Self::Graph => "graph",
-            Self::Inventory => "inventory",
-            Self::Doctor => "doctor",
-            Self::Settings => "settings",
-            Self::Help => "help",
-            Self::Stats => "stats",
-        }
-    }
-
     pub fn title(self) -> String {
         match self {
             Self::Live => fl!(LANGUAGE_LOADER, "page-live"),
@@ -83,21 +68,6 @@ impl Page {
             Self::Settings => fl!(LANGUAGE_LOADER, "page-settings"),
             Self::Help => fl!(LANGUAGE_LOADER, "page-help"),
             Self::Stats => fl!(LANGUAGE_LOADER, "page-stats"),
-        }
-    }
-
-    /// Symbolic icon name for the sidebar row.
-    pub const fn icon_name(self) -> &'static str {
-        match self {
-            Self::Live => "media-record-symbolic",
-            Self::Sources => "document-properties-symbolic",
-            Self::Mixer => "audio-volume-high-symbolic",
-            Self::Graph => "view-grid-symbolic",
-            Self::Inventory => "view-list-symbolic",
-            Self::Doctor => "emblem-default-symbolic",
-            Self::Settings => "preferences-system-symbolic",
-            Self::Help => "help-browser-symbolic",
-            Self::Stats => "power-profile-performance-symbolic",
         }
     }
 }

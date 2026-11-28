@@ -317,7 +317,8 @@ active scene's audio is ready; `presenters::diagnostics` and
 and class, and `presenters::graph` words the notice the Graph and Doctor pages
 show while the scene topology is not ready;
 `presenters::connection` gives the sidebar and the status bar the CSS class
-for each connection status. Presenters take domain values or the status enums
+for each connection status; `presenters::page` gives each page its content
+stack child name and sidebar icon. Presenters take domain values or the status enums
 `AppState` holds, build no widgets and read no `AppState`.
 
 Scene names and error messages come from OBS or the network, so the UI shows

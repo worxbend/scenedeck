@@ -77,7 +77,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
         ]
         .into_iter()
         .map(|page| {
-            let widget = stack.child_by_name(page.id()).unwrap();
+            let widget = stack.child_by_name(page_id(page)).unwrap();
             let child = widget.first_child();
             (page, widget, child)
         })
@@ -287,10 +287,10 @@ fn native_refresh_button_waits_for_new_data_before_redrawing() {
             &HeaderSelectors::build(&nav),
             &Rc::new(RefCell::new(None)),
         );
-        stack.set_visible_child_name(Page::Graph.id());
+        stack.set_visible_child_name(page_id(Page::Graph));
         window.present();
         crate::ui::test_support::pump(Duration::from_millis(100));
-        let graph = stack.child_by_name(Page::Graph.id()).unwrap();
+        let graph = stack.child_by_name(page_id(Page::Graph)).unwrap();
         let content = graph.first_child().unwrap();
         find(header.upcast_ref()).unwrap().emit_clicked();
         assert_eq!(
@@ -348,7 +348,7 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
             Some(&ui),
             Now::capture(),
         );
-        stack.set_visible_child_name(Page::Live.id());
+        stack.set_visible_child_name(page_id(Page::Live));
         let window = gtk4::Window::builder()
             .default_width(900)
             .default_height(700)

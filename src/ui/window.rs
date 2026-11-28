@@ -31,7 +31,7 @@ use crate::ui::markup::plain_toast;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::pages::live::LivePageHandle;
 use crate::ui::pages::stats::PopoutSlot as StatsPopoutSlot;
-use crate::ui::presenters::output_status::output_status_line;
+use crate::ui::presenters::{output_status::output_status_line, page::page_id};
 use crate::ui::register_resources;
 use crate::ui::sidebar::{self, HeaderSelectors, SidebarControls, NAV_PAGES};
 use crate::ui::theme::ThemeManager;
@@ -102,7 +102,7 @@ pub fn build_main_window(
     let (live_handle, refreshers) = add_pages(&content_stack, &nav, &mut sources, credentials);
 
     let current_page = state.borrow().current_page;
-    content_stack.set_visible_child_name(current_page.id());
+    content_stack.set_visible_child_name(page_id(current_page));
 
     let header_selectors = HeaderSelectors::build(&nav);
 
@@ -390,7 +390,7 @@ fn add_pages(
         (Page::Help, help_widget),
         (Page::Stats, stats_widget),
     ] {
-        content_stack.add_titled(&widget, Some(page.id()), &page.title());
+        content_stack.add_titled(&widget, Some(page_id(page)), &page.title());
     }
 
     let refreshers = PageRefreshers {

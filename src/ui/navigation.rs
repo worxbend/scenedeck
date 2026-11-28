@@ -20,6 +20,7 @@ use crate::controller::state::{AppState, Page};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::workflow::ScopeBinding;
 use crate::infra::clock::Now;
+use crate::ui::presenters::page::page_id;
 
 #[derive(Clone)]
 pub(crate) struct NavigationContext {
@@ -196,7 +197,7 @@ impl NavigationContext {
     pub(crate) fn switch_to_page(&self, page: Page) {
         self.state.borrow_mut().set_page(page);
         if let Some(stack) = self.content_stack.upgrade() {
-            stack.set_visible_child_name(page.id());
+            stack.set_visible_child_name(page_id(page));
         }
         self.select_sidebar_row(page);
     }

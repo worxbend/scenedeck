@@ -286,6 +286,7 @@ fn build(parent: &adw::ApplicationWindow, nav: &NavigationContext) -> adw::Windo
 mod tests {
     use super::*;
     use crate::controller::state::Page;
+    use crate::ui::presenters::page::page_id;
     use crate::ui::test_support::{navigation, pump};
 
     fn find(widget: &gtk4::Widget, name: &str) -> Option<gtk4::Widget> {
@@ -326,7 +327,7 @@ mod tests {
             let (nav, stack, _runtime, _events) = navigation();
             *nav.state.borrow_mut() = crate::ui::action_catalog::tests::connected();
             for page in [Page::Live, Page::Sources, Page::Settings] {
-                stack.add_named(&GtkBox::new(Orientation::Vertical, 0), Some(page.id()));
+                stack.add_named(&GtkBox::new(Orientation::Vertical, 0), Some(page_id(page)));
             }
             let parent = adw::ApplicationWindow::builder().build();
             parent.set_content(Some(&stack));

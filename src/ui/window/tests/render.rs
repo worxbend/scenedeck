@@ -261,7 +261,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
         crate::ui::pages::live::rebuild_scene_cards(&live, &inventory, &nav);
         crate::ui::pages::live::rebuild_audio_cards(&live, &inputs, &nav);
         crate::ui::pages::live::show_live_view(&live);
-        stack.set_visible_child_name(Page::Live.id());
+        stack.set_visible_child_name(page_id(Page::Live));
         let window = gtk4::Window::builder()
             .default_width(1100)
             .default_height(740)

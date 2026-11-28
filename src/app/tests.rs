@@ -243,8 +243,8 @@ fn final_stats_exit(quit: bool) {
             install_persistence_close_guard(app, &window, Rc::downgrade(&state));
             connect_report(&mut state.borrow_mut());
             let stack = find(window.upcast_ref(), &|w| w.has_css_class("scenedeck-content-stack")).unwrap().downcast::<gtk4::Stack>().unwrap();
-            stack.set_visible_child_name(crate::controller::state::Page::Stats.id());
-            let stats = stack.child_by_name(crate::controller::state::Page::Stats.id()).unwrap();
+            stack.set_visible_child_name(crate::ui::presenters::page::page_id(crate::controller::state::Page::Stats));
+            let stats = stack.child_by_name(crate::ui::presenters::page::page_id(crate::controller::state::Page::Stats)).unwrap();
             find(&stats, &|w| w.downcast_ref::<gtk4::Button>().is_some_and(|b| b.icon_name().as_deref() == Some("window-new-symbolic"))).unwrap().downcast::<gtk4::Button>().unwrap().emit_clicked();
             let popout = document_windows(app).into_iter().find(|w| w != window.upcast_ref::<gtk4::Window>()).unwrap();
             drop((stack, stats));

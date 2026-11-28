@@ -309,6 +309,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
 mod tests {
     use super::*;
     use crate::infra::clock::Now;
+    use crate::ui::presenters::page::page_id;
     use crate::ui::{
         preflight::tests::{find, window},
         test_support::{navigation, pump},
@@ -319,7 +320,7 @@ mod tests {
         crate::ui::native_test!(|| {
             let (nav, stack, _runtime, _events) = navigation();
             for page in [Page::Live, Page::Mixer, Page::Sources, Page::Stats] {
-                stack.add_named(&Label::new(Some(page.id())), Some(page.id()));
+                stack.add_named(&Label::new(Some(page_id(page))), Some(page_id(page)));
             }
             gtk4::Settings::default()
                 .unwrap()
