@@ -1,6 +1,6 @@
 //! Scene inventory state normalized from OBS.
 
-use super::kernel::identity::{ObsIdentified, SceneName};
+use crate::domain::kernel::identity::{ObsIdentified, SceneName};
 
 /// OBS scene identity. The id is the user-visible name OBS reports
 /// (`sceneName`); OBS has no separate display name for scenes.

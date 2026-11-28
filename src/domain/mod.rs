@@ -8,9 +8,7 @@ pub(crate) mod capabilities;
 pub(crate) mod connection;
 pub mod control;
 pub mod diagnostic;
-pub mod graph;
 pub(crate) mod health;
-pub mod hotkey;
 pub mod icon;
 pub(crate) mod kernel;
 pub mod meter;
@@ -20,11 +18,10 @@ pub(crate) mod operator_action;
 pub(crate) mod operator_input;
 pub(crate) mod outputs;
 pub(crate) mod preflight;
+pub(crate) mod program;
 pub mod registry;
 pub(crate) mod reporting;
 pub(crate) mod revision;
-pub mod role;
-pub mod scene;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub(crate) mod workspace;
@@ -33,6 +30,7 @@ pub(crate) mod workspace;
 // remaining callers to the context paths and deletes these.
 pub(crate) use kernel::string_enum::string_enum_serde;
 pub(crate) use outputs::{output, output_result};
+pub(crate) use program::{graph, hotkey, role, scene};
 pub(crate) use reporting::{bookmark, session_report, stats};
 
 pub(crate) mod workflow {
