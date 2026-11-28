@@ -229,7 +229,11 @@ reconnect, and disconnect lifecycle event sequences without a running OBS.
 
 `src/domain/` contains stable app concepts such as scenes, roles, audio inputs,
 output status, graph, diagnostics, registry snapshots, graph dependency
-policies, appearance preferences, and OBS named lists.
+policies, appearance preferences, and OBS named lists. Bounded contexts
+([ADR 0001](adr/0001-bounded-contexts.md)) become child directories:
+`domain/kernel/` (OBS identity, production scope, the string-enum serde
+macro), `domain/appearance/`, `domain/outputs/` and `domain/reporting/` exist
+today; the flat modules move in P4-T13.
 
 `src/presentation/` holds the localized labels of domain values, behind the
 `LocalizedLabel` trait. The controller writes some of them into the activity
@@ -402,10 +406,10 @@ and native actions. `domain::control::values` (`TransitionDuration`,
 `AudioSyncOffset`, `AudioBalance`, `AudioTracks`) and `domain::audio::VolumeDb`
 hold the ranges OBS accepts, so a `ControlAction` cannot carry an
 out-of-range value and the OBS adapter only translates it. Spin buttons take
-their bounds from the same constants. `domain::workflow` retains shared scope and bounded session
-activity; retired expectations, baselines and cues are gone. Existing
+their bounds from the same constants. `domain::kernel::scope` holds the shared production scope and
+`domain::reporting::activity` the bounded session activity; retired expectations, baselines and cues are gone. Existing
 `workflows.json` files are preserved without routine reads/writes.
-`domain::output_result` keeps command acknowledgements distinct from observed
+`domain::outputs::output_result` keeps command acknowledgements distinct from observed
 file evidence. Local config/registry edits remain on ordered background lanes.
 
 `controller::workspace` owns scoped aggregate reads, actions and selected-media
@@ -565,7 +569,7 @@ transport events.
 
 ## Bookmark timing and persistence
 
-`domain::bookmark` distinguishes local operator notes from recording/chapter
+`domain::reporting::bookmark` distinguishes local operator notes from recording/chapter
 commands. `AppState` starts a local observation-session clock on Connected and
 retires it on connection reset, preserving existing notes across collection and
 connection changes. Capture requires a current connection and keeps original
@@ -589,7 +593,7 @@ modify notes.
 
 ### Session reports and explicit exports
 
-`domain::session_report` defines bounded report records and sanitized telemetry
+`domain::reporting::session_report` defines bounded report records and sanitized telemetry
 samples. `controller::state::session_reports` collects accepted evidence after each
 app-owned event-pump publication and health tick, independently of open pages.
 The activity log has a receipt cursor so ring-buffer gaps are measurable. Output

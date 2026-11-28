@@ -4,7 +4,6 @@ pub(crate) mod action_shortcut;
 pub mod appearance;
 pub mod audio;
 pub(crate) mod audio_preset;
-pub(crate) mod bookmark;
 pub(crate) mod capabilities;
 pub(crate) mod connection;
 pub mod control;
@@ -19,68 +18,33 @@ pub mod mixer;
 pub mod obs;
 pub(crate) mod operator_action;
 pub(crate) mod operator_input;
-pub mod output;
-pub mod output_result;
+pub(crate) mod outputs;
 pub(crate) mod preflight;
 pub mod registry;
+pub(crate) mod reporting;
 pub(crate) mod revision;
 pub mod role;
 pub mod scene;
-pub(crate) mod session_report;
-pub mod stats;
 #[cfg(test)]
 pub(crate) mod test_support;
-pub mod workflow;
 pub(crate) mod workspace;
 
-/// Derive `Serialize`/`Deserialize` for an enum stored as a lowercase string.
-///
-/// Several settings are closed sets of states that persist as a single word:
-/// theme mode, language, motion level, mixer mode, hotkey style, and so on.
-/// They all round-trip the same way — write `as_str()`, read it back through
-/// `FromStr` — and each was carrying its own copy of two trait impls that
-/// differed only in the type name. Eight copies of the same twenty lines is
-/// eight chances for one of them to serialize the wrong thing without anyone
-/// noticing.
-///
-/// The type must provide:
-/// - `fn as_str(&self) -> &str`, giving the stored spelling, and
-/// - `FromStr` with `Err = Infallible`, which is what makes reading total:
-///   an unrecognized value falls back to the type's default rather than
-///   failing the whole config load and losing every other setting with it.
-macro_rules! string_enum_serde {
-    ($ty:ty) => {
-        impl serde::Serialize for $ty {
-            fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-            where
-                S: serde::Serializer,
-            {
-                serializer.serialize_str(self.as_str())
-            }
-        }
+// Paths from before the bounded-context directories. P4-T13 moves the
+// remaining callers to the context paths and deletes these.
+pub(crate) use kernel::string_enum::string_enum_serde;
+pub(crate) use outputs::{output, output_result};
+pub(crate) use reporting::{bookmark, session_report, stats};
 
-        impl<'de> serde::Deserialize<'de> for $ty {
-            fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-            where
-                D: serde::Deserializer<'de>,
-            {
-                let value = String::deserialize(deserializer)?;
-                match value.parse() {
-                    Ok(parsed) => Ok(parsed),
-                    // `FromStr::Err` is `Infallible`, so this arm cannot be
-                    // reached; matching on the empty type proves it.
-                    Err(never) => match never {},
-                }
-            }
-        }
-    };
+pub(crate) mod workflow {
+    pub(crate) use super::kernel::scope::ScopeBinding;
+    pub(crate) use super::reporting::activity::{ActivityLog, ActivityOrigin, ActivityRecord};
 }
-
-pub(crate) use string_enum_serde;
 
 #[cfg(test)]
 mod tests {
-    use super::appearance::{Language, MotionLevel, ThemeMode, UiDensity};
+    use super::appearance::{
+        language::Language, motion::MotionLevel, preference::UiDensity, theme::ThemeMode,
+    };
     use super::hotkey::{LeaderKey, SceneHotkeyStyle};
     use super::mixer::{MixerGrouping, MixerMode};
 

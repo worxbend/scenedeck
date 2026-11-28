@@ -13,7 +13,9 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::domain::appearance::{Language, MotionLevel, ThemeMode, UiDensity};
+use crate::domain::appearance::{
+    language::Language, motion::MotionLevel, preference::UiDensity, theme::ThemeMode,
+};
 use crate::domain::hotkey::{LeaderKey, SceneHotkeyStyle};
 use crate::domain::mixer::{MixerGrouping, MixerMode};
 use crate::domain::output::OutputKind;

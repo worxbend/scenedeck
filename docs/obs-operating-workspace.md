@@ -128,9 +128,9 @@ and the [user guide](user-guide.md) for the complete show workflow.
 | Independent card capture and texture cache | `src/controller/thumbnails.rs`, `src/ui/previews.rs` |
 | Scene wall, source details and outputs | `src/ui/pages/live.rs`, `src/ui/widgets/operating_panel.rs`, `src/ui/widgets/transport_bar.rs` |
 | Studio state and transition controls | `src/ui/widgets/studio_controls.rs` |
-| Output evidence | `src/domain/output_result.rs`, `src/ui/widgets/output_results_tray.rs` |
-| Scoped activity and chart context | `src/domain/workflow.rs`, `src/ui/pages/stats.rs`, `src/ui/widgets/chart.rs` |
+| Output evidence | `src/domain/outputs/output_result.rs`, `src/ui/widgets/output_results_tray.rs` |
+| Scoped activity and chart context | `src/domain/kernel/scope.rs`, `src/domain/reporting/activity.rs`, `src/ui/pages/stats.rs`, `src/ui/widgets/chart.rs` |
 
-The retained `workflow` module name refers to shared scope/activity concepts;
-it does not reintroduce the retired workflow features. This guide describes
+The shared scope and activity concepts do not reintroduce the retired
+workflow features. This guide describes
 implemented behavior, not a claim that every integration/visual check passed.

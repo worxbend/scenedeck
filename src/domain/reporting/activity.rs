@@ -1,14 +1,7 @@
-//! Shared connection scopes and bounded factual OBS activity.
+//! Bounded factual OBS activity.
 
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ScopeBinding {
-    pub endpoint: String,
-    pub collection: String,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

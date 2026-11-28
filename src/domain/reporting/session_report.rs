@@ -1,12 +1,11 @@
 //! Bounded factual session reports. Acknowledgements never supply file evidence.
 
 use super::{
+    activity::ActivityRecord,
     bookmark::Bookmark,
-    output::OutputKind,
-    output_result::OutputResult,
     stats::{ObsStats, StreamHealth},
-    workflow::ActivityRecord,
 };
+use crate::domain::outputs::{output::OutputKind, output_result::OutputResult};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 

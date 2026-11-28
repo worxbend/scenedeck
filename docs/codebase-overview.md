@@ -115,7 +115,11 @@ Application data types that do not depend on GTK or OBS crate types.
   and `PRESET_RANGE` (0 to 20 linear, which a preset may store above 0 dB).
 - `control/values.rs`: the range-checked values a `ControlAction` carries:
   `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
-- `appearance.rs`: language, color mode, density, and theme preferences.
+- `appearance.rs`: the Appearance context. `appearance/theme.rs` holds
+  `ThemeMode` and `ThemeId`, `appearance/language.rs` the UI `Language`,
+  `appearance/motion.rs` the `MotionLevel`, and `appearance/preference.rs`
+  `UiDensity`, `CustomCssPreference` and the persisted `ThemePreference`.
+  The root still re-exports the old flat names until P4-T13.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).
@@ -148,6 +152,10 @@ Application data types that do not depend on GTK or OBS crate types.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
+- `kernel/scope.rs`: `ScopeBinding`, the production scope (endpoint and scene
+  collection) a command or read is bound to.
+- `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed
+  set of states persisted as one lowercase word.
 - `meter.rs`: audio level readings in decibels, the volume meter's zone
   thresholds, and the per-input level snapshot.
 - `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and
@@ -155,7 +163,14 @@ Application data types that do not depend on GTK or OBS crate types.
   issues and the controller echoes back.
 - `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
   and named OBS lists such as profiles and scene collections.
-- `output.rs`: stream and record status.
+- `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
+  record status; `outputs/output_result.rs` keeps command acknowledgements
+  apart from observed output evidence.
+- `reporting.rs`: the Reporting context. `reporting/activity.rs` holds the
+  bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
+  recording time; `reporting/session_report.rs` bounded session reports; and
+  `reporting/stats.rs` OBS performance statistics, stream health, and the
+  bounded `StatsHistory` ring buffer backing the Stats page charts.
 - `revision.rs`: the two fence counters.
   [ADR 0002](adr/0002-observation-fences-and-counters.md) gives the policy.
   `Generation` is the equality fence behind AppState's workspace epoch and
@@ -166,8 +181,6 @@ Application data types that do not depend on GTK or OBS crate types.
   `new()` admits the revision a controller event carries.
 - `role.rs`: local scene roles.
 - `scene.rs`: scene inventory.
-- `stats.rs`: OBS performance statistics, stream health, and the bounded
-  `StatsHistory` ring buffer backing the Stats page charts.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`

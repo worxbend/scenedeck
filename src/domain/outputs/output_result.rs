@@ -1,6 +1,6 @@
 //! Bounded output evidence. An OBS observation is never assigned to a requester.
 
-use crate::domain::workflow::ScopeBinding;
+use crate::domain::kernel::scope::ScopeBinding;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
