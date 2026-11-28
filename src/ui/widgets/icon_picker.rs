@@ -10,7 +10,8 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Align, Button, FlowBox, FlowBoxChild, Image, MenuButton, Popover};
 
-use crate::domain::icon::{icon_name, no_icon_label, ICON_CATALOGUE};
+use crate::domain::icon::{icon_name, ICON_CATALOGUE};
+use crate::presentation::{curation::no_icon_label, LocalizedLabel};
 
 /// Icon shown when a scene or source has none of its own.
 pub(crate) const PLACEHOLDER_ICON: &str = "image-missing-symbolic";

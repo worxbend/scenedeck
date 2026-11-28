@@ -40,7 +40,8 @@ Test-only fitness functions that run with `cargo test`.
   OBS request-name string literals outside `src/obs/`.
 - `ratchets.rs`: counts that may fall but never rise: production lines per
   file (800 for unlisted files), raw `AppState` borrows and `thread_local!`
-  under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/`.
+  under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
+  zero).
 
 `src/controller/`
 
@@ -241,6 +242,7 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `audio.rs`: Audio context labels: `AudioSourceScope`, `MixerGrouping`,
   `MixerMode` and its Mixer page description, meter channel names,
   `PresetPhase`, and the audio preset outcome line the controller logs.
+- `curation.rs`: Show curation labels: the icon picker names.
 - `diagnostics.rs`: `DiagnosticSeverity` group titles and the plural-aware
   Doctor count labels.
 - `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, scene hotkey

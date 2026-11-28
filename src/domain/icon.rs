@@ -2,13 +2,10 @@
 //!
 //! Nerd Fonts ships more than ten thousand glyphs, which is far too many to
 //! choose from in a popover. This module is the curated shortlist: a stable key
-//! that goes in `registry.json`, the icon name GTK resolves, and a label for
-//! the picker. Keys are ours rather than Nerd Fonts', so the underlying glyph
-//! can be swapped without rewriting anyone's registry.
-
-use i18n_embed_fl::fl;
-
-use crate::infra::i18n::LANGUAGE_LOADER;
+//! that goes in `registry.json` and the icon name GTK resolves.
+//! `presentation::curation` labels each key for the picker. Keys are ours
+//! rather than Nerd Fonts', so the underlying glyph can be swapped without
+//! rewriting anyone's registry.
 
 /// One entry in the icon picker.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -17,13 +14,6 @@ pub struct IconChoice {
     pub key: &'static str,
     /// GTK icon name, resolved from the Nerd Fonts resource bundle.
     pub icon_name: &'static str,
-}
-
-impl IconChoice {
-    /// User-facing name shown in the picker.
-    pub fn label(self) -> String {
-        icon_label(self.key)
-    }
 }
 
 /// Icons offered for scenes and audio sources, in picker order.
@@ -167,48 +157,6 @@ pub fn icon_name(key: &str) -> Option<&'static str> {
     icon_choice(key).map(|icon| icon.icon_name)
 }
 
-/// User-facing name for one catalogue key.
-fn icon_label(key: &str) -> String {
-    match key {
-        "camera" => fl!(LANGUAGE_LOADER, "icon-camera"),
-        "desktop" => fl!(LANGUAGE_LOADER, "icon-desktop"),
-        "game" => fl!(LANGUAGE_LOADER, "icon-game"),
-        "film" => fl!(LANGUAGE_LOADER, "icon-film"),
-        "images" => fl!(LANGUAGE_LOADER, "icon-images"),
-        "television" => fl!(LANGUAGE_LOADER, "icon-television"),
-        "browser" => fl!(LANGUAGE_LOADER, "icon-browser"),
-        "terminal" => fl!(LANGUAGE_LOADER, "icon-terminal"),
-        "code" => fl!(LANGUAGE_LOADER, "icon-code"),
-        "chat" => fl!(LANGUAGE_LOADER, "icon-chat"),
-        "guests" => fl!(LANGUAGE_LOADER, "icon-guests"),
-        "star" => fl!(LANGUAGE_LOADER, "icon-star"),
-        "alert" => fl!(LANGUAGE_LOADER, "icon-alert"),
-        "break" => fl!(LANGUAGE_LOADER, "icon-break"),
-        "countdown" => fl!(LANGUAGE_LOADER, "icon-countdown"),
-        "start" => fl!(LANGUAGE_LOADER, "icon-start"),
-        "pause" => fl!(LANGUAGE_LOADER, "icon-pause"),
-        "stop" => fl!(LANGUAGE_LOADER, "icon-stop"),
-        "settings" => fl!(LANGUAGE_LOADER, "icon-settings"),
-        "layers" => fl!(LANGUAGE_LOADER, "icon-layers"),
-        "microphone" => fl!(LANGUAGE_LOADER, "icon-microphone"),
-        "headset" => fl!(LANGUAGE_LOADER, "icon-headset"),
-        "headphones" => fl!(LANGUAGE_LOADER, "icon-headphones"),
-        "speaker" => fl!(LANGUAGE_LOADER, "icon-speaker"),
-        "volume" => fl!(LANGUAGE_LOADER, "icon-volume"),
-        "music" => fl!(LANGUAGE_LOADER, "icon-music"),
-        "instrument" => fl!(LANGUAGE_LOADER, "icon-instrument"),
-        "radio" => fl!(LANGUAGE_LOADER, "icon-radio"),
-        "call" => fl!(LANGUAGE_LOADER, "icon-call"),
-        "waveform" => fl!(LANGUAGE_LOADER, "icon-waveform"),
-        _ => fl!(LANGUAGE_LOADER, "icon-none"),
-    }
-}
-
-/// Label for the picker entry that clears the icon.
-pub fn no_icon_label() -> String {
-    fl!(LANGUAGE_LOADER, "icon-none")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -229,21 +177,6 @@ mod tests {
         assert!(ICON_CATALOGUE.iter().all(|icon| {
             icon.icon_name.starts_with("nf-") && icon.icon_name.ends_with("-symbolic")
         }));
-    }
-
-    #[test]
-    fn every_key_has_its_own_label() {
-        let labels: HashSet<String> = ICON_CATALOGUE.iter().map(|icon| icon.label()).collect();
-
-        assert_eq!(
-            labels.len(),
-            ICON_CATALOGUE.len(),
-            "two icons share a label, so the picker would be ambiguous"
-        );
-        assert!(
-            !labels.contains(&no_icon_label()),
-            "an icon must not be labelled as no icon"
-        );
     }
 
     #[test]

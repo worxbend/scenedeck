@@ -141,24 +141,15 @@ fn thread_local_ratchet() {
     );
 }
 
-/// `fl!(` calls per domain file.
-const DOMAIN_FL_CALLS: &[(&str, usize)] = &[("domain/icon.rs", 32)];
-
-/// `LANGUAGE_LOADER` mentions per domain file.
-const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[("domain/icon.rs", 33)];
-
-/// Translated text leaves the domain; it does not spread through it.
+/// Translated text leaves the domain and stays out.
 ///
 /// A domain type that formats its own label ties the app's rules to the
-/// active locale and to the Fluent loader. Presentation code owns labels.
+/// active locale and to the Fluent loader. Presentation code owns labels, so
+/// no domain file may hold an `fl!(` call or name `LANGUAGE_LOADER`.
 #[test]
 fn domain_presentation_ratchet() {
-    let mut offenders = ratchet("domain", "fl!(", DOMAIN_FL_CALLS);
-    offenders.extend(ratchet(
-        "domain",
-        "LANGUAGE_LOADER",
-        DOMAIN_LANGUAGE_LOADERS,
-    ));
+    let mut offenders = ratchet("domain", "fl!(", &[]);
+    offenders.extend(ratchet("domain", "LANGUAGE_LOADER", &[]));
 
     assert!(
         offenders.is_empty(),

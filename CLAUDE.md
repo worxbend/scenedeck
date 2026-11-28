@@ -102,14 +102,14 @@ Bounded contexts, target dependency edges and the rename rule are in
 `src/architecture_tests/` checks these on every `cargo test`: dependency
 directions in `rules.rs`, and ratchets in `ratchets.rs` (production lines per
 file, 800 for unlisted files; raw `AppState` borrows and `thread_local!` under
-`src/ui/`; `fl!(` and `LANGUAGE_LOADER` under `src/domain/`). A ratchet ceiling
+`src/ui/`; `fl!(` and `LANGUAGE_LOADER` under `src/domain/`, held at zero). A ratchet ceiling
 only goes down: lower it in the change that lowers the count, never raise it.
 
 | Path | Owns |
 | --- | --- |
 | `src/obs/` | The **only** module allowed to import `obws`. `client.rs` wraps the client; `mapper.rs` converts OBS types into domain types before they cross out. |
 | `src/controller/` | Orchestration. `app_controller.rs` routes commands and delegates to `session_controller.rs` (connect/reconnect/disconnect task ownership), `refresh_controller.rs` (refresh helpers, stats polling, OBS event stream), `output_controller.rs` (stream/record guards). Runtime deps (config, keyring) are injected via `dependencies.rs`. |
-| `src/domain/` | Pure app concepts — scenes, roles, audio (gain and decibels in `audio/gain.rs`), graph, diagnostics, appearance, mixer selection, output/stats. No GTK, no `obws`. |
+| `src/domain/` | Pure app concepts — scenes, roles, audio (gain and decibels in `audio/gain.rs`), graph, diagnostics, appearance, mixer selection, output/stats. No GTK, no `obws`, no localized text. |
 | `src/presentation/` | Localized labels for domain values (`LocalizedLabel`), GTK-free so the controller can log them. Imports only `src/domain/` and `infra::i18n`; domain, services, storage and obs must not import it. |
 | `src/services/` | Pure/mostly-pure logic over domain snapshots — Doctor checks, graph edge classification, fader debouncing. |
 | `src/storage/` | Local persistence: `config.json`, `show-workspaces.json`, legacy `registry.json`, XDG paths, Secret Service keyring. Storage structs are the serde representation. Services take domain snapshots (`SceneRegistry::snapshot()` gives `SceneRegistrySnapshot`), but `AppState` and `src/ui/` still hold and mutate the storage `SceneRegistry` directly until the curation aggregate lands. |

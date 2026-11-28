@@ -559,7 +559,8 @@ fn the_domain_kernel_depends_on_no_other_domain_module() {
 
 /// Infrastructure is a leaf that every layer may use.
 ///
-/// The domain calls `fl!` through `infra::i18n` and returns `infra::error`.
+/// Presentation calls `fl!` through `infra::i18n`, and the domain returns
+/// `infra::error`.
 /// When `i18n::init` took `domain::appearance::Language`, domain and infra
 /// imported each other. Infra now takes plain values, such as a locale tag,
 /// and the caller derives them from its own types.
