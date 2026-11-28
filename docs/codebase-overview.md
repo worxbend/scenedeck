@@ -147,7 +147,7 @@ Application data types that do not depend on GTK or OBS crate types.
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
 - `meter.rs`: audio level readings in decibels, the volume meter's zone
-  thresholds, channel naming, and the per-input level snapshot.
+  thresholds, and the per-input level snapshot.
 - `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and
   `MixerAudioRequest`, the fenced per-scene audio read that `AppState`
   issues and the controller echoes back.
@@ -239,7 +239,7 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `appearance.rs`: the Settings language picker names (autonyms, plus the
   localized system-default entry).
 - `audio.rs`: Audio context labels: `AudioSourceScope`, `MixerGrouping`, and
-  `MixerMode` with its Mixer page description.
+  `MixerMode` with its Mixer page description, and the meter channel names.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label and the
   Inventory role descriptions.

@@ -5,11 +5,8 @@
 //! zone thresholds the meter is read against. The decay, hold, and drawing
 //! rules live in `services::meter_service`.
 
-use i18n_embed_fl::fl;
-
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::kernel::identity::InputName;
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Quietest level the meter shows. Anything below reads as empty.
 pub const METER_FLOOR_DB: f64 = -60.0;
@@ -185,37 +182,6 @@ impl InputLevelSnapshot {
     }
 }
 
-/// User-facing name for a channel position, given the input's channel count.
-///
-/// Mono and stereo get plain names; anything wider uses the surround order OBS
-/// documents, and unexpected extra channels fall back to their index.
-pub fn channel_label(channel: usize, channel_count: usize) -> String {
-    if channel_count <= 1 {
-        return fl!(LANGUAGE_LOADER, "audio-meter-channel-mono");
-    }
-    if channel_count == 2 {
-        return match channel {
-            0 => fl!(LANGUAGE_LOADER, "audio-meter-channel-left"),
-            _ => fl!(LANGUAGE_LOADER, "audio-meter-channel-right"),
-        };
-    }
-    match channel {
-        0 => fl!(LANGUAGE_LOADER, "audio-meter-channel-front-left"),
-        1 => fl!(LANGUAGE_LOADER, "audio-meter-channel-front-right"),
-        2 => fl!(LANGUAGE_LOADER, "audio-meter-channel-front-center"),
-        3 => fl!(LANGUAGE_LOADER, "audio-meter-channel-lfe"),
-        4 => fl!(LANGUAGE_LOADER, "audio-meter-channel-rear-left"),
-        5 => fl!(LANGUAGE_LOADER, "audio-meter-channel-rear-right"),
-        6 => fl!(LANGUAGE_LOADER, "audio-meter-channel-side-left"),
-        7 => fl!(LANGUAGE_LOADER, "audio-meter-channel-side-right"),
-        other => fl!(
-            LANGUAGE_LOADER,
-            "audio-meter-channel-numbered",
-            index = (other + 1).to_string()
-        ),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Instant;
@@ -384,15 +350,5 @@ mod tests {
 
         snapshot.clear();
         assert_eq!(snapshot.sequence(), cleared);
-    }
-
-    #[test]
-    fn channel_labels_follow_the_reported_channel_count() {
-        assert_eq!(channel_label(0, 1), "Mono");
-        assert_eq!(channel_label(0, 2), "Left");
-        assert_eq!(channel_label(1, 2), "Right");
-        assert_eq!(channel_label(3, 6), "LFE");
-        assert_eq!(channel_label(7, 8), "Side right");
-        assert_eq!(channel_label(9, 10), "Channel 10");
     }
 }

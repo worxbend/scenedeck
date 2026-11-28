@@ -22,8 +22,9 @@ use gtk4::prelude::*;
 use gtk4::DrawingArea;
 use i18n_embed_fl::fl;
 
-use crate::domain::meter::{channel_label, MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
+use crate::domain::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::audio::channel_label;
 use crate::services::meter_service::{meter_fraction, InputMeterState, MeterChannelDisplay};
 use crate::ui::navigation::NavigationContext;
 
