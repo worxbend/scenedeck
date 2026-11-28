@@ -113,31 +113,6 @@ pub enum TopologyStatus {
     Failed(String),
 }
 
-impl TopologyStatus {
-    /// No diagnostic or empty-success presentation is valid until Ready.
-    pub fn notice(&self) -> Option<(String, String)> {
-        match self {
-            Self::Missing => Some((
-                fl!(LANGUAGE_LOADER, "topology-missing-title"),
-                fl!(LANGUAGE_LOADER, "topology-missing-description"),
-            )),
-            Self::Loading => Some((
-                fl!(LANGUAGE_LOADER, "topology-loading-title"),
-                fl!(LANGUAGE_LOADER, "topology-loading-description"),
-            )),
-            Self::Failed(error) => Some((
-                fl!(LANGUAGE_LOADER, "topology-failed-title"),
-                fl!(
-                    LANGUAGE_LOADER,
-                    "topology-failed-description",
-                    error = error.clone()
-                ),
-            )),
-            Self::Ready => None,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Default)]
 pub enum ActiveAudioStatus {
     #[default]

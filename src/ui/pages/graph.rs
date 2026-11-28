@@ -26,7 +26,7 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
 use crate::services::graph_service::classify_edge;
 use crate::ui::navigation::NavigationContext;
-use crate::ui::presenters::graph::{edge_status_css_class, edge_status_icon_name};
+use crate::ui::presenters::graph::{edge_status_css_class, edge_status_icon_name, topology_notice};
 use crate::ui::widgets::status_page::status_page;
 
 const NODE_WIDTH: f64 = 190.0;
@@ -75,7 +75,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
         )
     };
 
-    if let Some((title, description)) = topology_status.notice().or_else(|| {
+    if let Some((title, description)) = topology_notice(&topology_status).or_else(|| {
         crate::ui::persist::registry_availability_message(nav)
             .map(|message| (fl!(LANGUAGE_LOADER, "workspace-curation-title"), message))
     }) {

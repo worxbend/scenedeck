@@ -19,6 +19,7 @@ use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
 use crate::services::doctor_service::DoctorService;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::diagnostics::{severity_css_class, severity_icon_name};
+use crate::ui::presenters::graph::topology_notice;
 
 fn no_diagnostics_summary() -> String {
     fl!(LANGUAGE_LOADER, "doctor-all-clear-title")
@@ -119,8 +120,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     summary_group.add(&summary_row);
     page.add(&summary_group);
 
-    let notice = topology_status
-        .notice()
+    let notice = topology_notice(&topology_status)
         .or_else(|| {
             crate::ui::persist::registry_availability_message(nav)
                 .map(|message| (fl!(LANGUAGE_LOADER, "workspace-curation-title"), message))

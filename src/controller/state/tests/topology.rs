@@ -52,12 +52,10 @@ fn topology_missing_is_distinct_from_a_successful_empty_observation() {
     let mut state = app_state();
     assert_eq!(state.topology_status, TopologyStatus::Missing);
     assert!(state.scene_graph.edges.is_empty());
-    assert!(state.topology_status.notice().is_some());
 
     state.set_topology_ready(SceneGraph::default());
     assert_eq!(state.topology_status, TopologyStatus::Ready);
     assert!(state.scene_graph.edges.is_empty());
-    assert!(state.topology_status.notice().is_none());
 }
 
 #[test]
@@ -73,9 +71,6 @@ fn topology_failure_after_ready_retires_old_graph_evidence() {
         state.topology_status,
         TopologyStatus::Failed("Group could not be read".into())
     );
-    let (title, description) = state.topology_status.notice().unwrap();
-    assert_eq!(title, "Scene topology could not be read");
-    assert!(description.contains("Group could not be read"));
 }
 
 #[test]
@@ -85,14 +80,15 @@ fn topology_rerun_is_loading_until_a_complete_success() {
     for _ in 0..2 {
         state.set_topology_loading();
         assert_eq!(state.topology_status, TopologyStatus::Loading);
-        assert!(state.topology_status.notice().is_some());
         state.set_topology_failed("Incomplete scan".into());
-        assert!(state.topology_status.notice().is_some());
+        assert_eq!(
+            state.topology_status,
+            TopologyStatus::Failed("Incomplete scan".into())
+        );
     }
     state.set_topology_loading();
     state.set_topology_ready(SceneGraph::default());
     assert_eq!(state.topology_status, TopologyStatus::Ready);
-    assert!(state.topology_status.notice().is_none());
 }
 
 #[test]

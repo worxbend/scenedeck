@@ -313,10 +313,11 @@ transport bar and the window status bar; `presenters::audio` formats the fader
 level readout for the audio cards and the Mixer inspection line, and gives the
 audio card scope bar its class; `presenters::diagnostics` and
 `presenters::graph` give Doctor severities and graph edge statuses their icon
-and class;
+and class, and `presenters::graph` words the notice the Graph and Doctor pages
+show while the scene topology is not ready;
 `presenters::connection` gives the sidebar and the status bar the CSS class
-for each connection status. Presenters take domain values, build
-no widgets and read no `AppState`.
+for each connection status. Presenters take domain values or the status enums
+`AppState` holds, build no widgets and read no `AppState`.
 
 Scene names and error messages come from OBS or the network, so the UI shows
 them as typed. Toasts come from `ui::markup::plain_toast`, which turns markup

@@ -330,7 +330,8 @@ GTK and libadwaita UI.
   time; `save_error` renders the detail of a failed local save, including a
   save refused by another SceneDeck process; `audio` renders a fader level's
   dB readout and an audio source scope's class; `diagnostics` and `graph`
-  give a Doctor severity and a graph edge status their icon and class;
+  give a Doctor severity and a graph edge status their icon and class, and
+  `graph` words the notice shown while the scene topology is not ready;
   `connection` maps a connection status to its CSS class and
   lists every such class.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
