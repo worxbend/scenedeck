@@ -15,13 +15,13 @@ use crate::controller::state::Page;
 use crate::domain::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::{connection::status::ObsStatus, scene::SceneInventory};
+use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::{hotkey::shortcut_label, LocalizedLabel};
 use crate::storage::config::OutputConfig;
 use crate::storage::registry::SceneRegistry;
-use crate::ui::insert_compact_flow_child;
-use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::scene_card::{SceneCardModel, SceneShortcut};
 use crate::ui::widgets::{audio_card, scene_card};
-use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
+use crate::ui::{insert_compact_flow_child, navigation::NavigationContext};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 enum OutputAction {
@@ -780,7 +780,7 @@ pub(crate) fn rebuild_scene_cards(
 fn shortcut_for_slot(hotkeys: &SceneHotkeyConfig, slot: usize) -> Option<SceneShortcut> {
     Some(SceneShortcut {
         badge: slot_badge(slot)?,
-        label: hotkeys.shortcut_label(slot)?,
+        label: shortcut_label(hotkeys, slot)?,
     })
 }
 

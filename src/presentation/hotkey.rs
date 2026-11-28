@@ -1,0 +1,125 @@
+//! Labels for scene hotkeys (Program context): the shortcut on each scene
+//! card and the hint above the Live scene grid.
+
+use i18n_embed_fl::fl;
+
+use crate::domain::hotkey::{digit_for_slot, SceneHotkeyConfig, SceneHotkeyStyle};
+use crate::infra::i18n::LANGUAGE_LOADER;
+
+/// Modifier prefix shown in shortcut labels, e.g. `Ctrl+`.
+fn modifier_prefix(style: SceneHotkeyStyle) -> String {
+    match style {
+        SceneHotkeyStyle::Plain | SceneHotkeyStyle::Leader => String::new(),
+        SceneHotkeyStyle::Ctrl => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl"),
+        SceneHotkeyStyle::Alt => fl!(LANGUAGE_LOADER, "hotkey-modifier-alt"),
+        SceneHotkeyStyle::Shift => fl!(LANGUAGE_LOADER, "hotkey-modifier-shift"),
+        SceneHotkeyStyle::Super => fl!(LANGUAGE_LOADER, "hotkey-modifier-super"),
+        SceneHotkeyStyle::CtrlAlt => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-alt"),
+        SceneHotkeyStyle::CtrlShift => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-shift"),
+    }
+}
+
+/// Full shortcut label for one slot, e.g. `Ctrl+1` or `Space then 1`.
+///
+/// Returns `None` when hotkeys are off or the slot is past
+/// [`MAX_SLOTS`](crate::domain::hotkey::MAX_SLOTS).
+pub(crate) fn shortcut_label(config: &SceneHotkeyConfig, slot: usize) -> Option<String> {
+    if !config.enabled {
+        return None;
+    }
+    let digit = digit_for_slot(slot)?;
+    Some(match config.style {
+        SceneHotkeyStyle::Leader => fl!(
+            LANGUAGE_LOADER,
+            "hotkey-shortcut-leader",
+            leader = config.leader.label(),
+            digit = digit.to_string()
+        ),
+        style => format!("{}{digit}", modifier_prefix(style)),
+    })
+}
+
+/// One-line summary shown above the Live scene cards, e.g. `Ctrl+1 … 0`.
+///
+/// Returns `None` when hotkeys are off, so the hint can be hidden.
+pub(crate) fn hint_label(config: &SceneHotkeyConfig) -> Option<String> {
+    if !config.enabled {
+        return None;
+    }
+    Some(match config.style {
+        SceneHotkeyStyle::Leader => fl!(
+            LANGUAGE_LOADER,
+            "hotkey-hint-leader",
+            leader = config.leader.label()
+        ),
+        SceneHotkeyStyle::Plain => fl!(LANGUAGE_LOADER, "hotkey-hint-plain"),
+        style => fl!(
+            LANGUAGE_LOADER,
+            "hotkey-hint-modifier",
+            modifier = modifier_prefix(style)
+        ),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::hotkey::{LeaderKey, MAX_SLOTS};
+
+    #[test]
+    fn shortcut_labels_describe_the_configured_binding() {
+        let ctrl = SceneHotkeyConfig::default();
+        assert_eq!(shortcut_label(&ctrl, 0).as_deref(), Some("Ctrl+1"));
+        assert_eq!(shortcut_label(&ctrl, 9).as_deref(), Some("Ctrl+0"));
+        assert_eq!(shortcut_label(&ctrl, MAX_SLOTS), None);
+
+        let plain = SceneHotkeyConfig {
+            style: SceneHotkeyStyle::Plain,
+            ..SceneHotkeyConfig::default()
+        };
+        assert_eq!(shortcut_label(&plain, 2).as_deref(), Some("3"));
+
+        let leader = SceneHotkeyConfig {
+            style: SceneHotkeyStyle::Leader,
+            leader: LeaderKey::Space,
+            ..SceneHotkeyConfig::default()
+        };
+        assert_eq!(shortcut_label(&leader, 0).as_deref(), Some("Space then 1"));
+    }
+
+    #[test]
+    fn disabled_hotkeys_have_no_labels_or_hint() {
+        let config = SceneHotkeyConfig {
+            enabled: false,
+            ..SceneHotkeyConfig::default()
+        };
+
+        assert_eq!(shortcut_label(&config, 0), None);
+        assert_eq!(hint_label(&config), None);
+    }
+
+    #[test]
+    fn hint_label_matches_the_configured_style() {
+        let hint = |style, leader| {
+            hint_label(&SceneHotkeyConfig {
+                style,
+                leader,
+                ..SceneHotkeyConfig::default()
+            })
+            .unwrap()
+        };
+
+        assert_eq!(
+            hint(SceneHotkeyStyle::Plain, LeaderKey::Space),
+            "Press 1 … 0"
+        );
+        assert_eq!(
+            hint(SceneHotkeyStyle::Alt, LeaderKey::Space),
+            "Press Alt+1 … 0"
+        );
+        assert_eq!(
+            hint(SceneHotkeyStyle::Leader, LeaderKey::Comma),
+            "Press Comma, then 1 … 0"
+        );
+    }
+}

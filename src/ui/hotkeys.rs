@@ -13,6 +13,7 @@ use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
 use crate::domain::hotkey::{KeyStroke, KeySymbol, Modifiers, SceneHotkeyConfig};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::hotkey::hint_label;
 use crate::services::hotkey_service::{HotkeyOutcome, SceneHotkeyResolver};
 use crate::ui::markup::plain_toast;
 use crate::ui::navigation::NavigationContext;
@@ -194,7 +195,7 @@ fn expire_notice(live: &Rc<LivePageHandle>, timeout: Duration) {
 }
 
 pub(crate) fn scene_hint(nav: &NavigationContext, hotkeys: &SceneHotkeyConfig) -> Option<String> {
-    let binding = hotkeys.hint_label()?;
+    let binding = hint_label(hotkeys)?;
     let studio = nav
         .state
         .borrow()

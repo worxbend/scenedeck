@@ -16,7 +16,7 @@ use crate::domain::hotkey::{
     MIN_LEADER_TIMEOUT_MS,
 };
 use crate::infra::i18n::{self, LANGUAGE_LOADER};
-use crate::presentation::appearance::language_display_name;
+use crate::presentation::{appearance::language_display_name, hotkey::shortcut_label};
 use crate::storage::config::{AppConfig, OutputConfig};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::{persist_config, persist_config_with};
@@ -642,8 +642,8 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
 /// Summary of the first and last slot bindings, or a note that they are off.
 fn hotkey_preview_text(hotkeys: &SceneHotkeyConfig) -> String {
     let (Some(first), Some(last)) = (
-        hotkeys.shortcut_label(0),
-        hotkeys.shortcut_label(MAX_SLOTS - 1),
+        shortcut_label(hotkeys, 0),
+        shortcut_label(hotkeys, MAX_SLOTS - 1),
     ) else {
         return fl!(LANGUAGE_LOADER, "settings-hotkeys-preview-disabled");
     };
