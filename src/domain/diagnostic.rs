@@ -1,9 +1,5 @@
 //! Domain diagnostics produced by hardening checks.
 
-use i18n_embed_fl::fl;
-
-use crate::infra::i18n::LANGUAGE_LOADER;
-
 /// Severity used to sort and group diagnostics in the Doctor page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DiagnosticSeverity {
@@ -18,15 +14,6 @@ pub enum DiagnosticSeverity {
 impl DiagnosticSeverity {
     /// Display order for summaries and grouped diagnostic rows.
     pub const DISPLAY_ORDER: [Self; 3] = [Self::Error, Self::Warning, Self::Info];
-
-    /// User-facing group label.
-    pub fn label(self) -> String {
-        match self {
-            Self::Info => fl!(LANGUAGE_LOADER, "diag-label-info"),
-            Self::Warning => fl!(LANGUAGE_LOADER, "diag-label-warning"),
-            Self::Error => fl!(LANGUAGE_LOADER, "diag-label-error"),
-        }
-    }
 
     /// Symbolic icon name for rows carrying this severity.
     pub const fn icon_name(self) -> &'static str {
@@ -49,17 +36,6 @@ impl DiagnosticSeverity {
     /// Count diagnostics with this severity.
     pub fn count_in(self, diagnostics: &[Diagnostic]) -> usize {
         diagnostics.iter().filter(|d| d.severity == self).count()
-    }
-
-    /// User-facing count label with correct plural wording for the active
-    /// locale (Fluent selects the plural category, not just singular/other).
-    pub fn format_count(self, count: usize) -> String {
-        let count = count as i64;
-        match self {
-            Self::Info => fl!(LANGUAGE_LOADER, "diag-count-info", count = count),
-            Self::Warning => fl!(LANGUAGE_LOADER, "diag-count-warning", count = count),
-            Self::Error => fl!(LANGUAGE_LOADER, "diag-count-error", count = count),
-        }
     }
 }
 
@@ -145,16 +121,6 @@ mod tests {
                 DiagnosticSeverity::Info,
             ]
         );
-    }
-
-    #[test]
-    fn count_labels_use_singular_and_plural_wording() {
-        assert_eq!(DiagnosticSeverity::Error.format_count(1), "1 error");
-        assert_eq!(DiagnosticSeverity::Error.format_count(2), "2 errors");
-        assert_eq!(DiagnosticSeverity::Warning.format_count(1), "1 warning");
-        assert_eq!(DiagnosticSeverity::Warning.format_count(3), "3 warnings");
-        assert_eq!(DiagnosticSeverity::Info.format_count(1), "1 info item");
-        assert_eq!(DiagnosticSeverity::Info.format_count(0), "0 info items");
     }
 
     #[test]

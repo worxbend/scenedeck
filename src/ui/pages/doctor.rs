@@ -15,6 +15,7 @@ use crate::controller::state::{AppState, TopologyStatus};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostic::{Diagnostic, DiagnosticSeverity};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
 use crate::services::doctor_service::DoctorService;
 use crate::ui::navigation::NavigationContext;
 
@@ -205,7 +206,7 @@ fn diagnostic_summary(diagnostics: &[Diagnostic]) -> String {
 
     DiagnosticSeverity::DISPLAY_ORDER
         .iter()
-        .map(|severity| severity.format_count(severity.count_in(diagnostics)))
+        .map(|&severity| diagnostic_count_label(severity, severity.count_in(diagnostics)))
         .collect::<Vec<_>>()
         .join(", ")
 }
