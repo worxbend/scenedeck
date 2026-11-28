@@ -143,7 +143,6 @@ fn thread_local_ratchet() {
 
 /// `fl!(` calls per domain file.
 const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
-    ("domain/audio_preset/run.rs", 9),
     ("domain/control.rs", 16),
     ("domain/diagnostic.rs", 6),
     ("domain/graph.rs", 6),
@@ -153,7 +152,6 @@ const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
 
 /// `LANGUAGE_LOADER` mentions per domain file.
 const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[
-    ("domain/audio_preset/run.rs", 10),
     ("domain/control.rs", 17),
     ("domain/diagnostic.rs", 7),
     ("domain/graph.rs", 7),

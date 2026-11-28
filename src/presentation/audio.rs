@@ -1,11 +1,11 @@
 //! Labels for the Audio context: source scopes, mixer modes, mixer
-//! groupings, meter channels and audio preset outcomes.
+//! groupings, meter channels, and audio preset phases and outcomes.
 
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
 use crate::domain::audio::AudioSourceScope;
-use crate::domain::audio_preset::PresetOutcome;
+use crate::domain::audio_preset::{PresetOutcome, PresetPhase};
 use crate::domain::mixer::{MixerGrouping, MixerMode};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -80,6 +80,22 @@ pub(crate) fn channel_label(channel: usize, channel_count: usize) -> String {
     }
 }
 
+impl LocalizedLabel for PresetPhase {
+    fn label(&self) -> String {
+        match self {
+            Self::Pending => fl!(LANGUAGE_LOADER, "preset-pending"),
+            Self::Running => fl!(LANGUAGE_LOADER, "preset-running"),
+            Self::Observed => fl!(LANGUAGE_LOADER, "preset-observed"),
+            Self::Unchanged => fl!(LANGUAGE_LOADER, "preset-unchanged"),
+            Self::Missing => fl!(LANGUAGE_LOADER, "preset-missing"),
+            Self::Changed => fl!(LANGUAGE_LOADER, "preset-changed"),
+            Self::Failed => fl!(LANGUAGE_LOADER, "preset-failed"),
+            Self::Unconfirmed => fl!(LANGUAGE_LOADER, "preset-unconfirmed"),
+            Self::Cancelled => fl!(LANGUAGE_LOADER, "preset-cancelled"),
+        }
+    }
+}
+
 /// One input's preset result: its phase, the gain and mute acknowledgements,
 /// and any detail OBS reported. The controller logs it and the preset dialog
 /// shows it.
@@ -104,7 +120,6 @@ pub(crate) fn preset_outcome_description(outcome: &PresetOutcome) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::audio_preset::PresetPhase;
 
     #[test]
     fn channel_labels_follow_the_reported_channel_count() {

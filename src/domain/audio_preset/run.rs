@@ -71,21 +71,6 @@ impl PresetPhase {
     pub fn done(self) -> bool {
         !matches!(self, Self::Pending | Self::Running)
     }
-    pub fn label(self) -> String {
-        use crate::infra::i18n::LANGUAGE_LOADER;
-        use i18n_embed_fl::fl;
-        match self {
-            Self::Pending => fl!(LANGUAGE_LOADER, "preset-pending"),
-            Self::Running => fl!(LANGUAGE_LOADER, "preset-running"),
-            Self::Observed => fl!(LANGUAGE_LOADER, "preset-observed"),
-            Self::Unchanged => fl!(LANGUAGE_LOADER, "preset-unchanged"),
-            Self::Missing => fl!(LANGUAGE_LOADER, "preset-missing"),
-            Self::Changed => fl!(LANGUAGE_LOADER, "preset-changed"),
-            Self::Failed => fl!(LANGUAGE_LOADER, "preset-failed"),
-            Self::Unconfirmed => fl!(LANGUAGE_LOADER, "preset-unconfirmed"),
-            Self::Cancelled => fl!(LANGUAGE_LOADER, "preset-cancelled"),
-        }
-    }
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PresetOutcome {
