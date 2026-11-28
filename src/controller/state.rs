@@ -8,10 +8,11 @@ use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::{MixerMode, MixerSelection};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::output::{OutputKind, OutputStatus};
+use crate::domain::revision::{Generation, Revision};
 use crate::domain::scene::{SceneId, SceneInventory};
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::workflow::ActivityOrigin;
-use crate::domain::{control::is_fresh, graph::SceneGraph, revision::Generation};
+use crate::domain::{control::is_fresh, graph::SceneGraph};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
@@ -460,7 +461,7 @@ pub struct AppState {
     pub scene_inventory: SceneInventory,
     pub scene_graph: SceneGraph,
     pub topology_status: TopologyStatus,
-    topology_revision: u64,
+    topology_revision: Revision,
     pub profiles: ObsNamedList,
     pub scene_collections: ObsNamedList,
     pub stream_status: OutputStatus,
@@ -475,7 +476,7 @@ pub struct AppState {
     record_path_observed_at: Option<Instant>,
     pub audio_inputs: Vec<AudioInput>,
     pub active_audio_status: ActiveAudioStatus,
-    active_audio_revision: u64,
+    active_audio_revision: Revision,
     observations: super::observations::Observations,
     /// Latest volume-meter levels, keyed by input. Meter widgets poll this on
     /// the frames they draw rather than being pushed to, because OBS reports
@@ -523,7 +524,7 @@ impl AppState {
             scene_inventory: SceneInventory::default(),
             scene_graph: SceneGraph::default(),
             topology_status: TopologyStatus::Missing,
-            topology_revision: 0,
+            topology_revision: Revision::default(),
             profiles: ObsNamedList::default(),
             scene_collections: ObsNamedList::default(),
             stream_status: OutputStatus::default(),
@@ -538,7 +539,7 @@ impl AppState {
             record_path_observed_at: None,
             audio_inputs: Vec::new(),
             active_audio_status: ActiveAudioStatus::Missing,
-            active_audio_revision: 0,
+            active_audio_revision: Revision::default(),
             observations: super::observations::Observations::default(),
             audio_levels: InputLevelSnapshot::default(),
             mixer_audio_refresh: MixerAudioRefreshState::default(),
@@ -830,11 +831,11 @@ impl AppState {
         self.scene_inventory = SceneInventory::default();
         self.scene_graph = SceneGraph::default();
         self.topology_status = TopologyStatus::Missing;
-        self.topology_revision = 0;
+        self.topology_revision = Revision::default();
         self.scene_collections.current = None;
         self.invalidate_active_audio();
         self.observations = super::observations::Observations::default();
-        self.active_audio_revision = 0;
+        self.active_audio_revision = Revision::default();
         self.clear_audio_levels();
         self.mixer_audio_refresh.invalidate();
         self.mixer.locked_inputs.clear();
@@ -975,6 +976,7 @@ impl AppState {
         event: super::event::AppEvent,
     ) -> Option<super::event::AppEvent> {
         use super::event::AppEvent;
+        let revision = Revision::new(revision);
         match &event {
             AppEvent::GraphInvalidated => {
                 if revision < self.topology_revision {
@@ -1019,10 +1021,7 @@ impl AppState {
     pub fn set_current_program(&mut self, scene: String) {
         if self.scene_inventory.current_id.as_ref() != Some(&scene) {
             self.invalidate_active_audio();
-            self.active_audio_revision = self
-                .active_audio_revision
-                .checked_add(1)
-                .expect("active audio revision exhausted");
+            self.active_audio_revision.advance();
         }
         self.scene_inventory.set_current_scene(scene);
     }

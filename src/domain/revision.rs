@@ -21,6 +21,25 @@ impl Generation {
     }
 }
 
+/// An ordering fence: a result applies only when it is not older than the
+/// newest one already applied.
+///
+/// Advancing saturates at `u64::MAX`. An ordering fence must never move
+/// backwards, and wrapping would make every stale value look newer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Revision(u64);
+
+impl Revision {
+    /// Admits a revision that a controller event carries.
+    pub(crate) const fn new(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub(crate) fn advance(&mut self) {
+        self.0 = self.0.saturating_add(1);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -37,5 +56,21 @@ mod tests {
         let mut generation = Generation(u64::MAX);
         generation.advance();
         assert_eq!(generation, Generation::default());
+    }
+
+    #[test]
+    fn a_revision_advances_past_every_older_revision() {
+        let mut revision = Revision::new(4);
+        revision.advance();
+        assert!(Revision::new(4) < revision);
+        assert_eq!(revision, Revision::new(5));
+    }
+
+    #[test]
+    fn a_revision_saturates_instead_of_moving_backwards() {
+        let mut revision = Revision::new(u64::MAX);
+        revision.advance();
+        assert_eq!(revision, Revision::new(u64::MAX));
+        assert!(Revision::new(u64::MAX - 1) < revision);
     }
 }

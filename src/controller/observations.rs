@@ -6,22 +6,23 @@ use std::collections::BTreeMap;
 
 use super::event::AppEvent;
 use crate::domain::audio::AudioInput;
+use crate::domain::revision::Revision;
 
 const MAX_ECHO_INPUTS: usize = 4096;
 
 #[derive(Debug, Clone, Default)]
 struct InputEcho {
-    muted: Option<(u64, bool)>,
-    volume: Option<(u64, f64, f64)>,
+    muted: Option<(Revision, bool)>,
+    volume: Option<(Revision, f64, f64)>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Observations {
     inputs: BTreeMap<String, InputEcho>,
-    discarded_before: u64,
-    program: Option<(u64, String)>,
-    stream_revision: u64,
-    record_revision: u64,
+    discarded_before: Revision,
+    program: Option<(Revision, String)>,
+    stream_revision: Revision,
+    record_revision: Revision,
 }
 
 impl Observations {
@@ -29,7 +30,7 @@ impl Observations {
         &self,
         observed: &mut crate::domain::workspace::WorkspaceObservation,
     ) {
-        let revision = observed.audio_revision;
+        let revision = Revision::new(observed.audio_revision);
         if revision < self.discarded_before {
             observed.audio.clear();
             if let Some(detail) = &mut observed.detail {
@@ -60,7 +61,11 @@ impl Observations {
         }
     }
 
-    pub(crate) fn reconcile(&mut self, revision: u64, mut event: AppEvent) -> Option<AppEvent> {
+    pub(crate) fn reconcile(
+        &mut self,
+        revision: Revision,
+        mut event: AppEvent,
+    ) -> Option<AppEvent> {
         match &mut event {
             AppEvent::OutputStatusUpdated(OutputKind::Stream, _, _) => {
                 if revision < self.stream_revision {
@@ -122,7 +127,7 @@ impl Observations {
         Some(event)
     }
 
-    fn admit(&mut self, input: &str, revision: u64) -> &mut InputEcho {
+    fn admit(&mut self, input: &str, revision: Revision) -> &mut InputEcho {
         if self.inputs.len() == MAX_ECHO_INPUTS && !self.inputs.contains_key(input) {
             self.inputs.clear();
             self.discarded_before = revision;
@@ -130,7 +135,7 @@ impl Observations {
         self.inputs.entry(input.to_owned()).or_default()
     }
 
-    fn merge(&self, revision: u64, inputs: &mut [AudioInput]) {
+    fn merge(&self, revision: Revision, inputs: &mut [AudioInput]) {
         for input in inputs {
             let Some(echo) = self.inputs.get(&input.id) else {
                 continue;
@@ -159,7 +164,7 @@ mod tests {
         let mut observations = Observations::default();
         for input in 0..=MAX_ECHO_INPUTS {
             observations.reconcile(
-                input as u64 + 2,
+                Revision::new(input as u64 + 2),
                 AppEvent::InputMuteChanged {
                     input: format!("Mic{input}"),
                     muted: true,
@@ -168,7 +173,7 @@ mod tests {
         }
         assert!(observations.inputs.len() <= MAX_ECHO_INPUTS);
         let old = observations.reconcile(
-            1,
+            Revision::new(1),
             AppEvent::ActiveAudioObserved {
                 scene: Some("A".into()),
                 result: Ok(vec![AudioInput::new("Mic0".into(), false, 0.5, -6.0)]),
@@ -184,14 +189,14 @@ mod tests {
     fn later_read_is_not_overwritten_by_an_echo_that_predates_its_start() {
         let mut observations = Observations::default();
         observations.reconcile(
-            1,
+            Revision::new(1),
             AppEvent::InputMuteChanged {
                 input: "Mic".into(),
                 muted: true,
             },
         );
         let later = observations.reconcile(
-            2,
+            Revision::new(2),
             AppEvent::ActiveAudioObserved {
                 scene: Some("A".into()),
                 result: Ok(vec![AudioInput::new("Mic".into(), false, 0.5, -6.0)]),

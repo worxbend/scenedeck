@@ -1,7 +1,9 @@
 //! The Live audio list and the Mixer refresh snapshot kept in step.
 
 use super::fixtures::{app_state, input, visible_loaded_input};
+use crate::controller::event::AppEvent;
 use crate::controller::state::{MixerAudioRefreshState, MixerAudioRefreshTransition};
+use crate::domain::revision::Revision;
 
 #[test]
 fn repeated_same_scene_requests_reject_old_success_and_failure_without_ending_loading() {
@@ -17,6 +19,21 @@ fn repeated_same_scene_requests_reject_old_success_and_failure_without_ending_lo
         MixerAudioRefreshTransition::Success
     );
     assert_eq!(state.loaded.as_ref().unwrap().inputs[0].id, "New");
+}
+
+#[test]
+fn an_exhausted_active_audio_revision_saturates_and_still_rejects_older_reads() {
+    let mut state = app_state();
+    state.set_current_program("A".into());
+    state.active_audio_revision = Revision::new(u64::MAX);
+    state.set_current_program("B".into());
+    let loading = || AppEvent::ActiveAudioLoading {
+        scene: Some("B".into()),
+    };
+    assert!(state
+        .reconcile_observation(u64::MAX - 1, loading())
+        .is_none());
+    assert!(state.reconcile_observation(u64::MAX, loading()).is_some());
 }
 
 #[test]
