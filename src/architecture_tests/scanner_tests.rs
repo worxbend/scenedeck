@@ -252,3 +252,22 @@ fn line_budget_rejects_a_listed_file_over_its_ceiling_and_any_file_over_the_cap(
         "{raised:?}"
     );
 }
+
+#[test]
+fn scanner_checks_production_string_literals_by_value() {
+    let source = r#"
+/// Mentions "Banned" in prose only.
+const CODE: &str = "Banned";
+fn build() { send("Banned"); }
+fn traced() { call!(target, "Banned"); }
+fn allowed() { send("Allowed"); log!("Banned {}", value); send("Banned and more"); }
+#[cfg(test)]
+mod tests { const FIXTURE: &str = "Banned"; }
+"#;
+    let lines: Vec<_> = source_violations(source, &[Forbidden::Literal(|value| value == "Banned")])
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect();
+    assert_eq!(lines, [3, 4, 5]);
+    assert!(source_violations(source, &prefixes(&["Banned"])).is_empty());
+}

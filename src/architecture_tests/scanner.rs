@@ -79,6 +79,8 @@ pub(super) enum Forbidden<'a> {
     AnySegment(&'a str),
     /// The path ends with these `::` segments, however it is qualified.
     PathSuffix(&'a str),
+    /// A string literal whose value this predicate accepts. Paths never match.
+    Literal(fn(&str) -> bool),
 }
 
 impl Forbidden<'_> {
@@ -101,7 +103,12 @@ impl Forbidden<'_> {
                         .map(String::as_str)
                         .eq(suffix)
             }
+            Self::Literal(_) => false,
         }
+    }
+
+    fn matches_literal(self, value: &str) -> bool {
+        matches!(self, Self::Literal(accepts) if accepts(value))
     }
 }
 
@@ -394,6 +401,17 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         let segments: Vec<_> = path.segments.iter().map(|s| s.ident.to_string()).collect();
         self.check_path(&segments, path.span());
         visit::visit_path(self, path);
+    }
+
+    fn visit_lit_str(&mut self, literal: &'ast syn::LitStr) {
+        let value = literal.value();
+        if self
+            .forbidden
+            .iter()
+            .any(|forbidden| forbidden.matches_literal(&value))
+        {
+            self.lines.insert(literal.span().start().line);
+        }
     }
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {

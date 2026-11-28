@@ -195,7 +195,8 @@ lowers its count; never raise one.
 mapped to domain types before crossing into the controller or UI. The requests
 OBS advertises cross as `domain::capabilities::ObsCapabilities`, built once per
 session by `obs/mapper/capabilities.rs`; controls ask it whether OBS accepts
-the request they send.
+the request they send. `rules.rs` keeps OBS request names out of every string
+literal outside `src/obs/`.
 
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and
