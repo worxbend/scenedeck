@@ -9,10 +9,7 @@
 //! state machine, and `ui::window` translates GDK key events into [`KeyStroke`].
 
 use crate::domain::string_enum_serde;
-use i18n_embed_fl::fl;
 use serde::{Deserialize, Serialize};
-
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Number of scene cards reachable by a digit key: `1`–`9` then `0`.
 pub const MAX_SLOTS: usize = 10;
@@ -150,20 +147,6 @@ impl SceneHotkeyStyle {
             Self::CtrlAlt => Some(Modifiers::new(true, true, false, false)),
             Self::CtrlShift => Some(Modifiers::new(true, false, true, false)),
             Self::Leader => None,
-        }
-    }
-
-    /// User-facing name for the Settings picker.
-    pub fn label(self) -> String {
-        match self {
-            Self::Plain => fl!(LANGUAGE_LOADER, "hotkey-style-plain"),
-            Self::Ctrl => fl!(LANGUAGE_LOADER, "hotkey-style-ctrl"),
-            Self::Alt => fl!(LANGUAGE_LOADER, "hotkey-style-alt"),
-            Self::Shift => fl!(LANGUAGE_LOADER, "hotkey-style-shift"),
-            Self::Super => fl!(LANGUAGE_LOADER, "hotkey-style-super"),
-            Self::CtrlAlt => fl!(LANGUAGE_LOADER, "hotkey-style-ctrl-alt"),
-            Self::CtrlShift => fl!(LANGUAGE_LOADER, "hotkey-style-ctrl-shift"),
-            Self::Leader => fl!(LANGUAGE_LOADER, "hotkey-style-leader"),
         }
     }
 }

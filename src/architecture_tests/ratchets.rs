@@ -142,18 +142,11 @@ fn thread_local_ratchet() {
 }
 
 /// `fl!(` calls per domain file.
-const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
-    ("domain/control.rs", 16),
-    ("domain/hotkey.rs", 8),
-    ("domain/icon.rs", 32),
-];
+const DOMAIN_FL_CALLS: &[(&str, usize)] = &[("domain/control.rs", 16), ("domain/icon.rs", 32)];
 
 /// `LANGUAGE_LOADER` mentions per domain file.
-const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[
-    ("domain/control.rs", 17),
-    ("domain/hotkey.rs", 9),
-    ("domain/icon.rs", 33),
-];
+const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] =
+    &[("domain/control.rs", 17), ("domain/icon.rs", 33)];
 
 /// Translated text leaves the domain; it does not spread through it.
 ///
