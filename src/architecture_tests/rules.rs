@@ -301,6 +301,7 @@ fn obs_adapter_depends_only_on_domain_and_infra() {
             "crate::ui",
             "crate::storage",
             "crate::services",
+            "crate::state",
         ]),
         &[],
     );
@@ -356,6 +357,7 @@ fn storage_depends_only_on_domain_and_infra() {
             "crate::obs",
             "crate::services",
             "crate::ui",
+            "crate::state",
         ]),
         &[],
     );
@@ -382,6 +384,7 @@ fn domain_is_innermost() {
             "crate::obs",
             "crate::storage",
             "crate::services",
+            "crate::state",
         ]),
         &[],
     );
@@ -438,6 +441,7 @@ fn services_depend_only_on_domain() {
             "crate::ui",
             "crate::obs",
             "crate::storage",
+            "crate::state",
         ]),
         &[],
     );
