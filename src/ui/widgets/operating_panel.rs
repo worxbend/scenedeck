@@ -13,8 +13,8 @@ use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{navigation::NavigationContext, workspace};
+use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
 #[derive(Default)]
 struct LocalState {

@@ -1,0 +1,84 @@
+//! Labels for the Operating workspace context: inventory read warnings.
+
+use i18n_embed_fl::fl;
+
+use super::LocalizedLabel;
+use crate::domain::control::WorkspaceWarning;
+use crate::infra::i18n::LANGUAGE_LOADER;
+
+impl LocalizedLabel for WorkspaceWarning {
+    fn label(&self) -> String {
+        match self {
+            Self::IdentityLookup { detail } => {
+                fl!(
+                    LANGUAGE_LOADER,
+                    "workspace-warning-identity",
+                    detail = detail.as_str()
+                )
+            }
+            Self::InventoryTruncated => fl!(LANGUAGE_LOADER, "workspace-warning-truncated"),
+            Self::ContainerUnavailable { path, detail } => fl!(
+                LANGUAGE_LOADER,
+                "workspace-warning-container",
+                path = path.as_str(),
+                detail = detail.as_str()
+            ),
+            Self::VisibilityUnavailable {
+                owner,
+                item,
+                detail,
+            } => fl!(
+                LANGUAGE_LOADER,
+                "workspace-warning-visibility",
+                owner = owner.as_str(),
+                item = item.as_str(),
+                detail = detail.as_str()
+            ),
+            Self::RecursionStopped { path } => {
+                fl!(
+                    LANGUAGE_LOADER,
+                    "workspace-warning-recursion",
+                    path = path.as_str()
+                )
+            }
+            Self::UsagePartial { scenes, items } => fl!(
+                LANGUAGE_LOADER,
+                "workspace-warning-usage-partial",
+                scenes = scenes.to_string(),
+                items = items.to_string()
+            ),
+            Self::Omitted(count) => {
+                let count = *count as i64;
+                fl!(LANGUAGE_LOADER, "workspace-warning-omitted", count = count)
+            }
+            Self::ReadFailed { detail } => detail.clone(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workspace_warning_labels_keep_obs_detail_and_plural_counts() {
+        let visibility = WorkspaceWarning::VisibilityUnavailable {
+            owner: "Main".into(),
+            item: "Mic".into(),
+            detail: "702".into(),
+        }
+        .label();
+        for part in ["Main", "Mic", "702"] {
+            assert!(visibility.contains(part), "{visibility}");
+        }
+        assert!(WorkspaceWarning::Omitted(1).label().contains('1'));
+        assert!(WorkspaceWarning::Omitted(8).label().contains('8'));
+        assert_eq!(
+            WorkspaceWarning::ReadFailed {
+                detail: "raw".into()
+            }
+            .label(),
+            "raw"
+        );
+    }
+}

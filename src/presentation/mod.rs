@@ -10,6 +10,7 @@ pub(crate) mod appearance;
 pub(crate) mod audio;
 pub(crate) mod diagnostics;
 pub(crate) mod hotkey;
+pub(crate) mod operating;
 pub(crate) mod outputs;
 pub(crate) mod program;
 pub(crate) mod session;
