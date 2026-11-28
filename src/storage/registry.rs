@@ -256,7 +256,7 @@ impl SceneRegistry {
             .filter_map(|(scene_id, entry)| {
                 let role = entry.role?;
                 Some((
-                    scene_id.clone(),
+                    scene_id.clone().into(),
                     SceneMetadata {
                         role,
                         tags: entry.tags.clone(),

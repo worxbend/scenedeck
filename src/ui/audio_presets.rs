@@ -53,7 +53,7 @@ fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
         .iter()
         .map(|audio| {
             let target = ActionTarget {
-                name: audio.id.clone(),
+                name: audio.id.to_string(),
                 uuid: audio.uuid.clone().and_then(ObsUuid::new),
             };
             let target = resolve_input(catalog, &target)?.target.clone();

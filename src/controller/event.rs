@@ -1,9 +1,10 @@
-use crate::domain::audio::{AudioInput, InputId};
+use crate::domain::audio::AudioInput;
 use crate::domain::graph::SceneGraph;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::meter::InputLevels;
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::scene::{SceneId, SceneInventory};
+use crate::domain::scene::SceneInventory;
 use crate::domain::stats::{ObsStats, StreamHealth};
 use crate::infra::error::AppError;
 
@@ -319,7 +320,7 @@ pub enum AppEvent {
         old: String,
         new: String,
     },
-    CurrentSceneChanged(SceneId),
+    CurrentSceneChanged(SceneName),
     ProfilesUpdated(ObsNamedList),
     SceneCollectionsUpdated(ObsNamedList),
 
@@ -348,11 +349,11 @@ pub enum AppEvent {
         message: String,
     },
     InputMuteChanged {
-        input: InputId,
+        input: InputName,
         muted: bool,
     },
     InputVolumeChanged {
-        input: InputId,
+        input: InputName,
         volume_mul: f64,
         volume_db: f64,
     },

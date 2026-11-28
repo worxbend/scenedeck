@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use super::event::AppEvent;
 use crate::domain::audio::AudioInput;
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::revision::Revision;
 
 const MAX_ECHO_INPUTS: usize = 4096;
@@ -20,7 +21,7 @@ struct InputEcho {
 pub(crate) struct Observations {
     inputs: BTreeMap<String, InputEcho>,
     discarded_before: Revision,
-    program: Option<(Revision, String)>,
+    program: Option<(Revision, SceneName)>,
     stream_revision: Revision,
     record_revision: Revision,
 }
@@ -137,7 +138,7 @@ impl Observations {
 
     fn merge(&self, revision: Revision, inputs: &mut [AudioInput]) {
         for input in inputs {
-            let Some(echo) = self.inputs.get(&input.id) else {
+            let Some(echo) = self.inputs.get(input.id.as_str()) else {
                 continue;
             };
             if let Some((echo_revision, muted)) = echo.muted {
@@ -166,7 +167,7 @@ mod tests {
             observations.reconcile(
                 Revision::new(input as u64 + 2),
                 AppEvent::InputMuteChanged {
-                    input: format!("Mic{input}"),
+                    input: format!("Mic{input}").into(),
                     muted: true,
                 },
             );

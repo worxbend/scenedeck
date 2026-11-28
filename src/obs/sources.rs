@@ -8,6 +8,7 @@ use obws::responses::scene_items::{SceneItem, SourceType};
 
 use crate::domain::control::{SourceItem, WorkspaceWarning};
 use crate::domain::graph::SceneGraph;
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
@@ -85,14 +86,14 @@ impl ObsClient {
     /// Structural scene edges include disabled groups, flattened into the owning
     /// scene. Groups are containers, not scene-role endpoints. Any failed or
     /// over-budget read fails the graph rather than publishing a partial graph.
-    pub async fn get_scene_graph(&self, scene_names: &[String]) -> Result<SceneGraph, AppError> {
+    pub async fn get_scene_graph(&self, scene_names: &[SceneName]) -> Result<SceneGraph, AppError> {
         let mut graph = SceneGraph::default();
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
         for scene in scene_names {
             let mut groups = HashSet::new();
             let mut children = Vec::new();
             let mut seen_children = HashSet::new();
-            let mut pending = vec![(scene.clone(), false)];
+            let mut pending = vec![(scene.to_string(), false)];
             while let Some((owner, group)) = pending.pop() {
                 if !groups.insert((owner.clone(), group)) {
                     continue;
@@ -107,7 +108,7 @@ impl ObsClient {
                     if item.is_group.unwrap_or(false) {
                         pending.push((item.source_name, true));
                     } else if seen_children.insert(item.source_name.clone()) {
-                        children.push(item.source_name);
+                        children.push(item.source_name.into());
                     }
                 }
             }

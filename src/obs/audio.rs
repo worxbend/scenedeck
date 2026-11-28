@@ -8,6 +8,7 @@ use obws::requests::{inputs::InputId, scenes::SceneId};
 use obws::responses::{scene_items::SourceType, StatusCode};
 
 use crate::domain::audio::{AudioInput, AudioSourceScope};
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
@@ -97,7 +98,7 @@ impl ObsClient {
         let mut pending = vec![(
             scene_name.to_owned(),
             false,
-            vec![scene_name.to_owned()],
+            vec![SceneName::from(scene_name)],
             AudioSourceScope::ActiveScene,
         )];
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
@@ -145,7 +146,7 @@ impl ObsClient {
                     SourceType::Scene => {
                         let group = item.is_group.unwrap_or(false);
                         let mut child_path = path.clone();
-                        child_path.push(item.source_name.clone());
+                        child_path.push(item.source_name.as_str().into());
                         pending.push((
                             item.source_name,
                             group,
@@ -224,7 +225,7 @@ impl ObsClient {
                 }
                 Ok(Some(
                     AudioInput::new(
-                        source.name,
+                        source.name.into(),
                         muted,
                         f64::from(volume.mul),
                         f64::from(volume.db),
@@ -242,7 +243,7 @@ struct AudioInputSource {
     name: String,
     uuid: Option<String>,
     scope: AudioSourceScope,
-    parent_scene_path: Vec<String>,
+    parent_scene_path: Vec<SceneName>,
 }
 
 #[cfg(test)]

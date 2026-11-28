@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::role::SceneRole;
-use crate::domain::scene::SceneId;
 
 /// Local metadata assigned to an OBS scene.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -115,14 +115,14 @@ impl GraphDependencyPolicy {
 /// every launch.
 #[derive(Debug, Default, Clone, Eq, PartialEq)]
 pub struct SceneRegistrySnapshot {
-    scenes: BTreeMap<SceneId, SceneMetadata>,
+    scenes: BTreeMap<SceneName, SceneMetadata>,
     graph_policy: GraphDependencyPolicy,
 }
 
 impl SceneRegistrySnapshot {
     /// Create an immutable registry snapshot from typed metadata and policy.
     pub fn new(
-        scenes: BTreeMap<SceneId, SceneMetadata>,
+        scenes: BTreeMap<SceneName, SceneMetadata>,
         graph_policy: GraphDependencyPolicy,
     ) -> Self {
         Self {
@@ -147,7 +147,7 @@ impl SceneRegistrySnapshot {
     }
 
     /// Iterate all registered scenes and their metadata in scene-id order.
-    pub fn scenes(&self) -> impl Iterator<Item = (&SceneId, &SceneMetadata)> {
+    pub fn scenes(&self) -> impl Iterator<Item = (&SceneName, &SceneMetadata)> {
         self.scenes.iter()
     }
 

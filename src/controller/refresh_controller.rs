@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::controller::event::{AppEvent, FailedOperation};
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::output::OutputKind;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
@@ -298,7 +299,7 @@ async fn refresh_scene_audio(
 struct RefreshInvalidation {
     revision: tokio::sync::watch::Sender<u64>,
     announced: Arc<std::sync::atomic::AtomicBool>,
-    audio_scene: tokio::sync::watch::Sender<Option<String>>,
+    audio_scene: tokio::sync::watch::Sender<Option<SceneName>>,
 }
 
 impl Default for RefreshInvalidation {

@@ -53,7 +53,7 @@ pub(in crate::controller::state) fn hidden_loaded_input<'a>(
 }
 
 pub(in crate::controller::state) fn loud_muted_input(id: &str) -> AudioInput {
-    let mut input = AudioInput::new(id.to_string(), true, 0.5, -6.24);
+    let mut input = AudioInput::new(id.into(), true, 0.5, -6.24);
     input.display_name = format!("{id} Display");
     input
 }

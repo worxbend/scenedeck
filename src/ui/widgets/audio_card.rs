@@ -12,8 +12,8 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::ObsStatus;
-use crate::domain::audio::AudioInput;
 use crate::domain::workflow::ScopeBinding;
+use crate::domain::{audio::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::services::audio_service::{AudioService, VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::ui::navigation::NavigationContext;
@@ -183,7 +183,7 @@ fn build_mute_button(
     let signal_id = {
         let scope = AudioTargetScope::capture(nav);
         let nav = nav.clone();
-        let input_id = input_id.to_string();
+        let input_id = InputName::from(input_id);
         mute_btn.connect_toggled(move |btn| {
             if !scope.is_current(&nav) {
                 return;
@@ -305,7 +305,7 @@ fn build_lock_button(
     lock_btn.add_css_class("circular");
     lock_btn.connect_toggled({
         let nav = nav.clone();
-        let input_id = input_id.to_string();
+        let input_id = InputName::from(input_id);
         let vol_scale = vol_scale.clone();
         move |btn| {
             let locked = btn.is_active();
@@ -453,7 +453,7 @@ fn build_volume_controls(
 
 /// Build a single mixer card for `input` and return a handle.
 pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHandle {
-    let input_id = input.id.clone();
+    let input_id = input.id.to_string();
 
     let (mute_btn, mute_signal_id) = build_mute_button(&input_id, input.muted, &nav);
 
@@ -598,7 +598,7 @@ pub(crate) fn build_compact(
     root.append(&detail);
     AudioCardHandle {
         root,
-        input_id: input.id.clone(),
+        input_id: input.id.to_string(),
         mute_btn,
         mute_signal_id,
         vol_scale: controls.scale,
@@ -857,7 +857,7 @@ fn dispatch_volume(
 ) {
     nav.dispatch(AppCommand::SetInputVolume {
         scope: scope.scope.clone(),
-        input: input_id.to_string(),
+        input: input_id.into(),
         volume_mul,
     });
     #[cfg(test)]

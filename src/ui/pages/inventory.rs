@@ -11,7 +11,7 @@ use gtk4::{
 };
 
 use crate::domain::role::SceneRole;
-use crate::domain::scene::SceneInventory;
+use crate::domain::{kernel::identity::SceneName, scene::SceneInventory};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::registry::{
     parse_scene_accent, scene_accent_hex, write_registry_yaml_to_path, SceneEntry, SceneRegistry,
@@ -1139,7 +1139,7 @@ fn reorder_scenes(
         if registry.scene_filter.is_active() {
             return false;
         }
-        let order = registry.ordered_scene_ids(inventory_scene_ids.iter().map(String::as_str));
+        let order = registry.ordered_scene_ids(inventory_scene_ids.iter().map(SceneName::as_str));
         let Some(order) =
             reordered_scene_ids(order, source_scene_id, target_scene_id, insert_after)
         else {

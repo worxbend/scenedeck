@@ -332,7 +332,7 @@ impl ObsClient {
             scenes: inventory.scenes,
             ..Default::default()
         };
-        snapshot.studio.program = inventory.current_id;
+        snapshot.studio.program = inventory.current_id.map(String::from);
         snapshot.studio.preview = preview;
         snapshot.scene = scene
             .map(str::to_owned)

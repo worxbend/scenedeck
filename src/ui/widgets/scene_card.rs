@@ -10,8 +10,8 @@ use gtk4::{
 use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::role::SceneRole;
-use crate::domain::scene::SceneId;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::registry::parse_scene_accent;
 use crate::ui::navigation::NavigationContext;
@@ -31,7 +31,7 @@ pub(crate) struct SceneCardModel<'a> {
     /// User-visible scene name.
     pub(crate) scene_name: &'a str,
     /// OBS scene id dispatched when the card is activated.
-    pub(crate) scene_id: SceneId,
+    pub(crate) scene_id: SceneName,
     /// Role assigned in the registry.
     pub(crate) scene_role: SceneRole,
     /// Whether this is the current program scene.
@@ -268,7 +268,7 @@ pub(crate) fn build(model: SceneCardModel<'_>, nav: NavigationContext) -> SceneC
     card.connect_clicked(move |_| nav.dispatch(AppCommand::SwitchPrimaryScene(id.clone())));
     SceneCardHandle {
         root: card,
-        scene_id,
+        scene_id: scene_id.into(),
         picture,
         image_placeholder: fallback,
         scrim,

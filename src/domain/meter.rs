@@ -7,7 +7,7 @@
 
 use i18n_embed_fl::fl;
 
-use crate::domain::audio::InputId;
+use crate::domain::kernel::identity::InputName;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Quietest level the meter shows. Anything below reads as empty.
@@ -109,7 +109,7 @@ pub fn db_from_mul(mul: f32) -> f64 {
 #[derive(Debug, Clone, PartialEq)]
 pub struct InputLevels {
     /// Input the reading belongs to.
-    pub input: InputId,
+    pub input: InputName,
     /// Preserve malformed transport values before display conversion maps them to silence.
     pub valid: bool,
     /// One entry per active channel.
@@ -118,7 +118,7 @@ pub struct InputLevels {
 
 impl InputLevels {
     /// Build a reading from OBS's per-channel multipliers.
-    pub fn from_mul(input: InputId, levels: &[[f32; 3]]) -> Self {
+    pub fn from_mul(input: InputName, levels: &[[f32; 3]]) -> Self {
         Self {
             input,
             valid: !levels.is_empty()
@@ -144,7 +144,7 @@ pub struct InputLevelSnapshot {
     /// Receipt time from the OBS event reader, not the later GTK publication.
     pub observed_at: Option<std::time::Instant>,
     sequence: u64,
-    levels: std::collections::HashMap<InputId, InputLevels>,
+    levels: std::collections::HashMap<InputName, InputLevels>,
 }
 
 impl InputLevelSnapshot {
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn channel_levels_keep_obs_channel_order() {
         let levels = InputLevels::from_mul(
-            "Mic".to_string(),
+            "Mic".into(),
             &[[1.0, 1.0, 1.0], [0.5, 0.5, 0.25], [0.0, 0.0, 0.0]],
         );
 
@@ -326,7 +326,7 @@ mod tests {
     #[test]
     fn loudest_peak_ignores_silent_channels() {
         let levels = InputLevels::from_mul(
-            "Desktop".to_string(),
+            "Desktop".into(),
             &[[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [0.1, 0.25, 0.25]],
         );
 
@@ -336,11 +336,11 @@ mod tests {
 
     #[test]
     fn loudest_peak_is_none_for_a_fully_silent_input() {
-        let levels = InputLevels::from_mul("Muted".to_string(), &[[0.0, 0.0, 0.0]]);
+        let levels = InputLevels::from_mul("Muted".into(), &[[0.0, 0.0, 0.0]]);
 
         assert_eq!(loudest_peak_db(&levels), None);
         assert_eq!(
-            loudest_peak_db(&InputLevels::from_mul("None".to_string(), &[])),
+            loudest_peak_db(&InputLevels::from_mul("None".into(), &[])),
             None
         );
     }
@@ -352,8 +352,8 @@ mod tests {
 
         snapshot.update_at(
             vec![
-                InputLevels::from_mul("Mic".to_string(), &[[0.5, 0.5, 0.5]]),
-                InputLevels::from_mul("Music".to_string(), &[[0.25, 0.25, 0.25]]),
+                InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]),
+                InputLevels::from_mul("Music".into(), &[[0.25, 0.25, 0.25]]),
             ],
             Instant::now(),
         );
@@ -364,7 +364,7 @@ mod tests {
 
         // An input that stops reporting drops out of the next update entirely.
         snapshot.update_at(
-            vec![InputLevels::from_mul("Mic".to_string(), &[[0.5, 0.5, 0.5]])],
+            vec![InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
             Instant::now(),
         );
 
@@ -376,7 +376,7 @@ mod tests {
     fn clearing_a_snapshot_moves_the_sequence_only_when_it_had_levels() {
         let mut snapshot = InputLevelSnapshot::default();
         snapshot.update_at(
-            vec![InputLevels::from_mul("Mic".to_string(), &[[0.5, 0.5, 0.5]])],
+            vec![InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
             Instant::now(),
         );
 

@@ -153,7 +153,7 @@ impl AppState {
             connection_id: connection_id.clone(),
             endpoint: endpoint.clone(),
             collection: self.scene_collections.current.clone(),
-            scene: self.scene_inventory.current_id.clone(),
+            scene: self.scene_inventory.current_id.clone().map(String::from),
             recording,
         });
         self.bookmarks.archive.next_id = next_id;

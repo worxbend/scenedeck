@@ -1,6 +1,5 @@
-use crate::domain::audio::InputId;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::output::OutputKind;
-use crate::domain::scene::SceneId;
 
 #[derive(Debug, Clone)]
 pub enum AppCommand {
@@ -22,7 +21,7 @@ pub enum AppCommand {
     RefreshData,
 
     // Scene control
-    SwitchPrimaryScene(SceneId),
+    SwitchPrimaryScene(SceneName),
     SetCurrentProfile(String),
     SetCurrentSceneCollection(String),
 
@@ -31,12 +30,12 @@ pub enum AppCommand {
     CancelAudioPreset,
     SetInputMute {
         scope: crate::domain::workflow::ScopeBinding,
-        input: InputId,
+        input: InputName,
         muted: bool,
     },
     SetInputVolume {
         scope: crate::domain::workflow::ScopeBinding,
-        input: InputId,
+        input: InputName,
         volume_mul: f64,
     },
     RefreshMixerSceneAudio(crate::domain::mixer::MixerAudioRequest),

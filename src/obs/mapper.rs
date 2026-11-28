@@ -34,7 +34,7 @@ pub(super) fn map_version(v: &Version) -> ConnectionInfo {
 /// OBS returns scenes in reverse order (highest index = first in the UI switcher),
 /// so we reverse the list here to match the user's scene switcher order.
 pub(super) fn map_scenes(resp: Scenes) -> SceneInventory {
-    let current_id = resp.current_program_scene.map(|s| s.name.clone());
+    let current_id = resp.current_program_scene.map(|s| s.name.into());
 
     let scenes = resp
         .scenes
@@ -42,7 +42,7 @@ pub(super) fn map_scenes(resp: Scenes) -> SceneInventory {
         .rev()
         .map(|s| Scene {
             uuid: (!s.id.uuid.is_nil()).then(|| s.id.uuid.to_string()),
-            id: s.id.name.clone(),
+            id: s.id.name.as_str().into(),
         })
         .collect();
 
@@ -167,20 +167,22 @@ pub(super) fn map_event(event: Event) -> ObsEvent {
         Event::RecordFileChanged { path } => {
             ObsEvent::RecordStatusUpdated(OutputStatus::active_with_detail(path))
         }
-        Event::CurrentProgramSceneChanged { id } => ObsEvent::CurrentProgramSceneChanged(id.name),
+        Event::CurrentProgramSceneChanged { id } => {
+            ObsEvent::CurrentProgramSceneChanged(id.name.into())
+        }
         Event::InputMuteStateChanged { id, muted } => ObsEvent::InputMuteChanged {
-            input: id.name,
+            input: id.name.into(),
             muted,
         },
         Event::InputVolumeChanged { id, mul, db } => ObsEvent::InputVolumeChanged {
-            input: id.name,
+            input: id.name.into(),
             volume_mul: mul,
             volume_db: db,
         },
         Event::InputVolumeMeters { inputs } => ObsEvent::InputLevelsUpdated(
             inputs
                 .iter()
-                .map(|input| InputLevels::from_mul(input.name.clone(), &input.levels))
+                .map(|input| InputLevels::from_mul(input.name.as_str().into(), &input.levels))
                 .collect(),
         ),
         Event::InputCreated { .. }

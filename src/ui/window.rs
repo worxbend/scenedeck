@@ -693,7 +693,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             }
         }
         AppEvent::ActiveAudioLoading { scene } => {
-            if nav.state.borrow().scene_inventory.current_id != scene {
+            if nav.state.borrow().scene_inventory.current_id.as_deref() != scene.as_deref() {
                 return;
             }
             nav.state.borrow_mut().invalidate_active_audio();
@@ -1069,7 +1069,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     fl!(
                         LANGUAGE_LOADER,
                         "window-current-scene",
-                        scene = scene_id.clone()
+                        scene = scene_id.as_str()
                     ),
                     now.unix_ms,
                 );

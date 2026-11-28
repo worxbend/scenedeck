@@ -138,7 +138,7 @@ impl MixerPageHandle {
         if self.signature.borrow().as_ref() == Some(&signature) {
             let inputs = visible_inputs(&state);
             for input in inputs {
-                if let Some(card) = self.cards.borrow().get(&input.id) {
+                if let Some(card) = self.cards.borrow().get(input.id.as_str()) {
                     card.set_available(true);
                 }
                 self.update_mute(&input.id, input.muted);
@@ -875,7 +875,7 @@ fn append_group(
             .tracker
             .cards
             .borrow_mut()
-            .insert(input.id.clone(), card);
+            .insert(input.id.to_string(), card);
     }
 
     group.add(&flow);
@@ -1139,7 +1139,7 @@ fn request_mixer_scene_audio(
     };
 
     if let Some(scene) = command {
-        let request = nav.state.borrow_mut().set_mixer_audio_loading(scene);
+        let request = nav.state.borrow_mut().set_mixer_audio_loading(scene.into());
         nav.dispatch(AppCommand::RefreshMixerSceneAudio(request));
     }
 }

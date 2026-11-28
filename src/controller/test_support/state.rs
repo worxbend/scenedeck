@@ -12,5 +12,5 @@ pub(crate) fn app_state() -> AppState {
 
 /// An unmuted input at unity gain (0 dB).
 pub(crate) fn input(id: &str) -> AudioInput {
-    AudioInput::new(id.to_string(), false, 1.0, 0.0)
+    AudioInput::new(id.into(), false, 1.0, 0.0)
 }

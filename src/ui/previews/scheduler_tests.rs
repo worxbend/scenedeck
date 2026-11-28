@@ -70,7 +70,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         scenes: (0..30)
             .map(|index| Scene {
                 uuid: None,
-                id: format!("Scene {index:02}"),
+                id: format!("Scene {index:02}").into(),
             })
             .collect(),
         current_id: Some("Scene 00".into()),
@@ -194,7 +194,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
             epoch,
             generation: 99,
             scope: scope.clone(),
-            scene: scene.id.clone(),
+            scene: scene.id.to_string(),
         };
         {
             let mut cache = handle.previews.borrow_mut();

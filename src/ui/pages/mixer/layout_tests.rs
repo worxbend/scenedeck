@@ -236,9 +236,9 @@ fn native_mixer_error_status_shows_obs_scene_and_message_literally() {
             state.scene_inventory = SceneInventory {
                 scenes: vec![Scene {
                     uuid: None,
-                    id: SCENE.to_string(),
+                    id: SCENE.into(),
                 }],
-                current_id: Some(SCENE.to_string()),
+                current_id: Some(SCENE.into()),
                 previous_id: None,
             };
             state.apply_active_audio(Some(SCENE.to_string()), Err(MESSAGE.to_string()));
@@ -276,9 +276,9 @@ fn measure_mixer_page_min_height(count: usize) -> i32 {
     state.scene_inventory = SceneInventory {
         scenes: vec![Scene {
             uuid: None,
-            id: "Main".to_string(),
+            id: "Main".into(),
         }],
-        current_id: Some("Main".to_string()),
+        current_id: Some("Main".into()),
         previous_id: None,
     };
     let inputs = (0..count)

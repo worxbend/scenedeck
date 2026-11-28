@@ -530,7 +530,7 @@ fn live_fixture(roles: &[(&str, SceneRole)], order: &[&str]) -> (SceneInventory,
             .iter()
             .map(|(id, _)| Scene {
                 uuid: None,
-                id: (*id).to_string(),
+                id: (*id).into(),
             })
             .collect(),
         current_id: None,

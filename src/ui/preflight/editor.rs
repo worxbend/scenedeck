@@ -56,7 +56,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                             crate::domain::operator_input::resolve_input(
                                 inputs,
                                 &ActionTarget {
-                                    name: audio.id.clone(),
+                                    name: audio.id.to_string(),
                                     uuid: audio.uuid.clone().and_then(ObsUuid::new),
                                 },
                             )
@@ -64,7 +64,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                         })
                 })
                 .map(|audio| ActionTarget {
-                    name: audio.id.clone(),
+                    name: audio.id.to_string(),
                     uuid: audio.uuid.clone().and_then(ObsUuid::new),
                 })
                 .collect::<Vec<_>>(),
@@ -139,7 +139,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 scenes
                     .iter()
                     .map(|scene| ActionTarget {
-                        name: scene.id.clone(),
+                        name: scene.id.to_string(),
                         uuid: scene.uuid.clone().and_then(ObsUuid::new),
                     })
                     .collect()

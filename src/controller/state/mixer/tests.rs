@@ -10,17 +10,17 @@ use crate::infra::clock::Now;
 fn mixer_refresh_loading_tracks_request_and_preserves_snapshot() {
     let mut state = MixerAudioRefreshState {
         loaded: Some(MixerAudioSnapshot {
-            scene: "Loaded".to_string(),
+            scene: "Loaded".into(),
             inputs: vec![input("Mic")],
         }),
         error: Some(MixerAudioError {
-            scene: "Target".to_string(),
+            scene: "Target".into(),
             message: "previous failure".to_string(),
         }),
         ..Default::default()
     };
 
-    let request = state.loading("Target".to_string());
+    let request = state.loading("Target".into());
 
     assert_eq!(request.scene(), "Target");
     assert_eq!(state.requested.as_ref(), Some(&request));
@@ -32,7 +32,7 @@ fn mixer_refresh_loading_tracks_request_and_preserves_snapshot() {
 #[test]
 fn mixer_refresh_success_replaces_loaded_snapshot_for_current_request() {
     let mut state = MixerAudioRefreshState::default();
-    let request = state.loading("Scene A".to_string());
+    let request = state.loading("Scene A".into());
 
     let transition = state.success(request.clone(), vec![input("Mic A")]);
 
@@ -53,12 +53,12 @@ fn mixer_refresh_success_replaces_loaded_snapshot_for_current_request() {
 fn mixer_refresh_failure_sets_visible_error_for_current_request() {
     let mut state = MixerAudioRefreshState {
         loaded: Some(MixerAudioSnapshot {
-            scene: "Previous".to_string(),
+            scene: "Previous".into(),
             inputs: vec![input("Previous Mic")],
         }),
         ..Default::default()
     };
-    let request = state.loading("Scene A".to_string());
+    let request = state.loading("Scene A".into());
 
     let transition = state.failure(request.clone(), "OBS failed".to_string());
 
@@ -171,7 +171,7 @@ fn mixer_refresh_invalidation_discards_loaded_error_and_pending_without_reusing_
 #[test]
 fn visible_mixer_audio_status_reports_loading_for_target_scene() {
     let mut state = app_state();
-    state.set_mixer_audio_loading("Scene A".to_string());
+    state.set_mixer_audio_loading("Scene A".into());
 
     assert!(matches!(
         state.visible_mixer_audio_status("Scene A"),
@@ -182,7 +182,7 @@ fn visible_mixer_audio_status_reports_loading_for_target_scene() {
 #[test]
 fn visible_mixer_audio_status_reports_error_for_target_scene() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_failure(request.clone(), "OBS failed".to_string());
 
     let MixerVisibleAudioStatus::Error(error) = state.visible_mixer_audio_status("Scene A") else {
@@ -196,7 +196,7 @@ fn visible_mixer_audio_status_reports_error_for_target_scene() {
 #[test]
 fn visible_mixer_audio_status_reports_loaded_inputs_for_target_scene() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     let MixerVisibleAudioStatus::Loaded(inputs) = state.visible_mixer_audio_status("Scene A")
@@ -222,7 +222,7 @@ fn visible_mixer_audio_status_reports_missing_without_target_state() {
 #[test]
 fn visible_mixer_audio_status_treats_other_scene_state_as_missing() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     assert!(matches!(
         state.visible_mixer_audio_status("Scene B"),
         MixerVisibleAudioStatus::Missing
@@ -234,7 +234,7 @@ fn visible_mixer_audio_status_treats_other_scene_state_as_missing() {
         MixerVisibleAudioStatus::Missing
     ));
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic")]);
     assert!(matches!(
         state.visible_mixer_audio_status("Scene B"),
@@ -248,7 +248,7 @@ fn visible_mixer_render_source_active_reads_live_audio_inputs() {
     state.active_audio_status = ActiveAudioStatus::Ready;
     state.mixer.mode = MixerMode::ActiveScene;
     state.audio_inputs = vec![input("Live Mic"), input("Live Music")];
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_failure(request.clone(), "OBS failed".to_string());
 
     let MixerVisibleRenderSource::ActiveScene(inputs) = state.visible_mixer_render_source() else {
@@ -264,9 +264,9 @@ fn visible_mixer_render_source_active_reads_live_audio_inputs() {
 fn visible_mixer_render_source_selected_uses_selected_scene_status() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.scene_inventory.current_id = Some("Active".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
-    let request = state.set_mixer_audio_loading("Selected".to_string());
+    state.scene_inventory.current_id = Some("Active".into());
+    state.mixer.selected_scene = Some("Selected".into());
+    let request = state.set_mixer_audio_loading("Selected".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Selected Mic")]);
 
     let MixerVisibleRenderSource::Scene { scene, status } = state.visible_mixer_render_source()
@@ -286,10 +286,10 @@ fn visible_mixer_render_source_selected_uses_selected_scene_status() {
 fn visible_mixer_render_source_pinned_uses_pinned_scene_status() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::PinnedScene;
-    state.scene_inventory.current_id = Some("Active".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
-    state.mixer.pinned_scene = Some("Pinned".to_string());
-    state.set_mixer_audio_loading("Pinned".to_string());
+    state.scene_inventory.current_id = Some("Active".into());
+    state.mixer.selected_scene = Some("Selected".into());
+    state.mixer.pinned_scene = Some("Pinned".into());
+    state.set_mixer_audio_loading("Pinned".into());
 
     let MixerVisibleRenderSource::Scene { scene, status } = state.visible_mixer_render_source()
     else {
@@ -304,8 +304,8 @@ fn visible_mixer_render_source_pinned_uses_pinned_scene_status() {
 fn visible_mixer_render_source_selected_reports_missing_for_other_loaded_scene() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Selected".to_string());
-    let request = state.set_mixer_audio_loading("Loaded".to_string());
+    state.mixer.selected_scene = Some("Selected".into());
+    let request = state.set_mixer_audio_loading("Loaded".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Other Mic")]);
 
     let MixerVisibleRenderSource::Scene { scene, status } = state.visible_mixer_render_source()
@@ -321,10 +321,10 @@ fn visible_mixer_render_source_selected_reports_missing_for_other_loaded_scene()
 fn visible_mixer_render_source_pinned_reports_target_error_over_other_loaded_scene() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::PinnedScene;
-    state.mixer.pinned_scene = Some("Pinned".to_string());
-    let request = state.set_mixer_audio_loading("Loaded".to_string());
+    state.mixer.pinned_scene = Some("Pinned".into());
+    let request = state.set_mixer_audio_loading("Loaded".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Other Mic")]);
-    let request = state.set_mixer_audio_loading("Pinned".to_string());
+    let request = state.set_mixer_audio_loading("Pinned".into());
     state.set_mixer_audio_failure(request.clone(), "OBS failed".to_string());
 
     let MixerVisibleRenderSource::Scene { scene, status } = state.visible_mixer_render_source()
@@ -368,9 +368,9 @@ struct SceneChoice {
 impl SceneChoice {
     fn apply(&self, state: &mut AppState) {
         state.mixer.mode = self.mode;
-        state.scene_inventory.current_id = self.current.map(str::to_string);
-        state.mixer.selected_scene = self.selected.map(str::to_string);
-        state.mixer.pinned_scene = self.pinned.map(str::to_string);
+        state.scene_inventory.current_id = self.current.map(SceneName::from);
+        state.mixer.selected_scene = self.selected.map(SceneName::from);
+        state.mixer.pinned_scene = self.pinned.map(SceneName::from);
     }
 }
 
@@ -514,15 +514,15 @@ impl SceneAudio {
         match *self {
             Self::Nothing => {}
             Self::Loading(scene) => {
-                state.set_mixer_audio_loading(scene.to_string());
+                state.set_mixer_audio_loading(scene.into());
             }
             Self::Loaded(scene, inputs) => {
-                let request = state.set_mixer_audio_loading(scene.to_string());
+                let request = state.set_mixer_audio_loading(scene.into());
                 let inputs = inputs.iter().map(|name| loud_muted_input(name)).collect();
                 state.set_mixer_audio_success(request, inputs);
             }
             Self::Failed(scene, message) => {
-                let request = state.set_mixer_audio_loading(scene.to_string());
+                let request = state.set_mixer_audio_loading(scene.into());
                 state.set_mixer_audio_failure(request, message.to_string());
             }
         }
@@ -803,7 +803,7 @@ fn mixer_inspection_status_can_represent_filtered_loaded_empty_status() {
 #[test]
 fn mixer_input_mute_update_changes_visible_loaded_snapshot() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_mute("Mic", true));
@@ -815,7 +815,7 @@ fn mixer_input_mute_update_changes_visible_loaded_snapshot() {
 #[test]
 fn mixer_input_volume_update_changes_visible_loaded_snapshot() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_volume("Music", 0.42, -7.5));
@@ -837,12 +837,12 @@ fn mixer_input_volume_update_changes_visible_loaded_snapshot() {
 #[test]
 fn mixer_input_mute_update_preserves_hidden_loaded_snapshot_invariant() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_mute("Mic", true));
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     assert_eq!(state.mixer_audio_refresh.requested.as_ref(), Some(&request));
     assert!(hidden_loaded_input(&state, "Scene A", "Mic").muted);
     assert!(!hidden_loaded_input(&state, "Scene A", "Music").muted);
@@ -856,12 +856,12 @@ fn mixer_input_mute_update_preserves_hidden_loaded_snapshot_invariant() {
 #[test]
 fn mixer_input_volume_update_preserves_hidden_loaded_snapshot_invariant() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_volume("Music", 0.42, -7.5));
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     assert_eq!(state.mixer_audio_refresh.requested.as_ref(), Some(&request));
     assert_eq!(
         hidden_loaded_input(&state, "Scene A", "Music").volume_mul,
@@ -895,12 +895,12 @@ fn mixer_input_volume_update_preserves_hidden_loaded_snapshot_invariant() {
 #[test]
 fn mixer_input_mute_update_is_hidden_by_same_scene_loading_and_failure_status() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_mute("Mic", true));
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     assert_eq!(state.mixer_audio_refresh.requested.as_ref(), Some(&request));
     assert!(matches!(
         state.visible_mixer_audio_status("Scene A"),
@@ -914,7 +914,7 @@ fn mixer_input_mute_update_is_hidden_by_same_scene_loading_and_failure_status() 
     };
     assert_eq!(error.message, "OBS failed");
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
     assert!(!visible_loaded_input(&state, "Scene A", "Mic").muted);
 }
@@ -922,12 +922,12 @@ fn mixer_input_mute_update_is_hidden_by_same_scene_loading_and_failure_status() 
 #[test]
 fn mixer_input_volume_update_is_hidden_by_same_scene_loading_and_failure_status() {
     let mut state = app_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     assert!(state.update_mixer_input_volume("Music", 0.42, -7.5));
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     assert_eq!(state.mixer_audio_refresh.requested.as_ref(), Some(&request));
     assert!(matches!(
         state.visible_mixer_audio_status("Scene A"),
@@ -941,7 +941,7 @@ fn mixer_input_volume_update_is_hidden_by_same_scene_loading_and_failure_status(
     };
     assert_eq!(error.message, "OBS failed");
 
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
     assert_eq!(
         visible_loaded_input(&state, "Scene A", "Music").volume_mul,
@@ -1008,7 +1008,7 @@ fn selected_mixer_state() -> AppState {
     let mut state = app_state();
     state.current_page = Page::Mixer;
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
     state
 }
 
@@ -1035,7 +1035,7 @@ fn mixer_input_event_ignores_unrelated_active_input() {
 #[test]
 fn mixer_input_event_rebuilds_for_visible_loaded_selected_input() {
     let mut state = selected_mixer_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, vec![input("Mic"), input("Music")]);
 
     assert!(state.should_rebuild_visible_mixer_for_input_event("Mic"));
@@ -1046,8 +1046,8 @@ fn mixer_input_event_selected_mode_follows_render_source_current_scene_fallback(
     let mut state = app_state();
     state.current_page = Page::Mixer;
     state.mixer.mode = MixerMode::SelectedScene;
-    state.scene_inventory.current_id = Some("Current".to_string());
-    let request = state.set_mixer_audio_loading("Current".to_string());
+    state.scene_inventory.current_id = Some("Current".into());
+    let request = state.set_mixer_audio_loading("Current".into());
     state.set_mixer_audio_success(request, vec![input("Fallback Mic")]);
 
     assert!(state.should_rebuild_visible_mixer_for_input_event("Fallback Mic"));
@@ -1058,9 +1058,9 @@ fn mixer_input_event_rebuilds_for_visible_loaded_pinned_input() {
     let mut state = app_state();
     state.current_page = Page::Mixer;
     state.mixer.mode = MixerMode::PinnedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
-    state.mixer.pinned_scene = Some("Pinned".to_string());
-    let request = state.set_mixer_audio_loading("Pinned".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
+    state.mixer.pinned_scene = Some("Pinned".into());
+    let request = state.set_mixer_audio_loading("Pinned".into());
     state.set_mixer_audio_success(request, vec![input("Pinned Mic")]);
 
     assert!(state.should_rebuild_visible_mixer_for_input_event("Pinned Mic"));
@@ -1071,9 +1071,9 @@ fn mixer_input_event_pinned_mode_follows_render_source_selected_scene_fallback()
     let mut state = app_state();
     state.current_page = Page::Mixer;
     state.mixer.mode = MixerMode::PinnedScene;
-    state.mixer.selected_scene = Some("Selected".to_string());
-    state.scene_inventory.current_id = Some("Current".to_string());
-    let request = state.set_mixer_audio_loading("Selected".to_string());
+    state.mixer.selected_scene = Some("Selected".into());
+    state.scene_inventory.current_id = Some("Current".into());
+    let request = state.set_mixer_audio_loading("Selected".into());
     state.set_mixer_audio_success(request, vec![input("Selected Mic")]);
 
     assert!(state.should_rebuild_visible_mixer_for_input_event("Selected Mic"));
@@ -1085,8 +1085,8 @@ fn mixer_input_event_pinned_mode_follows_render_source_current_scene_fallback() 
     let mut state = app_state();
     state.current_page = Page::Mixer;
     state.mixer.mode = MixerMode::PinnedScene;
-    state.scene_inventory.current_id = Some("Current".to_string());
-    let request = state.set_mixer_audio_loading("Current".to_string());
+    state.scene_inventory.current_id = Some("Current".into());
+    let request = state.set_mixer_audio_loading("Current".into());
     state.set_mixer_audio_success(request, vec![input("Current Mic")]);
 
     assert!(state.should_rebuild_visible_mixer_for_input_event("Current Mic"));
@@ -1095,7 +1095,7 @@ fn mixer_input_event_pinned_mode_follows_render_source_current_scene_fallback() 
 #[test]
 fn mixer_input_event_ignores_unrelated_loaded_input() {
     let mut state = selected_mixer_state();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, vec![input("Mic")]);
 
     assert!(!state.should_rebuild_visible_mixer_for_input_event("Music"));
@@ -1105,7 +1105,7 @@ fn mixer_input_event_ignores_unrelated_loaded_input() {
 fn mixer_input_event_ignores_non_mixer_page() {
     let mut state = selected_mixer_state();
     state.current_page = Page::Live;
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, vec![input("Mic")]);
 
     assert!(!state.should_rebuild_visible_mixer_for_input_event("Mic"));
@@ -1114,11 +1114,11 @@ fn mixer_input_event_ignores_non_mixer_page() {
 #[test]
 fn mixer_input_event_ignores_loading_error_missing_and_empty_snapshots() {
     let mut loading = selected_mixer_state();
-    loading.set_mixer_audio_loading("Scene A".to_string());
+    loading.set_mixer_audio_loading("Scene A".into());
     assert!(!loading.should_rebuild_visible_mixer_for_input_event("Mic"));
 
     let mut error = selected_mixer_state();
-    let request = error.set_mixer_audio_loading("Scene A".to_string());
+    let request = error.set_mixer_audio_loading("Scene A".into());
     error.set_mixer_audio_failure(request, "OBS failed".to_string());
     assert!(!error.should_rebuild_visible_mixer_for_input_event("Mic"));
 
@@ -1126,7 +1126,7 @@ fn mixer_input_event_ignores_loading_error_missing_and_empty_snapshots() {
     assert!(!missing.should_rebuild_visible_mixer_for_input_event("Mic"));
 
     let mut empty = selected_mixer_state();
-    let request = empty.set_mixer_audio_loading("Scene A".to_string());
+    let request = empty.set_mixer_audio_loading("Scene A".into());
     empty.set_mixer_audio_success(request, Vec::new());
     assert!(!empty.should_rebuild_visible_mixer_for_input_event("Mic"));
 }
@@ -1134,7 +1134,7 @@ fn mixer_input_event_ignores_loading_error_missing_and_empty_snapshots() {
 #[test]
 fn mixer_input_event_ignores_snapshot_for_other_scene() {
     let mut state = selected_mixer_state();
-    let request = state.set_mixer_audio_loading("Scene B".to_string());
+    let request = state.set_mixer_audio_loading("Scene B".into());
     state.set_mixer_audio_success(request, vec![input("Mic")]);
 
     assert!(!state.should_rebuild_visible_mixer_for_input_event("Mic"));

@@ -12,7 +12,7 @@ use crate::domain::revision::{Generation, Revision};
 use crate::domain::scene::SceneInventory;
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::workflow::ActivityOrigin;
-use crate::domain::{control::is_fresh, graph::SceneGraph};
+use crate::domain::{control::is_fresh, graph::SceneGraph, kernel::identity::SceneName};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
@@ -152,10 +152,10 @@ fn previous_scene_for_inventory_update(
     old_current: Option<&str>,
     old_previous: Option<&str>,
     new_current: Option<&str>,
-) -> Option<String> {
+) -> Option<SceneName> {
     match (old_current, new_current) {
-        (Some(old), Some(new)) if old != new => Some(old.to_string()),
-        _ => old_previous.map(str::to_string),
+        (Some(old), Some(new)) if old != new => Some(old.into()),
+        _ => old_previous.map(SceneName::from),
     }
 }
 
@@ -971,7 +971,7 @@ impl AppState {
                 self.active_audio_revision = self.active_audio_revision.max(revision);
             }
             AppEvent::ActiveAudioLoading { scene } => {
-                if *scene != self.scene_inventory.current_id
+                if scene.as_deref() != self.scene_inventory.current_id.as_deref()
                     || revision < self.active_audio_revision
                 {
                     return None;
@@ -979,7 +979,7 @@ impl AppState {
                 self.active_audio_revision = revision;
             }
             AppEvent::ActiveAudioObserved { scene, .. }
-                if *scene != self.scene_inventory.current_id
+                if scene.as_deref() != self.scene_inventory.current_id.as_deref()
                     || revision != self.active_audio_revision =>
             {
                 return None;
@@ -996,7 +996,7 @@ impl AppState {
         self.observations.merge_workspace_audio(observed);
     }
 
-    pub fn set_current_program(&mut self, scene: String) {
+    pub fn set_current_program(&mut self, scene: SceneName) {
         if self.scene_inventory.current_id.as_ref() != Some(&scene) {
             self.invalidate_active_audio();
             self.active_audio_revision.advance();
@@ -1014,7 +1014,7 @@ impl AppState {
         scene: Option<String>,
         result: Result<Vec<AudioInput>, String>,
     ) {
-        if scene != self.scene_inventory.current_id {
+        if scene.as_deref() != self.scene_inventory.current_id.as_deref() {
             return;
         }
         self.audio_inputs.clear();
@@ -1025,7 +1025,7 @@ impl AppState {
             }
             Err(message) => {
                 self.active_audio_status = ActiveAudioStatus::Failed(MixerAudioError {
-                    scene: scene.unwrap_or_default(),
+                    scene: SceneName::from(scene.unwrap_or_default()),
                     message,
                 })
             }

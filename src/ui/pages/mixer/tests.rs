@@ -50,7 +50,7 @@ fn mixer_summary(state: &AppState) -> String {
 
 fn mixer_error() -> MixerAudioError {
     MixerAudioError {
-        scene: "scene-a".to_string(),
+        scene: "scene-a".into(),
         message: "failed".to_string(),
     }
 }
@@ -60,7 +60,7 @@ fn loaded_status() -> MixerVisibleAudioStatus<'static> {
 }
 
 fn input(id: &str, muted: bool, volume_mul: f64, volume_db: f64) -> AudioInput {
-    let mut input = AudioInput::new(id.to_string(), muted, volume_mul, volume_db);
+    let mut input = AudioInput::new(id.into(), muted, volume_mul, volume_db);
     input.display_name = format!("{id} Display");
     input
 }
@@ -82,9 +82,9 @@ fn inspection_status_kind(json: &serde_json::Value) -> &str {
 fn active_mode_summary_follows_active_obs_scene() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::ActiveScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
-    state.mixer.pinned_scene = Some("Pinned".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
+    state.mixer.selected_scene = Some("Selected".into());
+    state.mixer.pinned_scene = Some("Pinned".into());
 
     assert_eq!(mixer_summary(&state), "Following active OBS scene: Program");
 }
@@ -93,8 +93,8 @@ fn active_mode_summary_follows_active_obs_scene() {
 fn selected_mode_summary_names_explicit_selected_scene() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
+    state.mixer.selected_scene = Some("Selected".into());
 
     assert_eq!(mixer_summary(&state), "Selected scene: Selected");
 }
@@ -103,9 +103,9 @@ fn selected_mode_summary_names_explicit_selected_scene() {
 fn pinned_mode_summary_names_explicit_pinned_scene() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::PinnedScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
-    state.mixer.pinned_scene = Some("Pinned".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
+    state.mixer.selected_scene = Some("Selected".into());
+    state.mixer.pinned_scene = Some("Pinned".into());
 
     assert_eq!(mixer_summary(&state), "Pinned scene: Pinned");
 }
@@ -114,7 +114,7 @@ fn pinned_mode_summary_names_explicit_pinned_scene() {
 fn selected_mode_summary_describes_current_scene_fallback() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
 
     assert_eq!(
         mixer_summary(&state),
@@ -126,8 +126,8 @@ fn selected_mode_summary_describes_current_scene_fallback() {
 fn pinned_mode_summary_describes_selected_scene_fallback() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::PinnedScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
-    state.mixer.selected_scene = Some("Selected".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
+    state.mixer.selected_scene = Some("Selected".into());
 
     assert_eq!(
         mixer_summary(&state),
@@ -139,7 +139,7 @@ fn pinned_mode_summary_describes_selected_scene_fallback() {
 fn pinned_mode_summary_describes_current_scene_fallback() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::PinnedScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
 
     assert_eq!(
         mixer_summary(&state),
@@ -159,7 +159,7 @@ fn scene_specific_mode_summary_reports_no_scene_without_target_or_fallback() {
 fn mixer_inspection_line_reports_visible_cards() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::ActiveScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
     state.audio_inputs = vec![
         input("Music", true, 0.5, -6.24),
         input("Mic", false, 1.0, 0.0),
@@ -194,7 +194,7 @@ fn mixer_inspection_line_reports_visible_cards() {
 fn mixer_inspection_line_volume_labels_match_audio_card_formatter() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::ActiveScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
     let volume_cases = [
         ("NegInf", f64::NEG_INFINITY),
         ("BelowFloor", -120.0),
@@ -234,7 +234,7 @@ fn mixer_inspection_line_volume_labels_match_audio_card_formatter() {
 fn mixer_inspection_line_volume_label_uses_visible_card_volume() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::ActiveScene;
-    state.scene_inventory.current_id = Some("Program".to_string());
+    state.scene_inventory.current_id = Some("Program".into());
     state.audio_inputs = vec![input("Mic", false, 1.0, -120.0)];
     let snapshot = state.mixer_inspection_snapshot();
     let visible_cards = vec![input("Mic", false, 0.5, -6.24)];
@@ -257,8 +257,8 @@ fn mixer_inspection_line_volume_label_uses_visible_card_volume() {
 fn mixer_inspection_line_reports_error_and_retry_state() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_failure(request, "OBS failed".to_string());
     let snapshot = state.mixer_inspection_snapshot();
 
@@ -285,7 +285,7 @@ fn mixer_inspection_line_reports_error_and_retry_state() {
 fn mixer_inspection_line_reports_loading_placeholder_after_missing_automatic_request() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
     let snapshot = state.mixer_inspection_snapshot();
     assert_eq!(snapshot.status, MixerInspectionStatus::MissingNoTarget);
 
@@ -321,8 +321,8 @@ fn mixer_inspection_line_reports_loading_placeholder_after_missing_automatic_req
 fn mixer_inspection_line_reports_loaded_empty_audio_sources() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, Vec::new());
     let snapshot = state.mixer_inspection_snapshot();
     assert_eq!(snapshot.status, MixerInspectionStatus::LoadedNoAudioSources);
@@ -353,9 +353,9 @@ fn mixer_inspection_line_reports_loaded_empty_audio_sources() {
 fn mixer_inspection_line_reports_loaded_filtered_empty_audio_sources() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
-    state.mixer.selected_scene = Some("Scene A".to_string());
+    state.mixer.selected_scene = Some("Scene A".into());
     state.mixer.search = "does-not-match".to_string();
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, vec![input("Mic", false, 1.0, 0.0)]);
     let snapshot = state.mixer_inspection_snapshot();
     assert_eq!(

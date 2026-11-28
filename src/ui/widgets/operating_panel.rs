@@ -529,7 +529,7 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
             .scene_inventory
             .scenes
             .iter()
-            .map(|scene| scene.id.clone())
+            .map(|scene| scene.id.to_string())
             .collect(),
         sources: workspace
             .snapshot
@@ -700,7 +700,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
         .scene_inventory
         .scenes
         .iter()
-        .map(|scene| scene.id.clone())
+        .map(|scene| scene.id.to_string())
         .collect();
     drop(state);
 

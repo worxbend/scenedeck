@@ -3,19 +3,19 @@
 
 use super::{ActiveAudioStatus, AppState, Page};
 use crate::domain::audio::AudioInput;
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::revision::Generation;
-use crate::domain::scene::SceneId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {
-    pub scene: SceneId,
+    pub scene: SceneName,
     pub message: String,
 }
 
 #[derive(Debug, Clone)]
 pub struct MixerAudioSnapshot {
-    pub scene: SceneId,
+    pub scene: SceneName,
     pub inputs: Vec<AudioInput>,
 }
 
@@ -116,7 +116,7 @@ pub struct MixerAudioRefreshState {
 }
 
 impl MixerAudioRefreshState {
-    pub fn loading(&mut self, scene: SceneId) -> MixerAudioRequest {
+    pub fn loading(&mut self, scene: SceneName) -> MixerAudioRequest {
         self.next_request_id.advance();
         let request = MixerAudioRequest {
             id: self.next_request_id.get(),
@@ -182,7 +182,7 @@ impl MixerAudioRefreshState {
 }
 
 impl AppState {
-    pub fn set_mixer_audio_loading(&mut self, scene: SceneId) -> MixerAudioRequest {
+    pub fn set_mixer_audio_loading(&mut self, scene: SceneName) -> MixerAudioRequest {
         self.mixer_audio_refresh.loading(scene)
     }
 

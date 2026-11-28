@@ -117,7 +117,7 @@ async fn graph_refresh_with_an_unusable_config_is_rejected_without_querying_obs(
 #[tokio::test]
 async fn mixer_refresh_with_an_unusable_config_fails_without_querying_obs() {
     let (mut controller, rx, requests) = connected_controller_with_unusable_config().await;
-    let request = app_state().set_mixer_audio_loading("Scene A".to_string());
+    let request = app_state().set_mixer_audio_loading("Scene A".into());
 
     controller.handle(AppCommand::RefreshMixerSceneAudio(request.clone()));
 

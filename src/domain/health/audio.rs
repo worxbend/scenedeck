@@ -241,7 +241,7 @@ mod tests {
         fn feed(&mut self, second: u64, peak: f32, pre_fader: f32) {
             self.levels.update_at(
                 vec![InputLevels::from_mul(
-                    self.inputs[0].target.name.clone(),
+                    self.inputs[0].target.name.clone().into(),
                     &[[peak, peak, pre_fader]],
                 )],
                 self.start + Duration::from_secs(second),

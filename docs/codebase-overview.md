@@ -132,6 +132,9 @@ Application data types that do not depend on GTK or OBS crate types.
   (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and
   `targets_distinct` checks that no two references in one configured set share
   a name or an identity. `operator_action::ActionTarget` is `ObsRef<String>`.
+  `SceneName` and `InputName` are the names OBS addresses a scene or an input
+  by: distinct types that read, compare, hash and serialize as the plain
+  string, so a map keyed by one is queried with a `&str`.
 - `meter.rs`: audio level readings in decibels, the volume meter's zone
   thresholds, channel naming, and the per-input level snapshot.
 - `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and

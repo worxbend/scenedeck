@@ -165,7 +165,7 @@ fn apply_outcome(
                 Some(scene_id) => {
                     tracing::debug!(slot, scene = %scene_id, "scene hotkey switch");
                     set_hotkey_hint(live, None);
-                    nav.dispatch(AppCommand::SwitchPrimaryScene(scene_id));
+                    nav.dispatch(AppCommand::SwitchPrimaryScene(scene_id.into()));
                 }
                 None => {
                     let notice = fl!(

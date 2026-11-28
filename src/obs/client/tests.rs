@@ -52,7 +52,7 @@ async fn connect_negotiates_obs_websocket_and_requests_meter_events() {
         tokio::time::timeout(Duration::from_secs(2), events.next())
             .await
             .expect("OBS event timed out"),
-        Some(ObsEvent::CurrentProgramSceneChanged("Program".to_string()))
+        Some(ObsEvent::CurrentProgramSceneChanged("Program".into()))
     );
 
     release_server.send(()).expect("release mock OBS server");

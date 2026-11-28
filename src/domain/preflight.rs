@@ -264,7 +264,7 @@ mod tests {
             self.levels.update_at(
                 vec![InputLevels {
                     valid: true,
-                    input: self.inputs[0].target.name.clone(),
+                    input: self.inputs[0].target.name.clone().into(),
                     channels: vec![ChannelLevel {
                         peak_db,
                         magnitude_db: peak_db,

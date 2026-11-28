@@ -403,16 +403,13 @@ mod tests {
         assert!(meter.is_idle());
 
         meter.observe(&InputLevels::from_mul(
-            "Mic".to_string(),
+            "Mic".into(),
             &[[0.5, 0.5, 0.5], [0.25, 0.25, 0.25]],
         ));
         assert_eq!(meter.channel_count(), 2);
         assert!(!meter.is_idle());
 
-        meter.observe(&InputLevels::from_mul(
-            "Mic".to_string(),
-            &[[0.5, 0.5, 0.5]],
-        ));
+        meter.observe(&InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]));
         assert_eq!(meter.channel_count(), 1);
     }
 
@@ -420,7 +417,7 @@ mod tests {
     fn an_input_meter_goes_idle_once_every_channel_empties() {
         let mut meter = InputMeterState::new();
         meter.observe(&InputLevels::from_mul(
-            "Mic".to_string(),
+            "Mic".into(),
             &[[0.5, 0.5, 0.5], [0.5, 0.5, 0.5]],
         ));
 

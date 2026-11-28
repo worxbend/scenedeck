@@ -304,7 +304,7 @@ impl AppState {
 
         let scene = (
             self.scene_collections.current.clone(),
-            self.scene_inventory.current_id.clone(),
+            self.scene_inventory.current_id.clone().map(String::from),
         );
         if reports.scene.as_ref() != Some(&scene) {
             reports.push(

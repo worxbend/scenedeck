@@ -5,10 +5,9 @@
 
 use futures_util::StreamExt;
 
-use crate::domain::audio::InputId;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::meter::InputLevels;
 use crate::domain::output::OutputStatus;
-use crate::domain::scene::SceneId;
 use crate::obs::mapper;
 
 /// Owned OBS event stream that yields normalized SceneDeck events.
@@ -110,18 +109,18 @@ pub(crate) enum ObsEvent {
     /// Recording output state changed.
     RecordStatusUpdated(OutputStatus),
     /// OBS program scene changed.
-    CurrentProgramSceneChanged(SceneId),
+    CurrentProgramSceneChanged(SceneName),
     /// An input's mute state changed.
     InputMuteChanged {
         /// OBS input id.
-        input: InputId,
+        input: InputName,
         /// New mute state.
         muted: bool,
     },
     /// An input's volume changed.
     InputVolumeChanged {
         /// OBS input id.
-        input: InputId,
+        input: InputName,
         /// Linear volume multiplier.
         volume_mul: f64,
         /// Volume in decibels.

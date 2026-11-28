@@ -1,5 +1,4 @@
-use crate::domain::audio::InputId;
-use crate::domain::scene::SceneId;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::string_enum_serde;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
@@ -106,9 +105,9 @@ pub struct MixerSelection {
     #[serde(default)]
     pub mode: MixerMode,
     #[serde(default)]
-    pub selected_scene: Option<SceneId>,
+    pub selected_scene: Option<SceneName>,
     #[serde(default)]
-    pub pinned_scene: Option<SceneId>,
+    pub pinned_scene: Option<SceneName>,
     #[serde(skip)]
     pub search: String,
     #[serde(default)]
@@ -117,7 +116,7 @@ pub struct MixerSelection {
     /// lock is a safeguard against accidental drags during a show, not a
     /// preference to carry into the next one.
     #[serde(skip)]
-    pub locked_inputs: BTreeSet<InputId>,
+    pub locked_inputs: BTreeSet<InputName>,
 }
 
 impl Default for MixerSelection {
@@ -139,7 +138,7 @@ impl Default for MixerSelection {
 pub struct MixerAudioRequest {
     pub(crate) id: u64,
     pub(crate) scope_epoch: u64,
-    pub(crate) scene: SceneId,
+    pub(crate) scene: SceneName,
 }
 
 impl MixerAudioRequest {
@@ -166,13 +165,13 @@ mod tests {
     fn mixer_selection_serializes_without_session_only_fields() {
         let mut selection = MixerSelection {
             mode: MixerMode::PinnedScene,
-            selected_scene: Some("Main".to_string()),
-            pinned_scene: Some("Main".to_string()),
+            selected_scene: Some("Main".into()),
+            pinned_scene: Some("Main".into()),
             search: "mic".to_string(),
             grouping: MixerGrouping::ScenePath,
             locked_inputs: BTreeSet::new(),
         };
-        selection.locked_inputs.insert("Mic".to_string());
+        selection.locked_inputs.insert("Mic".into());
 
         let json = serde_json::to_string(&selection).unwrap();
         assert!(json.contains(r#""mode":"pinned""#));

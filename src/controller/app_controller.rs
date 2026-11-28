@@ -133,7 +133,7 @@ impl AppController {
 
             AppCommand::SwitchPrimaryScene(id) => {
                 self.spawn_with_client(|c, tx| async move {
-                    let action = crate::domain::control::ControlAction::SetProgram(id);
+                    let action = crate::domain::control::ControlAction::SetProgram(id.into());
                     let result = c
                         .execute_control_if(&action, &|| tx.accepts_current_scope())
                         .await;
@@ -171,7 +171,10 @@ impl AppController {
             } => {
                 self.workspace.audio(
                     scope,
-                    crate::domain::control::ControlAction::SetInputMuted { input, muted },
+                    crate::domain::control::ControlAction::SetInputMuted {
+                        input: input.into(),
+                        muted,
+                    },
                 );
             }
 
@@ -188,7 +191,7 @@ impl AppController {
                 self.workspace.audio(
                     scope,
                     crate::domain::control::ControlAction::SetInputVolumeDb {
-                        input,
+                        input: input.into(),
                         db: db.clamp(-100.0, 0.0),
                     },
                 );

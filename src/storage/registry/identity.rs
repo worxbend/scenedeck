@@ -31,7 +31,7 @@ impl SceneRegistry {
                 if by_uuid.insert(uuid, scene.id.as_str()).is_some() {
                     return false;
                 }
-                live.insert(scene.id.clone(), uuid.to_owned());
+                live.insert(scene.id.to_string(), uuid.to_owned());
             }
         }
         if live.is_empty() {

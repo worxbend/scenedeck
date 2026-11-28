@@ -617,7 +617,7 @@ mod tests {
             state.reconcile_observation(
                 index + 2,
                 AppEvent::InputMuteChanged {
-                    input: format!("Mic{index}"),
+                    input: format!("Mic{index}").into(),
                     muted: true,
                 },
             );

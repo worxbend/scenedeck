@@ -2,10 +2,99 @@
 //! finding the object a stored reference means.
 
 use serde::{Deserialize, Serialize};
+use std::borrow::Borrow;
+use std::fmt;
 use std::ops::Deref;
 
 /// OBS reports the nil UUID for an object whose identity it does not know.
 const NIL_UUID: &str = "00000000-0000-0000-0000-000000000000";
+
+/// Declares the name OBS addresses one kind of object by. The type keeps a
+/// scene name from standing in for an input name, while it reads, compares,
+/// hashes and serializes exactly as the plain string OBS sends.
+macro_rules! obs_name {
+    ($(#[$doc:meta])* $name:ident) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        #[serde(transparent)]
+        pub(crate) struct $name(String);
+
+        impl $name {
+            pub(crate) fn as_str(&self) -> &str {
+                &self.0
+            }
+        }
+
+        impl From<String> for $name {
+            fn from(name: String) -> Self {
+                Self(name)
+            }
+        }
+
+        impl From<&str> for $name {
+            fn from(name: &str) -> Self {
+                Self(name.to_owned())
+            }
+        }
+
+        impl From<$name> for String {
+            fn from(name: $name) -> Self {
+                name.0
+            }
+        }
+
+        impl Deref for $name {
+            type Target = str;
+
+            fn deref(&self) -> &str {
+                &self.0
+            }
+        }
+
+        /// Lets maps keyed by this name be queried with a `&str`.
+        impl Borrow<str> for $name {
+            fn borrow(&self) -> &str {
+                &self.0
+            }
+        }
+
+        impl PartialEq<str> for $name {
+            fn eq(&self, other: &str) -> bool {
+                self.0 == other
+            }
+        }
+
+        impl PartialEq<String> for $name {
+            fn eq(&self, other: &String) -> bool {
+                self.0 == *other
+            }
+        }
+
+        impl PartialEq<&str> for $name {
+            fn eq(&self, other: &&str) -> bool {
+                self.0 == *other
+            }
+        }
+
+        impl fmt::Display for $name {
+            fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                formatter.write_str(&self.0)
+            }
+        }
+    };
+}
+
+obs_name!(
+    /// The name of an OBS scene, `sceneName` in the protocol. OBS keeps it
+    /// unique within a scene collection, and the user can rename it.
+    SceneName
+);
+
+obs_name!(
+    /// The name of an OBS input, `inputName` in the protocol. OBS keeps it
+    /// unique within a scene collection, and the user can rename it.
+    InputName
+);
 
 /// A UUID that OBS assigned to an object. Never empty and never nil.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -145,6 +234,20 @@ mod tests {
             name: name.into(),
             uuid: uuid.and_then(ObsUuid::new),
         }
+    }
+
+    #[test]
+    fn a_name_is_stored_as_the_plain_string_and_keys_maps_by_str() {
+        let scene = SceneName::from("Main");
+        assert_eq!(serde_json::to_string(&scene).unwrap(), r#""Main""#);
+        assert_eq!(
+            serde_json::from_str::<SceneName>(r#""Main""#).unwrap(),
+            scene
+        );
+        let mut levels = std::collections::HashMap::new();
+        levels.insert(InputName::from("Mic"), 1);
+        assert_eq!(levels.get("Mic"), Some(&1));
+        assert_eq!(scene.to_string(), "Main");
     }
 
     #[test]

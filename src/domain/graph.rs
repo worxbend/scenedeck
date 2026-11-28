@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use i18n_embed_fl::fl;
 
-use crate::domain::scene::SceneId;
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Result of validating a single dependency edge against the role rules.
@@ -93,9 +93,10 @@ mod tests {
     fn iterative_components_handle_long_chains_and_disconnected_cycles() {
         let mut graph = SceneGraph::default();
         for index in 0..20_000 {
-            graph
-                .edges
-                .insert(index.to_string(), vec![(index + 1).to_string()]);
+            graph.edges.insert(
+                index.to_string().into(),
+                vec![(index + 1).to_string().into()],
+            );
         }
         assert!(graph.cycle_edges().is_empty());
         graph.edges.insert("20000".into(), vec!["19999".into()]);
@@ -123,9 +124,9 @@ mod tests {
                     if mask & (1 << (parent * 3 + child)) != 0 {
                         graph
                             .edges
-                            .entry(parent.to_string())
+                            .entry(parent.to_string().into())
                             .or_default()
-                            .push(child.to_string());
+                            .push(child.to_string().into());
                     }
                 }
             }
@@ -139,11 +140,12 @@ mod tests {
                             let mut visited = HashSet::new();
                             let mut pending = vec![child.as_str()];
                             while let Some(node) = pending.pop() {
-                                if node == parent {
+                                if node == parent.as_str() {
                                     return true;
                                 }
                                 if visited.insert(node) {
-                                    pending.extend(graph.children(node).iter().map(String::as_str));
+                                    pending
+                                        .extend(graph.children(node).iter().map(SceneName::as_str));
                                 }
                             }
                             false
@@ -169,12 +171,12 @@ mod tests {
 pub struct SceneGraph {
     /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
     /// order; each child list keeps the nesting order OBS reported.
-    pub edges: BTreeMap<SceneId, Vec<SceneId>>,
+    pub edges: BTreeMap<SceneName, Vec<SceneName>>,
 }
 
 impl SceneGraph {
     /// Direct children of `scene`.
-    pub fn children(&self, scene: &str) -> &[SceneId] {
+    pub fn children(&self, scene: &str) -> &[SceneName] {
         self.edges.get(scene).map(Vec::as_slice).unwrap_or(&[])
     }
 
@@ -232,7 +234,7 @@ impl SceneGraph {
         for (parent, children) in &self.edges {
             let id = component[parent.as_str()];
             if let Some(child) = children.iter().find(|child| {
-                component[child.as_str()] == id && (sizes[id] > 1 || child.as_str() == parent)
+                component[child.as_str()] == id && (sizes[id] > 1 || *child == parent)
             }) {
                 cycles.push((parent.as_str(), child.as_str()));
             }

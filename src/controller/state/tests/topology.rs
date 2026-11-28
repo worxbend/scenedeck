@@ -14,15 +14,15 @@ use crate::infra::error::AppError;
 fn inventory_refresh_tracks_previous_scene_only_when_current_changes() {
     assert_eq!(
         previous_scene_for_inventory_update(Some("A"), None, Some("B")),
-        Some("A".to_string())
+        Some("A".into())
     );
     assert_eq!(
         previous_scene_for_inventory_update(Some("A"), Some("Prev"), Some("A")),
-        Some("Prev".to_string())
+        Some("Prev".into())
     );
     assert_eq!(
         previous_scene_for_inventory_update(None, Some("Prev"), Some("A")),
-        Some("Prev".to_string())
+        Some("Prev".into())
     );
 }
 

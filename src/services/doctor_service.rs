@@ -57,7 +57,7 @@ impl DoctorService {
             if !registry.contains_scene(&scene.id) {
                 findings.push(DoctorFinding {
                     severity: DiagnosticSeverity::Warning,
-                    scene: scene.id.clone(),
+                    scene: scene.id.to_string(),
                     kind: DoctorFindingKind::NoRole,
                 });
             }
@@ -74,7 +74,7 @@ impl DoctorService {
             if !inventory.scenes.iter().any(|scene| &scene.id == scene_name) {
                 findings.push(DoctorFinding {
                     severity: DiagnosticSeverity::Info,
-                    scene: scene_name.clone(),
+                    scene: scene_name.to_string(),
                     kind: DoctorFindingKind::StaleEntry,
                 });
             }
@@ -90,7 +90,7 @@ impl DoctorService {
             if metadata.protected && metadata.role.is_live_switchable() {
                 findings.push(DoctorFinding {
                     severity: DiagnosticSeverity::Warning,
-                    scene: name.clone(),
+                    scene: name.to_string(),
                     kind: DoctorFindingKind::ProtectedSwitchable {
                         role: metadata.role,
                     },
@@ -181,13 +181,14 @@ mod tests {
     use std::collections::hash_map::RandomState;
     use std::collections::{BTreeMap, HashMap};
 
+    use crate::domain::kernel::identity::SceneName;
     use crate::domain::registry::{GraphDependencyPolicy, RoleDependency, SceneMetadata};
-    use crate::domain::scene::{Scene, SceneId};
+    use crate::domain::scene::Scene;
 
     fn scene(id: &str) -> Scene {
         Scene {
             uuid: None,
-            id: id.to_owned(),
+            id: id.into(),
         }
     }
 
@@ -205,7 +206,7 @@ mod tests {
         SceneRegistrySnapshot::new(
             entries
                 .into_iter()
-                .map(|(name, role)| (name.to_owned(), metadata(role)))
+                .map(|(name, role)| (name.into(), metadata(role)))
                 .collect(),
             Default::default(),
         )
@@ -591,13 +592,9 @@ mod tests {
     /// order differs between calls the way it differs between launches.
     fn freshly_seeded<V>(
         entries: impl IntoIterator<Item = (&'static str, V)>,
-    ) -> HashMap<SceneId, V> {
+    ) -> HashMap<SceneName, V> {
         let mut map = HashMap::with_hasher(RandomState::new());
-        map.extend(
-            entries
-                .into_iter()
-                .map(|(id, value)| (id.to_owned(), value)),
-        );
+        map.extend(entries.into_iter().map(|(id, value)| (id.into(), value)));
         map
     }
 

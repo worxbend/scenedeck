@@ -167,7 +167,7 @@ fn resolve_with_inputs(
         if !state
             .registry
             .scenes
-            .get(&scene.id)?
+            .get(scene.id.as_str())?
             .role?
             .is_live_switchable()
         {
@@ -304,7 +304,7 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
         });
     };
     for scene in &state.scene_inventory.scenes {
-        let metadata = state.registry.scenes.get(&scene.id);
+        let metadata = state.registry.scenes.get(scene.id.as_str());
         if !metadata
             .and_then(|m| m.role)
             .is_some_and(|role| role.is_live_switchable())
@@ -334,7 +334,7 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
         add(
             OperatorAction::Scene {
                 target: ActionTarget {
-                    name: scene.id.clone(),
+                    name: scene.id.to_string(),
                     uuid: scene.uuid.clone().and_then(ObsUuid::new),
                 },
             },
@@ -493,7 +493,7 @@ pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry 
                 .scenes
                 .iter()
                 .filter(|s| target.matches(&s.id, s.uuid.as_deref()))
-                .map(|s| s.id.clone())
+                .map(|s| s.id.to_string())
                 .collect()
         } else {
             inputs(state)

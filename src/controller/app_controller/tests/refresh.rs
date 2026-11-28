@@ -77,7 +77,7 @@ async fn mixer_refresh_after_the_session_ended_fails_instead_of_loading_forever(
 
     // The second request proves the first refusal did not strand the queue.
     for scene in ["Scene A", "Scene B"] {
-        let request = state.set_mixer_audio_loading(scene.to_string());
+        let request = state.set_mixer_audio_loading(scene.into());
         controller.handle(AppCommand::RefreshMixerSceneAudio(request.clone()));
 
         let event = recv_event(&rx).await;

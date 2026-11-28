@@ -1,6 +1,6 @@
 use i18n_embed_fl::fl;
 
-use super::kernel::identity::ObsIdentified;
+use super::kernel::identity::{InputName, ObsIdentified, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Minimum fader gain; this position denotes exact digital silence.
@@ -37,11 +37,6 @@ pub fn sanitize_volume_db(db: f64) -> f64 {
     }
 }
 
-/// Stable identifier for an OBS audio input.  Matches `inputName` in the
-/// WebSocket protocol; OBS guarantees uniqueness within a scene collection.
-pub type InputId = String;
-pub type SceneName = String;
-
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum AudioSourceScope {
     Global,
@@ -73,7 +68,7 @@ impl AudioSourceScope {
 
 #[derive(Debug, Clone)]
 pub struct AudioInput {
-    pub id: InputId,
+    pub id: InputName,
     /// Stable identity from the complete input inventory, when available.
     pub uuid: Option<String>,
     pub name: String,
@@ -88,11 +83,11 @@ pub struct AudioInput {
 }
 
 impl AudioInput {
-    pub fn new(id: InputId, muted: bool, volume_mul: f64, volume_db: f64) -> Self {
+    pub fn new(id: InputName, muted: bool, volume_mul: f64, volume_db: f64) -> Self {
         Self {
             uuid: None,
-            display_name: id.clone(),
-            name: id.clone(),
+            display_name: id.to_string(),
+            name: id.to_string(),
             id,
             source_scope: AudioSourceScope::ActiveScene,
             parent_scene_path: Vec::new(),

@@ -14,7 +14,7 @@ use crate::controller::command::AppCommand;
 use crate::controller::state::{ObsStatus, Page};
 use crate::domain::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::scene::{SceneId, SceneInventory};
+use crate::domain::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::OutputConfig;
 use crate::storage::registry::SceneRegistry;
@@ -588,7 +588,7 @@ fn confirm_output_action(
 pub(crate) fn live_scene_order(
     inventory: &SceneInventory,
     registry: &SceneRegistry,
-) -> Vec<SceneId> {
+) -> Vec<String> {
     registry
         .ordered_scene_ids(inventory.scenes.iter().map(|scene| scene.id.as_str()))
         .into_iter()
@@ -605,7 +605,7 @@ pub(crate) fn live_scene_order(
 fn visible_scene_slots(
     inventory: &SceneInventory,
     registry: &SceneRegistry,
-) -> Vec<(usize, SceneId)> {
+) -> Vec<(usize, String)> {
     let mut scenes: Vec<_> = live_scene_order(inventory, registry)
         .into_iter()
         .enumerate()
@@ -625,7 +625,7 @@ pub(crate) fn scene_for_slot(
     inventory: &SceneInventory,
     registry: &SceneRegistry,
     slot: usize,
-) -> Option<SceneId> {
+) -> Option<String> {
     live_scene_order(inventory, registry).into_iter().nth(slot)
 }
 
@@ -753,7 +753,7 @@ pub(crate) fn rebuild_scene_cards(
         let Some(scene) = inventory.scenes.iter().find(|scene| &scene.id == scene_id) else {
             continue;
         };
-        let registry_entry = registry.scenes.get(&scene.id);
+        let registry_entry = registry.scenes.get(scene.id.as_str());
         let card = scene_card::build(
             SceneCardModel {
                 scene_name: &scene.id,
@@ -821,7 +821,7 @@ pub(crate) fn rebuild_audio_cards(
                     .iter()
                     .map(|input| {
                         (
-                            input.id.clone(),
+                            input.id.to_string(),
                             input.name.clone(),
                             input.display_name.clone(),
                         )
@@ -912,7 +912,7 @@ pub(crate) fn rebuild_audio_cards(
     for (index, input) in inputs.iter().enumerate() {
         let card = retained
             .iter()
-            .position(|card| card.input_id == input.id)
+            .position(|card| card.input_id == input.id.as_str())
             .map(|index| retained.remove(index))
             .unwrap_or_else(|| {
                 audio_card::build_compact(input, nav.clone(), handle.audio_expanded.get())

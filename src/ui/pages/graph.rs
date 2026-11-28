@@ -18,6 +18,7 @@ use gtk4::{
 use i18n_embed_fl::fl;
 
 use crate::domain::graph::{EdgeStatus, SceneGraph};
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::registry::SceneRegistrySnapshot;
 use crate::domain::role::SceneRole;
 use crate::domain::scene::SceneInventory;
@@ -291,7 +292,7 @@ impl GraphModel {
         inventory: &SceneInventory,
         registry: &SceneRegistrySnapshot,
     ) -> Self {
-        let mut node_ids: BTreeSet<String> = inventory
+        let mut node_ids: BTreeSet<SceneName> = inventory
             .scenes
             .iter()
             .map(|scene| scene.id.clone())
@@ -304,7 +305,7 @@ impl GraphModel {
         }
 
         let order = scene_order(inventory);
-        let mut ids: Vec<String> = node_ids.into_iter().collect();
+        let mut ids: Vec<SceneName> = node_ids.into_iter().collect();
         ids.sort_by(|a, b| {
             order
                 .get(a)
@@ -313,7 +314,7 @@ impl GraphModel {
                 .then_with(|| a.cmp(b))
         });
 
-        let index_by_id: HashMap<String, usize> = ids
+        let index_by_id: HashMap<SceneName, usize> = ids
             .iter()
             .enumerate()
             .map(|(idx, id)| (id.clone(), idx))
@@ -343,7 +344,7 @@ impl GraphModel {
             let role = registry.scene_role(&id);
 
             nodes.push(GraphNode {
-                label: id,
+                label: id.into(),
                 role,
                 x: CANVAS_PADDING + layer as f64 * LAYER_GAP,
                 y: CANVAS_PADDING + *row as f64 * ROW_GAP,
@@ -475,7 +476,7 @@ fn build_edge_summary_label(status: EdgeStatus, count: usize) -> GtkBox {
     root
 }
 
-fn scene_order(inventory: &SceneInventory) -> HashMap<String, usize> {
+fn scene_order(inventory: &SceneInventory) -> HashMap<SceneName, usize> {
     inventory
         .scenes
         .iter()
@@ -889,10 +890,7 @@ mod tests {
     #[test]
     fn graph_model_counts_edge_statuses_from_registry_policy() {
         let graph = SceneGraph {
-            edges: BTreeMap::from([(
-                "Main".to_string(),
-                vec!["Module".to_string(), "Raw".to_string()],
-            )]),
+            edges: BTreeMap::from([("Main".into(), vec!["Module".into(), "Raw".into()])]),
         };
         let inventory = inventory(["Main", "Module", "Raw"]);
         let registry = registry([
@@ -941,7 +939,7 @@ mod tests {
                 .into_iter()
                 .map(|id| Scene {
                     uuid: None,
-                    id: id.to_string(),
+                    id: id.into(),
                 })
                 .collect(),
             current_id: None,
@@ -955,7 +953,7 @@ mod tests {
                 .into_iter()
                 .map(|(scene_id, role)| {
                     (
-                        scene_id.to_string(),
+                        scene_id.into(),
                         SceneMetadata {
                             role,
                             tags: Vec::new(),

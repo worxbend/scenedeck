@@ -40,7 +40,7 @@ fn an_exhausted_active_audio_revision_saturates_and_still_rejects_older_reads() 
 fn applying_an_input_change_updates_both_places_the_input_is_held() {
     let mut state = app_state();
     state.audio_inputs = vec![input("Mic"), input("Music")];
-    let request = state.set_mixer_audio_loading("Scene A".to_string());
+    let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
     state.apply_input_mute("Mic", true);
