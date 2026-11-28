@@ -502,7 +502,10 @@ events, before executor/queue/GTK delays. Workspace snapshots retain separate
 request-start times for stream and record reads, rather than dating those values
 at the start or end of a larger workspace scan. AppState fences current output
 observations and failed reads by those per-output monotonic times; the fences
-survive collection changes and reset on connection retirement. Normal resync
+survive collection changes and reset on connection retirement.
+[ADR 0002](adr/0002-observation-fences-and-counters.md) explains how this
+Instant fence and the `Observations` revision fence divide the work, and the
+overflow policy of AppState's `Generation` and `Revision` counters. Normal resync
 output-read failures also publish unavailable evidence, with repeated identical
 failure notices coalesced. A missing workspace output read is Unknown, not stopped.
 

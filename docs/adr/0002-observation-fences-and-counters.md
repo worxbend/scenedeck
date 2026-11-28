@@ -93,6 +93,9 @@ still carry `u64`. They get the types when their envelopes are reworked
   are ordering fences. They move to `Revision` with the LocalStore slice
   (P8-T09). Counters owned by `src/ui` and the controller's session counters
   are also out of scope here.
+- Persisted identifiers are not fences. The bookmark id and session number
+  allocators in `controller::state::bookmarks` refuse to allocate at
+  `u64::MAX`, so an id already on disk is never handed out again.
 
 ## Revisit when
 
