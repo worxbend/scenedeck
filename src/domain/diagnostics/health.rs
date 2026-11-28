@@ -6,7 +6,7 @@ mod events;
 // to workspace::audio_rule and deletes this.
 pub(crate) use crate::domain::workspace::audio_rule::AudioRule;
 
-use super::stats::{ObsStats, StreamHealth};
+use crate::domain::stats::{ObsStats, StreamHealth};
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},

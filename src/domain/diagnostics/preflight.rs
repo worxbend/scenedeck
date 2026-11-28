@@ -1,6 +1,6 @@
 //! Operator-defined readiness requirements, separate from the active collection.
 
-use super::operator_action::ActionTarget;
+use crate::domain::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,7 +38,7 @@ pub(crate) struct SavedPreflight {
     pub plan: PreflightPlan,
 }
 
-use super::{
+use crate::domain::{
     audio::AudioInput,
     kernel::identity::{resolve, Resolution},
     meter::InputLevelSnapshot,
