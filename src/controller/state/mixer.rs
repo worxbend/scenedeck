@@ -2,6 +2,7 @@
 //! the inspection/render decisions the Mixer page reads.
 
 use super::*;
+pub use crate::domain::mixer::MixerAudioRequest;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {
@@ -100,21 +101,6 @@ pub struct MixerInspectionSnapshot<'a> {
     pub scene: Option<&'a str>,
     pub status: MixerInspectionStatus<'a>,
     pub inputs: Vec<MixerInspectionInput<'a>>,
-}
-
-/// Issued on the state-owning thread before dispatch, then echoed unchanged by
-/// the controller. Scene names cannot identify retries or session/collection ABA.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MixerAudioRequest {
-    pub(super) id: u64,
-    pub(super) scope_epoch: u64,
-    pub(super) scene: SceneId,
-}
-
-impl MixerAudioRequest {
-    pub fn scene(&self) -> &str {
-        &self.scene
-    }
 }
 
 #[derive(Debug, Default, Clone)]

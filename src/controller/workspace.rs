@@ -2,12 +2,9 @@
 
 use crate::controller::event::AppEvent;
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
-use crate::domain::audio::AudioInput;
-use crate::domain::control::{
-    ControlAction, ControlSnapshot, SourceDetail, SourceItem, WorkspaceWarning,
-};
-use crate::domain::operator_input::{InputIdentity, InputObservation, InputRead};
+use crate::domain::control::{ControlAction, WorkspaceWarning};
 use crate::domain::workflow::ScopeBinding;
+pub use crate::domain::workspace::{WorkspaceObservation, WorkspaceRequest};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use futures_util::FutureExt;
@@ -21,40 +18,6 @@ mod audio_presets;
 
 /// Audio commands in flight at once; more are refused, not queued.
 const AUDIO_TASK_CAPACITY: usize = 16;
-
-#[derive(Debug, Clone)]
-pub struct WorkspaceRequest {
-    pub operator_reads: Vec<InputRead>,
-    /// Stable target for explicit actions; never fall back to its cached name.
-    pub target_uuid: Option<String>,
-    pub epoch: u64,
-    pub sequence: u64,
-    pub scope: ScopeBinding,
-    pub scene: Option<String>,
-    pub input: Option<String>,
-    pub include_sources: bool,
-    pub screenshot: bool,
-    pub result_id: Option<u64>,
-}
-
-#[derive(Debug, Clone)]
-pub struct WorkspaceObservation {
-    /// Transport observation clock issued before this read starts.
-    pub audio_revision: u64,
-    pub input_catalog: Result<Vec<InputIdentity>, String>,
-    pub operator_inputs: Vec<InputObservation>,
-    pub snapshot: ControlSnapshot,
-    pub detail: Option<SourceDetail>,
-    pub usage: Vec<SourceItem>,
-    pub audio: Vec<AudioInput>,
-    pub stream_status: Option<crate::domain::output::OutputStatus>,
-    pub stream_observed_at: Instant,
-    pub record_status: Option<crate::domain::output::OutputStatus>,
-    pub record_observed_at: Instant,
-    pub screenshot: Option<String>,
-    pub warnings: Vec<WorkspaceWarning>,
-    pub observed_at: Instant,
-}
 
 struct WorkspaceJob {
     request: WorkspaceRequest,

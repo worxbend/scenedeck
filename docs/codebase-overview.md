@@ -120,7 +120,9 @@ Application data types that do not depend on GTK or OBS crate types.
   persisted keys to Nerd Fonts icon names.
 - `meter.rs`: audio level readings in decibels, the volume meter's zone
   thresholds, channel naming, and the per-input level snapshot.
-- `mixer.rs`: Mixer modes and persisted selection/grouping preferences.
+- `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and
+  `MixerAudioRequest`, the fenced per-scene audio read that `AppState`
+  issues and the controller echoes back.
 - `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
   and named OBS lists such as profiles and scene collections.
 - `output.rs`: stream and record status.
@@ -135,6 +137,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `test_support/session_report.rs` holds
   `identifying_document()`, a report that quotes `ENDPOINT`, `HOST`,
   `CONNECTION_NAME` and `HOST_PATH` in every field that can carry them.
+- `workspace.rs`: the operating-view read messages. `WorkspaceRequest` asks
+  the controller for a scoped OBS read, `WorkspaceObservation` carries what
+  it saw, and `ThumbnailRequest` asks for one scene still.
 
 `src/infra/`
 

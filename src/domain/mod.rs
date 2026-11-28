@@ -28,6 +28,7 @@ pub mod stats;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod workflow;
+pub(crate) mod workspace;
 
 /// Derive `Serialize`/`Deserialize` for an enum stored as a lowercase string.
 ///

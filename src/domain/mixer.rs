@@ -133,6 +133,21 @@ impl Default for MixerSelection {
     }
 }
 
+/// Issued on the state-owning thread before dispatch, then echoed unchanged by
+/// the controller. Scene names cannot identify retries or session/collection ABA.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MixerAudioRequest {
+    pub(crate) id: u64,
+    pub(crate) scope_epoch: u64,
+    pub(crate) scene: SceneId,
+}
+
+impl MixerAudioRequest {
+    pub fn scene(&self) -> &str {
+        &self.scene
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

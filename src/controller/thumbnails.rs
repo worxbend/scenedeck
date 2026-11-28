@@ -1,4 +1,5 @@
 //! Independent bounded scene stills. A single task never blocks workspace mutations.
+pub(crate) use crate::domain::workspace::ThumbnailRequest;
 use crate::{controller::event::AppEvent, domain::workflow::ScopeBinding, obs::client::ObsClient};
 use std::{
     sync::{
@@ -12,14 +13,6 @@ use tokio::{runtime::Handle, task::JoinHandle};
 
 /// How long one scene thumbnail capture may take before it times out.
 const THUMBNAIL_BUDGET: Duration = Duration::from_secs(2);
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ThumbnailRequest {
-    pub(crate) epoch: u64,
-    pub(crate) generation: u64,
-    pub(crate) scope: ScopeBinding,
-    pub(crate) scene: String,
-}
 
 pub(crate) struct ThumbnailController {
     runtime: Handle,
