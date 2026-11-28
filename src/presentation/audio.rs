@@ -1,10 +1,11 @@
 //! Labels for the Audio context: source scopes, mixer modes, mixer
-//! groupings and meter channels.
+//! groupings, meter channels and audio preset outcomes.
 
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
 use crate::domain::audio::AudioSourceScope;
+use crate::domain::audio_preset::PresetOutcome;
 use crate::domain::mixer::{MixerGrouping, MixerMode};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -79,9 +80,31 @@ pub(crate) fn channel_label(channel: usize, channel_count: usize) -> String {
     }
 }
 
+/// One input's preset result: its phase, the gain and mute acknowledgements,
+/// and any detail OBS reported. The controller logs it and the preset dialog
+/// shows it.
+pub(crate) fn preset_outcome_description(outcome: &PresetOutcome) -> String {
+    let acks = fl!(
+        LANGUAGE_LOADER,
+        "preset-acknowledgements",
+        gain = if outcome.gain_ack { "✓" } else { "—" },
+        mute = if outcome.mute_ack { "✓" } else { "—" }
+    );
+    format!(
+        "{} · {acks}{}",
+        outcome.phase.label(),
+        outcome
+            .detail
+            .as_ref()
+            .map(|text| format!(" · {text}"))
+            .unwrap_or_default()
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::audio_preset::PresetPhase;
 
     #[test]
     fn channel_labels_follow_the_reported_channel_count() {
@@ -91,5 +114,30 @@ mod tests {
         assert_eq!(channel_label(3, 6), "LFE");
         assert_eq!(channel_label(7, 8), "Side right");
         assert_eq!(channel_label(9, 10), "Channel 10");
+    }
+
+    #[test]
+    fn outcome_descriptions_mark_acknowledgements_and_append_detail() {
+        let observed = PresetOutcome {
+            phase: PresetPhase::Observed,
+            gain_ack: true,
+            mute_ack: false,
+            ..PresetOutcome::default()
+        };
+        assert_eq!(
+            preset_outcome_description(&observed),
+            "Values confirmed by OBS · OBS acknowledgements: gain ✓, mute —"
+        );
+
+        let failed = PresetOutcome {
+            phase: PresetPhase::Failed,
+            mute_ack: true,
+            detail: Some("input gone".into()),
+            ..PresetOutcome::default()
+        };
+        assert_eq!(
+            preset_outcome_description(&failed),
+            "Request failed · OBS acknowledgements: gain —, mute ✓ · input gone"
+        );
     }
 }

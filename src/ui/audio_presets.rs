@@ -23,6 +23,7 @@ use crate::{
         operator_input::resolve_input,
     },
     infra::i18n::LANGUAGE_LOADER,
+    presentation::audio::preset_outcome_description,
     ui::navigation::NavigationContext,
 };
 
@@ -336,7 +337,11 @@ impl Editor {
                         .iter()
                         .zip(&run.outcomes)
                         .map(|(input, outcome)| {
-                            format!("{}: {}", input.desired.target.name, outcome.description())
+                            format!(
+                                "{}: {}",
+                                input.desired.target.name,
+                                preset_outcome_description(outcome)
+                            )
                         })
                         .collect::<Vec<_>>()
                         .join("\n\n");

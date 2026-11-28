@@ -95,26 +95,6 @@ pub(crate) struct PresetOutcome {
     pub observed: Option<PresetInput>,
     pub detail: Option<String>,
 }
-impl PresetOutcome {
-    pub fn description(&self) -> String {
-        use crate::infra::i18n::LANGUAGE_LOADER;
-        use i18n_embed_fl::fl;
-        let acks = fl!(
-            LANGUAGE_LOADER,
-            "preset-acknowledgements",
-            gain = if self.gain_ack { "✓" } else { "—" },
-            mute = if self.mute_ack { "✓" } else { "—" }
-        );
-        format!(
-            "{} · {acks}{}",
-            self.phase.label(),
-            self.detail
-                .as_ref()
-                .map(|text| format!(" · {text}"))
-                .unwrap_or_default()
-        )
-    }
-}
 #[derive(Debug, Clone)]
 pub(crate) struct PresetRun {
     pub plan: PresetPlan,

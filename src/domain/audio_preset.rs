@@ -122,31 +122,6 @@ mod tests {
     }
 
     #[test]
-    fn outcome_descriptions_mark_acknowledgements_and_append_detail() {
-        let observed = PresetOutcome {
-            phase: PresetPhase::Observed,
-            gain_ack: true,
-            mute_ack: false,
-            ..PresetOutcome::default()
-        };
-        assert_eq!(
-            observed.description(),
-            "Values confirmed by OBS · OBS acknowledgements: gain ✓, mute —"
-        );
-
-        let failed = PresetOutcome {
-            phase: PresetPhase::Failed,
-            mute_ack: true,
-            detail: Some("input gone".into()),
-            ..PresetOutcome::default()
-        };
-        assert_eq!(
-            failed.description(),
-            "Request failed · OBS acknowledgements: gain —, mute ✓ · input gone"
-        );
-    }
-
-    #[test]
     fn malformed_presets_never_silently_clamp_or_drop_targets() {
         for gain in [f64::NAN, f64::INFINITY, -1.0, 20.1] {
             assert!(PresetGain::try_from(gain).is_err());

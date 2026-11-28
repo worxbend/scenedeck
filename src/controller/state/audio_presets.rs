@@ -2,6 +2,7 @@ use super::AppState;
 use crate::domain::{audio_preset::*, workflow::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::audio::preset_outcome_description;
 use i18n_embed_fl::fl;
 
 impl AppState {
@@ -51,7 +52,7 @@ impl AppState {
             "{} · {}: {}",
             run.plan.name,
             run.plan.inputs[index].desired.target.name,
-            outcome.description()
+            preset_outcome_description(&outcome)
         );
         let origin = if matches!(
             outcome.phase,
