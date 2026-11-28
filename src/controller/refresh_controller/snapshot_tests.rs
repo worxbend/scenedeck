@@ -105,7 +105,10 @@ async fn failed_program_audio_clears_previous_controls_and_is_not_successful_emp
             }
         }
         assert!(state.audio_inputs.is_empty());
-        assert!(state.active_audio_notice().is_some());
+        assert!(matches!(
+            state.active_audio_status,
+            ActiveAudioStatus::Loading
+        ));
         assert!(matches!(
             state.visible_mixer_render_source(),
             MixerVisibleRenderSource::Scene {
@@ -136,13 +139,11 @@ async fn failed_program_audio_clears_previous_controls_and_is_not_successful_emp
                     ..
                 }
             ));
-            assert!(state.active_audio_notice().is_some());
         } else {
             assert!(matches!(
                 state.active_audio_status,
                 ActiveAudioStatus::Ready
             ));
-            assert!(state.active_audio_notice().is_none());
             assert!(
                 matches!(state.visible_mixer_render_source(), MixerVisibleRenderSource::ActiveScene(inputs) if inputs.is_empty())
             );

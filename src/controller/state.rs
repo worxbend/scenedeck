@@ -1006,18 +1006,6 @@ impl AppState {
         }
     }
 
-    pub fn active_audio_notice(&self) -> Option<String> {
-        match &self.active_audio_status {
-            ActiveAudioStatus::Ready => None,
-            ActiveAudioStatus::Failed(error) => Some(format!(
-                "{}: {}",
-                fl!(LANGUAGE_LOADER, "mixer-error-title"),
-                error.message
-            )),
-            _ => Some(fl!(LANGUAGE_LOADER, "mixer-loading-title")),
-        }
-    }
-
     pub fn set_stream_status(&mut self, status: OutputStatus) {
         self.stream_status = status;
     }

@@ -828,7 +828,7 @@ pub(crate) fn rebuild_audio_cards(
                     })
                     .collect(),
             },
-            state.active_audio_notice(),
+            crate::ui::presenters::audio::active_audio_notice(&state.active_audio_status),
             matches!(
                 state.active_audio_status,
                 crate::controller::state::ActiveAudioStatus::Loading

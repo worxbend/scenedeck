@@ -11,7 +11,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1162),
+    ("controller/state.rs", 1150),
     ("obs/client.rs", 866),
     ("ui/pages/inventory.rs", 1505),
     ("ui/pages/live.rs", 952),

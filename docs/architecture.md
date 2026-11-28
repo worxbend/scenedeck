@@ -310,8 +310,9 @@ and action registration.
 GTK surfaces use to show domain values, so those tokens stay out of the domain.
 `presenters::output_status` formats the stream and record labels for the
 transport bar and the window status bar; `presenters::audio` formats the fader
-level readout for the audio cards and the Mixer inspection line, and gives the
-audio card scope bar its class; `presenters::diagnostics` and
+level readout for the audio cards and the Mixer inspection line, gives the
+audio card scope bar its class, and words the Live page notice shown until the
+active scene's audio is ready; `presenters::diagnostics` and
 `presenters::graph` give Doctor severities and graph edge statuses their icon
 and class, and `presenters::graph` words the notice the Graph and Doctor pages
 show while the scene topology is not ready;
