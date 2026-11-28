@@ -12,6 +12,10 @@ pub enum ObsStatus {
 }
 
 impl ObsStatus {
+    pub const fn is_connected(&self) -> bool {
+        matches!(self, Self::Connected { .. })
+    }
+
     pub fn label(&self) -> String {
         match self {
             Self::Disconnected => fl!(LANGUAGE_LOADER, "obs-status-disconnected"),

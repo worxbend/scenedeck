@@ -1,4 +1,4 @@
-use super::{AppState, ObsStatus};
+use super::AppState;
 use crate::domain::{audio_preset::*, workflow::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -9,7 +9,7 @@ impl AppState {
         if !plan.valid()
             || plan.epoch != self.workspace.epoch.get()
             || plan.scope != self.workflow_scope()
-            || !matches!(self.obs_status, ObsStatus::Connected { .. })
+            || !self.obs_status.is_connected()
             || self.preset_run.as_ref().is_some_and(PresetRun::active)
         {
             return None;
@@ -153,7 +153,10 @@ impl AppState {
 mod tests {
     use super::*;
     use crate::{
-        controller::lifecycle::{OperationEvidence, OperationKind},
+        controller::{
+            lifecycle::{OperationEvidence, OperationKind},
+            state::ObsStatus,
+        },
         domain::{operator_action::ActionTarget, workflow::ScopeBinding},
     };
     use std::time::Instant;

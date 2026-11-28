@@ -1,6 +1,6 @@
 //! Local bookmark admission; recording evidence is sampled, never extrapolated.
 
-use super::{AppState, ObsStatus};
+use super::AppState;
 use crate::domain::{
     bookmark::{valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE},
     output::OutputRunState,
@@ -80,7 +80,7 @@ impl AppState {
             Ok(archive) => {
                 self.bookmarks.archive = archive;
                 self.bookmarks.load_error = None;
-                if matches!(self.obs_status, ObsStatus::Connected { .. }) {
+                if self.obs_status.is_connected() {
                     let session = self
                         .bookmarks
                         .session
@@ -100,9 +100,7 @@ impl AppState {
         let Some((session_id, session_started_unix_ms, start)) = self.bookmarks.session else {
             return Err(BookmarkError::Unavailable);
         };
-        if session_id == 0
-            || !matches!(self.obs_status, ObsStatus::Connected { .. })
-            || self.bookmarks.load_error.is_some()
+        if session_id == 0 || !self.obs_status.is_connected() || self.bookmarks.load_error.is_some()
         {
             return Err(BookmarkError::Unavailable);
         }
@@ -167,7 +165,7 @@ impl AppState {
 mod tests {
     use super::*;
     use crate::{
-        controller::event::AppEvent,
+        controller::{event::AppEvent, state::ObsStatus},
         domain::output::{OutputKind, OutputStatus},
     };
     use std::time::Duration;

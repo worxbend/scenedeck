@@ -53,7 +53,7 @@ impl super::AppState {
     }
 
     pub(crate) fn desired_registry_target(&self) -> Option<RegistryTarget> {
-        if !matches!(self.obs_status, super::ObsStatus::Connected { .. }) {
+        if !self.obs_status.is_connected() {
             return None;
         }
         let collection = self

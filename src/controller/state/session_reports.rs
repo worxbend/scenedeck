@@ -101,7 +101,7 @@ impl AppState {
     }
 
     pub(crate) fn resume_report_exit(&mut self, marker: &ReportExit, reason: &str, now: Now) {
-        if !matches!(self.obs_status, super::ObsStatus::Connected { .. }) {
+        if !self.obs_status.is_connected() {
             return;
         }
         let Some(report) = self
