@@ -385,7 +385,7 @@ async fn readback_timeout_keeps_gain_ack_and_cancels_unsent_inputs_without_repla
         .unwrap()
         .unwrap();
     tokio::time::timeout(
-        super::super::super::session_controller::REQUEST_BUDGET + std::time::Duration::from_secs(3),
+        crate::controller::runtime::budgets::REQUEST_BUDGET + std::time::Duration::from_secs(3),
         controller.preset_task.take().unwrap(),
     )
     .await

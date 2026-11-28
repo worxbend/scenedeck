@@ -16,11 +16,11 @@ use crate::controller::output_controller::{
     stop_active_outputs_before_disconnect, OutputCommandClient, OutputController,
 };
 use crate::controller::refresh_controller::{run_event_loop, BitrateSample};
+use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::storage::config::AppConfig;
 
-pub(crate) const REQUEST_BUDGET: Duration = Duration::from_secs(10);
 const DISCONNECT_BUDGET: Duration = Duration::from_secs(3);
 
 struct RetiringOutputClient(OutputCommandClient);

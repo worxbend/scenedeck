@@ -927,7 +927,7 @@ impl AppState {
             .log(crate::domain::workflow::ActivityOrigin::Connection, audit);
         self.report_terminal_audit(terminal.generation);
         self.session_retirements.push_back(terminal);
-        while self.session_retirements.len() > super::lifecycle::TERMINAL_HISTORY {
+        while self.session_retirements.len() > super::runtime::budgets::TERMINAL_HISTORY {
             self.session_retirements.pop_front();
         }
     }

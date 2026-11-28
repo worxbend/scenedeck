@@ -287,7 +287,7 @@ async fn acknowledged_write_is_published_before_gated_readback_and_deadline_neve
         "readback is still gated after the acknowledgement"
     );
     tokio::time::timeout(
-        crate::controller::session_controller::REQUEST_BUDGET + Duration::from_secs(2),
+        crate::controller::runtime::budgets::REQUEST_BUDGET + Duration::from_secs(2),
         workspace.task.take().unwrap(),
     )
     .await

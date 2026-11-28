@@ -140,6 +140,11 @@ session scope is the only activity check. When a retired scope refuses the
 spawn, the queue hands the job back and the controller publishes its failure,
 so a request never stays loading until the next reconnect.
 
+Deadlines and capacities that bound controller work (the OBS request budget,
+the thumbnail budget, and the journal, retirement and task capacities) live in
+`controller::runtime::budgets`, so every component that shares a limit reads
+the same constant.
+
 Configuration and Secret Service reads needed for connection and OBS refreshes
 run on Tokio's blocking pool rather than the GTK thread. After connection:
 

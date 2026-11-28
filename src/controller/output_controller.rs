@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::controller::event_sender::EventSender;
 use crate::controller::lifecycle::{AdmissionRefused, SessionScope};
-use crate::controller::session_controller::REQUEST_BUDGET;
+use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use futures_util::{future::BoxFuture, FutureExt};
 use i18n_embed_fl::fl;
 use tokio::runtime::Handle;
@@ -586,7 +586,8 @@ pub(crate) async fn refresh_output_statuses(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::controller::lifecycle::{OperationKind, JOURNAL_CAPACITY};
+    use crate::controller::lifecycle::OperationKind;
+    use crate::controller::runtime::budgets::JOURNAL_CAPACITY;
     use crate::controller::test_support::events::recv_event;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::sync::Notify;

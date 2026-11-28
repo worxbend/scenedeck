@@ -1,21 +1,15 @@
 //! Independent bounded scene stills. A single task never blocks workspace mutations.
 use crate::{
-    controller::event::AppEvent,
+    controller::{event::AppEvent, runtime::budgets::THUMBNAIL_BUDGET},
     domain::{workflow::ScopeBinding, workspace::ThumbnailRequest},
     obs::client::ObsClient,
 };
-use std::{
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc::SyncSender,
-        Arc, Mutex,
-    },
-    time::Duration,
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    mpsc::SyncSender,
+    Arc, Mutex,
 };
 use tokio::{runtime::Handle, task::JoinHandle};
-
-/// How long one scene thumbnail capture may take before it times out.
-const THUMBNAIL_BUDGET: Duration = Duration::from_secs(2);
 
 pub(crate) struct ThumbnailController {
     runtime: Handle,
@@ -129,6 +123,7 @@ mod tests {
     use futures_util::{SinkExt, StreamExt};
     use serde_json::{json, Value};
     use std::sync::mpsc;
+    use std::time::Duration;
     use tokio::{sync::oneshot, time::timeout};
     use tokio_websockets::Message;
 

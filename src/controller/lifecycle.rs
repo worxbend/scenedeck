@@ -31,15 +31,9 @@ use tokio::runtime::Handle;
 use tokio::sync::Notify;
 use tokio::task::{AbortHandle, JoinHandle};
 
+use crate::controller::runtime::budgets::{JOURNAL_CAPACITY, TASK_CAPACITY, TERMINAL_HISTORY};
 use crate::infra::sync::lock_or_recover;
 use crate::obs::client::ObsClient;
-
-/// Operations one session journals at once; completed ones make room.
-pub(crate) const JOURNAL_CAPACITY: usize = 64;
-/// Retired sessions the audit keeps, in the queue and in the UI history.
-pub(crate) const TERMINAL_HISTORY: usize = 32;
-/// Optional commands one session runs at once; reserved work bypasses it.
-const TASK_CAPACITY: usize = 64;
 
 #[derive(Clone)]
 pub(crate) struct SessionScope {

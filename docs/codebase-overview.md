@@ -70,6 +70,9 @@ Application orchestration.
   cancelled or collection-invalidated preflight never begins its write) and
   `workspace/scene_activation_tests.rs` (Studio mode changes fence an obsolete
   scene click).
+- `runtime/budgets.rs`: the request and thumbnail deadlines and the session,
+  journal, retirement and audio capacities. Components that share a limit
+  import it from here.
 - `runtime/single_flight.rs`: the single-worker queue behind graph refresh,
   Mixer audio reads and workspace reads. The queue runs only while its worker
   lives, and a refused spawn hands the job back so its failure is still

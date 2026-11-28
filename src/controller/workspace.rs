@@ -1,6 +1,7 @@
 //! Session-scoped reads and explicit native operations for the operating workspace.
 
 use crate::controller::event::AppEvent;
+use crate::controller::runtime::budgets::{AUDIO_TASK_CAPACITY, REQUEST_BUDGET};
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::domain::control::{ControlAction, WorkspaceWarning};
 use crate::domain::workflow::ScopeBinding;
@@ -15,9 +16,6 @@ use std::time::Instant;
 use tokio::{runtime::Handle, task::JoinHandle};
 
 mod audio_presets;
-
-/// Audio commands in flight at once; more are refused, not queued.
-const AUDIO_TASK_CAPACITY: usize = 16;
 
 struct WorkspaceJob {
     request: WorkspaceRequest,
@@ -409,12 +407,7 @@ async fn bounded_workspace_read<T>(
     client: &ObsClient,
     operation: impl std::future::Future<Output = Result<T, String>>,
 ) -> Result<T, String> {
-    match tokio::time::timeout(
-        crate::controller::session_controller::REQUEST_BUDGET,
-        operation,
-    )
-    .await
-    {
+    match tokio::time::timeout(REQUEST_BUDGET, operation).await {
         Ok(result) => result,
         Err(_) => {
             client.retire_after_deadline();
