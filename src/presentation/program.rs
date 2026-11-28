@@ -1,8 +1,9 @@
-//! Labels for the Program context: scene roles.
+//! Labels for the Program context: scene roles and graph edge statuses.
 
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
+use crate::domain::graph::EdgeStatus;
 use crate::domain::role::SceneRole;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -41,6 +42,25 @@ pub(crate) fn role_description(role: SceneRole) -> String {
     }
 }
 
+impl LocalizedLabel for EdgeStatus {
+    fn label(&self) -> String {
+        match self {
+            Self::Ok => fl!(LANGUAGE_LOADER, "edge-status-ok-label"),
+            Self::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-label"),
+            Self::Forbidden => fl!(LANGUAGE_LOADER, "edge-status-forbidden-label"),
+        }
+    }
+}
+
+/// Tooltip used to explain this edge status in the graph summary.
+pub(crate) fn edge_status_tooltip(status: EdgeStatus) -> String {
+    match status {
+        EdgeStatus::Ok => fl!(LANGUAGE_LOADER, "edge-status-ok-tooltip"),
+        EdgeStatus::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-tooltip"),
+        EdgeStatus::Forbidden => fl!(LANGUAGE_LOADER, "edge-status-forbidden-tooltip"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,6 +71,25 @@ mod tests {
         assert_eq!(
             role_label_or_unassigned(Some(SceneRole::Primary)),
             "Primary"
+        );
+    }
+
+    #[test]
+    fn edge_status_summary_text_explains_policy_result() {
+        assert_eq!(EdgeStatus::Ok.label(), "OK");
+        assert_eq!(
+            edge_status_tooltip(EdgeStatus::Ok),
+            "Edges that match the graph policy"
+        );
+        assert_eq!(EdgeStatus::Warning.label(), "Warning");
+        assert_eq!(
+            edge_status_tooltip(EdgeStatus::Warning),
+            "Edges outside an allow-list"
+        );
+        assert_eq!(EdgeStatus::Forbidden.label(), "Forbidden");
+        assert_eq!(
+            edge_status_tooltip(EdgeStatus::Forbidden),
+            "Edges forbidden by graph policy"
         );
     }
 }

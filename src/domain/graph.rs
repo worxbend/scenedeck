@@ -2,10 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use i18n_embed_fl::fl;
-
 use crate::domain::kernel::identity::SceneName;
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Result of validating a single dependency edge against the role rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,24 +18,6 @@ pub enum EdgeStatus {
 impl EdgeStatus {
     /// Display order for graph summary chips.
     pub const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
-
-    /// Short label used in the graph edge summary.
-    pub fn summary_label(self) -> String {
-        match self {
-            Self::Ok => fl!(LANGUAGE_LOADER, "edge-status-ok-label"),
-            Self::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-label"),
-            Self::Forbidden => fl!(LANGUAGE_LOADER, "edge-status-forbidden-label"),
-        }
-    }
-
-    /// Tooltip used to explain this edge status in the graph summary.
-    pub fn summary_tooltip(self) -> String {
-        match self {
-            Self::Ok => fl!(LANGUAGE_LOADER, "edge-status-ok-tooltip"),
-            Self::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-tooltip"),
-            Self::Forbidden => fl!(LANGUAGE_LOADER, "edge-status-forbidden-tooltip"),
-        }
-    }
 
     /// Symbolic icon name for displaying this status in the UI.
     pub const fn icon_name(self) -> &'static str {
@@ -71,24 +50,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn edge_status_summary_text_explains_policy_result() {
-        assert_eq!(EdgeStatus::Ok.summary_label(), "OK");
-        assert_eq!(
-            EdgeStatus::Ok.summary_tooltip(),
-            "Edges that match the graph policy"
-        );
-        assert_eq!(EdgeStatus::Warning.summary_label(), "Warning");
-        assert_eq!(
-            EdgeStatus::Warning.summary_tooltip(),
-            "Edges outside an allow-list"
-        );
-        assert_eq!(EdgeStatus::Forbidden.summary_label(), "Forbidden");
-        assert_eq!(
-            EdgeStatus::Forbidden.summary_tooltip(),
-            "Edges forbidden by graph policy"
-        );
-    }
     #[test]
     fn iterative_components_handle_long_chains_and_disconnected_cycles() {
         let mut graph = SceneGraph::default();

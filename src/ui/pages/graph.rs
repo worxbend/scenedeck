@@ -23,7 +23,7 @@ use crate::domain::registry::SceneRegistrySnapshot;
 use crate::domain::role::SceneRole;
 use crate::domain::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::presentation::program;
+use crate::presentation::{program, LocalizedLabel};
 use crate::services::graph_service::classify_edge;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::status_page::status_page;
@@ -163,7 +163,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
                 .focusable(true)
                 .build();
             edge.set_title(child);
-            edge.set_subtitle(&status.summary_label());
+            edge.set_subtitle(&status.label());
             let icon = Image::from_icon_name(status.icon_name());
             icon.add_css_class(status.css_class());
             edge.add_prefix(&icon);
@@ -455,7 +455,7 @@ fn build_edge_summary_label(status: EdgeStatus, count: usize) -> GtkBox {
         .spacing(4)
         .valign(Align::Center)
         .build();
-    root.set_tooltip_text(Some(&status.summary_tooltip()));
+    root.set_tooltip_text(Some(&program::edge_status_tooltip(status)));
 
     let icon = Image::from_icon_name(status.icon_name());
     icon.add_css_class(status.css_class());
@@ -465,7 +465,7 @@ fn build_edge_summary_label(status: EdgeStatus, count: usize) -> GtkBox {
         .label(fl!(
             LANGUAGE_LOADER,
             "graph-edge-summary-count",
-            label = status.summary_label(),
+            label = status.label(),
             count = count
         ))
         .valign(Align::Center)

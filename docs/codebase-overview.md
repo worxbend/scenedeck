@@ -244,8 +244,9 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `diagnostics.rs`: `DiagnosticSeverity` group titles and the plural-aware
   Doctor count labels.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
-- `program.rs`: `SceneRole` labels, the unassigned-role label and the
-  Inventory role descriptions.
+- `program.rs`: `SceneRole` labels, the unassigned-role label, the
+  Inventory role descriptions, and the graph `EdgeStatus` labels and
+  tooltips.
 - `session.rs`: `ObsStatus` labels, which the controller also writes into the
   activity log and session reports.
 
