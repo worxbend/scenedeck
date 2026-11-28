@@ -19,7 +19,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/settings.rs", 821),
     ("ui/pages/stats.rs", 912),
     ("ui/widgets/audio_card.rs", 884),
-    ("ui/widgets/operating_panel.rs", 1613),
+    ("ui/widgets/operating_panel.rs", 1464),
     ("ui/window.rs", 1519),
 ];
 

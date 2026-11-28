@@ -298,7 +298,11 @@ GTK and libadwaita UI.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
   constructor; it escapes the description), and the
-  cairo chart/gauge renderers used by Stats. `operating_panel/tests.rs` and
+  cairo chart/gauge renderers used by Stats. The Sources inspector
+  (`operating_panel.rs`) builds its media timing in
+  `operating_panel/media_progress.rs` and its monitoring, sync, balance and
+  track editors in `operating_panel/advanced_audio.rs`.
+  `operating_panel/tests.rs` and
   `audio_card/tests.rs` (tests only) hold those widgets' tests.
 - `test_support.rs` (tests only): the `native_test!` runner that gives each
   native GTK test its own process and a 60 s deadline, the shared
