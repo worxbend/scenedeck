@@ -1,4 +1,4 @@
-use super::scanner::{source_violations, violations, Forbidden};
+use super::scanner::{ratchet, source_violations, violations, Forbidden};
 
 const GTK: &[Forbidden] = &[
     Forbidden::PathPrefix("gtk4"),
@@ -472,6 +472,31 @@ fn domain_is_innermost() {
         offenders.is_empty(),
         "src/domain/ must not depend on any outer module. Move the shared \
          concept into the domain, or pass the value in:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// Source text that formats or styles a value rather than naming it.
+const PRESENTATION_TOKENS: &[&str] = &["fl!(", "LANGUAGE_LOADER", "css_class", "-symbolic"];
+
+/// The domain names concepts; how they read and look lives above it.
+///
+/// A domain type that formats its own label ties the app's rules to the
+/// active locale and the Fluent loader; one that names a CSS class or a GTK
+/// icon ties them to the theme. `src/presentation/` owns labels and
+/// `src/ui/presenters/` owns classes and icon names. The match is on source
+/// text, tests and comments included, so no token may appear at all.
+#[test]
+fn domain_has_no_presentation() {
+    let offenders: Vec<_> = PRESENTATION_TOKENS
+        .iter()
+        .flat_map(|token| ratchet("domain", token, &[]))
+        .collect();
+
+    assert!(
+        offenders.is_empty(),
+        "src/domain/ returns values; label them in src/presentation/ and \
+         give them classes and icons in src/ui/presenters/:\n{}",
         offenders.join("\n")
     );
 }

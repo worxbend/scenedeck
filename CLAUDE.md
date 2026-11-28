@@ -100,9 +100,10 @@ Bounded contexts, target dependency edges and the rename rule are in
 ### Module boundaries (enforce these)
 
 `src/architecture_tests/` checks these on every `cargo test`: dependency
-directions in `rules.rs`, and ratchets in `ratchets.rs` (production lines per
-file, 800 for unlisted files; raw `AppState` borrows and `thread_local!` under
-`src/ui/`; `fl!(` and `LANGUAGE_LOADER` under `src/domain/`, held at zero). A ratchet ceiling
+directions and bans in `rules.rs` (`domain_has_no_presentation` keeps `fl!(`,
+`LANGUAGE_LOADER`, `css_class` and `-symbolic` out of `src/domain/`), and
+ratchets in `ratchets.rs` (production lines per file, 800 for unlisted files;
+raw `AppState` borrows and `thread_local!` under `src/ui/`). A ratchet ceiling
 only goes down: lower it in the change that lowers the count, never raise it.
 
 | Path | Owns |

@@ -235,9 +235,9 @@ policies, appearance preferences, and OBS named lists.
 `LocalizedLabel` trait. The controller writes some of them into the activity
 log and session reports, and the controller may not import `src/ui/`, so the
 labels live in this GTK-free layer instead of a UI presenter. No domain type
-formats its own label: `domain_presentation_ratchet` holds `fl!` and
-`LANGUAGE_LOADER` at zero under `src/domain/`. CSS classes and icon names that
-still sit on domain enums go to `src/ui/presenters/` instead.
+formats, styles or picks an icon for itself: CSS classes and icon names live
+in `src/ui/presenters/`, and `domain_has_no_presentation` bans `fl!(`,
+`LANGUAGE_LOADER`, `css_class` and `-symbolic` under `src/domain/`.
 
 `src/services/` contains pure or mostly pure higher-level logic, such as Doctor
 checks, graph edge classification, live-switch validation, scene-hotkey

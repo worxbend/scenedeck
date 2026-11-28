@@ -140,21 +140,3 @@ fn thread_local_ratchet() {
         offenders.join("\n")
     );
 }
-
-/// Translated text leaves the domain and stays out.
-///
-/// A domain type that formats its own label ties the app's rules to the
-/// active locale and to the Fluent loader. Presentation code owns labels, so
-/// no domain file may hold an `fl!(` call or name `LANGUAGE_LOADER`.
-#[test]
-fn domain_presentation_ratchet() {
-    let mut offenders = ratchet("domain", "fl!(", &[]);
-    offenders.extend(ratchet("domain", "LANGUAGE_LOADER", &[]));
-
-    assert!(
-        offenders.is_empty(),
-        "Format labels outside src/domain/; the domain returns the value \
-         and presentation code translates it:\n{}",
-        offenders.join("\n")
-    );
-}
