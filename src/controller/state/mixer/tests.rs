@@ -3,6 +3,8 @@
 
 use super::*;
 use crate::controller::state::tests::fixtures::*;
+use crate::controller::state::ObsStatus;
+use crate::infra::clock::Now;
 
 #[test]
 fn mixer_refresh_loading_tracks_request_and_preserves_snapshot() {

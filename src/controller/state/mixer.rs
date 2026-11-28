@@ -1,9 +1,11 @@
 //! Mixer audio view model: per-scene audio snapshots, request fencing and
 //! the inspection/render decisions the Mixer page reads.
 
-use super::*;
-use crate::domain::mixer::MixerAudioRequest;
+use super::{ActiveAudioStatus, AppState, Page};
+use crate::domain::audio::AudioInput;
+use crate::domain::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::revision::Generation;
+use crate::domain::scene::SceneId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {

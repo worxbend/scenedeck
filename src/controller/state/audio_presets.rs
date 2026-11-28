@@ -1,6 +1,8 @@
-use super::*;
+use super::{AppState, ObsStatus};
 use crate::domain::{audio_preset::*, workflow::ActivityOrigin};
 use crate::infra::clock::Now;
+use crate::infra::i18n::LANGUAGE_LOADER;
+use i18n_embed_fl::fl;
 
 impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
@@ -154,6 +156,7 @@ mod tests {
         controller::lifecycle::{OperationEvidence, OperationKind},
         domain::{operator_action::ActionTarget, workflow::ScopeBinding},
     };
+    use std::time::Instant;
     fn fixture() -> (AppState, PresetPlan) {
         let mut state = crate::controller::test_support::state::app_state();
         state.obs_status = ObsStatus::Connected {

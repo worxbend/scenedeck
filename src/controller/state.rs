@@ -5,11 +5,11 @@ use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::ThemeMode;
 use crate::domain::audio::AudioInput;
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
-use crate::domain::mixer::{MixerMode, MixerSelection};
+use crate::domain::mixer::MixerSelection;
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::revision::{Generation, Revision};
-use crate::domain::scene::{SceneId, SceneInventory};
+use crate::domain::scene::SceneInventory;
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::workflow::ActivityOrigin;
 use crate::domain::{control::is_fresh, graph::SceneGraph};
@@ -22,14 +22,22 @@ use std::time::Instant;
 
 mod audio_presets;
 mod bookmarks;
+mod mixer;
+mod obs_status;
 mod report_history;
 mod session_reports;
+mod show_registry;
+
+pub(crate) use bookmarks::{BookmarkError, BookmarksState};
+pub(crate) use mixer::{
+    MixerAudioError, MixerAudioRefreshState, MixerAudioRefreshTransition,
+    MixerInspectionRenderSourceKind, MixerInspectionSnapshot, MixerInspectionStatus,
+    MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
+    MixerVisibleRenderSource,
+};
+pub(crate) use obs_status::ObsStatus;
 pub(crate) use report_history::ReportHistoryState;
 pub(crate) use session_reports::{ReportExit, ReportsState};
-mod mixer;
-pub(crate) use bookmarks::{BookmarkError, BookmarksState};
-mod show_registry;
-pub use mixer::*;
 pub(crate) use show_registry::{RegistryStatus, ShowRegistryState};
 
 // ── Navigation ────────────────────────────────────────────────────────────────
@@ -91,36 +99,6 @@ impl Page {
             Self::Settings => "preferences-system-symbolic",
             Self::Help => "help-browser-symbolic",
             Self::Stats => "power-profile-performance-symbolic",
-        }
-    }
-}
-
-// ── OBS connection ────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum ObsStatus {
-    Disconnected,
-    Connecting,
-    Connected { obs_version: String },
-    Error(String),
-}
-
-impl ObsStatus {
-    pub fn label(&self) -> String {
-        match self {
-            Self::Disconnected => fl!(LANGUAGE_LOADER, "obs-status-disconnected"),
-            Self::Connecting => fl!(LANGUAGE_LOADER, "obs-status-connecting"),
-            Self::Connected { .. } => fl!(LANGUAGE_LOADER, "obs-status-connected"),
-            Self::Error(_) => fl!(LANGUAGE_LOADER, "obs-status-error"),
-        }
-    }
-
-    pub fn css_class(&self) -> &'static str {
-        match self {
-            Self::Disconnected => "obs-disconnected",
-            Self::Connecting => "obs-connecting",
-            Self::Connected { .. } => "obs-connected",
-            Self::Error(_) => "obs-error",
         }
     }
 }

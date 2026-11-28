@@ -55,6 +55,8 @@ Application orchestration.
   reducers `ui/window.rs` calls and compares each step to a golden snapshot.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
+- `state/obs_status.rs`: `ObsStatus`, the OBS connection status `AppState`
+  tracks.
 - `app_controller.rs`: top-level command routing and small per-command task
   dispatch. It delegates session, refresh, and output lifecycles to focused
   controller components. `app_controller/tests/` (tests only) holds the

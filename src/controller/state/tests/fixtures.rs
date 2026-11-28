@@ -3,9 +3,10 @@
 
 use std::time::Instant;
 
+use crate::controller::state::mixer::MixerInspectionInput;
 use crate::controller::state::{
-    AppState, MixerAudioRefreshState, MixerAudioRefreshTransition, MixerInspectionInput,
-    MixerVisibleAudioStatus, ObsStatus,
+    AppState, MixerAudioRefreshState, MixerAudioRefreshTransition, MixerVisibleAudioStatus,
+    ObsStatus,
 };
 use crate::domain::audio::AudioInput;
 use crate::domain::mixer::MixerAudioRequest;
