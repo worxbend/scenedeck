@@ -153,7 +153,7 @@ const DOMAIN_FL_CALLS: &[(&str, usize)] = &[
     ("domain/icon.rs", 32),
     ("domain/meter.rs", 12),
     ("domain/mixer.rs", 9),
-    ("domain/output.rs", 9),
+    ("domain/output.rs", 7),
     ("domain/role.rs", 13),
 ];
 
@@ -169,7 +169,7 @@ const DOMAIN_LANGUAGE_LOADERS: &[(&str, usize)] = &[
     ("domain/icon.rs", 33),
     ("domain/meter.rs", 13),
     ("domain/mixer.rs", 10),
-    ("domain/output.rs", 10),
+    ("domain/output.rs", 8),
     ("domain/role.rs", 14),
 ];
 

@@ -180,9 +180,11 @@ On disconnect or event-stream end, the client slot is cleared and a
 `rules.rs` holds the dependency directions: the domain is innermost, services
 see only the domain, storage and the OBS adapter see only the domain and
 `infra`, and `infra` is a leaf that imports no application module (so
-`i18n::init` takes a locale tag, not a domain `Language`). Inside the domain,
-it keeps the shared kernel (`domain::kernel`) from importing any other domain
-module. It also keeps
+`i18n::init` takes a locale tag, not a domain `Language`). `src/presentation/`
+sees only the domain and `infra`, and no layer under it (domain, services,
+storage, the OBS adapter) imports it. Inside the domain, `rules.rs` keeps the
+shared kernel (`domain::kernel`) from importing any other domain module. It
+also keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer
@@ -228,6 +230,13 @@ reconnect, and disconnect lifecycle event sequences without a running OBS.
 `src/domain/` contains stable app concepts such as scenes, roles, audio inputs,
 output status, graph, diagnostics, registry snapshots, graph dependency
 policies, appearance preferences, and OBS named lists.
+
+`src/presentation/` holds the localized labels of domain values, behind the
+`LocalizedLabel` trait. The controller writes some of them into the activity
+log and session reports, and the controller may not import `src/ui/`, so the
+labels live in this GTK-free layer instead of a UI presenter. Domain types
+still carrying their own `fl!` labels move here one enum at a time; CSS
+classes and icon names go to `src/ui/presenters/` instead.
 
 `src/services/` contains pure or mostly pure higher-level logic, such as Doctor
 checks, graph edge classification, live-switch validation, scene-hotkey

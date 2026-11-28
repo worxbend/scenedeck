@@ -126,7 +126,7 @@ true.
 | `infra` | `infra` only | `infra_is_a_leaf` |
 | `domain` | `domain`, `infra::{error, clock}` (also `infra::i18n` until P4-T10) | `domain_is_innermost` (outer modules only; the `infra` sub-path limit is not checked) |
 | `services` | `domain`, `infra` | `services_depend_only_on_domain` |
-| `presentation` | `domain`, `infra::i18n` | not yet (P4-T09) |
+| `presentation` | `domain`, `infra::i18n` | `presentation_is_gtk_free` (outer modules and GTK; the `infra` sub-path limit is not checked); `nothing_below_presentation_uses_it` keeps `services`, `storage` and `obs` off it |
 | `storage` | `domain`, `infra` | `storage_depends_only_on_domain_and_infra` |
 | `obs` | `domain`, `infra` | `obs_adapter_depends_only_on_domain_and_infra` |
 | `controller` | `domain`, `services`, `storage`, `obs`, `infra`, `presentation` | not yet (P8-T16 forbids `state` and `ui`) |

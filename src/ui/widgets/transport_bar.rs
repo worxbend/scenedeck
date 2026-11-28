@@ -7,6 +7,7 @@ use crate::domain::{
     output::{OutputKind, OutputRunState, OutputStatus},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 use crate::ui::{navigation::NavigationContext, workspace};
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, FlowBox, MenuButton, Orientation, Popover};

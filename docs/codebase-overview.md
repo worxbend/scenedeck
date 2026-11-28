@@ -229,6 +229,15 @@ OBS WebSocket integration.
 
 No other module should import `obws` directly.
 
+`src/presentation/`
+
+Localized labels for domain values. Depends on `src/domain/` and
+`infra::i18n` only; the domain, services, storage and the OBS adapter must not
+import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
+`value.label()`.
+
+- `outputs.rs`: `OutputKind` labels.
+
 `src/services/`
 
 Higher-level logic over domain types.

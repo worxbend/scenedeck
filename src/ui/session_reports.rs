@@ -8,6 +8,7 @@ use crate::{
         workflow::ActivityOrigin,
     },
     infra::i18n::LANGUAGE_LOADER,
+    presentation::LocalizedLabel,
     storage::report_export::Format,
 };
 use adw::prelude::*;

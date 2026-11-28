@@ -11,6 +11,7 @@ use crate::{
     },
     domain::preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
     infra::i18n::LANGUAGE_LOADER,
+    presentation::LocalizedLabel,
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, CheckButton, Label, Orientation};

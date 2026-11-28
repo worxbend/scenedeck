@@ -1,0 +1,19 @@
+//! Localized text for domain values.
+//!
+//! The domain returns values; this module turns them into the words an
+//! operator reads, in the active locale. The controller writes some of these
+//! words into the activity log and session reports, and the controller may not
+//! depend on `src/ui/`, so the labels live here rather than in a GTK presenter.
+//! It depends on `src/domain/` and `infra::i18n` only, and builds no widgets.
+
+pub(crate) mod outputs;
+
+/// A domain value's name in the active locale.
+///
+/// Callers import the trait to call `value.label()`, so a module that shows
+/// localized text says so in its imports, and the architecture tests can see
+/// that nothing below this layer does.
+pub(crate) trait LocalizedLabel {
+    /// The value's name in the active locale.
+    fn label(&self) -> String;
+}

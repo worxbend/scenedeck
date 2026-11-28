@@ -9,6 +9,7 @@ use i18n_embed_fl::fl;
 
 use crate::domain::output::{OutputKind, OutputStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 
 pub(crate) fn output_label(
     kind: OutputKind,

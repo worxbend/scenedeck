@@ -25,16 +25,6 @@ pub enum OutputKind {
     Record,
 }
 
-impl OutputKind {
-    /// User-facing name of this output.
-    pub fn label(self) -> String {
-        match self {
-            Self::Stream => fl!(LANGUAGE_LOADER, "window-output-kind-stream"),
-            Self::Record => fl!(LANGUAGE_LOADER, "window-output-kind-record"),
-        }
-    }
-}
-
 /// OBS output lifecycle state normalized for UI display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputRunState {

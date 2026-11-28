@@ -463,6 +463,7 @@ fn domain_is_innermost() {
             "crate::storage",
             "crate::services",
             "crate::state",
+            "crate::presentation",
         ]),
         &[],
     );
@@ -471,6 +472,54 @@ fn domain_is_innermost() {
         offenders.is_empty(),
         "src/domain/ must not depend on any outer module. Move the shared \
          concept into the domain, or pass the value in:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// Localized labels sit above the domain and below everything that shows them.
+///
+/// The controller writes labels into the activity log, so they cannot live
+/// in `src/ui/`; they cannot live in the domain either, or every rule would
+/// depend on the active locale. `src/presentation/` reads domain values and
+/// the Fluent loader; it never reaches GTK or the layers that orchestrate.
+#[test]
+fn presentation_is_gtk_free() {
+    let mut forbidden = GTK.to_vec();
+    forbidden.extend(crate_modules(&[
+        "crate::ui",
+        "crate::controller",
+        "crate::state",
+        "crate::storage",
+        "crate::obs",
+        "crate::services",
+    ]));
+    let offenders = violations("presentation", &forbidden, &[]);
+
+    assert!(
+        offenders.is_empty(),
+        "src/presentation/ may depend on src/domain/ and infra::i18n only. \
+         Translate the domain value; let the caller decide where the text \
+         goes:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// The layers under presentation return values, never localized text.
+///
+/// Services, storage and the OBS adapter hand domain values up; whoever shows
+/// or logs them picks the words. `domain_is_innermost` covers the domain.
+#[test]
+fn nothing_below_presentation_uses_it() {
+    let presentation = crate_modules(&["crate::presentation"]);
+    let mut offenders = violations("services", &presentation, &[]);
+    offenders.extend(violations("storage", &presentation, &[]));
+    offenders.extend(violations("obs", &presentation, &[]));
+
+    assert!(
+        offenders.is_empty(),
+        "src/services/, src/storage/ and src/obs/ must not depend on \
+         src/presentation/. Return the domain value and let the caller \
+         label it:\n{}",
         offenders.join("\n")
     );
 }
