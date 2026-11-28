@@ -20,13 +20,13 @@ use crate::controller::state::{
 };
 use crate::domain::mixer::{MixerGrouping, MixerMode};
 use crate::domain::{audio::gain::Decibels, audio::AudioInput, kernel::identity::InputName};
-use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::audio_card;
 use crate::ui::widgets::status_page::status_page;
 use crate::ui::{index_of, insert_compact_flow_child, string_list};
+use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 use i18n_embed_fl::fl;
 
 type MixerBinding = (

@@ -1,7 +1,4 @@
-use i18n_embed_fl::fl;
-
 use super::kernel::identity::{InputName, ObsIdentified, SceneName};
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 pub mod gain;
 
@@ -15,15 +12,6 @@ pub enum AudioSourceScope {
 }
 
 impl AudioSourceScope {
-    pub fn label(self) -> String {
-        match self {
-            Self::Global => fl!(LANGUAGE_LOADER, "audio-scope-global"),
-            Self::ActiveScene => fl!(LANGUAGE_LOADER, "audio-scope-active"),
-            Self::NestedScene => fl!(LANGUAGE_LOADER, "audio-scope-nested"),
-            Self::Group => fl!(LANGUAGE_LOADER, "audio-scope-group"),
-        }
-    }
-
     pub const fn css_class(self) -> &'static str {
         match self {
             Self::Global => "audio-scope-global",

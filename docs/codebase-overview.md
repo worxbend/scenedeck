@@ -238,6 +238,7 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 
 - `appearance.rs`: the Settings language picker names (autonyms, plus the
   localized system-default entry).
+- `audio.rs`: Audio context labels: `AudioSourceScope`.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label and the
   Inventory role descriptions.

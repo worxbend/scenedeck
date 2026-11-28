@@ -15,11 +15,11 @@ use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::workflow::ScopeBinding;
 use crate::domain::{audio::AudioInput, kernel::identity::InputName};
-use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::services::audio_debounce::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::{icon_picker, volume_meter};
+use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
 /// Icon on the card's overflow button, which opens the icon chooser.
 const OVERFLOW_ICON: &str = "view-more-symbolic";

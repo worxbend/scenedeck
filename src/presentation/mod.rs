@@ -7,6 +7,7 @@
 //! It depends on `src/domain/` and `infra::i18n` only, and builds no widgets.
 
 pub(crate) mod appearance;
+pub(crate) mod audio;
 pub(crate) mod outputs;
 pub(crate) mod program;
 pub(crate) mod session;
