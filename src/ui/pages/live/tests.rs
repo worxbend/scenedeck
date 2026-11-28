@@ -262,7 +262,7 @@ fn native_audio_refresh_retains_controls_until_their_owner_changes() {
             root,
             "adding an input replaced an unrelated fader"
         );
-        nav.state.borrow_mut().workspace.invalidate();
+        nav.state.borrow_mut().workspace.invalidate(0);
         rebuild_audio_cards(&live, &[], &nav);
         assert!(
             live.audio_cards.borrow().is_empty(),

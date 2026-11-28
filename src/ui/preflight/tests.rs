@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::clock::Now;
 use crate::{
     domain::{
         operator_action::ActionTarget,
@@ -150,7 +151,7 @@ fn native_preflight_saves_actual_connection_and_retires_checkmarks() {
         toggle(&report, "preflight-manual-0", true);
         {
             let mut state = nav.state.borrow_mut();
-            state.invalidate_collection_runtime();
+            state.invalidate_collection_runtime(Now::fixture(0));
             state.scene_collections.current = Some("Wrong collection".into());
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.dirty = false;

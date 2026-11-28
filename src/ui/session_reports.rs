@@ -17,7 +17,6 @@ use std::{
     cell::{Cell, RefCell},
     path::{Path, PathBuf},
     rc::Rc,
-    time::Instant,
 };
 
 /// A failed export, kept with its snapshot so the close dialog can retry it.
@@ -396,7 +395,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 return;
             };
             let mut state = nav.state.borrow_mut();
-            state.collect_report(Instant::now(), crate::infra::clock::unix_ms());
+            state.collect_report(crate::infra::clock::Now::capture());
             let entries = state.report_list();
             let index = selected
                 .borrow()
@@ -567,6 +566,7 @@ mod tests {
     use super::*;
     use crate::controller::state::ObsStatus;
     use crate::domain::obs::ConnectionInfo;
+    use crate::infra::clock::Now;
     use crate::ui::{
         preflight::tests::{find, window},
         test_support::{navigation, pump, pump_until},
@@ -575,20 +575,23 @@ mod tests {
 
     fn connect(nav: &NavigationContext, name: &str) {
         let mut state = nav.state.borrow_mut();
-        state.apply_connected(ConnectionInfo {
-            connection_id: name.into(),
-            endpoint: "fixture:4455".into(),
-            obs_version: "fixture".into(),
-            websocket_version: "5".into(),
-            available_requests: Vec::new(),
-            supported_image_formats: Vec::new(),
-        });
+        state.apply_connected(
+            ConnectionInfo {
+                connection_id: name.into(),
+                endpoint: "fixture:4455".into(),
+                obs_version: "fixture".into(),
+                websocket_version: "5".into(),
+                available_requests: Vec::new(),
+                supported_image_formats: Vec::new(),
+            },
+            Now::fixture(0),
+        );
         state.scene_collections.current = Some("Interview".into());
         state.scene_inventory.current_id = Some("Camera <b>literal</b>".into());
         state
-            .capture_bookmark("Topic one", Instant::now(), 50)
+            .capture_bookmark("Topic one", Now::fixture(50))
             .unwrap();
-        state.collect_report(Instant::now(), 60);
+        state.collect_report(Now::fixture(60));
     }
 
     #[test]
@@ -628,7 +631,7 @@ mod tests {
             assert!(!text.uses_markup());
             nav.state
                 .borrow_mut()
-                .reset_obs_session(ObsStatus::Disconnected);
+                .reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             connect(&nav, "Second");
             assert!(
                 title.text().contains("First"),

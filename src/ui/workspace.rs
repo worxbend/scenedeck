@@ -4,6 +4,7 @@ use crate::controller::{command::AppCommand, state::ObsStatus};
 use crate::domain::{
     control::ControlAction, workflow::ActivityOrigin, workspace::WorkspaceRequest,
 };
+use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use i18n_embed_fl::fl;
@@ -299,17 +300,22 @@ fn act_expected(
             ControlAction::RecordChapter(_) => Some(OutputResultKind::RecordingChapter),
             _ => None,
         };
-        if let Some(kind) = kind {
-            request.result_id = Some(nav.state.borrow_mut().workspace.output_results.request(
-                kind,
-                request.scope.clone(),
-                crate::infra::clock::unix_ms(),
-            ));
+        let now = Now::capture();
+        {
+            let mut state = nav.state.borrow_mut();
+            if let Some(kind) = kind {
+                let scope = request.scope.clone();
+                request.result_id = Some(state.workspace.output_results.request(
+                    kind,
+                    scope,
+                    now.unix_ms,
+                ));
+            }
+            let description = action_description(&action);
+            state
+                .workspace
+                .log(ActivityOrigin::Requested, description, now.unix_ms);
         }
-        nav.state
-            .borrow_mut()
-            .workspace
-            .log(ActivityOrigin::Requested, action_description(&action));
         nav.dispatch(AppCommand::WorkspaceAction {
             request,
             action,
@@ -342,7 +348,9 @@ pub(super) fn dispatch_queued_toggle(nav: &NavigationContext) {
                 state.workspace.queued_toggles.clear();
                 let message = fl!(LANGUAGE_LOADER, "control-stale");
                 state.workspace.result.clone_from(&message);
-                state.workspace.log(ActivityOrigin::Failed, message);
+                state
+                    .workspace
+                    .log(ActivityOrigin::Failed, message, Now::capture().unix_ms);
                 return;
             }
         }

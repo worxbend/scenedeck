@@ -8,6 +8,7 @@ use crate::controller::event::OutputCommandFailureRecovery;
 use crate::controller::state::{ObsStatus, Page};
 use crate::controller::test_support::output;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::infra::clock::Now;
 
 fn command_failure_recovery(
     message: &str,
@@ -52,9 +53,9 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
             active: true,
         },
     ] {
-        state.note_command_intent(&cmd, 1);
+        state.note_command_intent(&cmd, Now::fixture(1));
     }
-    state.note_command_intent(&AppCommand::Disconnect, 1);
+    state.note_command_intent(&AppCommand::Disconnect, Now::fixture(1));
     assert_eq!(
         state.workspace.activity.entries.len(),
         3,
@@ -66,7 +67,7 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
             kind: OutputKind::Record,
             active: false,
         },
-        1,
+        Now::fixture(1),
     );
     assert_eq!(
         state.workspace.recording_stop_result, None,
@@ -79,7 +80,7 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
             kind: OutputKind::Record,
             active: false,
         },
-        2,
+        Now::fixture(2),
     );
     assert_eq!(
         state.workspace.recording_stop_result, None,
@@ -92,7 +93,7 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
             kind: OutputKind::Record,
             active: false,
         },
-        3,
+        Now::fixture(3),
     );
     let ticket = state
         .workspace
@@ -103,7 +104,7 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
             kind: OutputKind::Record,
             active: false,
         },
-        4,
+        Now::fixture(4),
     );
     assert_eq!(
         state.workspace.recording_stop_result,
@@ -128,7 +129,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
         std::time::Instant::now(),
     );
     assert_eq!(
-        state.apply_output_event(&event, 1),
+        state.apply_output_event(&event, Now::fixture(1)),
         Some(OutputKind::Stream)
     );
     assert!(state.stream_active_since.is_some());
@@ -138,7 +139,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
         "changes are logged"
     );
     assert!(state.workspace.dirty);
-    state.apply_output_event(&event, 2);
+    state.apply_output_event(&event, Now::fixture(2));
     assert_eq!(state.workspace.activity.entries.len(), 1, "repeats are not");
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(
@@ -146,7 +147,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
             OutputStatus::inactive(),
             std::time::Instant::now(),
         ),
-        3,
+        Now::fixture(3),
     );
     assert!(state.stream_active_since.is_none());
 
@@ -157,17 +158,20 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
             active.clone(),
             std::time::Instant::now(),
         ),
-        4,
+        Now::fixture(4),
     );
     state.note_command_intent(
         &AppCommand::SetOutput {
             kind: OutputKind::Record,
             active: false,
         },
-        5,
+        Now::fixture(5),
     );
     assert!(state.workspace.recording_stop_result.is_some());
-    state.apply_output_event(&AppEvent::OutputCommandSucceeded(OutputKind::Record), 6);
+    state.apply_output_event(
+        &AppEvent::OutputCommandSucceeded(OutputKind::Record),
+        Now::fixture(6),
+    );
     assert_eq!(state.workspace.recording_stop_result, None);
 
     let stopped = OutputStatus {
@@ -176,7 +180,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
     };
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(OutputKind::Record, stopped, std::time::Instant::now()),
-        7,
+        Now::fixture(7),
     );
     assert_eq!(state.last_recording_path.as_deref(), Some("/tmp/take.mkv"));
     assert!(state.record_active_since.is_none());
@@ -186,7 +190,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
     };
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(OutputKind::Record, empty, std::time::Instant::now()),
-        8,
+        Now::fixture(8),
     );
     assert_eq!(state.last_recording_path.as_deref(), Some("/tmp/take.mkv"));
 
@@ -196,7 +200,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
             kind: OutputKind::Record,
             active: false,
         },
-        9,
+        Now::fixture(9),
     );
     let ticket = state.workspace.recording_stop_result.expect("ticket");
     let failure = OutputCommandFailureRecovery::with_failed_command_fallback_status(
@@ -205,7 +209,7 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
     );
     state.apply_output_event(
         &AppEvent::OutputCommandFailed(OutputKind::Record, failure),
-        10,
+        Now::fixture(10),
     );
     assert_eq!(state.workspace.recording_stop_result, None);
     assert!(state
@@ -214,7 +218,10 @@ fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
         .entries()
         .any(|entry| entry.id == ticket && entry.status == OutputResultStatus::Failed));
 
-    assert_eq!(state.apply_output_event(&AppEvent::Disconnected, 11), None);
+    assert_eq!(
+        state.apply_output_event(&AppEvent::Disconnected, Now::fixture(11)),
+        None
+    );
 }
 
 #[test]
@@ -229,7 +236,7 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
             OutputStatus::active(),
             start + std::time::Duration::from_secs(20),
         ),
-        20,
+        Now::fixture(20),
     );
     let revision = state.workspace.revision();
     let stopped = |path: &str| OutputStatus {
@@ -244,7 +251,7 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
             stopped("first.mkv"),
             start + std::time::Duration::from_secs(10),
         ),
-        21,
+        Now::fixture(21),
     );
     assert!(state.record_status.active);
     assert_eq!(state.health.output_activity(OutputKind::Record), Some(true));
@@ -265,7 +272,7 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
             OutputStatus::active_with_detail("new.mkv"),
             start + std::time::Duration::from_secs(30),
         ),
-        30,
+        Now::fixture(30),
     );
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(
@@ -273,16 +280,16 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
             stopped("older.mkv"),
             start + std::time::Duration::from_secs(15),
         ),
-        31,
+        Now::fixture(31),
     );
     assert_eq!(state.last_recording_path.as_deref(), Some("new.mkv"));
     assert!(state.record_status.active);
-    state.invalidate_collection_runtime();
+    state.invalidate_collection_runtime(Now::fixture(0));
     assert!(
         !state.accept_output_observation(OutputKind::Record, start),
         "collection retirement must retain connection-owned output ordering"
     );
-    state.reset_obs_session(ObsStatus::Disconnected);
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
     assert!(
         state.accept_output_observation(OutputKind::Record, start),
         "a new connection begins a new observation context"

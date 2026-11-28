@@ -308,6 +308,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::clock::Now;
     use crate::ui::{
         preflight::tests::{find, window},
         test_support::{navigation, pump},
@@ -444,9 +445,9 @@ mod tests {
             open().response("acknowledge");
             pump(Duration::from_millis(300));
             assert!(!root.is_visible());
-            nav.state
-                .borrow_mut()
-                .reset_obs_session(crate::controller::state::ObsStatus::Error("lost".into()));
+            let lost = crate::controller::state::ObsStatus::Error("lost".into());
+            nav.update(|state| state.reset_obs_session(lost, Now::fixture(0)))
+                .expect("no borrow is held between test steps");
             pump(Duration::from_millis(300));
             assert!(root.is_visible());
             assert!(find(&root, "health-summary")

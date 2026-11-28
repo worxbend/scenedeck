@@ -3,6 +3,7 @@
 
 use crate::controller::test_support::state::app_state;
 use crate::ui::window::*;
+use std::time::Instant;
 
 #[test]
 #[ignore = "requires a disposable GTK display; fake config/password, no OBS"]
@@ -124,6 +125,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
                 available_requests: Vec::new(),
                 supported_image_formats: Vec::new(),
             },
+            Now::fixture(0),
         );
         let sample = crate::domain::stats::ObsStats {
             disk_space_mb: Some(1024.0),

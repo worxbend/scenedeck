@@ -5,6 +5,7 @@ use crate::controller::test_support::deps::NoPassword;
 use crate::domain::{audio::AudioInput, role::SceneRole, scene::Scene};
 use crate::ui::test_support::{navigation, pump};
 use crate::ui::window::*;
+use std::time::Instant;
 
 fn capture(window: &gtk4::Window, name: &str) {
     let Some(directory) = std::env::var_os("SCENEDECK_UI_CAPTURE_DIR") else {
@@ -108,7 +109,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
             },
         );
         let sequence = nav.state.borrow().workspace.sequence;
-        apply_event(&nav, AppEvent::WorkspaceValuesChanged, None);
+        apply_event(&nav, AppEvent::WorkspaceValuesChanged, None, Now::capture());
         pump(Duration::from_millis(350));
         capture(&window, "global-controls-unrelated-action");
         assert_eq!(
@@ -167,7 +168,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
             };
             drop(state);
             nav.state.borrow_mut().workspace.dirty = false;
-            apply_event(&nav, event, None);
+            apply_event(&nav, event, None, Now::capture());
             pump(Duration::from_millis(280));
         };
         complete(snapshot.clone());
@@ -270,11 +271,17 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
         capture(&window, "live-before");
         // Real transitions also emit value notifications. These must not
         // retire Studio mode and dim every card during the follow-up read.
-        apply_event(&nav, AppEvent::WorkspaceValuesChanged, Some(&ui));
+        apply_event(
+            &nav,
+            AppEvent::WorkspaceValuesChanged,
+            Some(&ui),
+            Now::capture(),
+        );
         apply_event(
             &nav,
             AppEvent::CurrentSceneChanged("Other".into()),
             Some(&ui),
+            Now::capture(),
         );
         apply_event(
             &nav,
@@ -282,6 +289,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
                 scene: Some("Other".into()),
             },
             Some(&ui),
+            Now::capture(),
         );
         pump(Duration::from_millis(80));
         capture(&window, "live-reading");
@@ -310,6 +318,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
                 result: Ok(inputs),
             },
             Some(&ui),
+            Now::capture(),
         );
         pump(Duration::from_millis(80));
         capture(&window, "live-after");
@@ -350,6 +359,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
                         volume_db: db,
                     },
                     Some(&ui),
+                    Now::capture(),
                 );
                 apply_event(
                     &nav,
@@ -358,6 +368,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
                         muted: db < -10.0,
                     },
                     Some(&ui),
+                    Now::capture(),
                 );
                 pump(Duration::from_millis(40));
                 assert_eq!(

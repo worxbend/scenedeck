@@ -16,6 +16,7 @@ use crate::controller::test_support::events::{wait_until, TEST_DEADLINE};
 use crate::controller::test_support::output;
 use crate::controller::test_support::state::app_state;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 
 impl AppController {
@@ -505,7 +506,7 @@ fn command_failure_with_its_own_status_readback_failing_unblocks_the_output() {
         mark_obs_connected(&mut state);
         output::fail_command(&mut state, other, "existing error");
         for event in &events {
-            state.apply_output_event(event, 0);
+            state.apply_output_event(event, Now::fixture(0));
         }
         assert_obs_connected(&state);
         assert_eq!(
@@ -582,7 +583,7 @@ fn stop_failure_with_both_status_readbacks_failing_unblocks_the_output() {
         mark_obs_connected(&mut state);
         output::fail_command(&mut state, other, "existing error");
         for event in &events {
-            state.apply_output_event(event, 0);
+            state.apply_output_event(event, Now::fixture(0));
         }
         assert_obs_connected(&state);
         assert_eq!(

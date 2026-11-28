@@ -1,8 +1,9 @@
 use super::*;
 use crate::domain::{audio_preset::*, workflow::ActivityOrigin};
+use crate::infra::clock::Now;
 
 impl AppState {
-    pub(crate) fn start_preset(&mut self, mut plan: PresetPlan) -> Option<PresetPlan> {
+    pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
         if !plan.valid()
             || plan.epoch != self.workspace.epoch
             || plan.scope != self.workflow_scope()
@@ -21,6 +22,7 @@ impl AppState {
         self.workspace.log(
             ActivityOrigin::Requested,
             format!("{}: {}", fl!(LANGUAGE_LOADER, "preset-apply"), plan.name),
+            now.unix_ms,
         );
         Some(plan)
     }
@@ -30,6 +32,7 @@ impl AppState {
         id: u64,
         index: usize,
         outcome: PresetOutcome,
+        now: Now,
     ) {
         let Some(run) = self.preset_run.as_mut().filter(|run| {
             run.plan.id == id && run.plan.epoch == epoch && epoch == self.workspace.epoch
@@ -57,9 +60,9 @@ impl AppState {
             ActivityOrigin::Observed
         };
         *previous = outcome;
-        self.workspace.log(origin, description);
+        self.workspace.log(origin, description, now.unix_ms);
     }
-    pub(crate) fn reject_preset(&mut self, epoch: u64, id: u64) {
+    pub(crate) fn reject_preset(&mut self, epoch: u64, id: u64, now: Now) {
         let count = self.preset_run.as_ref().map_or(0, |run| run.outcomes.len());
         for index in 0..count {
             self.preset_progress(
@@ -71,10 +74,11 @@ impl AppState {
                     detail: Some(fl!(LANGUAGE_LOADER, "preset-unavailable")),
                     ..Default::default()
                 },
+                now,
             );
         }
     }
-    pub(crate) fn retire_preset(&mut self) {
+    pub(crate) fn retire_preset(&mut self, now: Now) {
         let Some(run) = self.preset_run.as_ref() else {
             return;
         };
@@ -89,7 +93,7 @@ impl AppState {
             } else {
                 PresetPhase::Unconfirmed
             };
-            self.preset_progress(epoch, id, index, outcome);
+            self.preset_progress(epoch, id, index, outcome, now);
         }
     }
     pub(crate) fn preset_terminal(
@@ -184,8 +188,8 @@ mod tests {
     #[test]
     fn retirement_retains_partial_acknowledgements_without_replaying_or_crossing_runs() {
         let (mut state, plan) = fixture();
-        let plan = state.start_preset(plan).unwrap();
-        assert!(state.start_preset(plan.clone()).is_none());
+        let plan = state.start_preset(plan, Now::fixture(0)).unwrap();
+        assert!(state.start_preset(plan.clone(), Now::fixture(0)).is_none());
         state.preset_progress(
             plan.epoch,
             plan.id,
@@ -194,8 +198,9 @@ mod tests {
                 phase: PresetPhase::Running,
                 ..Default::default()
             },
+            Now::fixture(0),
         );
-        state.invalidate_collection_runtime();
+        state.invalidate_collection_runtime(Now::fixture(0));
         assert_eq!(
             state.preset_run.as_ref().unwrap().outcomes[0].phase,
             PresetPhase::Unconfirmed
@@ -208,6 +213,7 @@ mod tests {
                 phase: PresetPhase::Observed,
                 ..Default::default()
             },
+            Now::fixture(0),
         );
         assert_eq!(
             state.preset_run.as_ref().unwrap().outcomes[0].phase,
@@ -242,7 +248,7 @@ mod tests {
         state.scene_collections.current = Some("Show".into());
         let mut next = plan.clone();
         next.epoch = state.workspace.epoch;
-        let next = state.start_preset(next).unwrap();
+        let next = state.start_preset(next, Now::fixture(0)).unwrap();
         assert_ne!(next.id, plan.id);
         state.preset_terminal(&evidence);
         assert_eq!(
@@ -253,19 +259,25 @@ mod tests {
     #[test]
     fn duplicate_or_out_of_order_completions_cannot_erase_confirmed_results() {
         let (mut state, plan) = fixture();
-        let plan = state.start_preset(plan).unwrap();
+        let plan = state.start_preset(plan, Now::fixture(0)).unwrap();
         let observed = PresetOutcome {
             phase: PresetPhase::Observed,
             gain_ack: true,
             observed: Some(plan.inputs[0].desired.clone()),
             ..Default::default()
         };
-        state.preset_progress(plan.epoch, plan.id, 0, observed.clone());
-        state.preset_progress(plan.epoch, plan.id, 0, PresetOutcome::default());
-        state.reject_preset(plan.epoch, plan.id);
+        state.preset_progress(plan.epoch, plan.id, 0, observed.clone(), Now::fixture(0));
+        state.preset_progress(
+            plan.epoch,
+            plan.id,
+            0,
+            PresetOutcome::default(),
+            Now::fixture(0),
+        );
+        state.reject_preset(plan.epoch, plan.id, Now::fixture(0));
         assert_eq!(state.preset_run.as_ref().unwrap().outcomes[0], observed);
         let mut old = plan;
         old.reviewed = Instant::now() - PRESET_REVIEW_WINDOW - std::time::Duration::from_secs(1);
-        assert!(state.start_preset(old).is_none());
+        assert!(state.start_preset(old, Now::fixture(0)).is_none());
     }
 }

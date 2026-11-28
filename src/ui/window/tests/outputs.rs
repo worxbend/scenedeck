@@ -1,6 +1,7 @@
 //! Output events: readback failures and stop evidence against newer status.
 
 use crate::ui::window::*;
+use std::time::Instant;
 
 #[test]
 #[ignore = "requires isolated GTK navigation and synthetic output observations"]
@@ -17,6 +18,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                 start + Duration::from_secs(20),
             ),
             None,
+            Now::capture(),
         );
         apply_event(
             &nav,
@@ -25,6 +27,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                 command_at: start,
             },
             None,
+            Now::capture(),
         );
         assert!(
             nav.state.borrow().record_status.active,
@@ -43,6 +46,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                     observed_at: start + Duration::from_secs(second),
                 },
                 None,
+                Now::capture(),
             );
             assert_eq!(
                 nav.state
@@ -61,6 +65,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                 start + Duration::from_secs(25),
             ),
             None,
+            Now::capture(),
         );
         assert_eq!(
             nav.state.borrow().record_status.state,
@@ -75,6 +80,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                 start + Duration::from_secs(40),
             ),
             None,
+            Now::capture(),
         );
         assert_eq!(
             nav.state.borrow().health.alerts(Instant::now())[0].kind,

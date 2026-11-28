@@ -511,7 +511,11 @@ impl Editor {
         {
             return;
         }
-        let plan = self.nav.state.borrow_mut().start_preset(plan);
+        let plan = self
+            .nav
+            .state
+            .borrow_mut()
+            .start_preset(plan, crate::infra::clock::Now::capture());
         if let Some(plan) = plan {
             self.review.borrow_mut().take();
             self.nav

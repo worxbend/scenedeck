@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::clock::Now;
 use crate::{
     domain::{audio::AudioInput, operator_input::InputIdentity},
     storage::show_workspaces::RegistryTarget,
@@ -289,6 +290,7 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
                 detail: Some("fixture readback unavailable".into()),
                 ..Default::default()
             },
+            Now::fixture(0),
         );
         show(parent.upcast_ref(), &nav);
         let editor = window("audio-presets");

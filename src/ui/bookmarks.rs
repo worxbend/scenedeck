@@ -12,11 +12,7 @@ use crate::{
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, Label, Orientation};
 use i18n_embed_fl::fl;
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 thread_local! {
     static FAILURES: RefCell<Vec<(u64, background_io::FailureEvidence)>> = const { RefCell::new(Vec::new()) };
@@ -314,11 +310,10 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
             } else {
                 name.text().to_string()
             };
-            let result = nav.state.borrow_mut().capture_bookmark(
-                &title,
-                Instant::now(),
-                crate::infra::clock::unix_ms(),
-            );
+            let result = nav
+                .state
+                .borrow_mut()
+                .capture_bookmark(&title, crate::infra::clock::Now::capture());
             match result {
                 Ok(_) => {
                     save(&nav);
@@ -359,7 +354,11 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                     move || {
                         crate::storage::bookmarks::read(&path).map_err(|error| error.to_string())
                     },
-                    move |result| nav.state.borrow_mut().load_bookmarks(result),
+                    move |result| {
+                        nav.state
+                            .borrow_mut()
+                            .load_bookmarks(result, crate::infra::clock::Now::capture())
+                    },
                 );
             } else {
                 save(&nav);
@@ -458,6 +457,7 @@ fn row(nav: &NavigationContext, note: &Bookmark) -> GtkBox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::clock::Now;
     use crate::ui::{
         preflight::tests::{find, window},
         test_support::{navigation, pump, pump_until},
@@ -471,15 +471,19 @@ mod tests {
     };
 
     fn connect(nav: &NavigationContext) {
+        let now = Now::capture();
         let mut state = nav.state.borrow_mut();
-        state.apply_connected(ConnectionInfo {
-            connection_id: "podcast".into(),
-            endpoint: "fixture:4455".into(),
-            obs_version: "fixture".into(),
-            websocket_version: "5".into(),
-            available_requests: Vec::new(),
-            supported_image_formats: Vec::new(),
-        });
+        state.apply_connected(
+            ConnectionInfo {
+                connection_id: "podcast".into(),
+                endpoint: "fixture:4455".into(),
+                obs_version: "fixture".into(),
+                websocket_version: "5".into(),
+                available_requests: Vec::new(),
+                supported_image_formats: Vec::new(),
+            },
+            now,
+        );
         state.scene_collections.current = Some("Interview".into());
         state.scene_inventory.current_id = Some("Camera".into());
         state.apply_output_event(
@@ -491,9 +495,9 @@ mod tests {
                     detail: None,
                     duration_ms: Some(42_000),
                 },
-                Instant::now(),
+                now.instant,
             ),
-            crate::infra::clock::unix_ms(),
+            now,
         );
     }
 
@@ -598,7 +602,9 @@ mod tests {
                 2
             );
 
-            nav.state.borrow_mut().invalidate_collection_runtime();
+            nav.state
+                .borrow_mut()
+                .invalidate_collection_runtime(Now::fixture(0));
             nav.state.borrow_mut().scene_collections.current = Some("Other".into());
             pump(Duration::from_millis(250));
             assert!(!add.is_sensitive());
@@ -616,11 +622,13 @@ mod tests {
 
             nav.state
                 .borrow_mut()
-                .reset_obs_session(ObsStatus::Disconnected);
+                .reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             let stored = crate::storage::bookmarks::read(&path).unwrap();
             let fresh = crate::controller::test_support::state::app_state();
             *nav.state.borrow_mut() = fresh;
-            nav.state.borrow_mut().load_bookmarks(Ok(stored));
+            nav.state
+                .borrow_mut()
+                .load_bookmarks(Ok(stored), Now::fixture(0));
             show(parent.upcast_ref(), &nav);
             let reopened = window("bookmarks-window");
             pump(Duration::from_millis(100));
@@ -660,6 +668,7 @@ mod tests {
             std::fs::write(&path, "{broken").unwrap();
             nav.state.borrow_mut().load_bookmarks(
                 crate::storage::bookmarks::read(&path).map_err(|error| error.to_string()),
+                Now::fixture(0),
             );
             connect(&nav);
             let parent = adw::Window::builder()

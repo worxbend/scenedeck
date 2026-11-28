@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::clock::Now;
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
@@ -88,14 +89,17 @@ fn isolated_config_dir(suffix: &str) -> std::path::PathBuf {
 }
 
 fn connect_report(state: &mut AppState) {
-    state.apply_connected(crate::domain::obs::ConnectionInfo {
-        connection_id: "report-fixture".into(),
-        endpoint: "fixture:4455".into(),
-        obs_version: "fixture".into(),
-        websocket_version: "5".into(),
-        available_requests: Vec::new(),
-        supported_image_formats: Vec::new(),
-    });
+    state.apply_connected(
+        crate::domain::obs::ConnectionInfo {
+            connection_id: "report-fixture".into(),
+            endpoint: "fixture:4455".into(),
+            obs_version: "fixture".into(),
+            websocket_version: "5".into(),
+            available_requests: Vec::new(),
+            supported_image_formats: Vec::new(),
+        },
+        Now::fixture(0),
+    );
 }
 
 fn close_failure() -> Option<adw::MessageDialog> {
@@ -156,6 +160,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
         nav.state.borrow_mut().workspace.log(
             crate::domain::workflow::ActivityOrigin::Observed,
             "after cancelled exit".into(),
+            0,
         );
         detached.close();
         iterate_until(|| close_failure().is_some());
@@ -173,9 +178,10 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
         // even though no write can be admitted until it is reloaded/repaired.
         let detached = adw::Window::builder().application(&app).build();
         detached.present();
-        nav.state
-            .borrow_mut()
-            .reset_obs_session(crate::controller::state::ObsStatus::Disconnected);
+        nav.state.borrow_mut().reset_obs_session(
+            crate::controller::state::ObsStatus::Disconnected,
+            Now::fixture(0),
+        );
         connect_report(&mut nav.state.borrow_mut());
         std::fs::write(&path, b"broken history").unwrap();
         nav.state
@@ -250,7 +256,7 @@ fn final_stats_exit(quit: bool) {
             assert!(ui::test_support::pump_until(Duration::from_secs(3), || weak_window.upgrade().is_none()));
             {
                 let mut state = state.borrow_mut();
-                state.capture_bookmark("final note", Instant::now(), 20).unwrap();
+                state.capture_bookmark("final note", Now::fixture(20)).unwrap();
                 let scope = state.workflow_scope();
                 state.workspace.output_results.request(crate::domain::output_result::OutputResultKind::ReplaySave, scope, 21);
             }

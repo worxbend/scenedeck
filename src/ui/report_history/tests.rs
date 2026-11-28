@@ -11,16 +11,19 @@ use crate::{
 
 fn connect(nav: &NavigationContext, name: &str) {
     let mut state = nav.state.borrow_mut();
-    state.apply_connected(ConnectionInfo {
-        connection_id: name.into(),
-        endpoint: "fixture:4455".into(),
-        obs_version: "fixture".into(),
-        websocket_version: "5".into(),
-        available_requests: Vec::new(),
-        supported_image_formats: Vec::new(),
-    });
+    state.apply_connected(
+        ConnectionInfo {
+            connection_id: name.into(),
+            endpoint: "fixture:4455".into(),
+            obs_version: "fixture".into(),
+            websocket_version: "5".into(),
+            available_requests: Vec::new(),
+            supported_image_formats: Vec::new(),
+        },
+        Now::fixture(0),
+    );
     state.scene_collections.current = Some("Podcast".into());
-    state.collect_report(Instant::now(), crate::infra::clock::unix_ms());
+    state.collect_report(Now::capture());
 }
 
 fn done(nav: &NavigationContext) {
@@ -80,10 +83,11 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         let original = path.with_extension("backup");
         std::fs::rename(&path, &original).unwrap();
         std::fs::create_dir(&path).unwrap();
-        nav.state
-            .borrow_mut()
-            .workspace
-            .log(ActivityOrigin::Observed, "Retain this after failure".into());
+        nav.state.borrow_mut().workspace.log(
+            ActivityOrigin::Observed,
+            "Retain this after failure".into(),
+            0,
+        );
         save(&nav.state, true, false);
         done(&nav);
         assert!(nav.state.borrow().report_history.save_error.is_some());
@@ -117,7 +121,7 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         nav.state
             .borrow_mut()
             .workspace
-            .log(ActivityOrigin::Observed, "Disabled".into());
+            .log(ActivityOrigin::Observed, "Disabled".into(), 0);
         save(&nav.state, true, false);
         tick(&nav.state);
         done(&nav);
@@ -133,7 +137,7 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         for name in ["Second", "Third"] {
             nav.state
                 .borrow_mut()
-                .reset_obs_session(ObsStatus::Disconnected);
+                .reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             connect(&nav, name);
         }
         save(&nav.state, true, false);
@@ -149,7 +153,7 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         );
         nav.state
             .borrow_mut()
-            .capture_bookmark("Keep this bookmark", Instant::now(), 10)
+            .capture_bookmark("Keep this bookmark", Now::fixture(10))
             .unwrap();
         click(&dialog, "history-clear");
         window("history-clear-confirm")
@@ -224,7 +228,7 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
         {
             let mut state = nav.state.borrow_mut();
             state
-                .capture_bookmark("Final note", Instant::now(), 20)
+                .capture_bookmark("Final note", Now::fixture(20))
                 .unwrap();
             let scope = state.workflow_scope();
             state.workspace.output_results.request(

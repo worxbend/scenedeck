@@ -12,6 +12,7 @@ use crate::domain::graph::SceneGraph;
 use crate::domain::meter::InputLevels;
 use crate::domain::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::output::OutputStatus;
+use crate::infra::clock::Now;
 
 fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     state
@@ -85,6 +86,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     state.workspace.log(
         crate::domain::workflow::ActivityOrigin::Observed,
         "old observation".into(),
+        0,
     );
     state.set_mixer_audio_loading("B".into())
 }
@@ -137,14 +139,17 @@ fn connecting_resets_outputs_to_unknown_and_records_the_session() {
     use crate::domain::output::OutputRunState;
     let mut state = app_state();
     state.stream_status = OutputStatus::new(true, OutputRunState::Active);
-    let status = state.apply_connected(crate::domain::obs::ConnectionInfo {
-        connection_id: "default".into(),
-        endpoint: "ws://obs:4455".into(),
-        obs_version: "32.2.2".into(),
-        websocket_version: "5.6".into(),
-        available_requests: vec!["GetVersion".into()],
-        supported_image_formats: vec!["png".into()],
-    });
+    let status = state.apply_connected(
+        crate::domain::obs::ConnectionInfo {
+            connection_id: "default".into(),
+            endpoint: "ws://obs:4455".into(),
+            obs_version: "32.2.2".into(),
+            websocket_version: "5.6".into(),
+            available_requests: vec!["GetVersion".into()],
+            supported_image_formats: vec!["png".into()],
+        },
+        Now::fixture(0),
+    );
     assert_eq!(status, state.obs_status);
     assert!(matches!(status, ObsStatus::Connected { obs_version } if obs_version == "32.2.2"));
     assert_eq!(state.stream_status.state, OutputRunState::Unknown);
@@ -168,7 +173,7 @@ fn resetting_the_session_forgets_all_runtime_caches_for_every_retirement_status(
             state.mixer_audio_refresh.loaded.is_some() && state.mixer_audio_refresh.error.is_some()
         );
 
-        state.reset_obs_session(status.clone());
+        state.reset_obs_session(status.clone(), Now::fixture(0));
 
         // Invalidation and the retirement notice each log a render.
         assert_collection_observations_cleared(&state, 23);
@@ -212,7 +217,7 @@ fn collection_invalidation_clears_observations_but_preserves_session_state() {
     let old = seed_collection_observations(&mut state);
     let before = state.clone();
 
-    state.invalidate_collection_runtime();
+    state.invalidate_collection_runtime(Now::fixture(0));
 
     assert_collection_observations_cleared(&state, 22);
     assert_eq!(state.obs_status, before.obs_status);
@@ -279,9 +284,9 @@ fn session_and_collection_invalidation_preserve_local_preferences() {
         seed_collection_observations(&mut state);
 
         if retire_session {
-            state.reset_obs_session(ObsStatus::Disconnected);
+            state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         } else {
-            state.invalidate_collection_runtime();
+            state.invalidate_collection_runtime(Now::fixture(0));
         }
 
         assert_eq!(

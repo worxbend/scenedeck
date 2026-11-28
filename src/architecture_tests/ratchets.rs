@@ -11,7 +11,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1214),
+    ("controller/state.rs", 1213),
     ("obs/client.rs", 879),
     ("ui/pages/inventory.rs", 1505),
     ("ui/pages/live.rs", 952),
@@ -20,7 +20,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/stats.rs", 912),
     ("ui/widgets/audio_card.rs", 884),
     ("ui/widgets/operating_panel.rs", 1613),
-    ("ui/window.rs", 1520),
+    ("ui/window.rs", 1519),
 ];
 
 /// Production files stay small enough to read in one sitting.
@@ -48,17 +48,17 @@ const APP_STATE_BORROW_PATTERNS: [&str; 3] =
 const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
     ("ui/action_catalog.rs", [0, 1, 1]),
     ("ui/action_shortcuts.rs", [0, 4, 4]),
-    ("ui/audio_presets.rs", [1, 11, 12]),
-    ("ui/bookmarks.rs", [12, 10, 24]),
+    ("ui/audio_presets.rs", [0, 11, 11]),
+    ("ui/bookmarks.rs", [8, 10, 23]),
     ("ui/command_palette.rs", [3, 6, 10]),
     ("ui/global_shortcuts.rs", [0, 4, 4]),
-    ("ui/health_alerts.rs", [7, 5, 13]),
+    ("ui/health_alerts.rs", [7, 5, 12]),
     ("ui/health_alerts/audio_editor.rs", [0, 5, 5]),
     ("ui/hotkeys.rs", [0, 4, 4]),
     ("ui/navigation.rs", [1, 6, 0]),
     ("ui/operator_picker.rs", [13, 18, 31]),
-    ("ui/pages/doctor.rs", [5, 6, 15]),
-    ("ui/pages/graph.rs", [5, 3, 12]),
+    ("ui/pages/doctor.rs", [4, 6, 15]),
+    ("ui/pages/graph.rs", [4, 3, 12]),
     ("ui/pages/inventory.rs", [0, 10, 10]),
     ("ui/pages/live.rs", [0, 7, 7]),
     ("ui/pages/mixer.rs", [6, 6, 12]),
@@ -72,7 +72,7 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
     ("ui/preflight/editor.rs", [0, 7, 7]),
     ("ui/previews.rs", [0, 5, 5]),
     ("ui/quick_actions.rs", [13, 25, 38]),
-    ("ui/report_history.rs", [1, 7, 11]),
+    ("ui/report_history.rs", [1, 6, 11]),
     ("ui/session_reports.rs", [2, 1, 4]),
     ("ui/sidebar.rs", [0, 1, 1]),
     ("ui/widgets/audio_card.rs", [1, 3, 4]),
@@ -83,8 +83,8 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
     ("ui/widgets/studio_controls.rs", [0, 5, 5]),
     ("ui/widgets/transport_bar.rs", [0, 2, 2]),
     ("ui/widgets/volume_meter.rs", [0, 1, 1]),
-    ("ui/window.rs", [30, 20, 57]),
-    ("ui/workspace.rs", [6, 0, 7]),
+    ("ui/window.rs", [30, 20, 56]),
+    ("ui/workspace.rs", [6, 0, 6]),
 ];
 
 /// Pages and widgets stop reaching into `AppState` directly.

@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{mpsc, Arc};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 type RefreshFn = Rc<dyn Fn()>;
 type StreamingChromeRef = Rc<RefCell<Option<StreamingChrome>>>;
@@ -23,6 +23,8 @@ use crate::controller::event::{AppEvent, FailedOperation};
 use crate::controller::state::{AppState, MixerAudioRefreshTransition, ObsStatus, Page};
 use crate::domain::appearance::ThemeMode;
 use crate::domain::output::{OutputKind, OutputStatus};
+use crate::domain::workflow::ActivityOrigin;
+use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::markup::plain_toast;
@@ -425,9 +427,10 @@ fn install_event_polling(
         app,
         event_rx,
         move |event| {
-            nav.state
-                .borrow_mut()
-                .collect_report(Instant::now(), crate::infra::clock::unix_ms());
+            let now = Now::capture();
+            // Collection copies only new evidence, so a call skipped because
+            // `update` met a borrow (it logs that) is caught up by the next one.
+            let _ = nav.update(|state| state.collect_report(now));
             let shell = event_ui.upgrade().and_then(|slot| slot.borrow().clone());
             let before = {
                 let state = nav.state.borrow();
@@ -436,10 +439,8 @@ fn install_event_polling(
                     state.workspace.revision(),
                 )
             };
-            apply_event(&nav, event, shell.as_ref());
-            nav.state
-                .borrow_mut()
-                .collect_report(Instant::now(), crate::infra::clock::unix_ms());
+            apply_event(&nav, event, shell.as_ref(), now);
+            let _ = nav.update(|state| state.collect_report(now));
             let changed = {
                 let state = nav.state.borrow();
                 before
@@ -459,10 +460,7 @@ fn install_event_polling(
         },
         move || {
             health_tick();
-            report_nav
-                .state
-                .borrow_mut()
-                .collect_report(Instant::now(), crate::infra::clock::unix_ms());
+            let _ = report_nav.update(|state| state.collect_report(Now::capture()));
             super::report_history::tick(&report_nav.state);
         },
     );
@@ -642,7 +640,7 @@ fn refresh_scene_inventory_views(nav: &NavigationContext, ui: Option<&EventUiCon
 /// to read badly inline, but the routing happens *inside* the match rather than
 /// in a pre-filter above it, so adding a variant to `AppEvent` is a compile
 /// error here instead of a panic when that event first arrives at runtime.
-fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiContext>) {
+fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiContext>, now: Now) {
     use crate::ui::pages::live::{rebuild_audio_cards, rebuild_scene_cards, show_live_view};
 
     match event {
@@ -652,19 +650,14 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 let message = crate::infra::error::AppError::Connection(terminal.reason.clone())
                     .user_message();
                 let status = ObsStatus::Error(message.clone());
-                show_no_session_ui(
-                    nav,
-                    ui,
-                    &status,
-                    &fl!(LANGUAGE_LOADER, "window-obs-connection-failed"),
-                );
+                show_no_session_ui(nav, ui, &status, now);
                 if let Some(ui) = ui {
                     ui.toast.add_toast(plain_toast(&message));
                 }
             }
             nav.state
                 .borrow_mut()
-                .apply_terminal_evidence(terminal, current);
+                .apply_terminal_evidence(terminal, current, now);
             if current {
                 if let Some(ui) = ui {
                     refresh_output_status_bar(nav, ui, OutputKind::Stream);
@@ -684,7 +677,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     .accepts_session_publication(generation, &event);
             if accepted {
                 let connected = matches!(*event, AppEvent::Connected(_));
-                apply_event(nav, *event, ui);
+                apply_event(nav, *event, ui, now);
                 if connected {
                     nav.state.borrow_mut().reports.bind_generation(generation);
                 }
@@ -696,7 +689,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 .borrow_mut()
                 .reconcile_observation(revision, *event);
             if let Some(event) = event {
-                apply_event(nav, event, ui);
+                apply_event(nav, event, ui, now);
             }
         }
         AppEvent::ActiveAudioLoading { scene } => {
@@ -727,22 +720,23 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 epoch,
                 sequence,
                 result_id,
+                now,
             );
         }
         AppEvent::CommandFailed { operation, error } => {
             match operation {
                 FailedOperation::ProfileReadback => nav.state.borrow_mut().profiles.current = None,
                 FailedOperation::CollectionReadback => {
-                    apply_event(nav, AppEvent::WorkspaceScopeChanging, ui);
+                    apply_event(nav, AppEvent::WorkspaceScopeChanging, ui, now);
                 }
                 FailedOperation::Command
                 | FailedOperation::Profile
                 | FailedOperation::Collection => {}
             }
-            report_failure(nav, ui, command_failure_message(operation, &error));
+            report_failure(nav, ui, command_failure_message(operation, &error), now);
         }
         AppEvent::EventsResynchronized => {
-            report_failure(nav, ui, fl!(LANGUAGE_LOADER, "events-resync-warning"));
+            report_failure(nav, ui, fl!(LANGUAGE_LOADER, "events-resync-warning"), now);
         }
         AppEvent::GraphInvalidated => {
             nav.state.borrow_mut().set_topology_loading();
@@ -801,6 +795,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     result,
                     action,
                 },
+                now,
             );
             if !accepted {
                 return;
@@ -828,13 +823,13 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             nav.state
                 .borrow_mut()
                 .workspace
-                .observe_studio_mode(enabled, Instant::now());
+                .observe_studio_mode(enabled, now.instant);
         }
         AppEvent::VirtualCameraChanged(active) => {
             nav.state
                 .borrow_mut()
                 .workspace
-                .observe_virtual_camera(active, Instant::now());
+                .observe_virtual_camera(active, now.instant);
         }
         AppEvent::WorkspaceScopeChanging => {
             if let Some(ui) = ui {
@@ -842,7 +837,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             }
             nav.dispatch(AppCommand::CancelWorkspace);
             let mut state = nav.state.borrow_mut();
-            state.invalidate_collection_runtime();
+            state.invalidate_collection_runtime(now);
             drop(state);
             let Some(ui) = ui else {
                 return;
@@ -866,7 +861,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             if let Some(ui) = ui {
                 ui.toast.add_toast(plain_toast(&error));
             }
-            super::event_reconciliation::audio_failed(&mut nav.state.borrow_mut(), error);
+            super::event_reconciliation::audio_failed(&mut nav.state.borrow_mut(), error, now);
         }
         AppEvent::PresetProgress {
             epoch,
@@ -876,27 +871,17 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         } => {
             nav.state
                 .borrow_mut()
-                .preset_progress(epoch, run, index, outcome);
+                .preset_progress(epoch, run, index, outcome, now);
         }
         AppEvent::PresetRejected { epoch, run } => {
-            nav.state.borrow_mut().reject_preset(epoch, run);
+            nav.state.borrow_mut().reject_preset(epoch, run, now);
         }
         AppEvent::ReplaySaved(path) => {
-            super::event_reconciliation::replay_saved(&mut nav.state.borrow_mut(), path);
+            super::event_reconciliation::replay_saved(&mut nav.state.borrow_mut(), path, now);
         }
-        AppEvent::Connecting => show_no_session_ui(
-            nav,
-            ui,
-            &ObsStatus::Connecting,
-            &fl!(LANGUAGE_LOADER, "window-status-connecting"),
-        ),
+        AppEvent::Connecting => show_no_session_ui(nav, ui, &ObsStatus::Connecting, now),
 
-        AppEvent::Disconnected => show_no_session_ui(
-            nav,
-            ui,
-            &ObsStatus::Disconnected,
-            &fl!(LANGUAGE_LOADER, "window-live-disconnected-hint"),
-        ),
+        AppEvent::Disconnected => show_no_session_ui(nav, ui, &ObsStatus::Disconnected, now),
 
         AppEvent::Connected(info) => {
             tracing::info!(
@@ -904,7 +889,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 websocket_version = %info.websocket_version,
                 "connected to OBS"
             );
-            let obs_status = nav.state.borrow_mut().apply_connected(info);
+            let obs_status = nav.state.borrow_mut().apply_connected(info, now);
             if let Some(ui) = ui {
                 sync_output_indicators(nav, &ui.sidebar_controls, &ui.streaming_chrome);
                 status_bar::set_connection(&ui.status_bar, &obs_status);
@@ -941,10 +926,9 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     }
                 }
                 if changed {
-                    state.workspace.log(
-                        crate::domain::workflow::ActivityOrigin::Failed,
-                        message.clone(),
-                    );
+                    state
+                        .workspace
+                        .log(ActivityOrigin::Failed, message.clone(), now.unix_ms);
                 }
                 changed
             };
@@ -960,7 +944,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         | AppEvent::OutputCommandPending(..)
         | AppEvent::OutputCommandSucceeded(_)
         | AppEvent::OutputCommandFailed(..) => {
-            apply_output_event(nav, event, ui);
+            apply_output_event(nav, event, ui, now);
         }
 
         AppEvent::SceneInventoryUpdated(inventory) => {
@@ -983,6 +967,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                         nav,
                         ui,
                         fl!(LANGUAGE_LOADER, "registry-scene-rename-backlog"),
+                        now,
                     );
                 }
             } else {
@@ -1018,6 +1003,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                             old = old.as_str(),
                             new = new.as_str()
                         ),
+                        Now::capture(),
                     );
                 }
                 if let Some(ui) = &ui_after {
@@ -1034,6 +1020,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     nav,
                     ui,
                     fl!(LANGUAGE_LOADER, "registry-scene-rename-backlog"),
+                    now,
                 );
             }
         }
@@ -1049,7 +1036,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             {
                 let mut state = nav.state.borrow_mut();
                 if state.scene_collections.current != collections.current {
-                    state.invalidate_collection_runtime();
+                    state.invalidate_collection_runtime(now);
                 }
                 state.scene_collections = collections.clone();
             }
@@ -1078,12 +1065,13 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             let inventory = {
                 let mut state = nav.state.borrow_mut();
                 state.workspace.log(
-                    crate::domain::workflow::ActivityOrigin::Observed,
+                    ActivityOrigin::Observed,
                     fl!(
                         LANGUAGE_LOADER,
                         "window-current-scene",
                         scene = scene_id.clone()
                     ),
+                    now.unix_ms,
                 );
                 state.workspace.mark_dirty();
                 state.set_current_program(scene_id);
@@ -1104,12 +1092,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             // English text from the error type's derive, which would reach a
             // Spanish or Polish user untranslated.
             let message = err.user_message();
-            show_no_session_ui(
-                nav,
-                ui,
-                &ObsStatus::Error(message.clone()),
-                &fl!(LANGUAGE_LOADER, "window-obs-connection-failed"),
-            );
+            show_no_session_ui(nav, ui, &ObsStatus::Error(message.clone()), now);
 
             // Surface the error as a dismissable toast so it's visible even
             // when the user is on a different page.
@@ -1210,7 +1193,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         } => {
             let streaming = {
                 let mut state = nav.state.borrow_mut();
-                state.set_obs_stats_at(stats, bitrate_kbps, stream, observed_at);
+                state.set_obs_stats_at(stats, bitrate_kbps, stream, observed_at, now);
                 state.stream_status.active
             };
             if let Some(ui) = ui {
@@ -1245,20 +1228,22 @@ fn apply_mixer_audio_transition(
 ///
 /// Connecting, disconnecting, and failing all show the same thing: no scenes,
 /// no audio, no profile or collection lists, no performance counters — only
-/// the status and the hint differ. They used to say so in three copied
-/// blocks, and the copies had drifted.
+/// the status and the Live page hint that follows from it differ. They used
+/// to say so in three copied blocks, and the copies had drifted.
 fn show_no_session_ui(
     nav: &NavigationContext,
     ui: Option<&EventUiContext>,
     status: &ObsStatus,
-    live_hint: &str,
+    now: Now,
 ) {
     use crate::ui::pages::live::{rebuild_audio_cards, show_disconnected_view};
 
     if let Some(ui) = ui {
         super::previews::clear(&ui.live, nav);
     }
-    nav.state.borrow_mut().reset_obs_session(status.clone());
+    nav.state
+        .borrow_mut()
+        .reset_obs_session(status.clone(), now);
     let Some(ui) = ui else {
         return;
     };
@@ -1268,7 +1253,7 @@ fn show_no_session_ui(
     status_bar::set_connection(&ui.status_bar, status);
     status_bar::clear_stats(&ui.status_bar);
 
-    show_disconnected_view(&ui.live, live_hint);
+    show_disconnected_view(&ui.live, &no_session_hint(status));
     rebuild_audio_cards(&ui.live, &[], nav);
 
     // The header lists belong to the session that just ended.
@@ -1284,6 +1269,18 @@ fn show_no_session_ui(
         ],
     );
     ui.refreshers.refresh_stats(nav);
+}
+
+/// The Live page hint for a status with no session. Callers never pass
+/// `Connected`; it reads like a plain disconnect.
+fn no_session_hint(status: &ObsStatus) -> String {
+    match status {
+        ObsStatus::Connecting => fl!(LANGUAGE_LOADER, "window-status-connecting"),
+        ObsStatus::Error(_) => fl!(LANGUAGE_LOADER, "window-obs-connection-failed"),
+        ObsStatus::Disconnected | ObsStatus::Connected { .. } => {
+            fl!(LANGUAGE_LOADER, "window-live-disconnected-hint")
+        }
+    }
 }
 
 /// Redraw one output's status-bar slot and the indicators that follow it.
@@ -1318,14 +1315,16 @@ fn render_output_slot(state: &RefCell<AppState>, status_bar: &StatusBarHandle, k
     }
 }
 
-fn apply_output_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiContext>) {
+fn apply_output_event(
+    nav: &NavigationContext,
+    event: AppEvent,
+    ui: Option<&EventUiContext>,
+    now: Now,
+) {
     if let (Some(ui), AppEvent::OutputCommandFailed(_, failure)) = (ui, &event) {
         ui.toast.add_toast(plain_toast(failure.message()));
     }
-    let kind = nav
-        .state
-        .borrow_mut()
-        .apply_output_event(&event, crate::infra::clock::unix_ms());
+    let kind = nav.state.borrow_mut().apply_output_event(&event, now);
     // `apply_event` forwards only output variants here.
     let Some(kind) = kind else {
         debug_assert!(false, "non-output event routed to output handler");
@@ -1357,14 +1356,14 @@ fn update_live_audio_card(
 }
 
 /// Toast and log a failure; the next render shows the log entry.
-fn report_failure(nav: &NavigationContext, ui: Option<&EventUiContext>, message: String) {
+fn report_failure(nav: &NavigationContext, ui: Option<&EventUiContext>, message: String, now: Now) {
     if let Some(ui) = ui {
         ui.toast.add_toast(plain_toast(&message));
     }
     let mut state = nav.state.borrow_mut();
     state
         .workspace
-        .log(crate::domain::workflow::ActivityOrigin::Failed, message);
+        .log(ActivityOrigin::Failed, message, now.unix_ms);
 }
 
 fn command_failure_message(operation: FailedOperation, error: &AppError) -> String {

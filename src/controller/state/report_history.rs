@@ -200,20 +200,24 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::clock::Now;
     use crate::{
         controller::{state::ObsStatus, test_support::state::app_state},
         domain::{obs::ConnectionInfo, session_report::HistoryPolicy, workflow::ActivityOrigin},
     };
 
     fn connect(state: &mut AppState, name: &str) {
-        state.apply_connected(ConnectionInfo {
-            connection_id: name.into(),
-            endpoint: "fixture:4455".into(),
-            obs_version: "fixture".into(),
-            websocket_version: "5".into(),
-            available_requests: Vec::new(),
-            supported_image_formats: Vec::new(),
-        });
+        state.apply_connected(
+            ConnectionInfo {
+                connection_id: name.into(),
+                endpoint: "fixture:4455".into(),
+                obs_version: "fixture".into(),
+                websocket_version: "5".into(),
+                available_requests: Vec::new(),
+                supported_image_formats: Vec::new(),
+            },
+            Now::fixture(0),
+        );
     }
 
     #[test]
@@ -243,7 +247,7 @@ mod tests {
     fn enabling_saves_current_and_future_sessions_and_disabling_keeps_saved_snapshots() {
         let mut state = app_state();
         connect(&mut state, "earlier");
-        state.reset_obs_session(ObsStatus::Disconnected);
+        state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         connect(&mut state, "current");
         state.stage_report_history();
         assert!(state.report_history.archive.entries.is_empty());
@@ -255,13 +259,15 @@ mod tests {
         );
         let captured = state.report_history.archive.clone();
         state.configure_report_history(false, 2);
-        state
-            .workspace
-            .log(ActivityOrigin::Observed, "Not saved while disabled".into());
-        state.collect_report(Instant::now(), 10);
+        state.workspace.log(
+            ActivityOrigin::Observed,
+            "Not saved while disabled".into(),
+            0,
+        );
+        state.collect_report(Now::fixture(10));
         state.stage_report_history();
         assert_eq!(state.report_history.archive, captured);
-        state.reset_obs_session(ObsStatus::Disconnected);
+        state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         connect(&mut state, "next");
         state.stage_report_history();
         assert_eq!(state.report_history.archive, captured);
@@ -324,7 +330,7 @@ mod tests {
             1,
             "explicit clear keeps in-memory review available"
         );
-        state.reset_obs_session(ObsStatus::Disconnected);
+        state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         connect(&mut state, "future");
         state.stage_report_history();
         assert_eq!(state.report_history.archive.entries.len(), 1);

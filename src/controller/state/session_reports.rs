@@ -7,6 +7,7 @@ use crate::domain::{
     output_result::OutputResult,
     session_report::{ReportEvent, ReportSample, SessionReport},
 };
+use crate::infra::clock::Now;
 use crate::infra::perf::{self, Counter};
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -62,10 +63,9 @@ impl ReportsState {
 }
 
 impl AppState {
-    pub(crate) fn prepare_report_exit(&mut self, reason: &str) -> Option<ReportExit> {
+    pub(crate) fn prepare_report_exit(&mut self, reason: &str, now: Now) -> Option<ReportExit> {
         use crate::domain::output_result::OutputResultStatus;
-        let now = crate::infra::clock::unix_ms();
-        self.collect_report(Instant::now(), now);
+        self.collect_report(now);
         let baseline = self.reports.output_baseline;
         let report = self.reports.current()?;
         // Uncertainty belongs to this report's observation boundary. Leave live
@@ -79,19 +79,19 @@ impl AppState {
         }) {
             let mut result = result.clone();
             result.status = OutputResultStatus::Unconfirmed;
-            result.updated_unix_ms = now;
-            report.push(now, ReportEvent::Output(result));
+            result.updated_unix_ms = now.unix_ms;
+            report.push(now.unix_ms, ReportEvent::Output(result));
         }
         report.push(
-            now,
+            now.unix_ms,
             ReportEvent::Ended {
                 reason: reason.into(),
             },
         );
-        report.ended_unix_ms = Some(now);
+        report.ended_unix_ms = Some(now.unix_ms);
         let marker = ReportExit {
             id: report.id.clone(),
-            at: now,
+            at: now.unix_ms,
         };
         self.reports.revision += 1;
         self.stage_report_history();
@@ -99,7 +99,7 @@ impl AppState {
         Some(marker)
     }
 
-    pub(crate) fn resume_report_exit(&mut self, marker: &ReportExit, reason: &str) {
+    pub(crate) fn resume_report_exit(&mut self, marker: &ReportExit, reason: &str, now: Now) {
         if !matches!(self.obs_status, super::ObsStatus::Connected { .. }) {
             return;
         }
@@ -118,18 +118,17 @@ impl AppState {
         {
             return;
         }
-        let now = crate::infra::clock::unix_ms();
         report.ended_unix_ms = None;
         report.push(
-            now,
+            now.unix_ms,
             ReportEvent::Activity(crate::domain::workflow::ActivityRecord {
-                timestamp_unix_ms: now,
+                timestamp_unix_ms: now.unix_ms,
                 origin: crate::domain::workflow::ActivityOrigin::Connection,
                 description: reason.into(),
             }),
         );
         self.reports.revision += 1;
-        self.collect_report(Instant::now(), now);
+        self.collect_report(now);
         self.stage_report_history();
         self.report_history.urgent = true;
     }
@@ -210,27 +209,26 @@ impl AppState {
         });
     }
 
-    pub(crate) fn finish_report(&mut self, reason: &str) {
-        let now = crate::infra::clock::unix_ms();
-        self.collect_report(Instant::now(), now);
+    pub(crate) fn finish_report(&mut self, reason: &str, now: Now) {
+        self.collect_report(now);
         if let Some(report) = self.reports.current() {
             report.push(
-                now,
+                now.unix_ms,
                 ReportEvent::Ended {
                     reason: reason.into(),
                 },
             );
-            report.ended_unix_ms = Some(now);
+            report.ended_unix_ms = Some(now.unix_ms);
             self.reports.revision += 1;
             self.stage_report_history();
             self.report_history.urgent = true;
         }
     }
 
-    pub(super) fn report_output_ack(&mut self, kind: OutputKind, timestamp: u64) {
-        self.collect_report(Instant::now(), timestamp);
+    pub(super) fn report_output_ack(&mut self, kind: OutputKind, now: Now) {
+        self.collect_report(now);
         self.reports
-            .push(timestamp, ReportEvent::OutputAcknowledged { kind });
+            .push(now.unix_ms, ReportEvent::OutputAcknowledged { kind });
     }
 
     /// Terminal audit may arrive after reset or after a replacement connects.
@@ -270,7 +268,8 @@ impl AppState {
     /// Call after each accepted event and on the app-owned health tick. Only new
     /// evidence is copied; a timer tick does not synthesize an OBS measurement.
     #[cfg_attr(feature = "perf-trace", tracing::instrument(level = "trace", skip_all))]
-    pub(crate) fn collect_report(&mut self, now: Instant, unix_ms: u64) {
+    pub(crate) fn collect_report(&mut self, now: Now) {
+        let Now { instant, unix_ms } = now;
         perf::count(Counter::ReportCollection);
         let reports = &mut self.reports;
         if reports.current().is_none() {
@@ -321,11 +320,10 @@ impl AppState {
             reports.scene = Some(scene);
         }
         if let (Some(at), Some(stats)) = (self.obs_stats_observed_at, self.obs_stats) {
-            if at <= now && reports.sample_at.is_none_or(|previous| at > previous) {
-                let timestamp =
-                    unix_ms.saturating_sub(
-                        now.duration_since(at).as_millis().min(u64::MAX as u128) as u64,
-                    );
+            if at <= instant && reports.sample_at.is_none_or(|previous| at > previous) {
+                let timestamp = unix_ms.saturating_sub(
+                    instant.duration_since(at).as_millis().min(u64::MAX as u128) as u64,
+                );
                 reports.current().unwrap().sample(ReportSample::new(
                     timestamp,
                     stats,
@@ -337,7 +335,7 @@ impl AppState {
             }
         }
         let mut alerts = BTreeMap::new();
-        for alert in self.health.alerts(now) {
+        for alert in self.health.alerts(instant) {
             let (kind, input) = match alert.kind {
                 AlertKind::ConnectionLost => ("connection_lost", None),
                 AlertKind::StreamStopped => ("stream_stopped", None),

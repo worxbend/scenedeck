@@ -24,6 +24,7 @@ use crate::controller::test_support::state::app_state;
 use crate::controller::test_support::workspace::request;
 use crate::domain::control::ControlAction;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::obs::event::ObsEventStream;
@@ -184,9 +185,9 @@ async fn terminal_case(delivery: Delivery, channel: Channel, followup: Followup)
     };
     state.stream_status = OutputStatus::new(true, OutputRunState::Active);
     if current {
-        state.reset_obs_session(ObsStatus::Error(terminal.reason.clone()));
+        state.reset_obs_session(ObsStatus::Error(terminal.reason.clone()), Now::fixture(0));
     }
-    state.apply_terminal_evidence(terminal, current);
+    state.apply_terminal_evidence(terminal, current, Now::fixture(0));
     assert_eq!(state.session_retirements.len(), 1);
     assert!(!state.accepts_session_publication(
         generation,

@@ -986,9 +986,9 @@ fn completed_mixer_cache_and_error_are_retired_before_same_name_scope_is_reused(
             assert_eq!(state.mixer_audio_refresh.requested_scene(), None);
 
             if retire_session {
-                state.reset_obs_session(ObsStatus::Disconnected);
+                state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             } else {
-                state.invalidate_collection_runtime();
+                state.invalidate_collection_runtime(Now::fixture(0));
             }
 
             assert!(state.mixer_audio_refresh.loaded.is_none());

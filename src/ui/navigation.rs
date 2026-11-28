@@ -18,6 +18,7 @@ use crate::controller::app_controller::AppController;
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, ObsStatus, Page};
 use crate::domain::workflow::ScopeBinding;
+use crate::infra::clock::Now;
 
 #[derive(Clone)]
 pub(crate) struct NavigationContext {
@@ -95,9 +96,6 @@ impl NavigationContext {
     /// Returns [`ReentrantUpdate`] when the cell is already borrowed, including
     /// a nested `update`. The closure does not run, so the write is not dropped
     /// on the floor. `f` must not `dispatch`, persist, or refresh another page.
-    ///
-    /// shortcut: no production caller until pages leave `state.borrow`; delete the allow then.
-    #[cfg_attr(not(test), allow(dead_code))]
     #[track_caller]
     pub(crate) fn update<R>(
         &self,
@@ -270,7 +268,7 @@ impl NavigationContext {
         }
         self.state
             .borrow_mut()
-            .note_command_intent(&cmd, crate::infra::clock::unix_ms());
+            .note_command_intent(&cmd, Now::capture());
         self.controller.borrow_mut().handle(cmd);
     }
 }

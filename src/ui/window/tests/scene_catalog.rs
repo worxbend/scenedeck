@@ -50,12 +50,14 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
                 items: vec!["Show".into()],
             }),
             None,
+            Now::capture(),
         );
         // Inventory arrived while the workspace file was still loading.
         apply_event(
             &nav,
             AppEvent::SceneInventoryUpdated(inventory("Guest", "original uuid")),
             None,
+            Now::capture(),
         );
         flush();
         let target = nav.state.borrow().show_registry.target.clone();
@@ -65,6 +67,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
             &nav,
             AppEvent::SceneInventoryUpdated(inventory("Guest", "replacement")),
             None,
+            Now::capture(),
         );
         assert!(!persist_registry(&old_editor, "retired editor", |r| r
             .set_scene_icon("Guest", Some("wrong"))));
@@ -84,6 +87,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
             &nav,
             AppEvent::SceneInventoryUpdated(inventory("Host", "replacement")),
             None,
+            Now::capture(),
         );
         flush();
         let disk = target.read().unwrap();
@@ -100,6 +104,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
             &nav,
             AppEvent::SceneInventoryUpdated(inventory("Presenter", "replacement")),
             None,
+            Now::capture(),
         );
         flush();
         assert_eq!(
@@ -118,6 +123,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
                 ))),
             },
             None,
+            Now::capture(),
         );
         flush();
         assert_eq!(
@@ -162,6 +168,7 @@ fn native_scene_rename_preserves_imported_curation_and_rejects_retired_scope() {
                 new: "Guest".into(),
             },
             None,
+            Now::capture(),
         );
         flush();
         assert_eq!(read_registry().unwrap().scene_icon("Guest"), Some("camera"));
@@ -184,6 +191,7 @@ fn native_scene_rename_preserves_imported_curation_and_rejects_retired_scope() {
                 new: "Host".into(),
             },
             None,
+            Now::capture(),
         );
         assert_eq!(
             nav.state.borrow().registry.scene_icon("Guest"),
@@ -212,6 +220,7 @@ fn native_scene_rename_preserves_imported_curation_and_rejects_retired_scope() {
                 }),
             },
             None,
+            Now::capture(),
         );
         assert!(nav.state.borrow().registry.scene_icon("Wrong").is_none());
 
@@ -229,8 +238,11 @@ fn native_scene_rename_preserves_imported_curation_and_rejects_retired_scope() {
                 new: "Retired".into(),
             },
             None,
+            Now::capture(),
         );
-        nav.state.borrow_mut().invalidate_collection_runtime();
+        nav.state
+            .borrow_mut()
+            .invalidate_collection_runtime(Now::fixture(0));
         flush();
         assert_eq!(
             read_registry().unwrap().scene_icon("Host"),

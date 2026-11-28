@@ -6,12 +6,13 @@ use crate::domain::appearance::ThemeMode;
 use crate::domain::audio::AudioInput;
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::{MixerMode, MixerSelection};
-use crate::domain::obs::ObsNamedList;
+use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::scene::{SceneId, SceneInventory};
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
+use crate::domain::workflow::ActivityOrigin;
 use crate::domain::{control::is_fresh, graph::SceneGraph};
-use crate::infra::clock::unix_ms;
+use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::config::AppConfig;
 use crate::storage::registry::SceneRegistry;
@@ -180,9 +181,9 @@ fn previous_scene_for_inventory_update(
 }
 
 /// Start the output clock on the first active observation; clear it on stop.
-pub(crate) fn update_active_since(active: bool, active_since: &mut Option<Instant>) {
+pub(crate) fn update_active_since(active: bool, active_since: &mut Option<Instant>, now: Instant) {
     match (active, active_since.is_some()) {
-        (true, false) => *active_since = Some(Instant::now()),
+        (true, false) => *active_since = Some(now),
         (false, true) => *active_since = None,
         _ => {}
     }
@@ -365,7 +366,7 @@ impl WorkspaceState {
         self.virtual_camera_observation = None;
         self.queued_toggles.clear();
     }
-    pub fn invalidate(&mut self) {
+    pub fn invalidate(&mut self, now_ms: u64) {
         self.epoch = self.epoch.wrapping_add(1);
         self.sequence = self.sequence.wrapping_add(1);
         self.touch();
@@ -380,7 +381,7 @@ impl WorkspaceState {
         self.screenshot = None;
         self.screenshot_scene = None;
         self.screenshot_observed_at = None;
-        self.output_results.invalidate(unix_ms());
+        self.output_results.invalidate(now_ms);
         self.loading = false;
         self.pending = false;
         self.pending_scene = None;
@@ -396,9 +397,9 @@ impl WorkspaceState {
         self.result.clear();
         self.dirty = false;
     }
-    pub fn log(&mut self, origin: crate::domain::workflow::ActivityOrigin, description: String) {
+    pub fn log(&mut self, origin: ActivityOrigin, description: String, now_ms: u64) {
         self.activity.push(crate::domain::workflow::ActivityRecord {
-            timestamp_unix_ms: unix_ms(),
+            timestamp_unix_ms: now_ms,
             origin,
             description,
         });
@@ -557,11 +558,7 @@ impl AppState {
     /// Record what the user asked for before the controller acts: output
     /// commands get an activity entry, and a live recording stop opens a
     /// result ticket so its file path can be reported later.
-    pub fn note_command_intent(
-        &mut self,
-        cmd: &crate::controller::command::AppCommand,
-        now_ms: u64,
-    ) {
+    pub fn note_command_intent(&mut self, cmd: &crate::controller::command::AppCommand, now: Now) {
         use crate::controller::command::AppCommand;
         if matches!(cmd, AppCommand::Connect | AppCommand::Disconnect) {
             self.health.connection_requested();
@@ -575,10 +572,8 @@ impl AppState {
             (OutputKind::Record, true) => fl!(LANGUAGE_LOADER, "window-sidebar-start-recording"),
             (OutputKind::Record, false) => fl!(LANGUAGE_LOADER, "window-sidebar-stop-recording"),
         };
-        self.workspace.log(
-            crate::domain::workflow::ActivityOrigin::Requested,
-            requested,
-        );
+        self.workspace
+            .log(ActivityOrigin::Requested, requested, now.unix_ms);
         if (kind, active) == (OutputKind::Record, false)
             && self.record_status.active
             && !self.record_status.state.is_transitioning()
@@ -588,7 +583,7 @@ impl AppState {
             let id = self.workspace.output_results.request(
                 crate::domain::output_result::OutputResultKind::RecordingStop,
                 scope,
-                now_ms,
+                now.unix_ms,
             );
             self.workspace.recording_stop_result = Some(id);
         }
@@ -635,11 +630,11 @@ impl AppState {
     pub fn apply_output_event(
         &mut self,
         event: &crate::controller::event::AppEvent,
-        now_ms: u64,
+        now: Now,
     ) -> Option<crate::domain::output::OutputKind> {
         use crate::controller::event::AppEvent;
         use crate::domain::output::OutputKind;
-        use crate::domain::workflow::ActivityOrigin;
+        let now_ms = now.unix_ms;
 
         if let AppEvent::OutputStatusUpdated(kind, status, at) = event {
             let previous = match kind {
@@ -662,6 +657,7 @@ impl AppState {
                 self.workspace.log(
                     ActivityOrigin::Observed,
                     format!("{}: {}", kind.label(), status.state.label()),
+                    now_ms,
                 );
                 self.workspace.mark_dirty();
             }
@@ -682,32 +678,32 @@ impl AppState {
                 OutputKind::Record
             }
             AppEvent::OutputStatusUpdated(OutputKind::Stream, status, _) => {
-                update_active_since(status.active, &mut self.stream_active_since);
+                update_active_since(status.active, &mut self.stream_active_since, now.instant);
                 self.set_stream_status(status.clone());
                 OutputKind::Stream
             }
             AppEvent::OutputStatusUpdated(OutputKind::Record, status, _) => {
-                update_active_since(status.active, &mut self.record_active_since);
+                update_active_since(status.active, &mut self.record_active_since, now.instant);
                 self.set_record_status(status.clone());
                 OutputKind::Record
             }
             AppEvent::OutputCommandPending(OutputKind::Stream, status, _) => {
-                update_active_since(status.active, &mut self.stream_active_since);
+                update_active_since(status.active, &mut self.stream_active_since, now.instant);
                 self.set_stream_command_pending(status.clone());
                 OutputKind::Stream
             }
             AppEvent::OutputCommandPending(OutputKind::Record, status, _) => {
-                update_active_since(status.active, &mut self.record_active_since);
+                update_active_since(status.active, &mut self.record_active_since, now.instant);
                 self.set_record_command_pending(status.clone());
                 OutputKind::Record
             }
             AppEvent::OutputCommandSucceeded(OutputKind::Stream) => {
-                self.report_output_ack(OutputKind::Stream, now_ms);
+                self.report_output_ack(OutputKind::Stream, now);
                 self.set_stream_command_success();
                 OutputKind::Stream
             }
             AppEvent::OutputCommandSucceeded(OutputKind::Record) => {
-                self.report_output_ack(OutputKind::Record, now_ms);
+                self.report_output_ack(OutputKind::Record, now);
                 if let Some(id) = self.workspace.recording_stop_result.take() {
                     self.workspace.output_results.acknowledge(id, now_ms);
                 }
@@ -717,7 +713,7 @@ impl AppState {
             }
             AppEvent::OutputCommandFailed(OutputKind::Stream, failure) => {
                 self.workspace
-                    .log(ActivityOrigin::Failed, failure.message().to_owned());
+                    .log(ActivityOrigin::Failed, failure.message().to_owned(), now_ms);
                 self.set_stream_command_failure_with_recovery(failure.clone());
                 OutputKind::Stream
             }
@@ -733,8 +729,11 @@ impl AppState {
                         );
                     }
                 }
-                self.workspace
-                    .log(ActivityOrigin::Failed, failure.message().to_string());
+                self.workspace.log(
+                    ActivityOrigin::Failed,
+                    failure.message().to_string(),
+                    now_ms,
+                );
                 self.set_record_command_failure_with_recovery(failure.clone());
                 OutputKind::Record
             }
@@ -744,11 +743,11 @@ impl AppState {
     }
 
     /// A new session starts with unknown outputs until readback arrives.
-    pub fn apply_connected(&mut self, info: crate::domain::obs::ConnectionInfo) -> ObsStatus {
+    pub fn apply_connected(&mut self, info: ConnectionInfo, now: Now) -> ObsStatus {
         use crate::domain::output::OutputRunState;
-        self.finish_report(&ObsStatus::Connecting.label());
+        self.finish_report(&ObsStatus::Connecting.label(), now);
         self.health.connected();
-        self.bookmarks.begin_session(Instant::now(), unix_ms());
+        self.bookmarks.begin_session(now);
         self.invalidate_registry_selection();
         self.available_requests = info.available_requests;
         self.supported_image_formats = info.supported_image_formats;
@@ -823,11 +822,11 @@ impl AppState {
     /// Retire observations whose scene/input names belong to one collection.
     /// Local preferences and scope-bound audit history are not observations of
     /// the new collection; keep them separate from the caches cleared here.
-    pub fn invalidate_collection_runtime(&mut self) {
-        self.retire_preset();
-        self.collect_report(Instant::now(), unix_ms());
+    pub fn invalidate_collection_runtime(&mut self, now: Now) {
+        self.retire_preset(now);
+        self.collect_report(now);
         self.invalidate_registry_selection();
-        self.workspace.invalidate();
+        self.workspace.invalidate(now.unix_ms);
         self.scene_inventory = SceneInventory::default();
         self.scene_graph = SceneGraph::default();
         self.topology_status = TopologyStatus::Missing;
@@ -843,15 +842,13 @@ impl AppState {
 
     /// Forget all observations from the retired connection, but retain local
     /// preferences and explicitly scope-bound activity/output evidence.
-    pub fn reset_obs_session(&mut self, status: ObsStatus) {
-        self.collect_report(Instant::now(), unix_ms());
+    pub fn reset_obs_session(&mut self, status: ObsStatus, now: Now) {
+        self.collect_report(now);
         self.health.disconnected();
-        self.invalidate_collection_runtime();
-        self.workspace.log(
-            crate::domain::workflow::ActivityOrigin::Connection,
-            status.label(),
-        );
-        self.finish_report(&status.label());
+        self.invalidate_collection_runtime(now);
+        self.workspace
+            .log(ActivityOrigin::Connection, status.label(), now.unix_ms);
+        self.finish_report(&status.label(), now);
         self.bookmarks.end_session();
         self.available_requests.clear();
         self.supported_image_formats.clear();
@@ -890,6 +887,7 @@ impl AppState {
         &mut self,
         terminal: super::lifecycle::SessionRetirement,
         current: bool,
+        now: Now,
     ) {
         for operation in &terminal.operations {
             self.preset_terminal(operation);
@@ -922,9 +920,9 @@ impl AppState {
             terminal.omitted_sessions,
             operations.join("; ")
         );
-        self.collect_report(Instant::now(), unix_ms());
+        self.collect_report(now);
         self.workspace
-            .log(crate::domain::workflow::ActivityOrigin::Connection, audit);
+            .log(ActivityOrigin::Connection, audit, now.unix_ms);
         self.report_terminal_audit(terminal.generation);
         self.session_retirements.push_back(terminal);
         while self.session_retirements.len() > super::runtime::budgets::TERMINAL_HISTORY {
@@ -1124,6 +1122,7 @@ impl AppState {
         bitrate_kbps: Option<f64>,
         stream: Option<StreamHealth>,
         at: Instant,
+        now: Now,
     ) {
         let recording = self.health.output_activity(OutputKind::Record);
         let streaming = self.health.output_activity(OutputKind::Stream);
@@ -1133,7 +1132,7 @@ impl AppState {
             _ => None,
         };
         self.health
-            .observe_stats(stats, stream, recording, encoding, at, Instant::now());
+            .observe_stats(stats, stream, recording, encoding, at, now.instant);
         self.obs_stats_observed_at = Some(at);
         self.obs_stats = Some(stats);
         self.stream_bitrate_kbps = if self.stream_status.active {

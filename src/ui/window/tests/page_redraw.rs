@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::audio::AudioInput;
 use crate::ui::window::*;
+use std::time::Instant;
 
 #[test]
 #[ignore = "requires a disposable GTK display; synthetic OBS events"]
@@ -103,6 +104,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                     volume_db: -6.0,
                 },
                 Some(&ui),
+                Now::capture(),
             );
             apply_event(
                 &nav,
@@ -111,6 +113,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                     muted: true,
                 },
                 Some(&ui),
+                Now::capture(),
             );
             assert!(
                 pin_status
@@ -171,6 +174,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 result_id: None,
             },
             Some(&ui),
+            Now::capture(),
         );
         assert!(
             nav.state.borrow().workspace.pending,
@@ -185,6 +189,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 result_id: None,
             },
             Some(&ui),
+            Now::capture(),
         );
         {
             // Complete the synthetic scene readback. Acknowledgement
@@ -214,19 +219,25 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 result_id: None,
             },
             Some(&ui),
+            Now::capture(),
         );
         assert!(
             nav.state.borrow().workspace.scene_action("Main").is_none(),
             "Studio mode acknowledgement is not a mode observation"
         );
-        apply_event(&nav, AppEvent::WorkspaceInvalidated, Some(&ui));
+        apply_event(
+            &nav,
+            AppEvent::WorkspaceInvalidated,
+            Some(&ui),
+            Now::capture(),
+        );
         crate::ui::workspace::refresh(&nav);
         assert!(nav.state.borrow().workspace.observed_at.is_none());
         assert!(
             !nav.state.borrow().workspace.can_control(),
             "invalidated data became writable while reloading"
         );
-        nav.state.borrow_mut().workspace.invalidate();
+        nav.state.borrow_mut().workspace.invalidate(0);
         crate::ui::pages::live::rebuild_scene_cards(&live, &inventory, &nav);
         assert!(!live.scene_cards.borrow()[0].root.is_sensitive());
     });
@@ -327,6 +338,7 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
             &nav,
             AppEvent::SceneInventoryUpdated(inventory.clone()),
             Some(&ui),
+            Now::capture(),
         );
         stack.set_visible_child_name(Page::Live.id());
         let window = gtk4::Window::builder()
@@ -347,13 +359,23 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
         );
         picture.set_paintable(Some(&texture));
         let paintable = picture.paintable().unwrap();
-        apply_event(&nav, AppEvent::SceneInventoryUpdated(inventory), Some(&ui));
+        apply_event(
+            &nav,
+            AppEvent::SceneInventoryUpdated(inventory),
+            Some(&ui),
+            Now::capture(),
+        );
         assert_eq!(
             picture.paintable(),
             Some(paintable),
             "unchanged inventory blanked the existing preview"
         );
-        apply_event(&nav, AppEvent::WorkspaceScopeChanging, Some(&ui));
+        apply_event(
+            &nav,
+            AppEvent::WorkspaceScopeChanging,
+            Some(&ui),
+            Now::capture(),
+        );
         assert!(
             picture.paintable().is_none(),
             "retired collection must still clear old previews"

@@ -4,7 +4,7 @@ use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
 use crate::domain::control::SourceDetail;
 use crate::domain::workspace::WorkspaceObservation;
-use crate::infra::clock::unix_ms;
+use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
 
@@ -18,14 +18,20 @@ pub(super) struct WorkspaceCompletion {
     pub action: bool,
 }
 
-pub(super) fn acknowledge(state: &mut AppState, epoch: u64, sequence: u64, result_id: Option<u64>) {
+pub(super) fn acknowledge(
+    state: &mut AppState,
+    epoch: u64,
+    sequence: u64,
+    result_id: Option<u64>,
+    now: Now,
+) {
     if !state.workspace.accepts(epoch, sequence) {
         return;
     }
     state.workspace.pending = false;
     state.workspace.pending_scene = None;
     if let Some(id) = result_id {
-        state.workspace.output_results.acknowledge(id, unix_ms());
+        state.workspace.output_results.acknowledge(id, now.unix_ms);
     }
     state.workspace.result = fl!(LANGUAGE_LOADER, "workspace-action-acknowledged");
     state.workspace.touch();
@@ -54,7 +60,11 @@ pub(super) fn media_loaded(
 
 /// Returns true only when the shell should redraw scenes, Record, Stream, then Doctor.
 /// Mutate the live state in place: never clone/replace AppState or its version fences.
-pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletion) -> bool {
+pub(super) fn complete_workspace(
+    state: &mut AppState,
+    event: WorkspaceCompletion,
+    now: Now,
+) -> bool {
     let WorkspaceCompletion {
         epoch,
         sequence,
@@ -72,7 +82,7 @@ pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletio
     state.workspace.pending_scene = None;
     if acknowledged {
         if let Some(id) = result_id {
-            state.workspace.output_results.acknowledge(id, unix_ms());
+            state.workspace.output_results.acknowledge(id, now.unix_ms);
         }
     }
     match result {
@@ -91,7 +101,7 @@ pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletio
                 }
             }
             if let Some(id) = result_id {
-                state.workspace.output_results.acknowledge(id, unix_ms());
+                state.workspace.output_results.acknowledge(id, now.unix_ms);
             }
             if observed.screenshot.is_some() {
                 state.workspace.screenshot_scene = observed.snapshot.scene.clone();
@@ -117,12 +127,16 @@ pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletio
                     if let Some(status) = status {
                         state.health.observe_output(kind, status, at);
                         match kind {
-                            OutputKind::Stream => {
-                                update_active_since(status.active, &mut state.stream_active_since)
-                            }
-                            OutputKind::Record => {
-                                update_active_since(status.active, &mut state.record_active_since)
-                            }
+                            OutputKind::Stream => update_active_since(
+                                status.active,
+                                &mut state.stream_active_since,
+                                now.instant,
+                            ),
+                            OutputKind::Record => update_active_since(
+                                status.active,
+                                &mut state.record_active_since,
+                                now.instant,
+                            ),
                         }
                     } else {
                         state.health.output_unobserved(kind);
@@ -157,18 +171,19 @@ pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletio
         }
         Err(error) => {
             if uncertain {
-                state.workspace.output_results.invalidate(unix_ms());
+                state.workspace.output_results.invalidate(now.unix_ms);
             } else if !acknowledged {
                 if let Some(id) = result_id {
                     state
                         .workspace
                         .output_results
-                        .fail(id, error.clone(), unix_ms());
+                        .fail(id, error.clone(), now.unix_ms);
                 }
             }
             state.workspace.log(
                 crate::domain::workflow::ActivityOrigin::Failed,
                 error.clone(),
+                now.unix_ms,
             );
             state.workspace.fail_read(error);
         }
@@ -178,20 +193,22 @@ pub(super) fn complete_workspace(state: &mut AppState, event: WorkspaceCompletio
     true
 }
 
-pub(super) fn audio_failed(state: &mut AppState, error: String) {
-    state
-        .workspace
-        .log(crate::domain::workflow::ActivityOrigin::Failed, error);
+pub(super) fn audio_failed(state: &mut AppState, error: String, now: Now) {
+    state.workspace.log(
+        crate::domain::workflow::ActivityOrigin::Failed,
+        error,
+        now.unix_ms,
+    );
     state.workspace.mark_dirty();
 }
 
-pub(super) fn replay_saved(state: &mut AppState, path: String) {
+pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
     let scope = state.workflow_scope();
     state.workspace.output_results.observe(
         crate::domain::output_result::OutputResultKind::ReplaySave,
         scope,
         Some(path.clone()),
-        unix_ms(),
+        now.unix_ms,
     );
     state.workspace.result = fl!(
         LANGUAGE_LOADER,
@@ -201,6 +218,7 @@ pub(super) fn replay_saved(state: &mut AppState, path: String) {
     state.workspace.log(
         crate::domain::workflow::ActivityOrigin::Observed,
         fl!(LANGUAGE_LOADER, "workspace-replay-observed", path = path),
+        now.unix_ms,
     );
     state.workspace.mark_dirty();
 }
@@ -266,7 +284,7 @@ mod tests {
                 OutputStatus::active(),
                 start + std::time::Duration::from_secs(20),
             ),
-            0,
+            Now::fixture(0),
         );
         for (second, status) in [
             (10, Some(OutputStatus::inactive())),
@@ -280,7 +298,7 @@ mod tests {
             let read = event.result.as_mut().unwrap();
             read.record_status = status;
             read.record_observed_at = start + std::time::Duration::from_secs(second);
-            assert!(complete_workspace(&mut state, event));
+            assert!(complete_workspace(&mut state, event, Now::fixture(0)));
             match second {
                 10 | 11 => {
                     assert!(state.record_status.active);
@@ -325,7 +343,7 @@ mod tests {
                 state.workspace.scene_control_observation = Some((true, latest));
                 state.workspace.virtual_camera_observation = Some((camera, latest));
                 state.workspace.dirty = dirty;
-                assert!(complete_workspace(&mut state, event));
+                assert!(complete_workspace(&mut state, event, Now::fixture(0)));
                 let snapshot = state.workspace.snapshot.as_ref().unwrap();
                 assert_eq!(snapshot.studio.enabled, Some(true));
                 assert_eq!(snapshot.virtual_camera_active, camera);
@@ -352,7 +370,7 @@ mod tests {
         state.workspace.pending = true;
         let mut event = completion(&state);
         event.sequence = event.sequence.wrapping_add(1);
-        assert!(!complete_workspace(&mut state, event));
+        assert!(!complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.workspace.loading && state.workspace.pending);
         assert!(state.workspace.snapshot.is_none());
         assert_eq!(state.workspace.revision(), 0);
@@ -365,7 +383,7 @@ mod tests {
         state.workspace.loading = true;
         state.workspace.pending = true;
         let event = completion(&state);
-        assert!(complete_workspace(&mut state, event));
+        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(!state.stream_status.active && !state.record_status.active);
         assert!(state.stream_active_since.is_none() && state.record_active_since.is_none());
         assert!(state.workspace.snapshot.is_some());
@@ -396,7 +414,7 @@ mod tests {
             event.acknowledged = acknowledged;
             event.uncertain = uncertain;
             event.result = Err("readback failed".into());
-            assert!(complete_workspace(&mut state, event));
+            assert!(complete_workspace(&mut state, event, Now::fixture(0)));
             let result = state.workspace.output_results.entries().next().unwrap();
             assert_eq!(result.status, expected);
             assert!(result.path.is_none());
@@ -416,12 +434,18 @@ mod tests {
             .request(OutputResultKind::ReplaySave, scope, 1);
         let epoch = state.workspace.epoch;
         let sequence = state.workspace.sequence;
-        acknowledge(&mut state, epoch.wrapping_add(1), sequence, Some(id));
+        acknowledge(
+            &mut state,
+            epoch.wrapping_add(1),
+            sequence,
+            Some(id),
+            Now::fixture(0),
+        );
         assert!(state.workspace.pending);
         assert_eq!(state.workspace.revision(), 0);
-        acknowledge(&mut state, epoch, sequence, Some(id));
+        acknowledge(&mut state, epoch, sequence, Some(id), Now::fixture(0));
         assert!(!state.workspace.pending);
-        replay_saved(&mut state, "/obs/replay.mkv".into());
+        replay_saved(&mut state, "/obs/replay.mkv".into(), Now::fixture(0));
         let entries: Vec<_> = state.workspace.output_results.entries().collect();
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].status, OutputResultStatus::Acknowledged);
@@ -440,17 +464,17 @@ mod tests {
         observed.screenshot = Some("image".into());
         observed.snapshot.scene = Some("Scene".into());
         let observed_at = observed.observed_at;
-        assert!(complete_workspace(&mut state, event));
+        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.stream_status.active && state.record_status.active);
         assert!(state.stream_active_since.is_some() && state.record_active_since.is_some());
         assert_eq!(state.workspace.screenshot.as_deref(), Some("image"));
         assert_eq!(state.workspace.screenshot_scene.as_deref(), Some("Scene"));
         assert_eq!(state.workspace.screenshot_observed_at, Some(observed_at));
         let event = completion(&state);
-        assert!(complete_workspace(&mut state, event));
+        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert_eq!(state.workspace.screenshot.as_deref(), Some("image"));
         assert_eq!(state.workspace.screenshot_observed_at, Some(observed_at));
-        audio_failed(&mut state, "audio failed".into());
+        audio_failed(&mut state, "audio failed".into(), Now::fixture(0));
         assert!(state.workspace.dirty);
         assert_eq!(state.workspace.revision(), 4, "logged failures render");
     }
@@ -507,9 +531,9 @@ mod tests {
         }];
         let mut stale = completion(&state);
         stale.epoch += 1;
-        assert!(!complete_workspace(&mut state, stale));
+        assert!(!complete_workspace(&mut state, stale, Now::fixture(0)));
         assert!(state.workspace.input_catalog.is_none());
-        assert!(complete_workspace(&mut state, event));
+        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.workspace.input_catalog.as_ref().unwrap().is_ok());
         assert!(state.workspace.operator_inputs[0]
             .media
@@ -521,7 +545,7 @@ mod tests {
             state.workspace.dirty && !state.workspace.can_control(),
             "inspection added during a read still needs a fresh read"
         );
-        state.workspace.invalidate();
+        state.workspace.invalidate(0);
         assert!(
             state.workspace.input_catalog.is_none() && state.workspace.operator_inputs.is_empty()
         );
@@ -567,7 +591,7 @@ mod tests {
                 volume_db: Some(0.0),
                 ..Default::default()
             });
-            assert!(complete_workspace(&mut state, event));
+            assert!(complete_workspace(&mut state, event, Now::fixture(0)));
             assert_eq!(state.workspace.audio[0].muted, expected_muted);
             assert_eq!(state.workspace.audio[0].volume_db, expected_db);
             assert_eq!(
@@ -608,7 +632,7 @@ mod tests {
             ..Default::default()
         });
         observed.snapshot.replay_active = Some(true);
-        assert!(complete_workspace(&mut state, event));
+        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.workspace.audio.is_empty());
         assert!(state.workspace.detail.as_ref().unwrap().muted.is_none());
         assert!(state.workspace.detail.as_ref().unwrap().volume_db.is_none());

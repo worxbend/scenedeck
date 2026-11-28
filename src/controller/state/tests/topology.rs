@@ -7,6 +7,7 @@ use crate::controller::state::{
 };
 use crate::domain::graph::SceneGraph;
 use crate::domain::scene::SceneInventory;
+use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 
 #[test]
@@ -109,9 +110,9 @@ fn topology_session_and_collection_resets_clear_every_observation_status() {
                 .edges
                 .insert("Main".into(), vec!["Child".into()]);
             if retire_session {
-                state.reset_obs_session(ObsStatus::Disconnected);
+                state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             } else {
-                state.invalidate_collection_runtime();
+                state.invalidate_collection_runtime(Now::fixture(0));
             }
             assert_eq!(state.topology_status, TopologyStatus::Missing);
             assert!(state.scene_graph.edges.is_empty());

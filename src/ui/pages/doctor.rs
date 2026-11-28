@@ -213,6 +213,7 @@ fn diagnostic_summary(diagnostics: &[Diagnostic]) -> String {
 mod tests {
     use super::*;
     use crate::domain::{graph::SceneGraph, role::SceneRole, scene::Scene};
+    use crate::infra::clock::Now;
 
     #[test]
     fn doctor_rerun_requests_fresh_obs_data_and_immediately_retires_ready_verdict() {
@@ -307,12 +308,14 @@ mod tests {
                 .set_topology_ready(SceneGraph::default());
             rebuild(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("No problems found"));
-            nav.state.borrow_mut().invalidate_collection_runtime();
+            nav.state
+                .borrow_mut()
+                .invalidate_collection_runtime(Now::fixture(0));
             rebuild(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("Scene topology not observed"));
             nav.state
                 .borrow_mut()
-                .reset_obs_session(ObsStatus::Disconnected);
+                .reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             rebuild(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("Scene topology not observed"));
         });

@@ -783,6 +783,7 @@ impl Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::clock::Now;
     use std::collections::BTreeMap;
 
     use crate::controller::state::ObsStatus;
@@ -833,13 +834,15 @@ mod tests {
             crate::ui::clear_children(&container);
             populate(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("Scene Dependencies"));
-            nav.state.borrow_mut().invalidate_collection_runtime();
+            nav.state
+                .borrow_mut()
+                .invalidate_collection_runtime(Now::fixture(0));
             crate::ui::clear_children(&container);
             populate(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("Scene topology not observed"));
             nav.state
                 .borrow_mut()
-                .reset_obs_session(ObsStatus::Disconnected);
+                .reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             crate::ui::clear_children(&container);
             populate(&container, &nav);
             assert!(page_text(container.upcast_ref()).contains("Scene topology not observed"));

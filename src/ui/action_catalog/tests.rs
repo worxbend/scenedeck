@@ -370,7 +370,7 @@ fn media_and_filters_use_targeted_reads_without_sources_selection() {
         resolve(&state, &media).is_none(),
         "old targeted data cannot authorize a write without inventory"
     );
-    state.workspace.invalidate();
+    state.workspace.invalidate(0);
     assert!(state.workspace.operator_inputs.is_empty());
     assert!(state.workspace.input_catalog.is_none());
 }

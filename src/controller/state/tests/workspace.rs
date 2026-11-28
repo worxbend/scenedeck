@@ -51,6 +51,7 @@ fn every_visible_workspace_mutation_advances_the_revision() {
     workspace.log(
         crate::domain::workflow::ActivityOrigin::Failed,
         "stream failed".into(),
+        0,
     );
     assert_eq!(workspace.revision(), 1, "log entries are rendered");
 
@@ -81,7 +82,7 @@ fn workspace_generation_rejects_old_and_out_of_order_results() {
     assert!(workspace.accepts(7, 12));
     assert!(!workspace.accepts(7, 11));
     assert!(!workspace.accepts(6, 12));
-    workspace.invalidate();
+    workspace.invalidate(0);
     assert!(!workspace.accepts(7, 12));
     assert!(workspace.accepts(8, 13));
     assert!(!workspace.loading);
@@ -102,7 +103,7 @@ fn source_inspection_retains_its_scene_when_program_changes() {
     workspace.select_input(Some("Camera".into()));
     assert_eq!(workspace.selected_scene.as_deref(), Some("Inspected scene"));
     assert_eq!(workspace.selected_input.as_deref(), Some("Camera"));
-    workspace.invalidate();
+    workspace.invalidate(0);
     assert!(workspace.selected_scene.is_none());
     assert!(workspace.selected_input.is_none());
 }
@@ -160,7 +161,7 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
         workspace.toggle_value(GlobalToggle::StudioMode),
         Some(false)
     );
-    workspace.invalidate();
+    workspace.invalidate(0);
     assert!(workspace.active_action.is_none() && workspace.queued_toggles.is_empty());
     assert_eq!(workspace.toggle_value(GlobalToggle::StudioMode), None);
     assert_eq!(workspace.toggle_value(GlobalToggle::VirtualCamera), None);
@@ -225,7 +226,7 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         workspace.scene_control_observation =
             Some((studio, Instant::now() - std::time::Duration::from_secs(31)));
         assert!(workspace.scene_action("Next").is_none());
-        workspace.invalidate();
+        workspace.invalidate(0);
         assert!(workspace.scene_control_observation.is_none());
     }
 }

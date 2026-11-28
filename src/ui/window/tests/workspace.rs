@@ -42,6 +42,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
                     items: vec![name.into()],
                 }),
                 None,
+                Now::capture(),
             );
         };
         select("Podcast");
@@ -79,6 +80,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
                 new: "Game".into(),
             },
             None,
+            Now::capture(),
         );
         flush();
         assert!(nav.state.borrow().registry.scenes.is_empty());
@@ -133,7 +135,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
         for (connection, endpoint) in [("other", "127.0.0.1:4455"), ("default", "other:4455")] {
             {
                 let mut state = nav.state.borrow_mut();
-                state.invalidate_collection_runtime();
+                state.invalidate_collection_runtime(Now::fixture(0));
                 state.connected_connection_id = Some(connection.into());
                 state.connected_endpoint = Some(endpoint.into());
             }

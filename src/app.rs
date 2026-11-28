@@ -497,9 +497,10 @@ fn build_ui(
     )));
     persist_startup_migration(loaded);
 
-    state
-        .borrow_mut()
-        .load_bookmarks(startup.bookmarks.clone().map_err(|error| error.detail()));
+    state.borrow_mut().load_bookmarks(
+        startup.bookmarks.clone().map_err(|error| error.detail()),
+        crate::infra::clock::Now::capture(),
+    );
     state
         .borrow_mut()
         .load_report_history(startup.history.clone().map_err(|error| error.detail()));

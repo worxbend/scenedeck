@@ -4,7 +4,10 @@ use super::{
     background_io::{self, SerialLane},
     navigation::NavigationContext,
 };
-use crate::{controller::state::AppState, infra::i18n::LANGUAGE_LOADER};
+use crate::{
+    controller::state::AppState,
+    infra::{clock::Now, i18n::LANGUAGE_LOADER},
+};
 use adw::prelude::*;
 use i18n_embed_fl::fl;
 use std::{
@@ -51,10 +54,11 @@ impl ExitCheckpoint {
     }
 
     pub(crate) fn prepare(&mut self) {
+        let now = Now::capture();
         if let Some(marker) = self
             .state
             .borrow_mut()
-            .prepare_report_exit(&fl!(LANGUAGE_LOADER, "history-exit-requested"))
+            .prepare_report_exit(&fl!(LANGUAGE_LOADER, "history-exit-requested"), now)
         {
             self.report = Some(marker);
         }
@@ -72,16 +76,17 @@ impl ExitCheckpoint {
     }
 
     pub(crate) fn resume(self) {
-        if let Some(marker) = &self.report {
-            self.state
-                .borrow_mut()
-                .resume_report_exit(marker, &fl!(LANGUAGE_LOADER, "history-exit-resumed"));
-        }
-        // A timed-out write still owns its end snapshot; publish the resumed
-        // interval after it. Returned failures require explicit user retry.
-        let busy = self.state.borrow().report_history.busy;
-        if busy {
-            self.state.borrow_mut().report_history.force_after_pending = true;
+        {
+            let mut state = self.state.borrow_mut();
+            if let Some(marker) = &self.report {
+                let reason = fl!(LANGUAGE_LOADER, "history-exit-resumed");
+                state.resume_report_exit(marker, &reason, Now::capture());
+            }
+            // A timed-out write still owns its end snapshot; publish the resumed
+            // interval after it. Returned failures require explicit user retry.
+            if state.report_history.busy {
+                state.report_history.force_after_pending = true;
+            }
         }
         save(&self.state, false, false);
     }
@@ -95,14 +100,15 @@ pub(crate) fn abandon_exit(abandoned: bool) {
 
 pub(crate) fn finish_for_shutdown() {
     if let Some(state) = ACTIVE.with(|active| active.borrow().upgrade()) {
+        let now = Now::capture();
         state
             .borrow_mut()
             .workspace
             .output_results
-            .invalidate(crate::infra::clock::unix_ms());
+            .invalidate(now.unix_ms);
         state
             .borrow_mut()
-            .finish_report(&fl!(LANGUAGE_LOADER, "history-app-closed"));
+            .finish_report(&fl!(LANGUAGE_LOADER, "history-app-closed"), now);
         save(&state, true, false);
     }
 }
@@ -150,7 +156,7 @@ fn save(state: &State, force: bool, allow_disabled: bool) {
         if !force && history.save_error.is_some() {
             return;
         }
-        state.collect_report(Instant::now(), crate::infra::clock::unix_ms());
+        state.collect_report(Now::capture());
         state.stage_report_history();
         let history = &mut state.report_history;
         if let Some(error) = &history.load_error {

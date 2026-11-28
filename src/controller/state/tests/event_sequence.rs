@@ -19,6 +19,7 @@ use crate::domain::obs::ConnectionInfo;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::output_result::OutputResultStatus;
 use crate::domain::workflow::ActivityOrigin;
+use crate::infra::clock::Now;
 
 const FIRST_TAKE: &str = "/rec/take-1.mkv";
 const SECOND_TAKE: &str = "/rec/take-2.mkv";
@@ -163,26 +164,33 @@ fn at(base: Instant, seconds: u64) -> Instant {
     base + Duration::from_secs(seconds)
 }
 
-fn now_ms() -> u64 {
-    crate::infra::clock::unix_ms()
+/// Reducers run two minutes after the session's first event.
+fn now(base: Instant) -> Now {
+    Now {
+        instant: at(base, 120),
+        unix_ms: 120_000,
+    }
 }
 
-fn output(state: &mut AppState, event: AppEvent) {
-    let kind = state.apply_output_event(&event, now_ms());
+fn output(state: &mut AppState, base: Instant, event: AppEvent) {
+    let kind = state.apply_output_event(&event, now(base));
     assert!(kind.is_some(), "{event:?} is an output event");
 }
 
-fn connect(state: &mut AppState, _base: Instant) {
-    state.note_command_intent(&AppCommand::Connect, now_ms());
-    state.reset_obs_session(ObsStatus::Connecting);
-    state.apply_connected(ConnectionInfo {
-        connection_id: "studio".into(),
-        endpoint: "ws://studio:4455".into(),
-        obs_version: "32.0.0".into(),
-        websocket_version: "5.6".into(),
-        available_requests: vec!["GetVersion".into()],
-        supported_image_formats: vec!["png".into()],
-    });
+fn connect(state: &mut AppState, base: Instant) {
+    state.note_command_intent(&AppCommand::Connect, now(base));
+    state.reset_obs_session(ObsStatus::Connecting, now(base));
+    state.apply_connected(
+        ConnectionInfo {
+            connection_id: "studio".into(),
+            endpoint: "ws://studio:4455".into(),
+            obs_version: "32.0.0".into(),
+            websocket_version: "5.6".into(),
+            available_requests: vec!["GetVersion".into()],
+            supported_image_formats: vec!["png".into()],
+        },
+        now(base),
+    );
 }
 
 fn read_inventory(state: &mut AppState, _base: Instant) {
@@ -193,10 +201,12 @@ fn read_inventory(state: &mut AppState, _base: Instant) {
 }
 
 /// The state half of the `CurrentSceneChanged` arm in `ui/window.rs`.
-fn change_program(state: &mut AppState, _base: Instant) {
-    state
-        .workspace
-        .log(ActivityOrigin::Observed, "Current scene: Slides".into());
+fn change_program(state: &mut AppState, base: Instant) {
+    state.workspace.log(
+        ActivityOrigin::Observed,
+        "Current scene: Slides".into(),
+        now(base).unix_ms,
+    );
     state.workspace.mark_dirty();
     state.set_current_program("Slides".into());
 }
@@ -206,29 +216,42 @@ fn start_stream(state: &mut AppState, base: Instant) {
         kind: OutputKind::Stream,
         active: true,
     };
-    state.note_command_intent(&set, now_ms());
+    state.note_command_intent(&set, now(base));
     let starting = OutputStatus::new(false, OutputRunState::Starting);
     output(
         state,
+        base,
         AppEvent::OutputCommandPending(OutputKind::Stream, starting, at(base, 10)),
     );
-    output(state, AppEvent::OutputCommandSucceeded(OutputKind::Stream));
+    output(
+        state,
+        base,
+        AppEvent::OutputCommandSucceeded(OutputKind::Stream),
+    );
     let active = OutputStatus::active();
     output(
         state,
+        base,
         AppEvent::OutputStatusUpdated(OutputKind::Stream, active, at(base, 11)),
     );
 }
 
 fn poll_stats(state: &mut AppState, base: Instant) {
     let stats = obs_stats(60.0);
-    state.set_obs_stats_at(stats, Some(6_000.0), Some(stream_health()), at(base, 12));
+    state.set_obs_stats_at(
+        stats,
+        Some(6_000.0),
+        Some(stream_health()),
+        at(base, 12),
+        now(base),
+    );
 }
 
 fn start_record(state: &mut AppState, base: Instant) {
     let active = OutputStatus::active();
     output(
         state,
+        base,
         AppEvent::OutputStatusUpdated(OutputKind::Record, active, at(base, 20)),
     );
 }
@@ -240,19 +263,29 @@ fn stop_record(state: &mut AppState, base: Instant) {
         kind: OutputKind::Record,
         active: false,
     };
-    state.note_command_intent(&set, now_ms());
+    state.note_command_intent(&set, now(base));
     let stopping = OutputStatus::new(true, OutputRunState::Stopping);
     output(
         state,
+        base,
         AppEvent::OutputCommandPending(OutputKind::Record, stopping, at(base, 30)),
     );
-    output(state, AppEvent::OutputCommandSucceeded(OutputKind::Record));
+    output(
+        state,
+        base,
+        AppEvent::OutputCommandSucceeded(OutputKind::Record),
+    );
     let path = FIRST_TAKE.into();
     let command_at = at(base, 30);
-    output(state, AppEvent::RecordingStopObserved { path, command_at });
+    output(
+        state,
+        base,
+        AppEvent::RecordingStopObserved { path, command_at },
+    );
     let stopped = OutputStatus::inactive().with_detail(FIRST_TAKE);
     output(
         state,
+        base,
         AppEvent::OutputStatusUpdated(OutputKind::Record, stopped, at(base, 31)),
     );
 }
@@ -261,6 +294,7 @@ fn restart_record(state: &mut AppState, base: Instant) {
     let active = OutputStatus::active();
     output(
         state,
+        base,
         AppEvent::OutputStatusUpdated(OutputKind::Record, active, at(base, 40)),
     );
 }
@@ -271,6 +305,7 @@ fn observe_late_file(state: &mut AppState, base: Instant) {
     let stopped = OutputStatus::inactive().with_detail(SECOND_TAKE);
     output(
         state,
+        base,
         AppEvent::OutputStatusUpdated(OutputKind::Record, stopped, at(base, 35)),
     );
 }
@@ -287,16 +322,18 @@ fn fail_stream_readback(state: &mut AppState, base: Instant) {
     state.set_stream_status(OutputStatus::new(false, OutputRunState::Unknown));
     state.last_stream_command_error = Some(READBACK_ERROR.into());
     if changed {
-        state
-            .workspace
-            .log(ActivityOrigin::Failed, READBACK_ERROR.into());
+        state.workspace.log(
+            ActivityOrigin::Failed,
+            READBACK_ERROR.into(),
+            now(base).unix_ms,
+        );
     }
 }
 
 /// `ui/window.rs` resets the current session before it records the
 /// retirement evidence.
-fn retire_session(state: &mut AppState, _base: Instant) {
-    state.reset_obs_session(ObsStatus::Error("transport closed".into()));
+fn retire_session(state: &mut AppState, base: Instant) {
+    state.reset_obs_session(ObsStatus::Error("transport closed".into()), now(base));
     let lost_stop = OperationEvidence {
         id: 7,
         kind: OperationKind::Record,
@@ -314,12 +351,12 @@ fn retire_session(state: &mut AppState, _base: Instant) {
         operations: vec![lost_stop],
         omitted_sessions: 0,
     };
-    state.apply_terminal_evidence(retirement, true);
+    state.apply_terminal_evidence(retirement, true, now(base));
 }
 
-fn disconnect(state: &mut AppState, _base: Instant) {
-    state.note_command_intent(&AppCommand::Disconnect, now_ms());
-    state.reset_obs_session(ObsStatus::Disconnected);
+fn disconnect(state: &mut AppState, base: Instant) {
+    state.note_command_intent(&AppCommand::Disconnect, now(base));
+    state.reset_obs_session(ObsStatus::Disconnected, now(base));
 }
 
 #[test]

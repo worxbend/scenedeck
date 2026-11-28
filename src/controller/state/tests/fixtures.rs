@@ -12,6 +12,7 @@ use crate::domain::mixer::MixerAudioRequest;
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::stats::{ObsStats, StreamHealth};
+use crate::infra::clock::Now;
 
 use crate::controller::test_support::output;
 pub(in crate::controller::state) use crate::controller::test_support::state::{app_state, input};
@@ -144,6 +145,7 @@ pub(in crate::controller::state) fn seed_session_observations(state: &mut AppSta
         obs_stats(60.0),
         Some(6000.0),
         Some(stream_health()),
-        Instant::now(),
+        Now::fixture(0).instant,
+        Now::fixture(0),
     );
 }

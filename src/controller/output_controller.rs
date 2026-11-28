@@ -589,6 +589,7 @@ mod tests {
     use crate::controller::lifecycle::OperationKind;
     use crate::controller::runtime::budgets::JOURNAL_CAPACITY;
     use crate::controller::test_support::events::recv_event;
+    use crate::infra::clock::Now;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::sync::Notify;
 
@@ -663,10 +664,10 @@ mod tests {
                 OutputStatus::active(),
                 std::time::Instant::now(),
             ),
-            0,
+            Now::fixture(0),
         );
         outputs.set_output(OutputKind::Record, false);
-        state.apply_output_event(&recv_event(&rx).await, 1);
+        state.apply_output_event(&recv_event(&rx).await, Now::fixture(1));
         fake.requested.notified().await;
         // Another controller restarts recording while the completed stop's response is held.
         state.apply_output_event(
@@ -675,7 +676,7 @@ mod tests {
                 OutputStatus::active_with_detail("new.mkv"),
                 std::time::Instant::now(),
             ),
-            2,
+            Now::fixture(2),
         );
         fake.release.notify_one();
         let ack = recv_event(&rx).await;
@@ -683,10 +684,10 @@ mod tests {
             ack,
             AppEvent::OutputCommandSucceeded(OutputKind::Record)
         ));
-        state.apply_output_event(&ack, 3);
+        state.apply_output_event(&ack, Now::fixture(3));
         let file = recv_event(&rx).await;
         assert!(matches!(file, AppEvent::RecordingStopObserved { .. }));
-        state.apply_output_event(&file, 4);
+        state.apply_output_event(&file, Now::fixture(4));
         assert!(
             state.record_status.active,
             "a response to the earlier stop is not current inactive state"
@@ -700,7 +701,7 @@ mod tests {
             .entries()
             .any(|result| result.path.as_deref() == Some("closed.mkv")));
         for now_ms in 5..=6 {
-            state.apply_output_event(&recv_event(&rx).await, now_ms);
+            state.apply_output_event(&recv_event(&rx).await, Now::fixture(now_ms));
         }
         assert!(state.record_status.active);
         outputs.scope.retire();

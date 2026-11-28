@@ -10,14 +10,17 @@ use crate::{
 use std::time::Duration;
 
 fn connect(state: &mut AppState, name: &str) {
-    state.apply_connected(ConnectionInfo {
-        connection_id: name.into(),
-        endpoint: "fixture:4455".into(),
-        obs_version: "fixture".into(),
-        websocket_version: "5".into(),
-        available_requests: Vec::new(),
-        supported_image_formats: Vec::new(),
-    });
+    state.apply_connected(
+        ConnectionInfo {
+            connection_id: name.into(),
+            endpoint: "fixture:4455".into(),
+            obs_version: "fixture".into(),
+            websocket_version: "5".into(),
+            available_requests: Vec::new(),
+            supported_image_formats: Vec::new(),
+        },
+        Now::fixture(0),
+    );
     state.scene_collections.current = Some("Interview".into());
     state.scene_inventory.current_id = Some("Camera".into());
 }
@@ -26,7 +29,7 @@ fn state() -> AppState {
     AppState::new(Default::default(), Default::default(), Vec::new())
 }
 fn collect(state: &mut AppState) {
-    state.collect_report(Instant::now(), crate::infra::clock::unix_ms());
+    state.collect_report(Now::capture());
 }
 
 #[test]
@@ -38,9 +41,13 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
         state.workflow_scope(),
         10,
     );
-    let marker = state.prepare_report_exit("exit requested").unwrap();
+    let marker = state
+        .prepare_report_exit("exit requested", Now::fixture(0))
+        .unwrap();
     let report_id = state.reports.entries.back().unwrap().id.clone();
-    assert!(state.prepare_report_exit("duplicate close").is_none());
+    assert!(state
+        .prepare_report_exit("duplicate close", Now::fixture(0))
+        .is_none());
     assert!(state.reports.entries.back().unwrap().events.iter().any(|record|
         matches!(&record.event, ReportEvent::Output(result) if result.id == request && result.status == OutputResultStatus::Unconfirmed)));
     assert_eq!(
@@ -54,14 +61,14 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
         OutputResultStatus::Requested
     );
     state.workspace.output_results.acknowledge(request, 20);
-    state.resume_report_exit(&marker, "exit cancelled");
+    state.resume_report_exit(&marker, "exit cancelled", Now::fixture(0));
     let report = state.reports.entries.back().unwrap();
     assert_eq!(report.id, report_id);
     assert_eq!(report.ended_unix_ms, None);
     assert!(report.events.iter().any(|record|
         matches!(&record.event, ReportEvent::Output(result) if result.id == request && result.status == OutputResultStatus::Acknowledged)));
     let revision = state.reports.revision;
-    state.resume_report_exit(&marker, "duplicate response");
+    state.resume_report_exit(&marker, "duplicate response", Now::fixture(0));
     assert_eq!(state.reports.revision, revision);
 }
 
@@ -69,14 +76,16 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
 fn cancelled_exit_cannot_reopen_a_retired_connection_report() {
     let mut state = state();
     connect(&mut state, "first");
-    let marker = state.prepare_report_exit("exit requested").unwrap();
-    state.reset_obs_session(ObsStatus::Disconnected);
-    state.resume_report_exit(&marker, "cancel after disconnect");
+    let marker = state
+        .prepare_report_exit("exit requested", Now::fixture(0))
+        .unwrap();
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
+    state.resume_report_exit(&marker, "cancel after disconnect", Now::fixture(0));
     assert!(state.reports.entries[0].ended_unix_ms.is_some());
     connect(&mut state, "replacement");
     collect(&mut state);
     let reports = state.reports.entries.clone();
-    state.resume_report_exit(&marker, "cancel after reconnect");
+    state.resume_report_exit(&marker, "cancel after reconnect", Now::fixture(0));
     assert_eq!(state.reports.entries, reports);
 }
 
@@ -86,7 +95,7 @@ fn late_terminal_evidence_targets_only_retained_archive_without_resurrecting_rem
     state.configure_report_history(true, 12);
     for generation in 1..=10 {
         if generation > 1 {
-            state.reset_obs_session(ObsStatus::Disconnected);
+            state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         }
         connect(&mut state, &generation.to_string());
         state.reports.bind_generation(generation);
@@ -107,7 +116,7 @@ fn late_terminal_evidence_targets_only_retained_archive_without_resurrecting_rem
         operations: Vec::new(),
         omitted_sessions: 0,
     };
-    state.apply_terminal_evidence(terminal(), false);
+    state.apply_terminal_evidence(terminal(), false, Now::fixture(0));
     collect(&mut state);
     state.stage_report_history();
     let archive = &state.report_history.archive;
@@ -124,12 +133,12 @@ fn late_terminal_evidence_targets_only_retained_archive_without_resurrecting_rem
     }
     state.configure_report_history(true, 1);
     let retained = state.report_history.archive.clone();
-    state.apply_terminal_evidence(terminal(), false);
+    state.apply_terminal_evidence(terminal(), false, Now::fixture(0));
     collect(&mut state);
     state.stage_report_history();
     assert_eq!(state.report_history.archive, retained);
     state.clear_report_history();
-    state.apply_terminal_evidence(terminal(), false);
+    state.apply_terminal_evidence(terminal(), false, Now::fixture(0));
     collect(&mut state);
     state.stage_report_history();
     assert!(state.report_history.archive.entries.is_empty());
@@ -146,7 +155,7 @@ fn collector_preserves_transitions_and_noops_do_not_duplicate_evidence() {
     );
     state
         .workspace
-        .log(ActivityOrigin::Requested, "Save replay".into());
+        .log(ActivityOrigin::Requested, "Save replay".into(), 0);
     collect(&mut state);
     state.workspace.output_results.acknowledge(id, 20);
     collect(&mut state);
@@ -193,8 +202,11 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
         state.workflow_scope(),
         10,
     );
-    state.apply_output_event(&AppEvent::OutputCommandSucceeded(OutputKind::Record), 20);
-    state.reset_obs_session(ObsStatus::Disconnected);
+    state.apply_output_event(
+        &AppEvent::OutputCommandSucceeded(OutputKind::Record),
+        Now::fixture(20),
+    );
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
     assert!(state.reports.entries[0].ended_unix_ms.is_some());
     assert!(state.reports.entries[0].events.iter().any(|record| matches!(&record.event, ReportEvent::Output(result) if result.id == request && result.status == OutputResultStatus::Unconfirmed)));
     connect(&mut state, "second");
@@ -207,6 +219,7 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
             omitted_sessions: 0,
         },
         false,
+        Now::fixture(0),
     );
     collect(&mut state);
     assert!(state.reports.entries[0].events.iter().any(|record| matches!(&record.event, ReportEvent::Activity(activity) if activity.description.contains("old socket lost"))));
@@ -217,7 +230,7 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
         .any(|record| matches!(record.event, ReportEvent::Output(_))));
     assert_ne!(state.reports.entries[0].id, state.reports.entries[1].id);
     for _ in 0..10 {
-        state.reset_obs_session(ObsStatus::Disconnected);
+        state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
         connect(&mut state, "next");
     }
     assert_eq!(state.reports.entries.len(), MEMORY_LIMIT);
@@ -227,22 +240,32 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
 fn samples_use_source_time_and_gaps_are_explicit() {
     let mut state = state();
     connect(&mut state, "podcast");
-    let now = Instant::now();
+    let now = Now::fixture(5_000);
     state.set_obs_stats_at(
         crate::domain::test_support::health::stats(),
         None,
         None,
-        now - Duration::from_secs(2),
+        now.instant - Duration::from_secs(2),
+        now,
     );
-    state.collect_report(now, 5_000);
+    state.collect_report(now);
     assert_eq!(state.reports.entries[0].samples[0].timestamp_unix_ms, 3_000);
-    state.collect_report(now, 6_000);
+    state.collect_report(Now {
+        unix_ms: 6_000,
+        ..now
+    });
     assert_eq!(state.reports.entries[0].samples_seen, 1);
-    state.obs_stats_observed_at = Some(now - Duration::from_secs(3));
-    state.collect_report(now, 7_000);
+    state.obs_stats_observed_at = Some(now.instant - Duration::from_secs(3));
+    state.collect_report(Now {
+        unix_ms: 7_000,
+        ..now
+    });
     assert_eq!(state.reports.entries[0].samples_seen, 1);
-    state.obs_stats_observed_at = Some(now + Duration::from_secs(1));
-    state.collect_report(now, 7_000);
+    state.obs_stats_observed_at = Some(now.instant + Duration::from_secs(1));
+    state.collect_report(Now {
+        unix_ms: 7_000,
+        ..now
+    });
     assert_eq!(state.reports.entries[0].samples_seen, 1);
     for index in 0..210 {
         state.workspace.activity.push(ActivityRecord {
@@ -262,10 +285,10 @@ fn bookmarks_follow_edits_and_deletion_without_crossing_sessions() {
     let mut state = state();
     connect(&mut state, "podcast");
     let id = state
-        .capture_bookmark("First note", Instant::now(), 50)
+        .capture_bookmark("First note", Now::fixture(50))
         .unwrap();
     collect(&mut state);
-    state.reset_obs_session(ObsStatus::Disconnected);
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
     assert!(state.bookmarks.rename(id, "Renamed"));
     let report = state.reports.entries[0].clone();
     assert_eq!(
@@ -278,7 +301,7 @@ fn bookmarks_follow_edits_and_deletion_without_crossing_sessions() {
         .is_empty());
     connect(&mut state, "podcast");
     state
-        .capture_bookmark("Second note", Instant::now(), 60)
+        .capture_bookmark("Second note", Now::fixture(60))
         .unwrap();
     collect(&mut state);
     assert!(report
@@ -302,9 +325,15 @@ fn health_disappearance_is_not_a_claim_of_recovery() {
         AlertKind::NetworkDrops,
         now - Duration::from_secs(6),
     );
-    state.collect_report(now, 10);
+    state.collect_report(Now {
+        instant: now,
+        unix_ms: 10,
+    });
     state.health = Default::default();
-    state.collect_report(now, 20);
+    state.collect_report(Now {
+        instant: now,
+        unix_ms: 20,
+    });
     let alerts: Vec<_> = state.reports.entries[0]
         .events
         .iter()

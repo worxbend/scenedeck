@@ -5,6 +5,7 @@ use crate::domain::{
     bookmark::{valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE},
     output::OutputRunState,
 };
+use crate::infra::clock::Now;
 use crate::storage::bookmarks::BookmarkArchive;
 use std::time::Instant;
 
@@ -33,15 +34,16 @@ impl BookmarksState {
         self.session
     }
 
-    pub fn begin_session(&mut self, now: Instant, unix_ms: u64) {
-        self.session = Some((0, unix_ms, now));
+    pub fn begin_session(&mut self, now: Now) {
+        let Now { instant, unix_ms } = now;
+        self.session = Some((0, unix_ms, instant));
         if self.load_error.is_some() {
             return;
         }
         let Some(next) = self.archive.next_session.checked_add(1) else {
             return;
         };
-        self.session = Some((self.archive.next_session, unix_ms, now));
+        self.session = Some((self.archive.next_session, unix_ms, instant));
         self.archive.next_session = next;
     }
 
@@ -72,31 +74,26 @@ impl BookmarksState {
 
 impl AppState {
     /// Load failure leaves the original file untouched and local edits disabled.
-    pub fn load_bookmarks(&mut self, result: Result<BookmarkArchive, String>) {
+    pub fn load_bookmarks(&mut self, result: Result<BookmarkArchive, String>, now: Now) {
         self.bookmarks.loading = false;
         match result {
             Ok(archive) => {
                 self.bookmarks.archive = archive;
                 self.bookmarks.load_error = None;
                 if matches!(self.obs_status, ObsStatus::Connected { .. }) {
-                    let (_, unix_ms, at) = self.bookmarks.session.unwrap_or((
-                        0,
-                        crate::infra::clock::unix_ms(),
-                        Instant::now(),
-                    ));
-                    self.bookmarks.begin_session(at, unix_ms);
+                    let session = self
+                        .bookmarks
+                        .session
+                        .map(|(_, unix_ms, instant)| Now { instant, unix_ms });
+                    self.bookmarks.begin_session(session.unwrap_or(now));
                 }
             }
             Err(error) => self.bookmarks.load_error = Some(error),
         }
     }
 
-    pub fn capture_bookmark(
-        &mut self,
-        name: &str,
-        now: Instant,
-        unix_ms: u64,
-    ) -> Result<u64, BookmarkError> {
+    pub fn capture_bookmark(&mut self, name: &str, now: Now) -> Result<u64, BookmarkError> {
+        let Now { instant, unix_ms } = now;
         if !valid_name(name) {
             return Err(BookmarkError::InvalidName);
         }
@@ -123,7 +120,7 @@ impl AppState {
         };
         let recording = self
             .record_observed_at
-            .and_then(|at| now.checked_duration_since(at))
+            .and_then(|at| instant.checked_duration_since(at))
             .filter(|age| *age <= RECORDING_SAMPLE_MAX_AGE && !self.workspace.pending)
             .map(|age| {
                 match (
@@ -151,7 +148,7 @@ impl AppState {
             created_unix_ms: unix_ms,
             session_id,
             session_started_unix_ms,
-            session_elapsed_ms: now
+            session_elapsed_ms: instant
                 .saturating_duration_since(start)
                 .as_millis()
                 .min(u64::MAX as u128) as u64,
@@ -175,7 +172,7 @@ mod tests {
     };
     use std::time::Duration;
 
-    fn connected(start: Instant) -> AppState {
+    fn connected(start: Now) -> AppState {
         let mut state = crate::controller::test_support::state::app_state();
         state.obs_status = ObsStatus::Connected {
             obs_version: "fixture".into(),
@@ -184,7 +181,7 @@ mod tests {
         state.connected_endpoint = Some("localhost:4455".into());
         state.scene_collections.current = Some("Interview".into());
         state.scene_inventory.current_id = Some("Camera".into());
-        state.bookmarks.begin_session(start, 1_000);
+        state.bookmarks.begin_session(start);
         state
     }
 
@@ -200,20 +197,25 @@ mod tests {
                 },
                 at,
             ),
-            1_000,
+            Now::fixture(1_000),
         );
     }
 
     #[test]
     fn bookmarks_keep_session_time_separate_from_paused_stale_and_restarted_output_time() {
-        let start = Instant::now();
+        let start = Now::fixture(1_000);
         let mut state = connected(start);
-        observe(&mut state, start, OutputRunState::Active, Some(10_000));
+        observe(
+            &mut state,
+            start.instant,
+            OutputRunState::Active,
+            Some(10_000),
+        );
         state.workspace.dirty = false;
         let activity = state.workspace.activity.entries.len();
         observe(
             &mut state,
-            start + Duration::from_secs(1),
+            start.instant + Duration::from_secs(1),
             OutputRunState::Active,
             Some(11_000),
         );
@@ -224,16 +226,12 @@ mod tests {
         assert_eq!(state.workspace.activity.entries.len(), activity);
         observe(
             &mut state,
-            start + Duration::from_secs(10),
+            start.instant + Duration::from_secs(10),
             OutputRunState::Paused,
             Some(12_000),
         );
         state
-            .capture_bookmark(
-                " Paused interview ",
-                start + Duration::from_secs(11),
-                12_000,
-            )
+            .capture_bookmark(" Paused interview ", Now::fixture(12_000))
             .unwrap();
         let note = &state.bookmarks.archive.entries[0];
         assert_eq!(note.name, "Paused interview");
@@ -247,7 +245,7 @@ mod tests {
             }
         );
         state
-            .capture_bookmark("Old sample", start + Duration::from_secs(16), 17_000)
+            .capture_bookmark("Old sample", Now::fixture(17_000))
             .unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[1].recording,
@@ -255,18 +253,18 @@ mod tests {
         );
         observe(
             &mut state,
-            start + Duration::from_secs(20),
+            start.instant + Duration::from_secs(20),
             OutputRunState::Active,
             None,
         );
         observe(
             &mut state,
-            start + Duration::from_secs(19),
+            start.instant + Duration::from_secs(19),
             OutputRunState::Paused,
             Some(12_000),
         );
         state
-            .capture_bookmark("Transport restart", start + Duration::from_secs(21), 22_000)
+            .capture_bookmark("Transport restart", Now::fixture(22_000))
             .unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[2].recording,
@@ -274,13 +272,13 @@ mod tests {
         );
         observe(
             &mut state,
-            start + Duration::from_secs(22),
+            start.instant + Duration::from_secs(22),
             OutputRunState::Active,
             Some(500),
         );
         state.workspace.pending = true;
         state
-            .capture_bookmark("Changing controls", start + Duration::from_secs(23), 24_000)
+            .capture_bookmark("Changing controls", Now::fixture(24_000))
             .unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[3].recording,
@@ -298,14 +296,12 @@ mod tests {
 
     #[test]
     fn bookmarks_preserve_context_across_collection_changes_disconnect_and_archive_reload() {
-        let start = Instant::now();
+        let start = Now::fixture(1_000);
         let mut state = connected(start);
-        state.capture_bookmark("Interview", start, 1_000).unwrap();
-        state.invalidate_collection_runtime();
+        state.capture_bookmark("Interview", start).unwrap();
+        state.invalidate_collection_runtime(start);
         state.scene_collections.current = Some("Gaming".into());
-        state
-            .capture_bookmark("Game", start + Duration::from_secs(1), 2_000)
-            .unwrap();
+        state.capture_bookmark("Game", Now::fixture(2_000)).unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[0].collection.as_deref(),
             Some("Interview")
@@ -319,14 +315,28 @@ mod tests {
             state.bookmarks.archive.entries[1].session_id
         );
         let archive = state.bookmarks.archive.clone();
-        state.reset_obs_session(ObsStatus::Disconnected);
+        state.reset_obs_session(ObsStatus::Disconnected, start);
         assert_eq!(
-            state.capture_bookmark("Disconnected", start, 2_000),
+            state.capture_bookmark(
+                "Disconnected",
+                Now {
+                    unix_ms: 2_000,
+                    ..start
+                }
+            ),
             Err(BookmarkError::Unavailable)
         );
         state = connected(start);
-        state.load_bookmarks(Ok(archive));
-        state.capture_bookmark("Reconnected", start, 3_000).unwrap();
+        state.load_bookmarks(Ok(archive), start);
+        state
+            .capture_bookmark(
+                "Reconnected",
+                Now {
+                    unix_ms: 3_000,
+                    ..start
+                },
+            )
+            .unwrap();
         assert_ne!(
             state.bookmarks.archive.entries[0].session_id,
             state.bookmarks.archive.entries[2].session_id
@@ -336,23 +346,29 @@ mod tests {
         assert!(!state.bookmarks.rename(1, "bad\nname"));
         assert!(state.bookmarks.remove(2));
         assert!(!state.bookmarks.remove(2));
-        state.load_bookmarks(Err("corrupt".into()));
+        state.load_bookmarks(Err("corrupt".into()), start);
         assert!(!state.bookmarks.rename(1, "Must not overwrite"));
         assert_eq!(
-            state.capture_bookmark("Blocked", start, 4_000),
+            state.capture_bookmark(
+                "Blocked",
+                Now {
+                    unix_ms: 4_000,
+                    ..start
+                }
+            ),
             Err(BookmarkError::Unavailable)
         );
     }
 
     #[test]
     fn bookmarks_load_retry_keeps_connection_clock_and_capacity_never_evicts_notes() {
-        let start = Instant::now();
+        let start = Now::fixture(1_000);
         let mut state = connected(start);
         state.bookmarks.load_error = Some("unreadable".into());
-        state.bookmarks.begin_session(start, 1_000);
-        state.load_bookmarks(Ok(BookmarkArchive::default()));
+        state.bookmarks.begin_session(start);
+        state.load_bookmarks(Ok(BookmarkArchive::default()), start);
         state
-            .capture_bookmark("Recovered", start + Duration::from_secs(10), 11_000)
+            .capture_bookmark("Recovered", Now::fixture(11_000))
             .unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[0].session_elapsed_ms,
@@ -370,13 +386,13 @@ mod tests {
             .resize(BOOKMARK_LIMIT, first.clone());
         let next = state.bookmarks.archive.next_id;
         assert_eq!(
-            state.capture_bookmark("Full", start, 1_000),
+            state.capture_bookmark("Full", start),
             Err(BookmarkError::Full)
         );
         assert_eq!(state.bookmarks.archive.next_id, next);
         assert_eq!(state.bookmarks.archive.entries[0], first);
         assert_eq!(
-            state.capture_bookmark(" ", start, 1_000),
+            state.capture_bookmark(" ", start),
             Err(BookmarkError::InvalidName)
         );
     }

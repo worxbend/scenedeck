@@ -9,6 +9,7 @@ fn native_popout_window_does_not_own_its_strong_window_slot() {
         nav.state.borrow_mut().workspace.log(
             crate::domain::workflow::ActivityOrigin::Observed,
             "Stats lifetime fixture".into(),
+            0,
         );
         let window_slot = Rc::new(RefCell::new(None));
         let refresh_slot = Rc::new(RefCell::new(None));
