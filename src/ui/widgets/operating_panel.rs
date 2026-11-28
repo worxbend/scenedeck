@@ -10,6 +10,7 @@ use i18n_embed_fl::fl;
 
 use crate::controller::state::ObsStatus;
 use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{navigation::NavigationContext, workspace};
 
@@ -318,9 +319,9 @@ struct SourcesContent {
     scope: crate::domain::workflow::ScopeBinding,
     epoch: u64,
     connected: bool,
-    scene: Option<String>,
+    scene: Option<SceneName>,
     input: Option<String>,
-    scenes: Vec<String>,
+    scenes: Vec<SceneName>,
     sources: Option<(
         Vec<crate::domain::control::SourceItem>,
         Vec<crate::domain::control::WorkspaceWarning>,
@@ -529,7 +530,7 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
             .scene_inventory
             .scenes
             .iter()
-            .map(|scene| scene.id.to_string())
+            .map(|scene| scene.id.clone())
             .collect(),
         sources: workspace
             .snapshot
@@ -696,11 +697,11 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
     let observed = state.workspace.observed_at;
     let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
     let capabilities = state.available_requests.clone();
-    let scenes: Vec<String> = state
+    let scenes: Vec<SceneName> = state
         .scene_inventory
         .scenes
         .iter()
-        .map(|scene| scene.id.to_string())
+        .map(|scene| scene.id.clone())
         .collect();
     drop(state);
 
@@ -1019,11 +1020,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
                     "{title}\n{}",
                     fl!(LANGUAGE_LOADER, "control-inspect-source")
                 )));
-                let target = item
-                    .path
-                    .first()
-                    .cloned()
-                    .unwrap_or_else(|| item.owner.clone());
+                let target = item.path.first().unwrap_or(&item.owner).clone();
                 let nav_usage = nav.clone();
                 inspect.connect_clicked(move |_| {
                     workspace::inspect_scene(&nav_usage, Some(target.clone()))
@@ -1574,8 +1571,11 @@ fn action_button(
     button.connect_clicked(move |_| workspace::act(&nav, action.clone()));
     button
 }
-fn string_selector(values: &[String], selected: Option<usize>) -> DropDown {
-    let model = gtk4::StringList::new(&values.iter().map(String::as_str).collect::<Vec<_>>());
+fn string_selector<T: std::ops::Deref<Target = str>>(
+    values: &[T],
+    selected: Option<usize>,
+) -> DropDown {
+    let model = gtk4::StringList::new(&values.iter().map(|value| &**value).collect::<Vec<_>>());
     DropDown::builder()
         .model(&model)
         .enable_search(true)

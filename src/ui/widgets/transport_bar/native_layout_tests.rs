@@ -159,7 +159,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
         .unwrap();
     fixture_events
         .send(crate::controller::event::AppEvent::ActiveAudioObserved {
-            scene: inventory.current_id.clone().map(String::from),
+            scene: inventory.current_id.clone(),
             result: Ok(vec![AudioInput::new(
                 "Synthetic audio input".into(),
                 true,

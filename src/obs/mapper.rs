@@ -207,8 +207,8 @@ pub(super) fn map_event(event: Event) -> ObsEvent {
             new_name,
         } => ObsEvent::SceneRenamed {
             uuid: (!uuid.is_nil()).then(|| uuid.to_string()),
-            old: old_name,
-            new: new_name,
+            old: old_name.into(),
+            new: new_name.into(),
         },
         Event::ReplayBufferSaved { path } => {
             ObsEvent::ReplaySaved(path.to_string_lossy().into_owned())

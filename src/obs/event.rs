@@ -149,8 +149,8 @@ pub(crate) enum ObsEvent {
     SceneListChanged,
     SceneRenamed {
         uuid: Option<String>,
-        old: String,
-        new: String,
+        old: SceneName,
+        new: SceneName,
     },
     /// Native operating controls changed; refresh the current scope.
     ControlsChanged,

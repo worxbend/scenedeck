@@ -50,7 +50,7 @@ pub(crate) struct SceneCardModel<'a> {
 /// handling, but it is visually composed as a card.
 pub(crate) struct SceneCardHandle {
     pub(crate) root: Button,
-    pub(crate) scene_id: String,
+    pub(crate) scene_id: SceneName,
     pub(crate) picture: Picture,
     image_placeholder: Image,
     scrim: GtkBox,
@@ -268,7 +268,7 @@ pub(crate) fn build(model: SceneCardModel<'_>, nav: NavigationContext) -> SceneC
     card.connect_clicked(move |_| nav.dispatch(AppCommand::SwitchPrimaryScene(id.clone())));
     SceneCardHandle {
         root: card,
-        scene_id: scene_id.into(),
+        scene_id,
         picture,
         image_placeholder: fallback,
         scrim,

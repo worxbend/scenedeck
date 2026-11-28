@@ -113,14 +113,14 @@ fn source_inspection_retains_its_scene_when_program_changes() {
 fn workspace_failed_read_disables_recent_cached_controls() {
     let mut workspace = controllable_workspace(Some(false));
     assert!(workspace.can_control());
-    assert!(workspace.scene_action("Target").is_some());
+    assert!(workspace.scene_action(&"Target".into()).is_some());
     workspace.fail_read("Target read failed".into());
     assert!(
         workspace.snapshot.is_some(),
         "last-known display data may be retained"
     );
     assert!(!workspace.can_control());
-    assert!(workspace.scene_action("Target").is_none());
+    assert!(workspace.scene_action(&"Target".into()).is_none());
     assert!(workspace.observed_at.is_none());
     assert_eq!(workspace.error.as_deref(), Some("Target read failed"));
     workspace.error = None;
@@ -172,17 +172,19 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
 fn workspace_scene_action_requires_known_studio_mode() {
     use crate::domain::control::ControlAction;
     let unknown = controllable_workspace(None);
-    assert!(unknown.scene_action("Target").is_none());
-    assert!(WorkspaceState::default().scene_action("Target").is_none());
+    assert!(unknown.scene_action(&"Target".into()).is_none());
+    assert!(WorkspaceState::default()
+        .scene_action(&"Target".into())
+        .is_none());
     assert_eq!(
-        controllable_workspace(Some(false)).scene_action("Target"),
+        controllable_workspace(Some(false)).scene_action(&"Target".into()),
         Some(ControlAction::ActivateScene {
             scene: "Target".into(),
             studio_enabled: false
         })
     );
     assert_eq!(
-        controllable_workspace(Some(true)).scene_action("Target"),
+        controllable_workspace(Some(true)).scene_action(&"Target".into()),
         Some(ControlAction::ActivateScene {
             scene: "Target".into(),
             studio_enabled: true
@@ -201,7 +203,7 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         workspace.observed_at = None;
         workspace.dirty = true; // Program echo requires source membership readback.
         assert_eq!(
-            workspace.scene_action("Next"),
+            workspace.scene_action(&"Next".into()),
             Some(crate::domain::control::ControlAction::ActivateScene {
                 scene: "Next".into(),
                 studio_enabled: studio,
@@ -209,24 +211,24 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         );
         workspace.pending_scene = None;
         assert!(
-            workspace.scene_action("Next").is_none(),
+            workspace.scene_action(&"Next".into()).is_none(),
             "another mutation owns the workspace"
         );
         workspace.pending = false;
         workspace.invalidate_controls();
         assert!(
-            workspace.scene_action("Next").is_none(),
+            workspace.scene_action(&"Next".into()).is_none(),
             "an OBS mode change must invalidate cached scene controls"
         );
         workspace.dirty = false;
         workspace.observed_at = Some(Instant::now());
         workspace.observe_scene_controls();
         workspace.fail_read("read failed".into());
-        assert!(workspace.scene_action("Next").is_none());
+        assert!(workspace.scene_action(&"Next".into()).is_none());
         workspace.error = None;
         workspace.scene_control_observation =
             Some((studio, Instant::now() - std::time::Duration::from_secs(31)));
-        assert!(workspace.scene_action("Next").is_none());
+        assert!(workspace.scene_action(&"Next".into()).is_none());
         workspace.invalidate(0);
         assert!(workspace.scene_control_observation.is_none());
     }
@@ -237,7 +239,7 @@ fn background_read_keeps_recent_controls_available_but_never_revives_invalid_dat
     let mut workspace = controllable_workspace(Some(false));
     workspace.loading = true;
     assert!(workspace.can_control());
-    assert!(workspace.scene_action("Target").is_some());
+    assert!(workspace.scene_action(&"Target".into()).is_some());
     workspace.dirty = true;
     assert!(!workspace.can_control());
     workspace.dirty = false;
@@ -263,11 +265,11 @@ fn workspace_scene_actions_reject_busy_stale_and_failed_observations_in_both_mod
     for studio in [false, true] {
         for (name, invalidate) in cases {
             let mut state = controllable_workspace(Some(studio));
-            assert!(state.scene_action("Target").is_some());
+            assert!(state.scene_action(&"Target".into()).is_some());
             invalidate(&mut state);
             assert!(!state.can_control(), "{name} state must disable controls");
             assert!(
-                state.scene_action("Target").is_none(),
+                state.scene_action(&"Target".into()).is_none(),
                 "{name} state dispatched in studio={studio}"
             );
         }

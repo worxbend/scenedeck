@@ -186,13 +186,13 @@ pub struct WorkspaceState {
     /// Scene activation is independent of Sources/output readback. The
     /// controller validates the observed Studio mode again before dispatch.
     pub scene_control_observation: Option<(bool, Instant)>,
-    pub pending_scene: Option<String>,
+    pub pending_scene: Option<SceneName>,
     /// Keep target-specific busy state through acknowledgement and readback.
     pub active_action: Option<crate::domain::control::ControlAction>,
     pub queued_toggles: std::collections::VecDeque<crate::domain::control::ControlAction>,
     pub virtual_camera_observation: Option<(Option<bool>, Instant)>,
     pub error: Option<String>,
-    pub selected_scene: Option<String>,
+    pub selected_scene: Option<SceneName>,
     pub selected_input: Option<String>,
     pub snapshot: Option<crate::domain::control::ControlSnapshot>,
     pub detail: Option<crate::domain::control::SourceDetail>,
@@ -205,7 +205,7 @@ pub struct WorkspaceState {
     pub result: String,
     pub output_results: crate::domain::output_result::OutputResults,
     pub recording_stop_result: Option<u64>,
-    pub screenshot_scene: Option<String>,
+    pub screenshot_scene: Option<SceneName>,
     pub screenshot_observed_at: Option<Instant>,
 }
 
@@ -307,7 +307,7 @@ impl WorkspaceState {
                 .observed_at
                 .is_some_and(|time| is_fresh(time.elapsed()))
     }
-    pub fn scene_action(&self, scene: &str) -> Option<crate::domain::control::ControlAction> {
+    pub fn scene_action(&self, scene: &SceneName) -> Option<crate::domain::control::ControlAction> {
         let studio_enabled = if let Some((enabled, observed_at)) = self.scene_control_observation {
             if !is_fresh(observed_at.elapsed())
                 || self.error.is_some()
@@ -323,7 +323,7 @@ impl WorkspaceState {
             self.snapshot.as_ref()?.studio.enabled?
         };
         Some(crate::domain::control::ControlAction::ActivateScene {
-            scene: scene.to_owned(),
+            scene: scene.clone(),
             studio_enabled,
         })
     }
@@ -971,7 +971,7 @@ impl AppState {
                 self.active_audio_revision = self.active_audio_revision.max(revision);
             }
             AppEvent::ActiveAudioLoading { scene } => {
-                if scene.as_deref() != self.scene_inventory.current_id.as_deref()
+                if *scene != self.scene_inventory.current_id
                     || revision < self.active_audio_revision
                 {
                     return None;
@@ -979,7 +979,7 @@ impl AppState {
                 self.active_audio_revision = revision;
             }
             AppEvent::ActiveAudioObserved { scene, .. }
-                if scene.as_deref() != self.scene_inventory.current_id.as_deref()
+                if *scene != self.scene_inventory.current_id
                     || revision != self.active_audio_revision =>
             {
                 return None;
@@ -1011,10 +1011,10 @@ impl AppState {
 
     pub fn apply_active_audio(
         &mut self,
-        scene: Option<String>,
+        scene: Option<SceneName>,
         result: Result<Vec<AudioInput>, String>,
     ) {
-        if scene.as_deref() != self.scene_inventory.current_id.as_deref() {
+        if scene != self.scene_inventory.current_id {
             return;
         }
         self.audio_inputs.clear();
@@ -1025,7 +1025,7 @@ impl AppState {
             }
             Err(message) => {
                 self.active_audio_status = ActiveAudioStatus::Failed(MixerAudioError {
-                    scene: SceneName::from(scene.unwrap_or_default()),
+                    scene: scene.unwrap_or_else(|| SceneName::from("")),
                     message,
                 })
             }

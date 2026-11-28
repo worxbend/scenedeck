@@ -142,7 +142,7 @@ pub struct MixerAudioRequest {
 }
 
 impl MixerAudioRequest {
-    pub fn scene(&self) -> &str {
+    pub fn scene(&self) -> &SceneName {
         &self.scene
     }
 }

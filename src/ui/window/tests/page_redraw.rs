@@ -222,7 +222,11 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             Now::capture(),
         );
         assert!(
-            nav.state.borrow().workspace.scene_action("Main").is_none(),
+            nav.state
+                .borrow()
+                .workspace
+                .scene_action(&"Main".into())
+                .is_none(),
             "Studio mode acknowledgement is not a mode observation"
         );
         apply_event(

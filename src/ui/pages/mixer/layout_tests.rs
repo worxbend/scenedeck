@@ -241,7 +241,7 @@ fn native_mixer_error_status_shows_obs_scene_and_message_literally() {
                 current_id: Some(SCENE.into()),
                 previous_id: None,
             };
-            state.apply_active_audio(Some(SCENE.to_string()), Err(MESSAGE.to_string()));
+            state.apply_active_audio(Some(SCENE.into()), Err(MESSAGE.to_string()));
         })
         .expect("no other AppState borrow is live");
 

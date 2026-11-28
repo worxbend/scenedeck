@@ -3,6 +3,7 @@
 
 use crate::domain::audio::AudioInput;
 use crate::domain::control::{ControlSnapshot, SourceDetail, SourceItem, WorkspaceWarning};
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::operator_input::{InputIdentity, InputObservation, InputRead};
 use crate::domain::output::OutputStatus;
 use crate::domain::workflow::ScopeBinding;
@@ -16,7 +17,7 @@ pub struct WorkspaceRequest {
     pub epoch: u64,
     pub sequence: u64,
     pub scope: ScopeBinding,
-    pub scene: Option<String>,
+    pub scene: Option<SceneName>,
     pub input: Option<String>,
     pub include_sources: bool,
     pub screenshot: bool,
@@ -47,5 +48,5 @@ pub(crate) struct ThumbnailRequest {
     pub(crate) epoch: u64,
     pub(crate) generation: u64,
     pub(crate) scope: ScopeBinding,
-    pub(crate) scene: String,
+    pub(crate) scene: SceneName,
 }

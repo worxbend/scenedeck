@@ -423,7 +423,7 @@ async fn read_observation(
     let observed_at = Instant::now();
     let audio_revision = client.next_observation();
     let mut snapshot = client
-        .get_control_snapshot(request.scene.as_deref(), request.include_sources)
+        .get_control_snapshot(request.scene.as_ref(), request.include_sources)
         .await
         .map_err(|e| e.to_string())?;
     let mut warnings = Vec::new();

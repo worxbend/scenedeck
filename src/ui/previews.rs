@@ -1,7 +1,7 @@
 //! Visible-only scene still scheduler and bounded GTK texture cache.
 use crate::{
     controller::{command::AppCommand, state::ObsStatus},
-    domain::{workflow::ScopeBinding, workspace::ThumbnailRequest},
+    domain::{kernel::identity::SceneName, workflow::ScopeBinding, workspace::ThumbnailRequest},
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
 };
 use gtk4::{gdk, prelude::*};
@@ -20,9 +20,9 @@ pub(crate) struct PreviewState {
     generation: u64,
     pending: Option<(ThumbnailRequest, Instant)>,
     last_request: Option<Instant>,
-    images: HashMap<String, (gdk::Texture, Instant)>,
-    attempts: HashMap<String, Instant>,
-    failures: HashSet<String>,
+    images: HashMap<SceneName, (gdk::Texture, Instant)>,
+    attempts: HashMap<SceneName, Instant>,
+    failures: HashSet<SceneName>,
 }
 
 pub(crate) fn install(handle: Rc<LivePageHandle>, nav: NavigationContext) {

@@ -240,7 +240,7 @@ async fn refresh_live_data_if(
                 })
                 .await;
 
-            refresh_scene_audio(client, tx, current_scene.as_deref(), audio_filter).await;
+            refresh_scene_audio(client, tx, current_scene.as_ref(), audio_filter).await;
             client.get_scene_graph(&scene_names).await
         }
         Err(error) => Err(error),
@@ -265,20 +265,19 @@ async fn refresh_live_data_if(
 async fn refresh_scene_audio(
     client: &ObsClient,
     tx: &EventSender,
-    scene_name: Option<&str>,
+    scene: Option<&SceneName>,
     audio_filter: &[String],
 ) {
     let revision = client.next_observation();
-    let scene = scene_name.map(str::to_owned);
     let _ = tx
         .send(AppEvent::Observation {
             revision,
             event: Box::new(AppEvent::ActiveAudioLoading {
-                scene: scene.clone(),
+                scene: scene.cloned(),
             }),
         })
         .await;
-    let result = match scene_name {
+    let result = match scene {
         Some(scene) => client
             .get_scene_audio_inputs(scene, audio_filter)
             .await
@@ -288,7 +287,10 @@ async fn refresh_scene_audio(
     let _ = tx
         .send(AppEvent::Observation {
             revision,
-            event: Box::new(AppEvent::ActiveAudioObserved { scene, result }),
+            event: Box::new(AppEvent::ActiveAudioObserved {
+                scene: scene.cloned(),
+                result,
+            }),
         })
         .await;
 }
@@ -372,7 +374,7 @@ async fn refresh_worker(
             // Program changes do not change topology, profiles or outputs.
             // Refresh only the new scene's audio; UI observation fences discard
             // replies for scenes superseded during this read.
-            refresh_scene_audio(client, &scan_tx, scene.as_deref(), audio_filter).await;
+            refresh_scene_audio(client, &scan_tx, scene.as_ref(), audio_filter).await;
         }
         // Every invalidation during the scan is folded into one follow-up scan.
         tokio::select! {

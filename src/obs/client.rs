@@ -318,7 +318,7 @@ impl ObsClient {
     /// Read a bounded, explicitly scoped operating snapshot. Optional facilities can fail independently.
     pub async fn get_control_snapshot(
         &self,
-        scene: Option<&str>,
+        scene: Option<&crate::domain::kernel::identity::SceneName>,
         include_sources: bool,
     ) -> Result<crate::domain::control::ControlSnapshot, AppError> {
         use crate::domain::control::ControlSnapshot;
@@ -326,17 +326,15 @@ impl ObsClient {
             .request(self.inner.scenes().list())
             .await
             .map_err(AppError::request)?;
-        let preview = scene_list.current_preview_scene.take().map(|s| s.name);
+        let preview = scene_list.current_preview_scene.take();
         let inventory = mapper::map_scenes(scene_list);
         let mut snapshot = ControlSnapshot {
             scenes: inventory.scenes,
             ..Default::default()
         };
-        snapshot.studio.program = inventory.current_id.map(String::from);
-        snapshot.studio.preview = preview;
-        snapshot.scene = scene
-            .map(str::to_owned)
-            .or_else(|| snapshot.studio.program.clone());
+        snapshot.studio.program = inventory.current_id;
+        snapshot.studio.preview = preview.map(|s| s.name.into());
+        snapshot.scene = scene.cloned().or_else(|| snapshot.studio.program.clone());
         snapshot.studio.enabled = self
             .request(self.inner.ui().studio_mode_enabled())
             .await

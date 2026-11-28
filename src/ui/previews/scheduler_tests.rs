@@ -194,7 +194,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
             epoch,
             generation: 99,
             scope: scope.clone(),
-            scene: scene.id.to_string(),
+            scene: scene.id.clone(),
         };
         {
             let mut cache = handle.previews.borrow_mut();

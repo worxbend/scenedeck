@@ -166,7 +166,9 @@ impl MixerAudioRefreshState {
     }
 
     pub fn requested_scene(&self) -> Option<&str> {
-        self.requested.as_ref().map(MixerAudioRequest::scene)
+        self.requested
+            .as_ref()
+            .map(|request| request.scene().as_str())
     }
 
     pub fn clear_pending(&mut self) {

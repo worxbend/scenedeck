@@ -233,7 +233,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
                 .map(|index| {
                     let mut path = item.clone();
                     path.item_id += index;
-                    path.path.push(format!("Structural path {index}"));
+                    path.path.push(format!("Structural path {index}").into());
                     path
                 })
                 .collect();

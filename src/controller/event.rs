@@ -317,8 +317,8 @@ pub enum AppEvent {
     SceneInventoryUpdated(SceneInventory),
     SceneRenamed {
         uuid: Option<String>,
-        old: String,
-        new: String,
+        old: SceneName,
+        new: SceneName,
     },
     CurrentSceneChanged(SceneName),
     ProfilesUpdated(ObsNamedList),
@@ -332,10 +332,10 @@ pub enum AppEvent {
         event: Box<AppEvent>,
     },
     ActiveAudioLoading {
-        scene: Option<String>,
+        scene: Option<SceneName>,
     },
     ActiveAudioObserved {
-        scene: Option<String>,
+        scene: Option<SceneName>,
         result: Result<Vec<AudioInput>, String>,
     },
     // Audio

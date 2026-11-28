@@ -88,7 +88,7 @@ async fn unknown_active_scene_visibility_fails_closed() {
     .connect()
     .await;
     assert!(client
-        .get_scene_audio_inputs("Program", &[])
+        .get_scene_audio_inputs(&"Program".into(), &[])
         .await
         .unwrap_err()
         .to_string()

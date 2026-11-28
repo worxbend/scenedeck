@@ -157,7 +157,8 @@ impl ObsClient {
     ) -> Vec<SourceItem> {
         let mut result = Vec::new();
         // Path-local ancestors preserve repeated usages without following cycles.
-        let mut pending = vec![(scene.to_owned(), false, vec![scene.to_owned()], true)];
+        let root = SceneName::from(scene);
+        let mut pending = vec![(root.clone(), false, vec![root], true)];
         while let Some((owner, group, path, ancestor_enabled)) = pending.pop() {
             if budget.remaining == 0 || budget.container().is_err() {
                 warnings.push(WorkspaceWarning::InventoryTruncated);
@@ -201,7 +202,7 @@ impl ObsClient {
                     Ok(enabled) => enabled,
                     Err(error) => {
                         warnings.push(WorkspaceWarning::VisibilityUnavailable {
-                            owner: owner.clone(),
+                            owner: owner.to_string(),
                             item: item.source_name.clone(),
                             detail: error.to_string(),
                         });
@@ -226,19 +227,15 @@ impl ObsClient {
                     is_scene,
                 });
                 if is_scene {
-                    if path.contains(&item.source_name) || path.len() >= MAX_PATH_DEPTH {
+                    let child = SceneName::from(item.source_name.as_str());
+                    if path.contains(&child) || path.len() >= MAX_PATH_DEPTH {
                         warnings.push(WorkspaceWarning::RecursionStopped {
                             path: format!("{} / {}", path.join(" / "), item.source_name),
                         });
                     } else {
                         let mut child_path = path.clone();
-                        child_path.push(item.source_name.clone());
-                        pending.push((
-                            item.source_name,
-                            is_group,
-                            child_path,
-                            ancestor_enabled && enabled,
-                        ));
+                        child_path.push(child.clone());
+                        pending.push((child, is_group, child_path, ancestor_enabled && enabled));
                     }
                 }
             }

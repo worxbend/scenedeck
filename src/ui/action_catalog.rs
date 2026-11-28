@@ -2,7 +2,7 @@
 
 use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
 use crate::domain::control::{ControlAction, MediaAction};
-use crate::domain::kernel::identity::{self, ObsUuid};
+use crate::domain::kernel::identity::{self, ObsUuid, SceneName};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
@@ -510,7 +510,7 @@ pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry 
     };
     let label = match action {
         OperatorAction::Scene { target } => {
-            let name = name(target, true);
+            let name = SceneName::from(name(target, true));
             if matches!(
                 state.workspace.scene_action(&name),
                 Some(ControlAction::ActivateScene {
@@ -518,9 +518,13 @@ pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry 
                     ..
                 })
             ) {
-                fl!(LANGUAGE_LOADER, "palette-stage-scene", name = name)
+                fl!(LANGUAGE_LOADER, "palette-stage-scene", name = name.as_str())
             } else {
-                fl!(LANGUAGE_LOADER, "palette-switch-scene", name = name)
+                fl!(
+                    LANGUAGE_LOADER,
+                    "palette-switch-scene",
+                    name = name.as_str()
+                )
             }
         }
         OperatorAction::OpenSource { target } => fl!(

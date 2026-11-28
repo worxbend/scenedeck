@@ -133,7 +133,7 @@ impl AppController {
 
             AppCommand::SwitchPrimaryScene(id) => {
                 self.spawn_with_client(|c, tx| async move {
-                    let action = crate::domain::control::ControlAction::SetProgram(id.into());
+                    let action = crate::domain::control::ControlAction::SetProgram(id);
                     let result = c
                         .execute_control_if(&action, &|| tx.accepts_current_scope())
                         .await;

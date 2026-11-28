@@ -78,7 +78,7 @@ impl ObsClient {
     /// disabled ancestors prune traversal; unknown membership fails closed.
     pub async fn get_scene_audio_inputs(
         &self,
-        scene_name: &str,
+        scene_name: &SceneName,
         filter: &[String],
     ) -> Result<Vec<AudioInput>, AppError> {
         let filter: HashSet<&str> = filter.iter().map(String::as_str).collect();
@@ -96,9 +96,9 @@ impl ObsClient {
         }
         let mut visited = HashSet::new();
         let mut pending = vec![(
-            scene_name.to_owned(),
+            scene_name.to_string(),
             false,
-            vec![SceneName::from(scene_name)],
+            vec![scene_name.clone()],
             AudioSourceScope::ActiveScene,
         )];
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);

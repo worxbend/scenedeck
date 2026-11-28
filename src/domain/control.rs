@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use i18n_embed_fl::fl;
 
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// How long an observed control value may steer a toggle or a scene action.
@@ -35,7 +36,7 @@ impl ControlAction {
 pub struct ControlSnapshot {
     /// Complete membership from the same GetSceneList used for Studio state.
     pub scenes: Vec<crate::domain::scene::Scene>,
-    pub scene: Option<String>,
+    pub scene: Option<SceneName>,
     pub items: Vec<SourceItem>,
     pub warnings: Vec<WorkspaceWarning>,
     pub studio: StudioState,
@@ -47,8 +48,8 @@ pub struct ControlSnapshot {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StudioState {
     pub enabled: Option<bool>,
-    pub program: Option<String>,
-    pub preview: Option<String>,
+    pub program: Option<SceneName>,
+    pub preview: Option<SceneName>,
     pub transitions: Vec<String>,
     pub transition: Option<String>,
     pub transition_duration_ms: Option<i64>,
@@ -57,12 +58,12 @@ pub struct StudioState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceItem {
-    pub owner: String,
+    pub owner: SceneName,
     pub item_id: i64,
     pub input: String,
     pub input_uuid: String,
     pub kind: Option<String>,
-    pub path: Vec<String>,
+    pub path: Vec<SceneName>,
     pub enabled: bool,
     pub ancestor_enabled: bool,
     pub is_group: bool,
@@ -231,17 +232,17 @@ pub enum MediaAction {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ControlAction {
     SetItemEnabled {
-        owner: String,
+        owner: SceneName,
         item_id: i64,
         enabled: bool,
     },
     /// A click retains the observed mode as a precondition, never a cached target.
     ActivateScene {
-        scene: String,
+        scene: SceneName,
         studio_enabled: bool,
     },
     SetStudioMode(bool),
-    SetProgram(String),
+    SetProgram(SceneName),
     Take,
     SetTransition(String),
     SetTransitionDuration(i64),

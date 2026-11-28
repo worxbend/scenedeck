@@ -2,7 +2,8 @@
 
 use crate::controller::{command::AppCommand, state::ObsStatus};
 use crate::domain::{
-    control::ControlAction, workflow::ActivityOrigin, workspace::WorkspaceRequest,
+    control::ControlAction, kernel::identity::SceneName, workflow::ActivityOrigin,
+    workspace::WorkspaceRequest,
 };
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -15,14 +16,14 @@ fn action_description(action: &ControlAction) -> String {
             scene,
             studio_enabled: true,
         } => {
-            fl!(LANGUAGE_LOADER, "control-preview", scene = scene.clone())
+            fl!(LANGUAGE_LOADER, "control-preview", scene = scene.as_str())
         }
         ControlAction::SetProgram(scene)
         | ControlAction::ActivateScene {
             scene,
             studio_enabled: false,
         } => {
-            fl!(LANGUAGE_LOADER, "control-program", scene = scene.clone())
+            fl!(LANGUAGE_LOADER, "control-program", scene = scene.as_str())
         }
         ControlAction::Take => fl!(LANGUAGE_LOADER, "control-take"),
         ControlAction::SetRecordingPaused(true) => fl!(LANGUAGE_LOADER, "control-pause"),
@@ -183,7 +184,7 @@ pub fn refresh(nav: &NavigationContext) {
         nav.dispatch(AppCommand::ReadWorkspace(request));
     }
 }
-pub fn inspect_scene(nav: &NavigationContext, scene: Option<String>) {
+pub fn inspect_scene(nav: &NavigationContext, scene: Option<SceneName>) {
     if !nav.is_current() {
         return;
     }
