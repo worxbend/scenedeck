@@ -1,6 +1,6 @@
 //! Stable operator intentions, resolved against current observations at execution.
 
-use super::kernel::identity::ObsRef;
+use crate::domain::kernel::identity::ObsRef;
 use serde::{Deserialize, Serialize};
 
 /// An OBS object identity with a name fallback for older servers.

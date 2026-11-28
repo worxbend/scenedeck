@@ -2,17 +2,9 @@
 pub(crate) mod audio;
 mod events;
 
-/// Explicit opt-in audio expectations, stored in the connection/collection registry.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct AudioRule {
-    pub target: super::operator_action::ActionTarget,
-    #[serde(default)]
-    pub enabled: bool,
-    #[serde(default)]
-    pub silence: bool,
-    #[serde(default)]
-    pub clipping: bool,
-}
+// Path from before the workspace context. P4-T13 moves the remaining callers
+// to workspace::audio_rule and deletes this.
+pub(crate) use crate::domain::workspace::audio_rule::AudioRule;
 
 use super::stats::{ObsStats, StreamHealth};
 use std::{

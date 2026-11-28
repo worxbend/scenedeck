@@ -1,6 +1,5 @@
 //! Pure application concepts, free of GTK and of the OBS protocol.
 
-pub(crate) mod action_shortcut;
 pub mod appearance;
 pub(crate) mod audio;
 pub(crate) mod capabilities;
@@ -11,8 +10,6 @@ pub mod diagnostic;
 pub(crate) mod health;
 pub(crate) mod kernel;
 pub mod obs;
-pub(crate) mod operator_action;
-pub(crate) mod operator_input;
 pub(crate) mod outputs;
 pub(crate) mod preflight;
 pub(crate) mod program;
@@ -31,6 +28,7 @@ pub(crate) use kernel::string_enum::string_enum_serde;
 pub(crate) use outputs::{output, output_result};
 pub(crate) use program::{graph, hotkey, role, scene};
 pub(crate) use reporting::{bookmark, session_report, stats};
+pub(crate) use workspace::{action_shortcut, operator_action, operator_input};
 
 pub(crate) mod registry {
     pub(crate) use super::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};

@@ -1,52 +1,12 @@
-//! Operating-view reads the GTK state asks the controller for, and what the
-//! controller observed in OBS to answer them.
+//! The operating workspace: source inventory reads, operator actions, action
+//! shortcuts and audio watch rules.
 
-use crate::domain::audio::AudioInput;
-use crate::domain::control::{ControlSnapshot, SourceDetail, SourceItem, WorkspaceWarning};
-use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::operator_input::{InputIdentity, InputObservation, InputRead};
-use crate::domain::output::OutputStatus;
-use crate::domain::workflow::ScopeBinding;
-use std::time::Instant;
+pub(crate) mod action_shortcut;
+pub(crate) mod audio_rule;
+pub(crate) mod operator_action;
+pub(crate) mod operator_input;
+pub(crate) mod request;
 
-#[derive(Debug, Clone)]
-pub struct WorkspaceRequest {
-    pub operator_reads: Vec<InputRead>,
-    /// Stable target for explicit actions; never fall back to its cached name.
-    pub target_uuid: Option<String>,
-    pub epoch: u64,
-    pub sequence: u64,
-    pub scope: ScopeBinding,
-    pub scene: Option<SceneName>,
-    pub input: Option<InputName>,
-    pub include_sources: bool,
-    pub screenshot: bool,
-    pub result_id: Option<u64>,
-}
-
-#[derive(Debug, Clone)]
-pub struct WorkspaceObservation {
-    /// Transport observation clock issued before this read starts.
-    pub audio_revision: u64,
-    pub input_catalog: Result<Vec<InputIdentity>, String>,
-    pub operator_inputs: Vec<InputObservation>,
-    pub snapshot: ControlSnapshot,
-    pub detail: Option<SourceDetail>,
-    pub usage: Vec<SourceItem>,
-    pub audio: Vec<AudioInput>,
-    pub stream_status: Option<OutputStatus>,
-    pub stream_observed_at: Instant,
-    pub record_status: Option<OutputStatus>,
-    pub record_observed_at: Instant,
-    pub screenshot: Option<String>,
-    pub warnings: Vec<WorkspaceWarning>,
-    pub observed_at: Instant,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ThumbnailRequest {
-    pub(crate) epoch: u64,
-    pub(crate) generation: u64,
-    pub(crate) scope: ScopeBinding,
-    pub(crate) scene: SceneName,
-}
+// Paths from before the workspace context. P4-T13 moves the remaining callers
+// to workspace::request and deletes this.
+pub(crate) use request::{ThumbnailRequest, WorkspaceObservation, WorkspaceRequest};
