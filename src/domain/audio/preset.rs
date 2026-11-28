@@ -1,8 +1,8 @@
 //! Saved audio values retain exact observed gain and stable input identity.
 
-use super::audio::gain::PRESET_RANGE;
-use super::kernel::identity::targets_distinct;
-use super::operator_action::ActionTarget;
+use crate::domain::audio::gain::PRESET_RANGE;
+use crate::domain::kernel::identity::targets_distinct;
+use crate::domain::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

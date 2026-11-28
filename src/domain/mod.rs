@@ -2,8 +2,7 @@
 
 pub(crate) mod action_shortcut;
 pub mod appearance;
-pub mod audio;
-pub(crate) mod audio_preset;
+pub(crate) mod audio;
 pub(crate) mod capabilities;
 pub(crate) mod connection;
 pub mod control;
@@ -11,8 +10,6 @@ pub(crate) mod curation;
 pub mod diagnostic;
 pub(crate) mod health;
 pub(crate) mod kernel;
-pub mod meter;
-pub mod mixer;
 pub mod obs;
 pub(crate) mod operator_action;
 pub(crate) mod operator_input;
@@ -27,6 +24,8 @@ pub(crate) mod workspace;
 
 // Paths from before the bounded-context directories. P4-T13 moves the
 // remaining callers to the context paths and deletes these.
+pub(crate) use audio::preset as audio_preset;
+pub(crate) use audio::{meter, mixer};
 pub(crate) use curation::icon;
 pub(crate) use kernel::string_enum::string_enum_serde;
 pub(crate) use outputs::{output, output_result};
