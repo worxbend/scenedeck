@@ -105,7 +105,7 @@ only goes down: lower it in the change that lowers the count, never raise it.
 | `src/services/` | Pure/mostly-pure logic over domain snapshots — Doctor checks, graph edge classification, audio dB conversion and debouncing. |
 | `src/storage/` | Local persistence: `config.json`, `show-workspaces.json`, legacy `registry.json`, XDG paths, Secret Service keyring. Storage structs are the serde representation and convert to domain snapshots before services use them. |
 | `src/ui/` | GTK widget construction, pages, theme/CSS, actions, `background_io.rs`. |
-| `src/infra/` | `error.rs` (`AppError`), `logging.rs`, `i18n.rs`, `sync.rs` (`lock_or_recover`), `clock.rs` (`unix_ms`). |
+| `src/infra/` | `error.rs` (`AppError`), `logging.rs`, `i18n.rs`, `sync.rs` (`lock_or_recover`), `clock.rs` (`unix_ms`, `Now`). |
 
 ### Async and threading rules
 
@@ -123,6 +123,11 @@ only goes down: lower it in the change that lowers the count, never raise it.
   with the completion callback returning to GTK. The OBS password is never
   cached in `AppState`: the Settings connection editor reads it on the Secret
   lane, and the controller reads the keyring itself at connect time.
+- `AppState` reducers never read a clock. A GTK entry point (event pump,
+  `NavigationContext::dispatch`, a page callback) captures `infra::clock::Now`
+  once and passes it in; tests pass `Now::fixture(ms)`. `rules.rs` bans
+  `Instant::now`, `SystemTime::now`, `unix_ms()` and `Now::capture` under
+  `src/controller/state`.
 - Prefer domain types over raw strings in config where the value has a closed
   set of states (e.g. `theme_mode` serializes as a lowercase string but is
   `ThemeMode` in Rust).

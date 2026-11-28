@@ -35,7 +35,7 @@ Test-only fitness functions that run with `cargo test`.
   excluded): forbidden paths, text ratchets, production line counts.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs`: module dependency rules (which `crate::` paths each layer may
-  name).
+  name), and the ban on clock reads under `src/controller/state`.
 - `ratchets.rs`: counts that may fall but never rise: production lines per
   file (800 for unlisted files), raw `AppState` borrows and `thread_local!`
   under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/`.
@@ -148,8 +148,10 @@ Application data types that do not depend on GTK or OBS crate types.
 
 Infrastructure helpers.
 
-- `clock.rs`: `unix_ms()`, the wall-clock timestamp that state and UI code
-  stamp records with.
+- `clock.rs`: `unix_ms()`, the wall-clock timestamp, and `Now`, one reading
+  of the monotonic and wall clocks. GTK entry points capture `Now` once and
+  pass it to the `AppState` reducers, which never read a clock themselves.
+  `Now::fixture(ms)` gives tests fixed times.
 - `error.rs`: application error type.
 - `logging.rs`: tracing subscriber setup.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,

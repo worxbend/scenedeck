@@ -77,6 +77,8 @@ pub(super) enum Forbidden<'a> {
     PathPrefix(&'a str),
     /// Any segment of the path is exactly this name.
     AnySegment(&'a str),
+    /// The path ends with these `::` segments, however it is qualified.
+    PathSuffix(&'a str),
 }
 
 impl Forbidden<'_> {
@@ -91,6 +93,14 @@ impl Forbidden<'_> {
                     .eq(prefix)
             }
             Self::AnySegment(name) => segments.iter().any(|segment| segment == name),
+            Self::PathSuffix(suffix) => {
+                let suffix: Vec<_> = suffix.split("::").collect();
+                segments.len() >= suffix.len()
+                    && segments[segments.len() - suffix.len()..]
+                        .iter()
+                        .map(String::as_str)
+                        .eq(suffix)
+            }
         }
     }
 }
