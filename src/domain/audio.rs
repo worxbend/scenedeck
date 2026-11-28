@@ -11,17 +11,6 @@ pub enum AudioSourceScope {
     Group,
 }
 
-impl AudioSourceScope {
-    pub const fn css_class(self) -> &'static str {
-        match self {
-            Self::Global => "audio-scope-global",
-            Self::ActiveScene => "audio-scope-active",
-            Self::NestedScene => "audio-scope-nested",
-            Self::Group => "audio-scope-group",
-        }
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct AudioInput {
     pub id: InputName,

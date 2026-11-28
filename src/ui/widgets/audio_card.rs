@@ -17,7 +17,7 @@ use crate::domain::workflow::ScopeBinding;
 use crate::domain::{audio::AudioInput, kernel::identity::InputName};
 use crate::services::audio_debounce::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::ui::navigation::NavigationContext;
-use crate::ui::presenters::audio::fader_level_text;
+use crate::ui::presenters::audio::{audio_scope_css_class, fader_level_text};
 use crate::ui::widgets::{icon_picker, volume_meter};
 use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
@@ -249,7 +249,7 @@ fn build_scope_bar(input: &AudioInput, input_id: &InputName, nav: &NavigationCon
         .hexpand(true)
         .build();
     root.add_css_class("audio-card-scope-bar");
-    root.add_css_class(input.source_scope.css_class());
+    root.add_css_class(audio_scope_css_class(input.source_scope));
 
     let icon_slot = GtkBox::builder()
         .orientation(Orientation::Horizontal)

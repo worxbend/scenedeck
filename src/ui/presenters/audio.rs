@@ -1,9 +1,20 @@
-//! Fader level readout text.
+//! Audio source text and style classes.
 //!
 //! The audio card readout and the Mixer page's inspection line report the
-//! same level, so they share this formatter.
+//! same level, so they share one formatter.
 
-use crate::domain::audio::gain::VolumeDb;
+use crate::domain::audio::{gain::VolumeDb, AudioSourceScope};
+
+/// The CSS class that colours an audio card's scope bar, as OBS colours
+/// its mixer strips by where the source comes from.
+pub(crate) const fn audio_scope_css_class(scope: AudioSourceScope) -> &'static str {
+    match scope {
+        AudioSourceScope::Global => "audio-scope-global",
+        AudioSourceScope::ActiveScene => "audio-scope-active",
+        AudioSourceScope::NestedScene => "audio-scope-nested",
+        AudioSourceScope::Group => "audio-scope-group",
+    }
+}
 
 pub(crate) fn fader_level_text(level: VolumeDb) -> String {
     let db = f64::from(level);
