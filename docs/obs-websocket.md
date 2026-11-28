@@ -23,6 +23,8 @@ too (for example an stunnel pair). Native `wss://` support is deferred.
 
 After connecting, SceneDeck reads OBS version information, including
 `availableRequests` and supported image formats, and starts an OBS event stream.
+The OBS adapter keeps the advertised requests that a control depends on as
+`ObsCapabilities` and drops the rest.
 The operating UI gates individual writes by advertised request availability;
 OBS can still reject a request for the current source, output or recording format.
 See the [operating workspace guide](obs-operating-workspace.md) for the user flow.

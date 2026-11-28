@@ -344,7 +344,7 @@ mod tests {
                         endpoint: "test:4455".to_string(),
                         obs_version: "fake-obs".to_string(),
                         websocket_version: "fake-websocket".to_string(),
-                        available_requests: Vec::new(),
+                        capabilities: Default::default(),
                         supported_image_formats: Vec::new(),
                     }))
                     .await;

@@ -17,6 +17,7 @@ use crate::{
             valid_name, AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun,
             PRESET_LIMIT,
         },
+        capabilities::ObsCapability,
         kernel::identity::ObsUuid,
         operator_action::ActionTarget,
         operator_input::resolve_input,
@@ -116,22 +117,18 @@ struct Editor {
     apply_status: Label,
 }
 
+/// The requests a preset review reads and an apply writes.
+const PRESET_CAPABILITIES: [ObsCapability; 6] = [
+    ObsCapability::GetInputList,
+    ObsCapability::GetInputMute,
+    ObsCapability::GetInputVolume,
+    ObsCapability::SetInputMute,
+    ObsCapability::SetInputVolume,
+    ObsCapability::GetSceneCollectionList,
+];
+
 fn capable(state: &AppState) -> bool {
-    [
-        "GetInputList",
-        "GetInputMute",
-        "GetInputVolume",
-        "SetInputMute",
-        "SetInputVolume",
-        "GetSceneCollectionList",
-    ]
-    .iter()
-    .all(|request| {
-        state
-            .available_requests
-            .iter()
-            .any(|available| available == request)
-    })
+    state.capabilities.contains_all(&PRESET_CAPABILITIES)
 }
 fn review_matches(plan: &PresetPlan, inputs: &[PresetInput]) -> bool {
     plan.valid()

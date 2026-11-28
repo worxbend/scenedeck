@@ -581,7 +581,7 @@ mod tests {
                 endpoint: "fixture:4455".into(),
                 obs_version: "fixture".into(),
                 websocket_version: "5".into(),
-                available_requests: Vec::new(),
+                capabilities: Default::default(),
                 supported_image_formats: Vec::new(),
             },
             Now::fixture(0),

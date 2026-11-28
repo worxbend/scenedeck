@@ -17,6 +17,8 @@ use crate::domain::scene::{Scene, SceneInventory};
 use crate::domain::stats::{ObsStats, StreamHealth};
 use crate::obs::event::ObsEvent;
 
+mod capabilities;
+
 /// Convert OBS version metadata into domain connection info.
 pub(super) fn map_version(v: &Version) -> ConnectionInfo {
     ConnectionInfo {
@@ -24,7 +26,7 @@ pub(super) fn map_version(v: &Version) -> ConnectionInfo {
         endpoint: String::new(),
         obs_version: v.obs_studio_version.to_string(),
         websocket_version: v.obs_web_socket_version.to_string(),
-        available_requests: v.available_requests.clone(),
+        capabilities: capabilities::map_capabilities(&v.available_requests),
         supported_image_formats: v.supported_image_formats.clone(),
     }
 }
@@ -260,6 +262,29 @@ pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {
 
 #[cfg(test)]
 mod tests {
+    use crate::domain::capabilities::ObsCapability;
+
+    #[test]
+    fn version_carries_the_advertised_requests_as_capabilities() {
+        let wire = serde_json::from_value(serde_json::json!({
+            "obsStudioVersion": "32.0.0",
+            "obsWebSocketVersion": "5.6.0",
+            "rpcVersion": 1,
+            "availableRequests": ["GetVersion", "SetInputMute", "StartStream"],
+            "supportedImageFormats": ["png"],
+            "platform": "ubuntu",
+            "platformDescription": "Ubuntu 24.04"
+        }))
+        .unwrap();
+        let info = super::map_version(&wire);
+        assert_eq!(
+            info.capabilities,
+            [ObsCapability::SetInputMute, ObsCapability::StartStream]
+                .into_iter()
+                .collect()
+        );
+    }
+
     #[test]
     fn scene_inventory_keeps_uuid_and_treats_nil_as_unknown() {
         let wire = serde_json::from_value(serde_json::json!({"scenes": [

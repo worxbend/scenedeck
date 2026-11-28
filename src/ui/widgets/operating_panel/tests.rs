@@ -1,3 +1,4 @@
+use crate::domain::capabilities::ObsCapability;
 use crate::ui::test_support::{expect_named, find_named, find_where};
 
 #[test]
@@ -13,10 +14,12 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                 obs_version: "fixture".into(),
             };
             state.scene_collections.current = Some("Fixture".into());
-            state.available_requests = vec![
-                "SetSceneItemEnabled".into(),
-                "SetSourceFilterEnabled".into(),
-            ];
+            state.capabilities = [
+                ObsCapability::SetSceneItemEnabled,
+                ObsCapability::SetSourceFilterEnabled,
+            ]
+            .into_iter()
+            .collect();
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.snapshot = Some(ControlSnapshot {
                 scene: Some("Main".into()),
@@ -157,9 +160,9 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
     state.scene_collections.current = Some("Different collection".into());
     assert!(original != sources_content_from_state(&state));
     state.scene_collections.current = None;
-    state.available_requests.push("SetInputSettings".into());
+    state.capabilities.extend([ObsCapability::SetInputSettings]);
     assert!(original != sources_content_from_state(&state));
-    state.available_requests.clear();
+    state.capabilities = Default::default();
     state.workspace.selected_input = Some("Other".into());
     assert!(original != sources_content_from_state(&state));
     state.workspace.selected_input = None;
@@ -352,8 +355,10 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             state.workspace.pending = false;
             state.workspace.dirty = false;
             state.workspace.observed_at = Some(std::time::Instant::now());
-            state.available_requests.push("SetInputSettings".into());
-            state.available_requests.push("SetSceneItemEnabled".into());
+            state.capabilities.extend([
+                ObsCapability::SetInputSettings,
+                ObsCapability::SetSceneItemEnabled,
+            ]);
         }
         refresh();
         pump(SETTLE);
@@ -545,8 +550,8 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             state.workspace.selected_input = Some("Media".into());
             state.workspace.usage.clear();
             state
-                .available_requests
-                .push("SetInputAudioMonitorType".into());
+                .capabilities
+                .extend([ObsCapability::SetInputAudioMonitorType]);
             state.workspace.detail = Some(SourceDetail {
                 input: "Media".into(),
                 media: Some(crate::domain::control::MediaStatus {
@@ -786,17 +791,14 @@ fn observe_sources(
     nav: &crate::ui::navigation::NavigationContext,
     items: Vec<crate::domain::control::SourceItem>,
     detail: Option<super::SourceDetail>,
-    capabilities: &[&str],
+    capabilities: &[ObsCapability],
 ) {
     edit_state(nav, |state| {
         state.obs_status = super::ObsStatus::Connected {
             obs_version: "fixture".into(),
         };
         state.scene_collections.current = Some("Fixture".into());
-        state.available_requests = capabilities
-            .iter()
-            .map(|request| (*request).to_owned())
-            .collect();
+        state.capabilities = capabilities.iter().copied().collect();
         state.workspace.observed_at = Some(std::time::Instant::now());
         state.workspace.selected_input = detail.as_ref().map(|detail| detail.input.clone());
         state.workspace.snapshot = Some(crate::domain::control::ControlSnapshot {
@@ -883,7 +885,7 @@ fn native_sources_browser_rows_name_item_checks_inspect_buttons_and_search() {
             &nav,
             vec![source_item("Camera", 1), group, nested],
             None,
-            &["SetSceneItemEnabled"],
+            &[ObsCapability::SetSceneItemEnabled],
         );
         edit_state(&nav, |state| {
             state.workspace.selected_input = Some("Camera".into());
@@ -971,7 +973,7 @@ fn native_sources_text_detail_names_editor_actions_and_conflict_warning() {
                 text: Some("Hello".into()),
                 ..Default::default()
             }),
-            &["SetInputSettings"],
+            &[ObsCapability::SetInputSettings],
         );
         let (page, refresh) = build(nav.clone());
 
@@ -1044,7 +1046,10 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
                 }),
                 ..Default::default()
             }),
-            &["TriggerMediaInputAction", "SetMediaInputCursor"],
+            &[
+                ObsCapability::TriggerMediaInputAction,
+                ObsCapability::SetMediaInputCursor,
+            ],
         );
         let (page, refresh) = build(nav.clone());
 
@@ -1127,7 +1132,10 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
                 }),
                 ..Default::default()
             }),
-            &["SetInputAudioMonitorType", "SetInputAudioTracks"],
+            &[
+                ObsCapability::SetInputAudioMonitorType,
+                ObsCapability::SetInputAudioTracks,
+            ],
         );
         let (page, _refresh) = build(nav.clone());
         let sync_title = fl!(LANGUAGE_LOADER, "control-audio-sync");

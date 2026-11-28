@@ -64,7 +64,7 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
         endpoint: "ws://fixture:4455".into(),
         obs_version: "fixture".into(),
         websocket_version: "fixture".into(),
-        available_requests: vec![],
+        capabilities: Default::default(),
         supported_image_formats: vec![],
     };
     let mut state = app_state();

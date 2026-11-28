@@ -1,7 +1,10 @@
 //! Studio controls follow authoritative OBS state; refresh never emits a command.
 use crate::{
     controller::state::ObsStatus,
-    domain::control::{ControlAction, GlobalToggle},
+    domain::{
+        capabilities::ObsCapability,
+        control::{ControlAction, GlobalToggle},
+    },
     infra::i18n::LANGUAGE_LOADER,
     ui::{navigation::NavigationContext, workspace},
 };
@@ -49,9 +52,8 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
                     .and_then(|s| s.studio.enabled)
                     .is_some_and(|current| current != desired)
                     && state
-                        .available_requests
-                        .iter()
-                        .any(|r| r == "SetStudioModeEnabled")
+                        .capabilities
+                        .contains(ObsCapability::SetStudioModeEnabled)
             };
             if !syncing.get() && allowed && mode_ready(&nav) {
                 workspace::act(&nav, ControlAction::SetStudioMode(desired));
@@ -91,9 +93,8 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
             observed.is_some()
                 && mode_ready(&nav)
                 && state
-                    .available_requests
-                    .iter()
-                    .any(|r| r == "SetStudioModeEnabled"),
+                    .capabilities
+                    .contains(ObsCapability::SetStudioModeEnabled),
         );
         syncing.set(false);
         glib::ControlFlow::Continue
@@ -211,10 +212,13 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             duration
                 .set_visible(!studio.transition_fixed && studio.transition_duration_ms.is_some());
             units.set_visible(duration.is_visible());
-            let supported = |request: &str| state.available_requests.iter().any(|r| r == request);
-            transitions.set_sensitive(ready(&nav) && supported("SetCurrentSceneTransition"));
-            duration.set_sensitive(ready(&nav) && supported("SetCurrentSceneTransitionDuration"));
-            take.set_sensitive(ready(&nav) && supported("TriggerStudioModeTransition"));
+            let supports = |capability| state.capabilities.contains(capability);
+            transitions
+                .set_sensitive(ready(&nav) && supports(ObsCapability::SetCurrentSceneTransition));
+            duration.set_sensitive(
+                ready(&nav) && supports(ObsCapability::SetCurrentSceneTransitionDuration),
+            );
+            take.set_sensitive(ready(&nav) && supports(ObsCapability::TriggerStudioModeTransition));
             syncing.set(false);
         }
         glib::ControlFlow::Continue
@@ -279,7 +283,7 @@ mod tests {
                 obs_version: "native UI fixture".into(),
             };
             state.scene_collections.current = Some("Disposable fixture".into());
-            state.available_requests = vec!["SetStudioModeEnabled".into()];
+            state.capabilities = [ObsCapability::SetStudioModeEnabled].into_iter().collect();
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.snapshot = Some(ControlSnapshot {
                 studio: StudioState {

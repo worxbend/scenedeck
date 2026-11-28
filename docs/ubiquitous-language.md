@@ -50,8 +50,9 @@ _Avoid_: account, server.
 
 **Capability**:
 An OBS request that the connected server says it supports.
-Today: `available_requests: Vec<String>` and request-name string literals.
-Target: `ObsCapabilities` with named `KnownRequests` *(planned)*.
+Today: `ObsCapability` names one request a control checks, and
+`ObsCapabilities` in `domain::capabilities` is the set the connected server
+advertised. Only `obs/mapper/capabilities.rs` spells the request names.
 _Avoid_: feature, permission.
 
 **Production scope**:

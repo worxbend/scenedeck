@@ -192,7 +192,10 @@ UI, and translated text in the domain. Lower a ceiling in the same change that
 lowers its count; never raise one.
 
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
-mapped to domain types before crossing into the controller or UI.
+mapped to domain types before crossing into the controller or UI. The requests
+OBS advertises cross as `domain::capabilities::ObsCapabilities`, built once per
+session by `obs/mapper/capabilities.rs`; controls ask it whether OBS accepts
+the request they send.
 
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and

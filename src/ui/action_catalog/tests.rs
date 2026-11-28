@@ -1,5 +1,6 @@
 use super::*;
 use crate::domain::{
+    capabilities::ObsCapabilities,
     control::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem, StudioState},
     role::SceneRole,
     scene::Scene,
@@ -77,15 +78,15 @@ pub(crate) fn connected() -> AppState {
         media: None,
         filters: Some(Ok(state.workspace.detail.as_ref().unwrap().filters.clone())),
     }];
-    state.available_requests = [
-        "SetCurrentPreviewScene",
-        "SetCurrentProgramScene",
-        "SetInputMute",
-        "SaveReplayBuffer",
-        "SetSourceFilterEnabled",
+    state.capabilities = [
+        ObsCapability::SetCurrentPreviewScene,
+        ObsCapability::SetCurrentProgramScene,
+        ObsCapability::SetInputMute,
+        ObsCapability::SaveReplayBuffer,
+        ObsCapability::SetSourceFilterEnabled,
     ]
-    .map(str::to_owned)
-    .into();
+    .into_iter()
+    .collect();
     state
 }
 
@@ -154,7 +155,7 @@ fn scene_resolution_retains_identity_and_requires_role_freshness_and_capability(
     state.workspace.observed_at = Some(Instant::now() - Duration::from_secs(31));
     assert_eq!(resolve(&state, &scene()), None);
     state = connected();
-    state.available_requests.clear();
+    state.capabilities = ObsCapabilities::default();
     assert_eq!(resolve(&state, &scene()), None);
     state = connected();
     state
@@ -311,7 +312,7 @@ fn replay_and_source_controls_require_current_observations() {
         |s| s.workspace.dirty = true,
         |s| s.workspace.error = Some("failed".into()),
         |s| s.workspace.snapshot.as_mut().unwrap().replay_active = Some(false),
-        |s| s.available_requests.clear(),
+        |s| s.capabilities = ObsCapabilities::default(),
         |s| s.scene_collections.current = None,
     ] {
         state = connected();
@@ -340,8 +341,8 @@ fn media_and_filters_use_targeted_reads_without_sources_selection() {
     state.workspace.detail = None;
     state.workspace.snapshot.as_mut().unwrap().items.clear();
     state
-        .available_requests
-        .push("TriggerMediaInputAction".into());
+        .capabilities
+        .extend([ObsCapability::TriggerMediaInputAction]);
     let target = state.workspace.operator_inputs[0].target.clone();
     let media = OperatorAction::RestartMedia {
         target: target.clone(),

@@ -239,16 +239,13 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
         setup(&nav);
         {
             let mut state = nav.state.borrow_mut();
-            state.available_requests.extend(
-                [
-                    "GetInputList",
-                    "GetInputMute",
-                    "GetInputVolume",
-                    "SetInputVolume",
-                    "GetSceneCollectionList",
-                ]
-                .map(str::to_owned),
-            );
+            state.capabilities.extend([
+                ObsCapability::GetInputList,
+                ObsCapability::GetInputMute,
+                ObsCapability::GetInputVolume,
+                ObsCapability::SetInputVolume,
+                ObsCapability::GetSceneCollectionList,
+            ]);
             let mut inputs = snapshot(&state).unwrap();
             inputs[0].muted = true;
             inputs[0].gain = PresetGain::try_from(0.5).unwrap();

@@ -9,6 +9,7 @@ use crate::controller::state::{
     ObsStatus,
 };
 use crate::domain::audio::AudioInput;
+use crate::domain::capabilities::ObsCapability;
 use crate::domain::mixer::MixerAudioRequest;
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
@@ -125,7 +126,7 @@ pub(in crate::controller::state) fn seed_session_observations(state: &mut AppSta
         obs_version: "fixture".into(),
     };
     state.connected_endpoint = Some("fixture:4455".into());
-    state.available_requests = vec!["GetStats".into()];
+    state.capabilities = [ObsCapability::StartStream].into_iter().collect();
     state.supported_image_formats = vec!["png".into()];
     state.profiles = ObsNamedList {
         items: vec!["Profile".into()],

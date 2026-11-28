@@ -1,7 +1,8 @@
 //! Compact Live outputs; contextual operations preserve scoped OBS safeguards.
 
-use crate::controller::state::{AppState, ObsStatus, Page};
+use crate::controller::state::{ObsStatus, Page};
 use crate::domain::{
+    capabilities::ObsCapability,
     control::ControlAction,
     output::{OutputKind, OutputRunState, OutputStatus},
 };
@@ -216,13 +217,6 @@ fn set_active(button: &Button, active: bool, pending: bool) {
     }
 }
 
-fn supports(state: &AppState, request: &str) -> bool {
-    state
-        .available_requests
-        .iter()
-        .any(|available| available == request)
-}
-
 fn output_text(button: &Button, name: &str, status: &str, summary: &str) {
     if let Some(label) = button.child().and_downcast::<gtk4::Label>() {
         let markup = format!(
@@ -241,20 +235,21 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
     let state = nav.state.borrow();
     root.set_visible(state.current_page == Page::Live);
     let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
+    let supports = |capability| state.capabilities.contains(capability);
     for (button, kind, status, start, stop) in [
         (
             &controls.stream,
             OutputKind::Stream,
             &state.stream_status,
-            "StartStream",
-            "StopStream",
+            ObsCapability::StartStream,
+            ObsCapability::StopStream,
         ),
         (
             &controls.record,
             OutputKind::Record,
             &state.record_status,
-            "StartRecord",
-            "StopRecord",
+            ObsCapability::StartRecord,
+            ObsCapability::StopRecord,
         ),
     ] {
         output_text(
@@ -264,8 +259,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
             &crate::ui::presenters::output_status::output_label(kind, status, None),
         );
         button.set_sensitive(
-            output_enabled(status, connected)
-                && supports(&state, if status.active { stop } else { start }),
+            output_enabled(status, connected) && supports(if status.active { stop } else { start }),
         );
         let action = match (kind, status.active) {
             (OutputKind::Stream, false) => fl!(LANGUAGE_LOADER, "window-sidebar-start-stream"),
@@ -283,15 +277,15 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
         (
             &controls.replay,
             snapshot.and_then(|s| s.replay_active),
-            "StartReplayBuffer",
-            "StopReplayBuffer",
+            ObsCapability::StartReplayBuffer,
+            ObsCapability::StopReplayBuffer,
             false,
         ),
         (
             &controls.camera,
             snapshot.and_then(|s| s.virtual_camera_active),
-            "StartVirtualCam",
-            "StopVirtualCam",
+            ObsCapability::StartVirtualCam,
+            ObsCapability::StopVirtualCam,
             true,
         ),
     ] {
@@ -346,7 +340,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
         button.set_sensitive(
             available
                 && active.is_some()
-                && supports(&state, if active == Some(true) { stop } else { start }),
+                && supports(if active == Some(true) { stop } else { start }),
         );
         set_active(button, active == Some(true), pending);
     }
@@ -359,29 +353,26 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
     controls.pause.set_sensitive(
         ready
             && pause_action(&state.record_status).is_some()
-            && supports(
-                &state,
-                if paused {
-                    "ResumeRecord"
-                } else {
-                    "PauseRecord"
-                },
-            ),
+            && supports(if paused {
+                ObsCapability::ResumeRecord
+            } else {
+                ObsCapability::PauseRecord
+            }),
     );
     controls.save.set_sensitive(
         ready
             && snapshot.and_then(|s| s.replay_active) == Some(true)
-            && supports(&state, "SaveReplayBuffer"),
+            && supports(ObsCapability::SaveReplayBuffer),
     );
     let recording = pause_action(&state.record_status).is_some();
     controls
         .split
-        .set_sensitive(ready && recording && supports(&state, "SplitRecordFile"));
+        .set_sensitive(ready && recording && supports(ObsCapability::SplitRecordFile));
     controls.chapter.set_sensitive(
         ready
             && recording
             && !controls.chapter_name.text().trim().is_empty()
-            && supports(&state, "CreateRecordChapter"),
+            && supports(ObsCapability::CreateRecordChapter),
     );
 }
 

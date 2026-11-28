@@ -191,7 +191,7 @@ mod tests {
                     endpoint: String::new(),
                     obs_version: String::new(),
                     websocket_version: String::new(),
-                    available_requests: Vec::new(),
+                    capabilities: Default::default(),
                     supported_image_formats: Vec::new(),
                 }),
                 true,

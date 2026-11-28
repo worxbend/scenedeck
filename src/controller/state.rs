@@ -3,7 +3,6 @@
 
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::ThemeMode;
-use crate::domain::audio::AudioInput;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::mixer::MixerSelection;
@@ -12,6 +11,7 @@ use crate::domain::output::{OutputKind, OutputStatus};
 use crate::domain::revision::{Generation, Revision};
 use crate::domain::scene::SceneInventory;
 use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
+use crate::domain::{audio::AudioInput, capabilities::ObsCapabilities};
 use crate::domain::{control::is_fresh, graph::SceneGraph, workflow::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -425,7 +425,7 @@ pub struct AppState {
     pub health: crate::domain::health::HealthMonitor,
     pub workspace: WorkspaceState,
     pub session_retirements: std::collections::VecDeque<super::lifecycle::SessionRetirement>,
-    pub available_requests: Vec<String>,
+    pub capabilities: ObsCapabilities,
     pub supported_image_formats: Vec<String>,
     pub connected_endpoint: Option<String>,
     pub connected_connection_id: Option<String>,
@@ -490,7 +490,7 @@ impl AppState {
             health: crate::domain::health::HealthMonitor::default(),
             workspace: WorkspaceState::default(),
             session_retirements: std::collections::VecDeque::new(),
-            available_requests: Vec::new(),
+            capabilities: ObsCapabilities::default(),
             supported_image_formats: Vec::new(),
             connected_endpoint: None,
             connected_connection_id: None,
@@ -728,7 +728,7 @@ impl AppState {
         self.health.connected();
         self.bookmarks.begin_session(now);
         self.invalidate_registry_selection();
-        self.available_requests = info.available_requests;
+        self.capabilities = info.capabilities;
         self.supported_image_formats = info.supported_image_formats;
         self.connected_endpoint = Some(info.endpoint);
         self.connected_connection_id = Some(info.connection_id);
@@ -829,7 +829,7 @@ impl AppState {
             .log(ActivityOrigin::Connection, status.label(), now.unix_ms);
         self.finish_report(&status.label(), now);
         self.bookmarks.end_session();
-        self.available_requests.clear();
+        self.capabilities = ObsCapabilities::default();
         self.supported_image_formats.clear();
         self.connected_endpoint = None;
         self.connected_connection_id = None;

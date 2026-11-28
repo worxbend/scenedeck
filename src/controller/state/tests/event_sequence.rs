@@ -186,7 +186,7 @@ fn connect(state: &mut AppState, base: Instant) {
             endpoint: "ws://studio:4455".into(),
             obs_version: "32.0.0".into(),
             websocket_version: "5.6".into(),
-            available_requests: vec!["GetVersion".into()],
+            capabilities: Default::default(),
             supported_image_formats: vec!["png".into()],
         },
         now(base),

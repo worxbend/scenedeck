@@ -1,7 +1,10 @@
 //! Visible-only scene still scheduler and bounded GTK texture cache.
 use crate::{
     controller::{command::AppCommand, state::ObsStatus},
-    domain::{kernel::identity::SceneName, workflow::ScopeBinding, workspace::ThumbnailRequest},
+    domain::{
+        capabilities::ObsCapability, kernel::identity::SceneName, workflow::ScopeBinding,
+        workspace::ThumbnailRequest,
+    },
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
 };
 use gtk4::{gdk, prelude::*};
@@ -81,9 +84,8 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
             state.workflow_scope(),
             state.workspace.epoch.get(),
             state
-                .available_requests
-                .iter()
-                .any(|r| r == "GetSourceScreenshot"),
+                .capabilities
+                .contains(ObsCapability::GetSourceScreenshot),
         )
     };
     if !enabled || !supported || scope.collection.is_empty() || scope.endpoint.is_empty() {

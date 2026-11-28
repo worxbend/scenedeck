@@ -411,8 +411,8 @@ mod tests {
                     filters: Some(Ok(Vec::new())),
                 });
                 state
-                    .available_requests
-                    .push("TriggerMediaInputAction".into());
+                    .capabilities
+                    .extend([crate::domain::capabilities::ObsCapability::TriggerMediaInputAction]);
             }
             picker.refresh();
             assert_eq!(

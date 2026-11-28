@@ -81,9 +81,9 @@ This is what the code has on 2026-11-28, before Phase 4 of the plan:
 
 - **OBS WebSocket to SceneDeck: anti-corruption layer, partly built.** Only
   `src/obs/` imports `obws` (`only_the_obs_adapter_imports_obws`), and
-  `obs/mapper.rs` converts its types. OBS request names still cross as
-  `Vec<String>` (`domain::obs::ConnectionInfo::available_requests`), and OBS
-  errors cross as strings.
+  `obs/mapper.rs` converts its types. Advertised requests cross as
+  `domain::capabilities::ObsCapabilities` (P4-T06); OBS errors still cross as
+  strings.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**
   `SceneRegistry` is both the DTO and the aggregate, as described above.
 - **Between domain contexts: no boundary.** `src/domain/` is one flat module,

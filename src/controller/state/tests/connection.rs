@@ -8,6 +8,7 @@ use crate::controller::state::{
     TopologyStatus, WorkspaceState,
 };
 use crate::domain::appearance::ThemeMode;
+use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::graph::SceneGraph;
 use crate::domain::meter::InputLevels;
 use crate::domain::mixer::{MixerAudioRequest, MixerMode};
@@ -150,7 +151,7 @@ fn connecting_resets_outputs_to_unknown_and_records_the_session() {
             endpoint: "ws://obs:4455".into(),
             obs_version: "32.2.2".into(),
             websocket_version: "5.6".into(),
-            available_requests: vec!["GetVersion".into()],
+            capabilities: [ObsCapability::StartStream].into_iter().collect(),
             supported_image_formats: vec!["png".into()],
         },
         Now::fixture(0),
@@ -160,7 +161,10 @@ fn connecting_resets_outputs_to_unknown_and_records_the_session() {
     assert_eq!(state.stream_status.state, OutputRunState::Unknown);
     assert_eq!(state.record_status.state, OutputRunState::Unknown);
     assert_eq!(state.connected_endpoint.as_deref(), Some("ws://obs:4455"));
-    assert_eq!(state.available_requests, ["GetVersion"]);
+    assert_eq!(
+        state.capabilities,
+        [ObsCapability::StartStream].into_iter().collect()
+    );
     assert!(state.workspace.dirty);
 }
 
@@ -183,7 +187,8 @@ fn resetting_the_session_forgets_all_runtime_caches_for_every_retirement_status(
         // Invalidation and the retirement notice each log a render.
         assert_collection_observations_cleared(&state, 23);
         assert_eq!(state.obs_status, status);
-        assert!(state.available_requests.is_empty() && state.supported_image_formats.is_empty());
+        assert_eq!(state.capabilities, ObsCapabilities::default());
+        assert!(state.supported_image_formats.is_empty());
         assert!(state.connected_endpoint.is_none());
         assert!(state.profiles.items.is_empty() && state.profiles.current.is_none());
         assert!(state.scene_collections.items.is_empty());
@@ -227,7 +232,7 @@ fn collection_invalidation_clears_observations_but_preserves_session_state() {
     assert_collection_observations_cleared(&state, 22);
     assert_eq!(state.obs_status, before.obs_status);
     assert_eq!(state.connected_endpoint, before.connected_endpoint);
-    assert_eq!(state.available_requests, before.available_requests);
+    assert_eq!(state.capabilities, before.capabilities);
     assert_eq!(
         state.supported_image_formats,
         before.supported_image_formats

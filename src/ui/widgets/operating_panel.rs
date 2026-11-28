@@ -9,6 +9,7 @@ use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientati
 use i18n_embed_fl::fl;
 
 use crate::controller::state::ObsStatus;
+use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -329,7 +330,7 @@ struct SourcesContent {
     detail: Option<SourceDetail>,
     usage: Vec<crate::domain::control::SourceItem>,
     warnings: Vec<crate::domain::control::WorkspaceWarning>,
-    capabilities: Vec<String>,
+    capabilities: ObsCapabilities,
 }
 
 impl SourcesContent {
@@ -539,7 +540,7 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
         detail,
         usage: workspace.usage.clone(),
         warnings: workspace.warnings.clone(),
-        capabilities: state.available_requests.clone(),
+        capabilities: state.capabilities,
     }
 }
 
@@ -696,7 +697,8 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
     });
     let observed = state.workspace.observed_at;
     let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
-    let capabilities = state.available_requests.clone();
+    let capabilities = state.capabilities;
+    let can_toggle_items = capabilities.contains(ObsCapability::SetSceneItemEnabled);
     let scenes: Vec<SceneName> = state
         .scene_inventory
         .scenes
@@ -814,7 +816,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
         let line = row();
         let check = CheckButton::builder()
             .active(item.enabled)
-            .sensitive(mutations_allowed && supported(&capabilities, "SetSceneItemEnabled"))
+            .sensitive(mutations_allowed && can_toggle_items)
             .hexpand(true)
             .build();
         let name = text(&item.input);
@@ -830,7 +832,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
             item.item_id,
             item.path.join("/")
         ));
-        if supported(&capabilities, "SetSceneItemEnabled") {
+        if can_toggle_items {
             check.add_css_class("sources-mutation");
         }
         let nav_toggle = nav.clone();
@@ -1045,7 +1047,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
         let editor = column(16);
         // Draft-only editors remain focusable during reads. Gate OBS actions,
         // not their parent, so loading cannot steal an active editing gesture.
-        build_source_detail(&editor, &detail, nav, local, &capabilities);
+        build_source_detail(&editor, &detail, nav, local, capabilities);
         detail_root.append(&editor);
         detail_page.append(&detail_root);
     }
@@ -1097,17 +1099,18 @@ fn build_source_detail(
     detail: &SourceDetail,
     nav: &NavigationContext,
     local: &Rc<RefCell<LocalState>>,
-    caps: &[String],
+    capabilities: ObsCapabilities,
 ) {
+    let supports = |capability| capabilities.contains(capability);
     if !detail.filters.is_empty() {
         let filters = column(6);
         for filter in &detail.filters {
             let check = CheckButton::builder()
                 .label(&filter.name)
                 .active(filter.enabled)
-                .sensitive(supported(caps, "SetSourceFilterEnabled"))
+                .sensitive(supports(ObsCapability::SetSourceFilterEnabled))
                 .build();
-            mark_mutation(&check, supported(caps, "SetSourceFilterEnabled"));
+            mark_mutation(&check, supports(ObsCapability::SetSourceFilterEnabled));
             let nav = nav.clone();
             let input = detail.input.clone();
             let filter = filter.name.clone();
@@ -1182,8 +1185,8 @@ fn build_source_detail(
             let actions = row();
             let save = Button::with_label(&fl!(LANGUAGE_LOADER, "control-text-save"));
             save.set_widget_name(&format!("control-focus-save-{}", detail.input));
-            save.set_sensitive(!conflict && supported(caps, "SetInputSettings"));
-            mark_mutation(&save, supported(caps, "SetInputSettings"));
+            save.set_sensitive(!conflict && supports(ObsCapability::SetInputSettings));
+            mark_mutation(&save, supports(ObsCapability::SetInputSettings));
             save.add_css_class("sources-text-save");
             let buffer_save = buffer.clone();
             let local_save = local.clone();
@@ -1210,7 +1213,7 @@ fn build_source_detail(
             let local = local.clone();
             let input = detail.input.clone();
             let save_cancel = save.clone();
-            let can_save = supported(caps, "SetInputSettings");
+            let can_save = supports(ObsCapability::SetInputSettings);
             let nav_cancel = nav.clone();
             cancel.connect_clicked(move |_| {
                 if !nav_cancel.is_current() {
@@ -1285,7 +1288,7 @@ fn build_source_detail(
                         input: detail.input.clone(),
                         action,
                     },
-                    supported(caps, "TriggerMediaInputAction"),
+                    supports(ObsCapability::TriggerMediaInputAction),
                 ),
                 -1,
             );
@@ -1304,8 +1307,8 @@ fn build_source_detail(
             position.set_tooltip_text(Some(&fl!(LANGUAGE_LOADER, "control-media-seconds")));
             let seek = Button::with_label(&fl!(LANGUAGE_LOADER, "control-media-seek"));
             seek.set_widget_name(&format!("control-focus-seek-{}", detail.input));
-            seek.set_sensitive(supported(caps, "SetMediaInputCursor"));
-            mark_mutation(&seek, supported(caps, "SetMediaInputCursor"));
+            seek.set_sensitive(supports(ObsCapability::SetMediaInputCursor));
+            mark_mutation(&seek, supports(ObsCapability::SetMediaInputCursor));
             let line = row();
             line.append(&position);
             let input = detail.input.clone();
@@ -1350,8 +1353,8 @@ fn build_source_detail(
         };
         let selector = string_selector(&choices, Some(selected));
         selector.set_widget_name(&format!("control-focus-monitor-{}", detail.input));
-        selector.set_sensitive(supported(caps, "SetInputAudioMonitorType"));
-        mark_mutation(&selector, supported(caps, "SetInputAudioMonitorType"));
+        selector.set_sensitive(supports(ObsCapability::SetInputAudioMonitorType));
+        mark_mutation(&selector, supports(ObsCapability::SetInputAudioMonitorType));
         let input = detail.input.clone();
         let nav_monitor = nav.clone();
         let monitor_local = local.clone();
@@ -1386,7 +1389,7 @@ fn build_source_detail(
             &fl!(LANGUAGE_LOADER, "control-audio-sync"),
             &sync,
             nav,
-            supported(caps, "SetInputAudioSyncOffset"),
+            supports(ObsCapability::SetInputAudioSyncOffset),
             {
                 let input = detail.input.clone();
                 move |value| ControlAction::SetAudioSync {
@@ -1409,7 +1412,7 @@ fn build_source_detail(
             &fl!(LANGUAGE_LOADER, "control-audio-balance"),
             &balance,
             nav,
-            supported(caps, "SetInputAudioBalance"),
+            supports(ObsCapability::SetInputAudioBalance),
             {
                 let input = detail.input.clone();
                 move |value| ControlAction::SetAudioBalance {
@@ -1465,8 +1468,8 @@ fn build_source_detail(
         content.append(&tracks);
         let apply = Button::with_label(&fl!(LANGUAGE_LOADER, "control-apply"));
         apply.set_widget_name(&format!("control-focus-tracks-apply-{}", detail.input));
-        apply.set_sensitive(supported(caps, "SetInputAudioTracks"));
-        mark_mutation(&apply, supported(caps, "SetInputAudioTracks"));
+        apply.set_sensitive(supports(ObsCapability::SetInputAudioTracks));
+        mark_mutation(&apply, supports(ObsCapability::SetInputAudioTracks));
         let input = detail.input.clone();
         let nav = nav.clone();
         apply.connect_clicked(move |_| {
@@ -1554,9 +1557,6 @@ fn mark_mutation(widget: &impl IsA<gtk4::Widget>, supported: bool) {
     }
 }
 
-fn supported(caps: &[String], request: &str) -> bool {
-    caps.iter().any(|capability| capability == request)
-}
 fn action_button(
     label: &str,
     nav: &NavigationContext,

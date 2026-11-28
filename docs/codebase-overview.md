@@ -109,6 +109,9 @@ Application data types that do not depend on GTK or OBS crate types.
 
 - `audio.rs`: OBS audio input identity and volume state.
 - `appearance.rs`: language, color mode, density, and theme preferences.
+- `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
+  it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
+  (a `u64` bitset, empty while disconnected).
 - `connection/credential.rs`: `ObsPassword`, the OBS password. Its `Debug`
   prints a placeholder and it has no `Display`; `expose()` is called only at
   the keyring, the OBS handshake and the Settings password field.
@@ -194,6 +197,8 @@ OBS WebSocket integration.
   `client/control_tests.rs` (tests only) covers control execution, scene
   snapshots and thumbnails.
 - `mapper.rs`: conversion from OBS response types into domain types.
+  `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
+  keeps the advertised ones; requests no control checks are dropped.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio
   reads, source and graph traversal, operator property reads, and request
   admission. Each keeps its mock-wire tests in `<module>/tests.rs`

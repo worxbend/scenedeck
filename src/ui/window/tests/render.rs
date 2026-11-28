@@ -2,7 +2,9 @@
 use std::sync::Arc;
 
 use crate::controller::test_support::deps::NoPassword;
-use crate::domain::{audio::AudioInput, role::SceneRole, scene::Scene};
+use crate::domain::{
+    audio::AudioInput, capabilities::ObsCapability, role::SceneRole, scene::Scene,
+};
 use crate::ui::test_support::{navigation, pump};
 use crate::ui::window::*;
 use std::time::Instant;
@@ -55,10 +57,13 @@ fn native_global_toggles_only_show_their_own_pending_state() {
                 obs_version: "fixture".into(),
             };
             state.scene_collections.current = Some("Fixture".into());
-            state.available_requests =
-                ["SetStudioModeEnabled", "StartVirtualCam", "StopVirtualCam"]
-                    .map(str::to_owned)
-                    .to_vec();
+            state.capabilities = [
+                ObsCapability::SetStudioModeEnabled,
+                ObsCapability::StartVirtualCam,
+                ObsCapability::StopVirtualCam,
+            ]
+            .into_iter()
+            .collect();
             state.workspace.snapshot = Some(snapshot.clone());
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.observe_global_controls();

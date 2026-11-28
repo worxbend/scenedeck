@@ -118,7 +118,9 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
         });
         state.scene_inventory.current_id = Some("Intro".into());
         state.scene_collections.current = Some("Synthetic collection".into());
-        state.available_requests = vec!["StartStream".into(), "StartRecord".into()];
+        state.capabilities = [ObsCapability::StartStream, ObsCapability::StartRecord]
+            .into_iter()
+            .collect();
         state.workspace.observed_at = Some(Instant::now());
         state.workspace.snapshot = Some(ControlSnapshot {
             studio: StudioState {

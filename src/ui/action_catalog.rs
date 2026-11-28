@@ -1,6 +1,7 @@
 //! One observed-state catalog for operator actions and application navigation.
 
 use crate::controller::state::{AppState, ObsStatus, Page, RegistryStatus};
+use crate::domain::capabilities::ObsCapability;
 use crate::domain::control::{ControlAction, MediaAction};
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
@@ -158,7 +159,7 @@ fn resolve_with_inputs(
     {
         return None;
     }
-    let supports = |request: &str| state.available_requests.iter().any(|r| r == request);
+    let supports = |capability| state.capabilities.contains(capability);
     if let OperatorAction::Scene { target } = action {
         if state.show_registry.status != RegistryStatus::Ready {
             return None;
@@ -174,21 +175,21 @@ fn resolve_with_inputs(
             return None;
         }
         let action = state.workspace.scene_action(&scene.id)?;
-        let request = match action {
+        let capability = match action {
             ControlAction::ActivateScene {
                 studio_enabled: true,
                 ..
-            } => "SetCurrentPreviewScene",
-            _ => "SetCurrentProgramScene",
+            } => ObsCapability::SetCurrentPreviewScene,
+            _ => ObsCapability::SetCurrentProgramScene,
         };
-        return supports(request).then_some(Resolved::Control(action));
+        return supports(capability).then_some(Resolved::Control(action));
     }
     if !state.workspace.can_control() {
         return None;
     }
     if *action == OperatorAction::SaveReplay {
         return (state.workspace.snapshot.as_ref()?.replay_active == Some(true)
-            && supports("SaveReplayBuffer"))
+            && supports(ObsCapability::SaveReplayBuffer))
         .then_some(Resolved::Control(ControlAction::SaveReplay));
     }
     let target = match action {
@@ -207,20 +208,22 @@ fn resolve_with_inputs(
     }
     let observed = observed_input(state, input);
     let control = match action {
-        OperatorAction::SetMuted { muted, .. } if supports("SetInputMute") => {
+        OperatorAction::SetMuted { muted, .. } if supports(ObsCapability::SetInputMute) => {
             observed_mute(state, input)?;
             ControlAction::SetInputMuted {
                 input: name,
                 muted: *muted,
             }
         }
-        OperatorAction::ToggleMuted { .. } if supports("SetInputMute") => {
+        OperatorAction::ToggleMuted { .. } if supports(ObsCapability::SetInputMute) => {
             ControlAction::SetInputMuted {
                 input: name,
                 muted: !observed_mute(state, input)?,
             }
         }
-        OperatorAction::ToggleFilter { filter, .. } if supports("SetSourceFilterEnabled") => {
+        OperatorAction::ToggleFilter { filter, .. }
+            if supports(ObsCapability::SetSourceFilterEnabled) =>
+        {
             ControlAction::SetFilterEnabled {
                 input: name,
                 filter: filter.clone(),
@@ -234,7 +237,7 @@ fn resolve_with_inputs(
                     .enabled,
             }
         }
-        OperatorAction::RestartMedia { .. } if supports("TriggerMediaInputAction") => {
+        OperatorAction::RestartMedia { .. } if supports(ObsCapability::TriggerMediaInputAction) => {
             observed?.media.as_ref()?.as_ref().ok()?;
             ControlAction::Media {
                 input: name,
@@ -243,7 +246,7 @@ fn resolve_with_inputs(
         }
         OperatorAction::SetFilterEnabled {
             filter, enabled, ..
-        } if supports("SetSourceFilterEnabled") => {
+        } if supports(ObsCapability::SetSourceFilterEnabled) => {
             observed?
                 .filters
                 .as_ref()?
