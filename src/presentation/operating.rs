@@ -1,9 +1,10 @@
-//! Labels for the Operating workspace context: inventory read warnings.
+//! Labels for the Operating workspace context: inventory read warnings and
+//! media playback states.
 
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::control::WorkspaceWarning;
+use crate::domain::control::{MediaState, WorkspaceWarning};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for WorkspaceWarning {
@@ -52,6 +53,22 @@ impl LocalizedLabel for WorkspaceWarning {
                 fl!(LANGUAGE_LOADER, "workspace-warning-omitted", count = count)
             }
             Self::ReadFailed { detail } => detail.clone(),
+        }
+    }
+}
+
+impl LocalizedLabel for MediaState {
+    fn label(&self) -> String {
+        match self {
+            Self::None => fl!(LANGUAGE_LOADER, "media-state-none"),
+            Self::Playing => fl!(LANGUAGE_LOADER, "media-state-playing"),
+            Self::Opening => fl!(LANGUAGE_LOADER, "media-state-opening"),
+            Self::Buffering => fl!(LANGUAGE_LOADER, "media-state-buffering"),
+            Self::Paused => fl!(LANGUAGE_LOADER, "media-state-paused"),
+            Self::Stopped => fl!(LANGUAGE_LOADER, "media-state-stopped"),
+            Self::Ended => fl!(LANGUAGE_LOADER, "media-state-ended"),
+            Self::Error => fl!(LANGUAGE_LOADER, "media-state-error"),
+            Self::Unknown => fl!(LANGUAGE_LOADER, "media-state-unknown"),
         }
     }
 }

@@ -246,7 +246,7 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, scene hotkey
   shortcut labels and the Live scene-grid hint.
 - `operating.rs`: Operating workspace labels: inventory read warnings
-  (`WorkspaceWarning`).
+  (`WorkspaceWarning`) and `MediaState`.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label, the
   Inventory role descriptions, and the graph `EdgeStatus` labels and

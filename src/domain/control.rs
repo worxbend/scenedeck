@@ -2,11 +2,8 @@
 
 use std::time::Duration;
 
-use i18n_embed_fl::fl;
-
 use crate::domain::audio::gain::VolumeDb;
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 mod values;
 pub use values::{
@@ -144,22 +141,6 @@ pub enum MediaState {
     Ended,
     Error,
     Unknown,
-}
-
-impl MediaState {
-    pub fn label(self) -> String {
-        match self {
-            Self::None => fl!(LANGUAGE_LOADER, "media-state-none"),
-            Self::Playing => fl!(LANGUAGE_LOADER, "media-state-playing"),
-            Self::Opening => fl!(LANGUAGE_LOADER, "media-state-opening"),
-            Self::Buffering => fl!(LANGUAGE_LOADER, "media-state-buffering"),
-            Self::Paused => fl!(LANGUAGE_LOADER, "media-state-paused"),
-            Self::Stopped => fl!(LANGUAGE_LOADER, "media-state-stopped"),
-            Self::Ended => fl!(LANGUAGE_LOADER, "media-state-ended"),
-            Self::Error => fl!(LANGUAGE_LOADER, "media-state-error"),
-            Self::Unknown => fl!(LANGUAGE_LOADER, "media-state-unknown"),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

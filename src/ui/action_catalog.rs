@@ -7,6 +7,7 @@ use crate::domain::control::{ControlAction, MediaAction};
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
 use i18n_embed_fl::fl;
 
