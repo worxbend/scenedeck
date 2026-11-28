@@ -5,47 +5,50 @@
 
 use crate::domain::connection::status::ObsStatus;
 
-/// Every CSS class [`connection_css_class`] can return.
+/// Every CSS class [`connection_css_class`] can return, one row per
+/// [`ObsStatus`] variant.
 ///
 /// Widgets that colour themselves by connection state clear all of these
-/// before adding the current one, so the list has to stay in step with
-/// [`connection_css_class`].
-pub(crate) const CONNECTION_CSS_CLASSES: &[&str] = &[
-    "obs-connected",
+/// before adding the current one. [`connection_css_class`] only picks a row
+/// from this table, so a class the widgets never clear cannot exist.
+pub(crate) const CONNECTION_CSS_CLASSES: [&str; 4] = [
     "obs-disconnected",
     "obs-connecting",
+    "obs-connected",
     "obs-error",
 ];
 
 /// The CSS class that colours a widget for `status`.
 pub(crate) fn connection_css_class(status: &ObsStatus) -> &'static str {
-    match status {
-        ObsStatus::Disconnected => "obs-disconnected",
-        ObsStatus::Connecting => "obs-connecting",
-        ObsStatus::Connected { .. } => "obs-connected",
-        ObsStatus::Error(_) => "obs-error",
-    }
+    let row = match status {
+        ObsStatus::Disconnected => 0,
+        ObsStatus::Connecting => 1,
+        ObsStatus::Connected { .. } => 2,
+        ObsStatus::Error(_) => 3,
+    };
+    CONNECTION_CSS_CLASSES[row]
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]
-    fn every_connection_css_class_is_cleared_before_replacement() {
-        for status in [
+    fn each_connection_status_has_its_own_class() {
+        let classes: HashSet<_> = [
+            ObsStatus::Disconnected,
             ObsStatus::Connecting,
             ObsStatus::Connected {
                 obs_version: String::new(),
             },
-            ObsStatus::Disconnected,
             ObsStatus::Error(String::new()),
-        ] {
-            assert!(
-                CONNECTION_CSS_CLASSES.contains(&connection_css_class(&status)),
-                "{:?} uses a class the widgets never clear",
-                status
-            );
-        }
+        ]
+        .iter()
+        .map(connection_css_class)
+        .collect();
+
+        assert_eq!(classes.len(), CONNECTION_CSS_CLASSES.len());
     }
 }
