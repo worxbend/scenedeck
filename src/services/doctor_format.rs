@@ -7,6 +7,7 @@ use i18n_embed_fl::fl;
 
 use crate::domain::diagnostic::{Diagnostic, DoctorFinding, DoctorFindingKind};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 
 /// Localize one finding without reclassifying or reordering it.
 pub(super) fn format_finding(finding: DoctorFinding) -> Diagnostic {

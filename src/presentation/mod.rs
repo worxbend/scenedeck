@@ -7,6 +7,7 @@
 //! It depends on `src/domain/` and `infra::i18n` only, and builds no widgets.
 
 pub(crate) mod outputs;
+pub(crate) mod program;
 
 /// A domain value's name in the active locale.
 ///

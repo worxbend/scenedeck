@@ -13,6 +13,7 @@ use crate::controller::command::AppCommand;
 use crate::domain::kernel::identity::SceneName;
 use crate::domain::role::SceneRole;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 use crate::storage::registry::parse_scene_accent;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::icon_picker;

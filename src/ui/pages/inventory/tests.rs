@@ -1,5 +1,6 @@
 use super::{reordered_scene_ids, role_at, role_row};
 use crate::domain::role::SceneRole;
+use crate::presentation::{program, LocalizedLabel};
 
 #[test]
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
@@ -785,7 +786,7 @@ fn native_inventory_keyboard_reorder_preserves_focus_and_admits_edits() {
             .unwrap();
         assert_eq!(
             description.text().as_str(),
-            SceneRole::Primary.description()
+            program::role_description(SceneRole::Primary)
         );
         let options = find(&page, "inventory-options-Main")
             .unwrap()
@@ -993,7 +994,10 @@ fn native_inventory_rows_name_identity_widgets_in_registry_order() {
                 .text()
                 .to_string()
         };
-        assert_eq!(description("Main"), SceneRole::Primary.description());
+        assert_eq!(
+            description("Main"),
+            program::role_description(SceneRole::Primary)
+        );
         assert_eq!(
             description("Intro"),
             fl!(LANGUAGE_LOADER, "inventory-no-role-assigned")
@@ -1065,7 +1069,7 @@ fn native_inventory_role_cell_lists_every_role_and_persists_the_selection() {
         let labels: Vec<String> = (0..model.n_items())
             .map(|position| model.string(position).unwrap().to_string())
             .collect();
-        let mut expected = vec![SceneRole::unassigned_label()];
+        let mut expected = vec![program::unassigned_role_label()];
         expected.extend(SceneRole::ALL.iter().map(|role| role.label()));
         assert_eq!(labels, expected);
         assert_eq!(role.selected(), role_row(None));
@@ -1080,10 +1084,13 @@ fn native_inventory_role_cell_lists_every_role_and_persists_the_selection() {
             .unwrap()
             .downcast::<gtk4::Label>()
             .unwrap();
-        assert_eq!(description.text(), SceneRole::Debug.description());
+        assert_eq!(
+            description.text(),
+            program::role_description(SceneRole::Debug)
+        );
         assert_eq!(
             role.tooltip_text().as_deref(),
-            Some(SceneRole::Debug.description().as_str())
+            Some(program::role_description(SceneRole::Debug).as_str())
         );
 
         role.set_selected(role_row(None));
@@ -1272,11 +1279,11 @@ fn native_inventory_stale_group_lists_missing_scenes_and_removes_them() {
             [
                 (
                     "Gone A".to_string(),
-                    Some(SceneRole::label_or_unassigned(Some(SceneRole::Primary)))
+                    Some(program::role_label_or_unassigned(Some(SceneRole::Primary)))
                 ),
                 (
                     "Gone B".to_string(),
-                    Some(SceneRole::label_or_unassigned(None))
+                    Some(program::role_label_or_unassigned(None))
                 ),
             ]
         );

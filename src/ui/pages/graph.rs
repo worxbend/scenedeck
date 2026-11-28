@@ -23,6 +23,7 @@ use crate::domain::registry::SceneRegistrySnapshot;
 use crate::domain::role::SceneRole;
 use crate::domain::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::program;
 use crate::services::graph_service::classify_edge;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::status_page::status_page;
@@ -687,7 +688,7 @@ fn draw_node(ctx: &Context, node: &GraphNode, palette: &Palette) {
     ctx.select_font_face("Sans", FontSlant::Normal, FontWeight::Normal);
     ctx.set_font_size(12.0);
     set_rgb(ctx, palette.muted_text);
-    let role = SceneRole::label_or_unassigned(node.role);
+    let role = program::role_label_or_unassigned(node.role);
     ctx.move_to(node.x + 20.0, node.y + 52.0);
     let _ = ctx.show_text(&role);
 }

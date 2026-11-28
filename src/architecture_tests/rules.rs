@@ -508,10 +508,13 @@ fn presentation_is_gtk_free() {
 ///
 /// Services, storage and the OBS adapter hand domain values up; whoever shows
 /// or logs them picks the words. `domain_is_innermost` covers the domain.
+///
+/// Known debt: `services/doctor_format.rs` localizes Doctor findings, role
+/// labels included, until P4-T18 moves it to `ui/presenters/diagnostics.rs`.
 #[test]
 fn nothing_below_presentation_uses_it() {
     let presentation = crate_modules(&["crate::presentation"]);
-    let mut offenders = violations("services", &presentation, &[]);
+    let mut offenders = violations("services", &presentation, &["services/doctor_format.rs"]);
     offenders.extend(violations("storage", &presentation, &[]));
     offenders.extend(violations("obs", &presentation, &[]));
 

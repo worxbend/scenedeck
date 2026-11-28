@@ -10,9 +10,9 @@ use gtk4::{
     ScrolledWindow, SignalListItemFactory,
 };
 
-use crate::domain::role::SceneRole;
-use crate::domain::{kernel::identity::SceneName, scene::SceneInventory};
+use crate::domain::{kernel::identity::SceneName, role::SceneRole, scene::SceneInventory};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::{program, LocalizedLabel};
 use crate::storage::registry::{
     parse_scene_accent, scene_accent_hex, write_registry_yaml_to_path, SceneEntry, SceneRegistry,
 };
@@ -642,7 +642,7 @@ fn build_scene_row(
         .and_then(|entry| entry.role);
     let description = inventory_label(
         &role
-            .map(SceneRole::description)
+            .map(program::role_description)
             .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "inventory-no-role-assigned")),
     );
     description.set_widget_name(&format!("inventory-description-{scene_id}"));
@@ -676,7 +676,7 @@ fn build_scene_row(
             if let Some(description) = description.upgrade() {
                 description.set_text(
                     &role_at(dropdown.selected())
-                        .map(SceneRole::description)
+                        .map(program::role_description)
                         .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "inventory-no-role-assigned")),
                 );
             }
@@ -702,7 +702,7 @@ fn build_role_cell(scene_id: &str, nav: &NavigationContext) -> DropDown {
         .scenes
         .get(scene_id)
         .and_then(|entry| entry.role);
-    let mut labels = vec![SceneRole::unassigned_label()];
+    let mut labels = vec![program::unassigned_role_label()];
     labels.extend(SceneRole::ALL.iter().map(|role| role.label()));
     let dropdown = DropDown::builder()
         .model(&string_list(&labels))
@@ -732,7 +732,7 @@ fn build_role_cell(scene_id: &str, nav: &NavigationContext) -> DropDown {
     dropdown.set_factory(Some(&factory));
     dropdown.set_list_factory(Some(&factory));
     let description = role
-        .map(SceneRole::description)
+        .map(program::role_description)
         .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "inventory-no-role-assigned"));
     dropdown.set_tooltip_text(Some(&description));
     let accessible_name = format!(
@@ -1059,10 +1059,10 @@ fn build_stale_group(
                 fl!(
                     LANGUAGE_LOADER,
                     "inventory-retained-identity",
-                    role = SceneRole::label_or_unassigned(entry.role)
+                    role = program::role_label_or_unassigned(entry.role)
                 )
             } else {
-                SceneRole::label_or_unassigned(entry.role)
+                program::role_label_or_unassigned(entry.role)
             })
             .build();
         // Apply untrusted text only after literal rendering is established.
@@ -1307,7 +1307,7 @@ fn handle_scene_role_change(row: &DropDown, scene_id: &str, nav: &NavigationCont
     }
     row.set_tooltip_text(Some(
         &new_role
-            .map(SceneRole::description)
+            .map(program::role_description)
             .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "inventory-no-role-assigned")),
     ));
 }

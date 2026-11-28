@@ -237,6 +237,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 `value.label()`.
 
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
+- `program.rs`: `SceneRole` labels, the unassigned-role label and the
+  Inventory role descriptions.
 
 `src/services/`
 
