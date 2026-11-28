@@ -345,12 +345,12 @@ mod tests {
         use crate::domain::appearance::Language;
         use crate::infra::i18n::init;
         let english = run_contract_fixture();
-        init(Language::De);
+        init(Language::De.locale_tag());
         let german = run_contract_fixture();
         assert_ne!(german[4].message, english[4].message);
         // en-GB is a selectable locale with no shipped bundle: retain the
         // existing loader's English fallback, including interpolated roles.
-        init(Language::EnGb);
+        init(Language::EnGb.locale_tag());
         let fallback = run_contract_fixture();
         assert_eq!(fallback.len(), english.len());
         for (actual, expected) in fallback.iter().zip(english) {

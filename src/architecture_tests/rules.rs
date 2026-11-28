@@ -394,6 +394,37 @@ fn domain_is_innermost() {
     );
 }
 
+/// Infrastructure is a leaf that every layer may use.
+///
+/// The domain calls `fl!` through `infra::i18n` and returns `infra::error`.
+/// When `i18n::init` took `domain::appearance::Language`, domain and infra
+/// imported each other. Infra now takes plain values, such as a locale tag,
+/// and the caller derives them from its own types.
+#[test]
+fn infra_is_a_leaf() {
+    let offenders = violations(
+        "infra",
+        &crate_modules(&[
+            "crate::domain",
+            "crate::services",
+            "crate::storage",
+            "crate::obs",
+            "crate::controller",
+            "crate::state",
+            "crate::ui",
+            "crate::presentation",
+        ]),
+        &[],
+    );
+
+    assert!(
+        offenders.is_empty(),
+        "src/infra/ must not depend on any application module. Take a plain \
+         value as a parameter and let the caller convert its own type:\n{}",
+        offenders.join("\n")
+    );
+}
+
 /// Services compute over domain snapshots and nothing else.
 ///
 /// A service that reads storage, calls OBS or touches the controller or

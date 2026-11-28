@@ -45,7 +45,7 @@ fn click(root: &impl IsA<gtk4::Widget>, name: &str) {
 #[ignore = "requires isolated GTK and temporary XDG history files"]
 fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
     crate::ui::native_test!(|| {
-        crate::infra::i18n::init(crate::domain::appearance::Language::Uk);
+        crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));

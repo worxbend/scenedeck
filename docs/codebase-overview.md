@@ -157,13 +157,17 @@ Application data types that do not depend on GTK or OBS crate types.
 
 `src/infra/`
 
-Infrastructure helpers.
+Infrastructure helpers. A leaf: nothing here imports another application
+module, and `architecture_tests` enforces that.
 
 - `clock.rs`: `unix_ms()`, the wall-clock timestamp, and `Now`, one reading
   of the monotonic and wall clocks. GTK entry points capture `Now` once and
   pass it to the `AppState` reducers, which never read a clock themselves.
   `Now::fixture(ms)` gives tests fixed times.
 - `error.rs`: application error type.
+- `i18n.rs`: the embedded Fluent bundles and the shared `LANGUAGE_LOADER`.
+  `init` takes a locale tag (`None` for the desktop locale); callers pass
+  `Language::locale_tag()`.
 - `logging.rs`: tracing subscriber setup.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,
   dropped meter frames, `collect_report` calls) and their 10 s rate log.

@@ -598,7 +598,7 @@ mod tests {
     #[ignore = "requires isolated GTK and temporary XDG files"]
     fn native_reports_snapshot_navigation_export_retry_and_narrow_layout() {
         crate::ui::native_test!(|| {
-            crate::infra::i18n::init(crate::domain::appearance::Language::Uk);
+            crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
             gtk4::Settings::default()
                 .unwrap()
                 .set_gtk_font_name(Some("Sans 22"));

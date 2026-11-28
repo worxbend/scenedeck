@@ -481,7 +481,7 @@ fn build_ui(
     startup: &StartupData,
 ) -> adw::ApplicationWindow {
     let loaded = &startup.config;
-    i18n::init(loaded.config.language);
+    i18n::init(loaded.config.language.locale_tag());
     let (registry, registry_notice) = startup_registry(&startup.registry);
     let notices = loaded
         .startup_notice

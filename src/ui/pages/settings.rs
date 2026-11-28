@@ -424,7 +424,7 @@ fn build_language_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferences
                 move |config| config.language = language,
                 move |result, _| match result {
                     Ok(()) => {
-                        i18n::init(language);
+                        i18n::init(language.locale_tag());
                         language_status_row
                             .set_subtitle(&fl!(LANGUAGE_LOADER, "settings-language-saved"));
                     }

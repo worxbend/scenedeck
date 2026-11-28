@@ -47,7 +47,7 @@ fn save(root: &impl IsA<gtk4::Widget>) {
 #[ignore = "requires isolated GTK and scratch workspace storage"]
 fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs() {
     crate::ui::native_test!(|| {
-        crate::infra::i18n::init(crate::domain::appearance::Language::Uk);
+        crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));

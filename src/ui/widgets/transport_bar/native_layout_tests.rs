@@ -84,7 +84,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
             .text(),
         "Record <&>\nPaused > &"
     );
-    crate::infra::i18n::init(Language::Uk);
+    crate::infra::i18n::init(Language::Uk.locale_tag());
     gtk4::Settings::default()
         .unwrap()
         .set_gtk_font_name(Some("Sans 20"));

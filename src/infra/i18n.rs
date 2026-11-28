@@ -4,8 +4,8 @@
 //! time (see `i18n.toml` and [`Localizations`]), so SceneDeck ships as a
 //! single self-contained executable with no runtime translation files.
 //! Every `fl!()` call site reads from the shared [`LANGUAGE_LOADER`], which
-//! [`init`] populates once at startup from the user's [`Language`]
-//! preference, falling back to the desktop locale, then to `en`.
+//! [`init`] populates once at startup from the locale tag of the user's
+//! language preference, falling back to the desktop locale, then to `en`.
 
 use std::sync::LazyLock;
 
@@ -14,8 +14,6 @@ use i18n_embed::{
     DesktopLanguageRequester, LanguageLoader,
 };
 use rust_embed::RustEmbed;
-
-use crate::domain::appearance::Language;
 
 /// Fluent `.ftl` resources embedded into the binary at compile time.
 #[derive(RustEmbed)]
@@ -60,17 +58,18 @@ fn desktop_requests_c_locale() -> bool {
         .is_some_and(|value| is_c_locale(&value))
 }
 
-/// Select the active locale for [`LANGUAGE_LOADER`] from the user's
-/// [`Language`] preference. Called once at startup after config is read, and
-/// again immediately when the user changes the language in Settings.
+/// Select the active locale for [`LANGUAGE_LOADER`] from a BCP 47 locale
+/// tag. Called once at startup after config is read, and again immediately
+/// when the user changes the language in Settings.
 ///
-/// `Language::System` requests the desktop locale; any other variant pins
-/// the exact shipped locale. [`i18n_embed::select`] always loads the
-/// `en` fallback alongside the requested locale, so lookups for a message
-/// missing from a translation still resolve to English rather than the
-/// raw message id.
-pub(crate) fn init(language: Language) {
-    let requested = match language.locale_tag() {
+/// `None` requests the desktop locale; a tag pins that exact shipped locale.
+/// The caller derives the tag from its own language preference, so this
+/// module stays a leaf that depends on no application layer.
+/// [`i18n_embed::select`] always loads the `en` fallback alongside the
+/// requested locale, so lookups for a message missing from a translation
+/// still resolve to English rather than the raw message id.
+pub(crate) fn init(locale_tag: Option<&str>) {
+    let requested = match locale_tag {
         Some(tag) => tag.parse().map(|id| vec![id]).unwrap_or_else(|err| {
             tracing::warn!(%err, tag, "invalid locale tag, using system locale");
             DesktopLanguageRequester::requested_languages()
@@ -92,6 +91,7 @@ pub(crate) fn init(language: Language) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::appearance::Language;
     use i18n_embed_fl::fl;
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -211,7 +211,7 @@ mod tests {
             let Some(tag) = language.locale_tag() else {
                 continue;
             };
-            init(language);
+            init(Some(tag));
             let resolved = fl!(LANGUAGE_LOADER, "i18n-loader-smoke-test");
             assert_ne!(
                 resolved, "i18n-loader-smoke-test",

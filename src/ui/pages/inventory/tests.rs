@@ -570,7 +570,7 @@ fn native_inventory_rows_reflow_without_horizontal_scrolling() {
             (Language::En, "en", 98_304),
             (Language::De, "de-200", 196_608),
         ] {
-            crate::infra::i18n::init(language);
+            crate::infra::i18n::init(language.locale_tag());
             let settings = gtk4::Settings::default().unwrap();
             settings.set_property("gtk-font-name", "Sans 10");
             settings.set_property("gtk-xft-dpi", dpi);
