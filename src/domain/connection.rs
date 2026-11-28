@@ -2,3 +2,4 @@
 
 pub(crate) mod credential;
 pub(crate) mod endpoint;
+pub(crate) mod status;

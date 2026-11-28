@@ -57,8 +57,6 @@ Application orchestration.
   reducers `ui/window.rs` calls and compares each step to a golden snapshot.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
-- `state/obs_status.rs`: `ObsStatus`, the OBS connection status `AppState`
-  tracks.
 - `app_controller.rs`: top-level command routing and small per-command task
   dispatch. It delegates session, refresh, and output lifecycles to focused
   controller components. `app_controller/tests/` (tests only) holds the
@@ -128,6 +126,8 @@ Application data types that do not depend on GTK or OBS crate types.
 - `connection/endpoint.rs`: `is_loopback`, which decides whether an OBS host
   keeps the plain `ws://` traffic on this machine. The Settings connection
   editor warns for any host it cannot prove local.
+- `connection/status.rs`: `ObsStatus`, the OBS connection status of the
+  current session, which `AppState` tracks.
 - `diagnostic.rs`: Doctor diagnostic model.
 - `graph.rs`: scene dependency graph.
 - `hotkey.rs`: Live scene-shortcut preferences, slot numbering, and the key
@@ -239,6 +239,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label and the
   Inventory role descriptions.
+- `session.rs`: `ObsStatus` labels, which the controller also writes into the
+  activity log and session reports.
 
 `src/services/`
 

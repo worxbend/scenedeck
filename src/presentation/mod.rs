@@ -8,6 +8,7 @@
 
 pub(crate) mod outputs;
 pub(crate) mod program;
+pub(crate) mod session;
 
 /// A domain value's name in the active locale.
 ///

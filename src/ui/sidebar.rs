@@ -15,6 +15,7 @@ use crate::controller::state::{AppState, ObsStatus, Page};
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::OutputStatus;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::pages::live;
 use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};

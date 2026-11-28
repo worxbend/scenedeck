@@ -23,11 +23,11 @@ use std::time::Instant;
 mod audio_presets;
 mod bookmarks;
 mod mixer;
-mod obs_status;
 mod report_history;
 mod session_reports;
 mod show_registry;
 
+pub(crate) use crate::domain::connection::status::ObsStatus;
 pub(crate) use bookmarks::{BookmarkError, BookmarksState};
 pub(crate) use mixer::{
     MixerAudioError, MixerAudioRefreshState, MixerAudioRefreshTransition,
@@ -35,7 +35,6 @@ pub(crate) use mixer::{
     MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
     MixerVisibleRenderSource,
 };
-pub(crate) use obs_status::ObsStatus;
 pub(crate) use report_history::ReportHistoryState;
 pub(crate) use session_reports::{ReportExit, ReportsState};
 pub(crate) use show_registry::{RegistryStatus, ShowRegistryState};
