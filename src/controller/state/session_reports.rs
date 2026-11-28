@@ -133,7 +133,7 @@ impl AppState {
         self.report_history.urgent = true;
     }
 
-    pub(super) fn begin_report(&mut self) {
+    pub(super) fn begin_report(&mut self, now: Now) {
         let (Some((session_id, timestamp, _)), Some(connection_id), Some(endpoint)) = (
             self.bookmarks.session_context(),
             self.connected_connection_id.clone(),
@@ -159,13 +159,9 @@ impl AppState {
             .id
             .push_str(&format!("-{}", reports.next_run));
         let report = reports.entries.back_mut().unwrap();
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
         report
             .id
-            .push_str(&format!("-{}-{nonce}", std::process::id()));
+            .push_str(&format!("-{}-{}", std::process::id(), now.unix_ms));
         while self
             .report_history
             .archive

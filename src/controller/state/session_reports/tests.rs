@@ -29,7 +29,20 @@ fn state() -> AppState {
     AppState::new(Default::default(), Default::default(), Vec::new())
 }
 fn collect(state: &mut AppState) {
-    state.collect_report(Now::capture());
+    state.collect_report(Now::fixture(0));
+}
+
+#[test]
+fn report_ids_take_the_connection_time_and_stay_unique_within_one_instant() {
+    let mut state = state();
+    connect(&mut state, "podcast");
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
+    connect(&mut state, "podcast");
+    let suffix = format!("-{}-0", std::process::id());
+    let [first, second] = [0, 1].map(|index| state.reports.entries[index].id.clone());
+    assert!(first.ends_with(&suffix), "{first}");
+    assert!(second.ends_with(&suffix), "{second}");
+    assert_ne!(first, second);
 }
 
 #[test]

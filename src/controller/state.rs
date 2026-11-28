@@ -759,7 +759,7 @@ impl AppState {
         };
         self.stream_status = OutputStatus::new(false, OutputRunState::Unknown);
         self.record_status = OutputStatus::new(false, OutputRunState::Unknown);
-        self.begin_report();
+        self.begin_report(now);
         self.obs_status.clone()
     }
 
