@@ -122,7 +122,9 @@ fn configured_target_comes_from_latest_sample_not_the_history_ceiling() {
         Some(0.0),
         Some(f64::NAN),
     ] {
-        state.stats_history.push(stats_sample(target), None, None);
+        state
+            .stats_history
+            .push_at(1_000, stats_sample(target), None, None);
         let expected = target.filter(|target| target.is_finite() && *target > 0.0);
         assert_eq!(fps_target(&state), expected);
     }
@@ -147,10 +149,12 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
             total_frames: 100,
             bytes: 1000,
         };
-        nav.state
-            .borrow_mut()
-            .stats_history
-            .push(stats_sample(Some(120.0)), None, Some(stream));
+        nav.state.borrow_mut().stats_history.push_at(
+            1_000,
+            stats_sample(Some(120.0)),
+            None,
+            Some(stream),
+        );
         for gauge in &gauges.all {
             gauge.redraw();
         }
@@ -182,7 +186,8 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
         ] {
             assert!(gtk4::test_accessible_has_property(congestion, property));
         }
-        nav.state.borrow_mut().stats_history.push(
+        nav.state.borrow_mut().stats_history.push_at(
+            2_000,
             stats_sample(None),
             None,
             Some(crate::domain::stats::StreamHealth {

@@ -159,26 +159,13 @@ impl StatsHistory {
         }
     }
 
-    /// Append a poll result, deriving the per-interval frame deltas against the
-    /// previous sample and evicting the oldest sample once full.
+    /// Append a poll result received at `timestamp_unix_ms`, deriving the
+    /// per-interval frame deltas against the previous sample and evicting the
+    /// oldest sample once full.
     ///
     /// Counters that move backwards (OBS restarted, or the stream output was
     /// restarted) record a zero delta rather than a nonsensical spike.
-    pub fn push(
-        &mut self,
-        stats: ObsStats,
-        bitrate_kbps: Option<f64>,
-        stream: Option<StreamHealth>,
-    ) {
-        let timestamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-            .min(u128::from(u64::MAX)) as u64;
-        self.push_at(timestamp, stats, bitrate_kbps, stream);
-    }
-
-    fn push_at(
+    pub fn push_at(
         &mut self,
         timestamp_unix_ms: u64,
         stats: ObsStats,
@@ -357,7 +344,7 @@ mod tests {
     #[test]
     fn first_sample_has_zero_deltas() {
         let mut history = StatsHistory::default();
-        history.push(stats(), None, None);
+        history.push_at(1_000, stats(), None, None);
 
         let sample = history.latest().expect("a sample was pushed");
         assert_eq!(sample.render_skipped_delta, 0);
@@ -367,8 +354,9 @@ mod tests {
     #[test]
     fn deltas_are_measured_against_the_previous_sample() {
         let mut history = StatsHistory::default();
-        history.push(stats(), None, None);
-        history.push(
+        history.push_at(1_000, stats(), None, None);
+        history.push_at(
+            2_000,
             ObsStats {
                 render_skipped_frames: 4,
                 output_skipped_frames: 10,
@@ -386,8 +374,9 @@ mod tests {
     #[test]
     fn counter_resets_record_a_zero_delta_instead_of_underflowing() {
         let mut history = StatsHistory::default();
-        history.push(stats(), None, None);
-        history.push(
+        history.push_at(1_000, stats(), None, None);
+        history.push_at(
+            2_000,
             ObsStats {
                 render_skipped_frames: 0,
                 output_skipped_frames: 0,
@@ -405,8 +394,9 @@ mod tests {
     #[test]
     fn history_evicts_the_oldest_sample_once_full() {
         let mut history = StatsHistory::with_capacity(2);
-        for fps in [10.0, 20.0, 30.0] {
-            history.push(
+        for (timestamp, fps) in [(1_000, 10.0), (2_000, 20.0), (3_000, 30.0)] {
+            history.push_at(
+                timestamp,
                 ObsStats {
                     active_fps: fps,
                     ..stats()
@@ -423,8 +413,9 @@ mod tests {
     #[test]
     fn series_reads_metrics_oldest_to_newest() {
         let mut history = StatsHistory::default();
-        history.push(stats(), Some(6000.0), Some(health()));
-        history.push(
+        history.push_at(1_000, stats(), Some(6000.0), Some(health()));
+        history.push_at(
+            2_000,
             ObsStats {
                 output_skipped_frames: 9,
                 ..stats()
@@ -473,7 +464,7 @@ mod tests {
     #[test]
     fn clearing_drops_every_sample() {
         let mut history = StatsHistory::default();
-        history.push(stats(), None, None);
+        history.push_at(1_000, stats(), None, None);
         history.clear();
 
         assert!(history.is_empty());

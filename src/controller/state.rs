@@ -1142,7 +1142,7 @@ impl AppState {
         };
         self.stream_health = stream;
         self.stats_history
-            .push(stats, self.stream_bitrate_kbps, stream);
+            .push_at(now.unix_ms, stats, self.stream_bitrate_kbps, stream);
     }
 
     pub fn clear_obs_stats(&mut self) {
