@@ -17,7 +17,7 @@ use crate::domain::output::OutputStatus;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::pages::live;
-use crate::ui::widgets::status_bar;
+use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};
 
 pub(super) const NAV_PAGES: [Page; 8] = [
     Page::Live,
@@ -446,7 +446,7 @@ fn sidebar_connection_model(
 
     SidebarConnectionModel {
         status_text,
-        css_class: status.css_class(),
+        css_class: connection_css_class(status),
         button: SidebarButtonModel {
             label,
             sensitive,
@@ -472,7 +472,7 @@ fn apply_button_model(button: &Button, model: SidebarButtonModel) {
 }
 
 fn set_status_class(label: &Label, new_class: &str) {
-    for class in status_bar::CONNECTION_CSS_CLASSES {
+    for class in CONNECTION_CSS_CLASSES {
         label.remove_css_class(class);
     }
     label.add_css_class(new_class);

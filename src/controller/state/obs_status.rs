@@ -24,13 +24,4 @@ impl ObsStatus {
             Self::Error(_) => fl!(LANGUAGE_LOADER, "obs-status-error"),
         }
     }
-
-    pub fn css_class(&self) -> &'static str {
-        match self {
-            Self::Disconnected => "obs-disconnected",
-            Self::Connecting => "obs-connecting",
-            Self::Connected { .. } => "obs-connected",
-            Self::Error(_) => "obs-error",
-        }
-    }
 }

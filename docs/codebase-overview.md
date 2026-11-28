@@ -309,11 +309,12 @@ GTK and libadwaita UI.
   The Live, Stats, Mixer, Inventory and Settings pages keep their tests in
   `<page>/tests.rs` (tests only); Mixer's layout suite sits beside it in
   `mixer/layout_tests.rs`.
-- `presenters/`: text formatters shared by several surfaces;
-  `output_status` renders the stream and record labels and elapsed time;
-  `save_error` renders the detail of a failed local save, including a save
-  refused by another SceneDeck process; `audio` renders a fader level's dB
-  readout.
+- `presenters/`: text formatters and style classes shared by several
+  surfaces; `output_status` renders the stream and record labels and elapsed
+  time; `save_error` renders the detail of a failed local save, including a
+  save refused by another SceneDeck process; `audio` renders a fader level's
+  dB readout; `connection` maps a connection status to its CSS class and
+  lists every such class.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
   constructor; it escapes the description), and the

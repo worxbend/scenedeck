@@ -221,21 +221,3 @@ fn connected_button_names_only_running_outputs() {
         assert!(model.destructive);
     }
 }
-
-#[test]
-fn every_connection_css_class_is_cleared_before_replacement() {
-    for status in [
-        ObsStatus::Connecting,
-        ObsStatus::Connected {
-            obs_version: String::new(),
-        },
-        ObsStatus::Disconnected,
-        ObsStatus::Error(String::new()),
-    ] {
-        assert!(
-            status_bar::CONNECTION_CSS_CLASSES.contains(&status.css_class()),
-            "{:?} uses a class the widgets never clear",
-            status
-        );
-    }
-}

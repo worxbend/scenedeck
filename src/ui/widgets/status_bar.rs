@@ -9,19 +9,7 @@ use i18n_embed_fl::fl;
 use crate::controller::state::ObsStatus;
 use crate::domain::stats::ObsStats;
 use crate::infra::i18n::LANGUAGE_LOADER;
-
-/// Every CSS class `ObsStatus::css_class` can return.
-///
-/// Widgets that colour themselves by connection state clear all of these
-/// before adding the current one, so the list has to stay in step with
-/// `ObsStatus::css_class`. It is `pub(crate)` because the sidebar needs the
-/// same list and two copies would be one copy too many.
-pub(crate) const CONNECTION_CSS_CLASSES: &[&str] = &[
-    "obs-connected",
-    "obs-disconnected",
-    "obs-connecting",
-    "obs-error",
-];
+use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};
 
 // Each segment leads with an icon so the bar can be read at a glance without
 // parsing the text, and so a glance at the shape tells you which counter is
@@ -203,8 +191,9 @@ pub(crate) fn set_connection(handle: &StatusBarHandle, status: &ObsStatus) {
         handle.connection_label.remove_css_class(class);
         handle.connection_icon.remove_css_class(class);
     }
-    handle.connection_label.add_css_class(status.css_class());
-    handle.connection_icon.add_css_class(status.css_class());
+    let class = connection_css_class(status);
+    handle.connection_label.add_css_class(class);
+    handle.connection_icon.add_css_class(class);
 }
 
 /// Reflect the stream output state and elapsed-time text built by the caller.

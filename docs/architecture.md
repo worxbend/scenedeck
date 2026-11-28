@@ -305,10 +305,13 @@ lowercase string on disk but is represented as `ThemeMode` in Rust.
 `src/ui/` owns GTK widget construction, CSS loading, page layout, navigation,
 and action registration.
 
-`src/ui/presenters/` holds text formatters that several GTK surfaces share.
+`src/ui/presenters/` holds text formatters and style classes that several GTK
+surfaces share.
 `presenters::output_status` formats the stream and record labels for the
 transport bar and the window status bar; `presenters::audio` formats the fader
-level readout for the audio cards and the Mixer inspection line. Presenters take domain values, build
+level readout for the audio cards and the Mixer inspection line;
+`presenters::connection` gives the sidebar and the status bar the CSS class
+for each connection status. Presenters take domain values, build
 no widgets and read no `AppState`.
 
 Scene names and error messages come from OBS or the network, so the UI shows
