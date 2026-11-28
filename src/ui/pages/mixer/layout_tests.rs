@@ -58,7 +58,7 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
         assert!(scale.grab_focus());
         scale.set_value(-6.0);
         crate::ui::test_support::pump(
-            crate::services::audio_service::VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30),
+            crate::services::audio_debounce::VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30),
         );
         scale.set_value(-9.0);
         let sent = f64::from(AudioService::volume_db_to_mul(-6.0) as f32);
