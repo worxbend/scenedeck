@@ -138,7 +138,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
             {
                 None
             } else {
-                Some(crate::controller::workspace::WorkspaceRequest {
+                Some(crate::domain::workspace::WorkspaceRequest {
                     operator_reads: Vec::new(),
                     target_uuid: None,
                     epoch: state.workspace.epoch,

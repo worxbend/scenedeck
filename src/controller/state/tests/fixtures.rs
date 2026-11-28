@@ -4,10 +4,11 @@
 use std::time::Instant;
 
 use crate::controller::state::{
-    AppState, MixerAudioRefreshState, MixerAudioRefreshTransition, MixerAudioRequest,
-    MixerInspectionInput, MixerVisibleAudioStatus, ObsStatus,
+    AppState, MixerAudioRefreshState, MixerAudioRefreshTransition, MixerInspectionInput,
+    MixerVisibleAudioStatus, ObsStatus,
 };
 use crate::domain::audio::AudioInput;
+use crate::domain::mixer::MixerAudioRequest;
 use crate::domain::obs::ObsNamedList;
 use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::stats::{ObsStats, StreamHealth};

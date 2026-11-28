@@ -2,8 +2,8 @@
 
 use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
-use crate::controller::workspace::WorkspaceObservation;
 use crate::domain::control::SourceDetail;
+use crate::domain::workspace::WorkspaceObservation;
 use crate::infra::clock::unix_ms;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
@@ -213,8 +213,8 @@ mod tests {
     use crate::domain::output_result::{OutputResultKind, OutputResultStatus};
     use std::time::Instant;
 
-    fn observation() -> Box<crate::controller::workspace::WorkspaceObservation> {
-        Box::new(crate::controller::workspace::WorkspaceObservation {
+    fn observation() -> Box<crate::domain::workspace::WorkspaceObservation> {
+        Box::new(crate::domain::workspace::WorkspaceObservation {
             audio_revision: 0,
             input_catalog: Ok(Vec::new()),
             operator_inputs: Vec::new(),

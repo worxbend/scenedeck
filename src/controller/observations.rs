@@ -27,7 +27,7 @@ pub(crate) struct Observations {
 impl Observations {
     pub(crate) fn merge_workspace_audio(
         &self,
-        observed: &mut super::workspace::WorkspaceObservation,
+        observed: &mut crate::domain::workspace::WorkspaceObservation,
     ) {
         let revision = observed.audio_revision;
         if revision < self.discarded_before {

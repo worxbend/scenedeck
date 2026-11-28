@@ -4,17 +4,17 @@ use crate::domain::scene::SceneId;
 
 #[derive(Debug, Clone)]
 pub enum AppCommand {
-    CaptureThumbnail(crate::controller::thumbnails::ThumbnailRequest),
+    CaptureThumbnail(crate::domain::workspace::ThumbnailRequest),
     CancelThumbnails,
     /// New workspace work is scoped and never replayed after reconnecting.
-    ReadWorkspace(crate::controller::workspace::WorkspaceRequest),
+    ReadWorkspace(crate::domain::workspace::WorkspaceRequest),
     WorkspaceAction {
-        request: crate::controller::workspace::WorkspaceRequest,
+        request: crate::domain::workspace::WorkspaceRequest,
         action: crate::domain::control::ControlAction,
         expected_text: Option<String>,
     },
     CancelWorkspace,
-    RefreshWorkspaceMedia(crate::controller::workspace::WorkspaceRequest),
+    RefreshWorkspaceMedia(crate::domain::workspace::WorkspaceRequest),
     // Connection lifecycle
     Connect,
     Disconnect,
@@ -39,7 +39,7 @@ pub enum AppCommand {
         input: InputId,
         volume_mul: f64,
     },
-    RefreshMixerSceneAudio(crate::controller::state::MixerAudioRequest),
+    RefreshMixerSceneAudio(crate::domain::mixer::MixerAudioRequest),
 
     // Outputs
     SetOutput {

@@ -1,7 +1,7 @@
 //! Workspace requests bound to a loopback client.
 
-use crate::controller::workspace::WorkspaceRequest;
 use crate::domain::workflow::ScopeBinding;
+use crate::domain::workspace::WorkspaceRequest;
 use crate::obs::client::ObsClient;
 
 /// The `Show` collection on `client`'s endpoint.

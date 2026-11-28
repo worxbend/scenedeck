@@ -271,7 +271,7 @@ pub enum AppEvent {
     /// Command completion, not a reusable topology observation.
     GraphRefreshRejected(AppError),
     ThumbnailLoaded {
-        request: crate::controller::thumbnails::ThumbnailRequest,
+        request: crate::domain::workspace::ThumbnailRequest,
         result: Result<String, String>,
     },
     WorkspaceMediaLoaded {
@@ -286,7 +286,7 @@ pub enum AppEvent {
         result_id: Option<u64>,
         acknowledged: bool,
         uncertain: bool,
-        result: Result<Box<crate::controller::workspace::WorkspaceObservation>, String>,
+        result: Result<Box<crate::domain::workspace::WorkspaceObservation>, String>,
         action: bool,
     },
     WorkspaceInvalidated,
@@ -340,11 +340,11 @@ pub enum AppEvent {
     // Audio
     /// Completes only the exact GTK-issued current-scope Mixer request.
     MixerAudioInputsUpdated {
-        request: crate::controller::state::MixerAudioRequest,
+        request: crate::domain::mixer::MixerAudioRequest,
         inputs: Vec<AudioInput>,
     },
     MixerAudioInputsFailed {
-        request: crate::controller::state::MixerAudioRequest,
+        request: crate::domain::mixer::MixerAudioRequest,
         message: String,
     },
     InputMuteChanged {

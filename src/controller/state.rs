@@ -1015,7 +1015,7 @@ impl AppState {
 
     pub(crate) fn merge_workspace_audio(
         &self,
-        observed: &mut super::workspace::WorkspaceObservation,
+        observed: &mut crate::domain::workspace::WorkspaceObservation,
     ) {
         self.observations.merge_workspace_audio(observed);
     }

@@ -2,7 +2,7 @@
 //! the inspection/render decisions the Mixer page reads.
 
 use super::*;
-pub use crate::domain::mixer::MixerAudioRequest;
+use crate::domain::mixer::MixerAudioRequest;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {

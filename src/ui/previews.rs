@@ -1,7 +1,7 @@
 //! Visible-only scene still scheduler and bounded GTK texture cache.
 use crate::{
-    controller::{command::AppCommand, state::ObsStatus, thumbnails::ThumbnailRequest},
-    domain::workflow::ScopeBinding,
+    controller::{command::AppCommand, state::ObsStatus},
+    domain::{workflow::ScopeBinding, workspace::ThumbnailRequest},
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
 };
 use gtk4::{gdk, prelude::*};

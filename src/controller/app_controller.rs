@@ -23,8 +23,8 @@ use crate::controller::refresh_controller::{
 };
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::controller::session_controller::SessionController;
-use crate::controller::state::MixerAudioRequest;
 use crate::domain::connection::credential::CredentialStore;
+use crate::domain::mixer::MixerAudioRequest;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;

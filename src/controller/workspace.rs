@@ -4,7 +4,7 @@ use crate::controller::event::AppEvent;
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::domain::control::{ControlAction, WorkspaceWarning};
 use crate::domain::workflow::ScopeBinding;
-pub use crate::domain::workspace::{WorkspaceObservation, WorkspaceRequest};
+use crate::domain::workspace::{WorkspaceObservation, WorkspaceRequest};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use futures_util::FutureExt;

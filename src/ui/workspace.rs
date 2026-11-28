@@ -1,7 +1,9 @@
 //! GTK-side scoped OBS workspace commands.
 
-use crate::controller::{command::AppCommand, state::ObsStatus, workspace::WorkspaceRequest};
-use crate::domain::{control::ControlAction, workflow::ActivityOrigin};
+use crate::controller::{command::AppCommand, state::ObsStatus};
+use crate::domain::{
+    control::ControlAction, workflow::ActivityOrigin, workspace::WorkspaceRequest,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use i18n_embed_fl::fl;
