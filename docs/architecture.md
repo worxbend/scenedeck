@@ -311,7 +311,9 @@ GTK surfaces use to show domain values, so those tokens stay out of the domain.
 `presenters::output_status` formats the stream and record labels for the
 transport bar and the window status bar; `presenters::audio` formats the fader
 level readout for the audio cards and the Mixer inspection line, and gives the
-audio card scope bar its class;
+audio card scope bar its class; `presenters::diagnostics` and
+`presenters::graph` give Doctor severities and graph edge statuses their icon
+and class;
 `presenters::connection` gives the sidebar and the status bar the CSS class
 for each connection status. Presenters take domain values, build
 no widgets and read no `AppState`.

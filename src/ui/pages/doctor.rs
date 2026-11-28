@@ -18,6 +18,7 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
 use crate::services::doctor_service::DoctorService;
 use crate::ui::navigation::NavigationContext;
+use crate::ui::presenters::diagnostics::{severity_css_class, severity_icon_name};
 
 fn no_diagnostics_summary() -> String {
     fl!(LANGUAGE_LOADER, "doctor-all-clear-title")
@@ -178,8 +179,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
             if let Some(suggestion) = &diag.suggestion {
                 row.set_subtitle(suggestion);
             }
-            let icon = Image::from_icon_name(severity.icon_name());
-            icon.add_css_class(severity.css_class());
+            let icon = Image::from_icon_name(severity_icon_name(severity));
+            icon.add_css_class(severity_css_class(severity));
             row.add_prefix(&icon);
             group.add(&row);
         }

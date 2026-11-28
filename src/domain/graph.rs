@@ -18,24 +18,6 @@ pub enum EdgeStatus {
 impl EdgeStatus {
     /// Display order for graph summary chips.
     pub const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
-
-    /// Symbolic icon name for displaying this status in the UI.
-    pub const fn icon_name(self) -> &'static str {
-        match self {
-            Self::Ok => "object-select-symbolic",
-            Self::Warning => "dialog-warning-symbolic",
-            Self::Forbidden => "dialog-error-symbolic",
-        }
-    }
-
-    /// CSS class used to colour the status icon.
-    pub const fn css_class(self) -> &'static str {
-        match self {
-            Self::Ok => "diag-ok",
-            Self::Warning => "diag-warning",
-            Self::Forbidden => "diag-error",
-        }
-    }
 }
 
 #[cfg(test)]

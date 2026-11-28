@@ -26,6 +26,7 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
 use crate::services::graph_service::classify_edge;
 use crate::ui::navigation::NavigationContext;
+use crate::ui::presenters::graph::{edge_status_css_class, edge_status_icon_name};
 use crate::ui::widgets::status_page::status_page;
 
 const NODE_WIDTH: f64 = 190.0;
@@ -164,8 +165,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
                 .build();
             edge.set_title(child);
             edge.set_subtitle(&status.label());
-            let icon = Image::from_icon_name(status.icon_name());
-            icon.add_css_class(status.css_class());
+            let icon = Image::from_icon_name(edge_status_icon_name(status));
+            icon.add_css_class(edge_status_css_class(status));
             edge.add_prefix(&icon);
             row.add_row(&edge);
         }
@@ -457,8 +458,8 @@ fn build_edge_summary_label(status: EdgeStatus, count: usize) -> GtkBox {
         .build();
     root.set_tooltip_text(Some(&program::edge_status_tooltip(status)));
 
-    let icon = Image::from_icon_name(status.icon_name());
-    icon.add_css_class(status.css_class());
+    let icon = Image::from_icon_name(edge_status_icon_name(status));
+    icon.add_css_class(edge_status_css_class(status));
     root.append(&icon);
 
     let summary = Label::builder()
@@ -471,7 +472,7 @@ fn build_edge_summary_label(status: EdgeStatus, count: usize) -> GtkBox {
         .valign(Align::Center)
         .build();
     summary.add_css_class("caption");
-    summary.add_css_class(status.css_class());
+    summary.add_css_class(edge_status_css_class(status));
     root.append(&summary);
 
     root

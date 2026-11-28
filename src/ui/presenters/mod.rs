@@ -7,5 +7,7 @@
 
 pub(crate) mod audio;
 pub(crate) mod connection;
+pub(crate) mod diagnostics;
+pub(crate) mod graph;
 pub(crate) mod output_status;
 pub(crate) mod save_error;

@@ -15,24 +15,6 @@ impl DiagnosticSeverity {
     /// Display order for summaries and grouped diagnostic rows.
     pub const DISPLAY_ORDER: [Self; 3] = [Self::Error, Self::Warning, Self::Info];
 
-    /// Symbolic icon name for rows carrying this severity.
-    pub const fn icon_name(self) -> &'static str {
-        match self {
-            Self::Info => "dialog-information-symbolic",
-            Self::Warning => "dialog-warning-symbolic",
-            Self::Error => "dialog-error-symbolic",
-        }
-    }
-
-    /// CSS class applied to the severity icon.
-    pub const fn css_class(self) -> &'static str {
-        match self {
-            Self::Info => "diag-info",
-            Self::Warning => "diag-warning",
-            Self::Error => "diag-error",
-        }
-    }
-
     /// Count diagnostics with this severity.
     pub fn count_in(self, diagnostics: &[Diagnostic]) -> usize {
         diagnostics.iter().filter(|d| d.severity == self).count()

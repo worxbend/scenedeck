@@ -329,7 +329,9 @@ GTK and libadwaita UI.
   values; `output_status` renders the stream and record labels and elapsed
   time; `save_error` renders the detail of a failed local save, including a
   save refused by another SceneDeck process; `audio` renders a fader level's
-  dB readout and an audio source scope's class; `connection` maps a connection status to its CSS class and
+  dB readout and an audio source scope's class; `diagnostics` and `graph`
+  give a Doctor severity and a graph edge status their icon and class;
+  `connection` maps a connection status to its CSS class and
   lists every such class.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
