@@ -1119,7 +1119,10 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
 fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::{audio::settings::AudioSettings, control::ControlAction};
+        use crate::domain::{
+            audio::{command::AudioCommand, settings::AudioSettings},
+            control::ControlAction,
+        };
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,
@@ -1176,20 +1179,20 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
         monitor.set_selected(2);
         assert_eq!(
             active_action(&nav),
-            Some(ControlAction::SetAudioMonitor {
+            Some(ControlAction::Audio(AudioCommand::Monitoring {
                 input: "Mic".into(),
                 monitor: AudioMonitoring::MonitorAndOutput,
-            })
+            }))
         );
         acknowledge(&nav);
         tracks[1].set_active(true);
         apply.emit_clicked();
         assert_eq!(
             active_action(&nav),
-            Some(ControlAction::SetAudioTracks {
+            Some(ControlAction::Audio(AudioCommand::Tracks {
                 input: "Mic".into(),
                 tracks: [true, true, true, false, true, false].into(),
-            })
+            }))
         );
     });
 }

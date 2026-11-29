@@ -1,6 +1,8 @@
 use super::*;
 use crate::domain::audio::gain::{VolumeDb, FADER_RANGE};
-use crate::domain::{control::ControlAction, workspace::command::MediaAction};
+use crate::domain::{
+    audio::command::AudioCommand, control::ControlAction, workspace::command::MediaAction,
+};
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
 use serde_json::json;
@@ -217,10 +219,10 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
     .await;
     for db in [*FADER_RANGE.start(), *FADER_RANGE.end(), -6.0] {
         client
-            .execute_control(&ControlAction::SetInputVolumeDb {
+            .execute_control(&ControlAction::Audio(AudioCommand::Volume {
                 input: "Mic".into(),
                 db: VolumeDb::try_from(db).unwrap(),
-            })
+            }))
             .await
             .unwrap();
     }
@@ -247,10 +249,10 @@ async fn explicit_actions_send_identity_without_cached_names() {
     ])
     .await;
     for action in [
-        ControlAction::SetInputMuted {
+        ControlAction::Audio(AudioCommand::Mute {
             input: "Reused name".into(),
             muted: true,
-        },
+        }),
         ControlAction::Media {
             input: "Reused name".into(),
             action: MediaAction::Restart,

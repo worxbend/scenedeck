@@ -1,5 +1,5 @@
 use super::MAX_CONCURRENT_REQUESTS;
-use crate::domain::control::ControlAction;
+use crate::domain::{audio::command::AudioCommand, control::ControlAction};
 use crate::obs::testing::scripted::{mock_client, unresponsive_client, ScriptedObs};
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
 use crate::obs::testing::wire::Reply;
@@ -189,10 +189,10 @@ async fn cancellation_while_waiting_for_connection_admission_does_not_poll_a_mut
     let client = mock.client.clone();
     let (polled, queued) = oneshot::channel();
     let mutation = tokio::spawn(async move {
-        let action = ControlAction::SetInputMuted {
+        let action = ControlAction::Audio(AudioCommand::Mute {
             input: "MicA".into(),
             muted: true,
-        };
+        });
         let check = || lease.load(Ordering::Acquire);
         let write = client.execute_control_if(&action, &check);
         tokio::pin!(write);

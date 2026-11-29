@@ -3,6 +3,7 @@
 use crate::controller::command::AppCommand;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
+    audio::command::AudioCommand,
     control::ControlAction,
     kernel::identity::{InputName, SceneName},
     reporting::activity::ActivityOrigin,
@@ -64,14 +65,20 @@ fn action_description(action: &ControlAction) -> String {
             fl!(LANGUAGE_LOADER, "control-duration"),
             i64::from(*duration)
         ),
-        ControlAction::SetInputMuted { input, .. } => {
+        ControlAction::Audio(command) => audio_description(command),
+    }
+}
+
+fn audio_description(command: &AudioCommand) -> String {
+    match command {
+        AudioCommand::Mute { input, .. } => {
             fl!(
                 LANGUAGE_LOADER,
                 "audio-source-mute",
                 source = input.as_str()
             )
         }
-        ControlAction::SetInputVolumeDb { input, db } => format!(
+        AudioCommand::Volume { input, db } => format!(
             "{} · {:.1} dB",
             fl!(
                 LANGUAGE_LOADER,
@@ -80,10 +87,10 @@ fn action_description(action: &ControlAction) -> String {
             ),
             f64::from(*db)
         ),
-        ControlAction::SetAudioMonitor { input, .. }
-        | ControlAction::SetAudioSync { input, .. }
-        | ControlAction::SetAudioBalance { input, .. }
-        | ControlAction::SetAudioTracks { input, .. } => format!(
+        AudioCommand::Monitoring { input, .. }
+        | AudioCommand::SyncOffset { input, .. }
+        | AudioCommand::Balance { input, .. }
+        | AudioCommand::Tracks { input, .. } => format!(
             "{} · {input}",
             fl!(LANGUAGE_LOADER, "control-advanced-audio")
         ),

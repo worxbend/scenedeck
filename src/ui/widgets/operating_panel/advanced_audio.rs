@@ -13,6 +13,7 @@ use super::{
 };
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::{
+    audio::command::AudioCommand,
     audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks},
     control::ControlAction,
     workspace::source::SourceDetail,
@@ -61,10 +62,11 @@ pub(super) fn build(
         };
         workspace::act(
             &nav_monitor,
-            ControlAction::SetAudioMonitor {
+            AudioCommand::Monitoring {
                 input: input.clone(),
                 monitor,
-            },
+            }
+            .into(),
         );
     });
     content.append(&selector);
@@ -88,9 +90,11 @@ pub(super) fn build(
         supports(ObsCapability::SetInputAudioSyncOffset),
         {
             let input = detail.input.clone();
-            move |value| ControlAction::SetAudioSync {
-                input: input.clone(),
-                offset: AudioSyncOffset::clamped(value as i64),
+            move |value| {
+                ControlAction::Audio(AudioCommand::SyncOffset {
+                    input: input.clone(),
+                    offset: AudioSyncOffset::clamped(value as i64),
+                })
             }
         },
     );
@@ -111,9 +115,11 @@ pub(super) fn build(
         supports(ObsCapability::SetInputAudioBalance),
         {
             let input = detail.input.clone();
-            move |value| ControlAction::SetAudioBalance {
-                input: input.clone(),
-                balance: AudioBalance::clamped(value as f32),
+            move |value| {
+                ControlAction::Audio(AudioCommand::Balance {
+                    input: input.clone(),
+                    balance: AudioBalance::clamped(value as f32),
+                })
             }
         },
     );
@@ -171,10 +177,11 @@ pub(super) fn build(
     apply.connect_clicked(move |_| {
         workspace::act(
             &nav,
-            ControlAction::SetAudioTracks {
+            AudioCommand::Tracks {
                 input: input.clone(),
                 tracks: AudioTracks::from(std::array::from_fn(|index| checks[index].is_active())),
-            },
+            }
+            .into(),
         )
     });
     content.append(&apply);

@@ -126,6 +126,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `audio/settings.rs`: an input's advanced audio settings, its
   `AudioMonitoring` mode, and the range-checked values a control carries for
   them: `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
+  `audio/command.rs`: `AudioCommand`, the audio controls an operator sends
+  for one input.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).
@@ -140,7 +142,9 @@ Application data types that do not depend on GTK or OBS crate types.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.
-  Its data types live in the context that owns them.
+  It is moving to one variant per context, each wrapping that context's
+  command enum with a `From` impl; `ControlAction::Audio` wraps
+  `AudioCommand`. Its data types live in the context that owns them.
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated

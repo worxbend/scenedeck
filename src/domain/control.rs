@@ -1,22 +1,11 @@
 //! Native OBS operating controls. These values contain no protocol or GTK types.
 
-use crate::domain::audio::gain::VolumeDb;
+use crate::domain::audio::command::AudioCommand;
 use crate::domain::kernel::identity::{InputName, SceneName};
 
-use crate::domain::audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks};
 use crate::domain::outputs::command::GlobalToggle;
 use crate::domain::program::studio::TransitionDuration;
 use crate::domain::workspace::command::MediaAction;
-
-impl ControlAction {
-    pub fn global_toggle(&self) -> Option<GlobalToggle> {
-        match self {
-            Self::SetStudioMode(_) => Some(GlobalToggle::StudioMode),
-            Self::SetVirtualCamera(_) => Some(GlobalToggle::VirtualCamera),
-            _ => None,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ControlAction {
@@ -58,28 +47,21 @@ pub enum ControlAction {
         input: InputName,
         text: String,
     },
-    SetInputMuted {
-        input: InputName,
-        muted: bool,
-    },
-    SetInputVolumeDb {
-        input: InputName,
-        db: VolumeDb,
-    },
-    SetAudioMonitor {
-        input: InputName,
-        monitor: AudioMonitoring,
-    },
-    SetAudioSync {
-        input: InputName,
-        offset: AudioSyncOffset,
-    },
-    SetAudioBalance {
-        input: InputName,
-        balance: AudioBalance,
-    },
-    SetAudioTracks {
-        input: InputName,
-        tracks: AudioTracks,
-    },
+    Audio(AudioCommand),
+}
+
+impl From<AudioCommand> for ControlAction {
+    fn from(command: AudioCommand) -> Self {
+        Self::Audio(command)
+    }
+}
+
+impl ControlAction {
+    pub fn global_toggle(&self) -> Option<GlobalToggle> {
+        match self {
+            Self::SetStudioMode(_) => Some(GlobalToggle::StudioMode),
+            Self::SetVirtualCamera(_) => Some(GlobalToggle::VirtualCamera),
+            _ => None,
+        }
+    }
 }

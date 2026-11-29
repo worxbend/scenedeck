@@ -448,6 +448,7 @@ mod tests {
     use super::*;
     use crate::{
         domain::{
+            audio::command::AudioCommand,
             control::ControlAction,
             kernel::identity::ObsUuid,
             workspace::operator_action::{ActionTarget, OperatorAction},
@@ -553,10 +554,10 @@ mod tests {
             button.emit_clicked();
             assert_eq!(
                 nav.state.borrow().workspace.active_action,
-                Some(ControlAction::SetInputMuted {
+                Some(ControlAction::Audio(AudioCommand::Mute {
                     input: "Microphone".into(),
                     muted: true
-                })
+                }))
             );
             refresh();
             assert!(!button.is_sensitive());
@@ -740,10 +741,10 @@ mod tests {
             button.emit_clicked();
             assert_eq!(
                 nav.state.borrow().workspace.active_action,
-                Some(ControlAction::SetInputMuted {
+                Some(ControlAction::Audio(AudioCommand::Mute {
                     input: "Microphone".into(),
                     muted: false
-                })
+                }))
             );
             let sequence = nav.state.borrow().workspace.sequence.get();
             button.emit_clicked();
@@ -760,10 +761,10 @@ mod tests {
             button.emit_clicked();
             assert_eq!(
                 nav.state.borrow().workspace.active_action,
-                Some(ControlAction::SetInputMuted {
+                Some(ControlAction::Audio(AudioCommand::Mute {
                     input: "Microphone".into(),
                     muted: true
-                })
+                }))
             );
             window.close();
         });

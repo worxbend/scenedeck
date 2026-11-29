@@ -577,7 +577,7 @@ impl ObsClient {
         target_uuid: Option<&str>,
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<(), AppError> {
-        use crate::domain::control::ControlAction as A;
+        use crate::domain::{audio::command::AudioCommand, control::ControlAction as A};
         use obws::requests::{inputs::InputId, scenes::SceneId, sources::SourceId};
         let identity = target_uuid
             .map(|value| value.parse().map(InputId::Uuid))
@@ -784,7 +784,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetInputMuted { input, muted } => {
+            A::Audio(AudioCommand::Mute { input, muted }) => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_muted(
@@ -794,7 +794,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetInputVolumeDb { input, db } => {
+            A::Audio(AudioCommand::Volume { input, db }) => {
                 let mul = f64::from(db.to_gain()) as f32;
                 self.mutation(
                     valid,
@@ -805,7 +805,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetAudioMonitor { input, monitor } => {
+            A::Audio(AudioCommand::Monitoring { input, monitor }) => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_monitor_type(
@@ -821,7 +821,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetAudioSync { input, offset } => {
+            A::Audio(AudioCommand::SyncOffset { input, offset }) => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_sync_offset(
@@ -831,7 +831,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetAudioBalance { input, balance } => {
+            A::Audio(AudioCommand::Balance { input, balance }) => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_balance(
@@ -841,7 +841,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetAudioTracks { input, tracks } => {
+            A::Audio(AudioCommand::Tracks { input, tracks }) => {
                 self.mutation(
                     valid,
                     self.inner.inputs().set_audio_tracks(

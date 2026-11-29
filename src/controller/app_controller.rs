@@ -23,6 +23,7 @@ use crate::controller::refresh_controller::{
 };
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::controller::session_controller::SessionController;
+use crate::domain::audio::command::AudioCommand;
 use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::connection::credential::CredentialStore;
 use crate::infra::error::AppError;
@@ -169,10 +170,8 @@ impl AppController {
                 input,
                 muted,
             } => {
-                self.workspace.audio(
-                    scope,
-                    crate::domain::control::ControlAction::SetInputMuted { input, muted },
-                );
+                self.workspace
+                    .audio(scope, AudioCommand::Mute { input, muted }.into());
             }
 
             AppCommand::SetInputVolume {
@@ -187,10 +186,11 @@ impl AppController {
                 };
                 self.workspace.audio(
                     scope,
-                    crate::domain::control::ControlAction::SetInputVolumeDb {
+                    AudioCommand::Volume {
                         input,
                         db: crate::domain::audio::gain::VolumeDb::clamped(db),
-                    },
+                    }
+                    .into(),
                 );
             }
             AppCommand::RefreshMixerSceneAudio(scene) => self.refresh_mixer_scene_audio(scene),

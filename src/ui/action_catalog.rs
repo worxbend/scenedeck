@@ -5,7 +5,9 @@ use crate::domain::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
-use crate::domain::{control::ControlAction, workspace::command::MediaAction};
+use crate::domain::{
+    audio::command::AudioCommand, control::ControlAction, workspace::command::MediaAction,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
@@ -212,16 +214,16 @@ fn resolve_with_inputs(
     let control = match action {
         OperatorAction::SetMuted { muted, .. } if supports(ObsCapability::SetInputMute) => {
             observed_mute(state, input)?;
-            ControlAction::SetInputMuted {
+            ControlAction::Audio(AudioCommand::Mute {
                 input: name,
                 muted: *muted,
-            }
+            })
         }
         OperatorAction::ToggleMuted { .. } if supports(ObsCapability::SetInputMute) => {
-            ControlAction::SetInputMuted {
+            ControlAction::Audio(AudioCommand::Mute {
                 input: name,
                 muted: !observed_mute(state, input)?,
-            }
+            })
         }
         OperatorAction::ToggleFilter { filter, .. }
             if supports(ObsCapability::SetSourceFilterEnabled) =>

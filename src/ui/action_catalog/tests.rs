@@ -1,5 +1,6 @@
 use super::*;
 use crate::domain::{
+    audio::command::AudioCommand,
     capabilities::ObsCapabilities,
     program::{role::SceneRole, scene::Scene, studio::StudioState},
     workspace::source::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
@@ -187,10 +188,12 @@ fn source_intents_never_invert_or_target_a_replacement() {
     state.workspace.audio[0].muted = true;
     assert_eq!(
         resolve(&state, &mute),
-        Some(Resolved::Control(ControlAction::SetInputMuted {
-            input: "Microphone".into(),
-            muted: true
-        }))
+        Some(Resolved::Control(ControlAction::Audio(
+            AudioCommand::Mute {
+                input: "Microphone".into(),
+                muted: true
+            }
+        )))
     );
     let filter = OperatorAction::SetFilterEnabled {
         target: target.clone(),
@@ -293,10 +296,12 @@ fn audio_actions_keep_identity_across_pages_and_renames() {
         .name = "Renamed".into();
     assert_eq!(
         resolve(&state, &action),
-        Some(Resolved::Control(ControlAction::SetInputMuted {
-            input: "Renamed".into(),
-            muted: true
-        }))
+        Some(Resolved::Control(ControlAction::Audio(
+            AudioCommand::Mute {
+                input: "Renamed".into(),
+                muted: true
+            }
+        )))
     );
     state.workspace.audio[0].uuid = Some("replacement".into());
     assert_eq!(resolve(&state, &action), None);
@@ -461,10 +466,12 @@ fn toggles_resolve_to_explicit_values_only_from_current_observations() {
             .enabled = value;
         assert_eq!(
             resolve(&state, &mute),
-            Some(Resolved::Control(ControlAction::SetInputMuted {
-                input: "Microphone".into(),
-                muted: !value
-            }))
+            Some(Resolved::Control(ControlAction::Audio(
+                AudioCommand::Mute {
+                    input: "Microphone".into(),
+                    muted: !value
+                }
+            )))
         );
         assert_eq!(
             resolve(&state, &filter),

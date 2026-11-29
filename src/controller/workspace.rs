@@ -549,6 +549,7 @@ mod scene_activation_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::audio::command::AudioCommand;
     use futures_util::{SinkExt, StreamExt};
     use serde_json::{json, Value};
     use std::sync::mpsc;
@@ -793,10 +794,10 @@ mod tests {
         let (mut controller, _) = controller(&mock.client);
         controller.audio(
             scope(&mock.client),
-            ControlAction::SetInputMuted {
+            ControlAction::Audio(AudioCommand::Mute {
                 input: "Mic".into(),
                 muted: true,
-            },
+            }),
         );
         mock.collection_started.await.unwrap();
         controller.cancel();
@@ -820,10 +821,10 @@ mod tests {
         assert!(controller.task.is_none());
         controller.audio(
             scope(&mock.client),
-            ControlAction::SetInputMuted {
+            ControlAction::Audio(AudioCommand::Mute {
                 input: "Mic".into(),
                 muted: true,
-            },
+            }),
         );
         mock.collection_started.await.unwrap();
         mock.release_collection.send(()).unwrap();
