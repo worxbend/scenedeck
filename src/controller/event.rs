@@ -279,7 +279,7 @@ pub enum AppEvent {
         epoch: u64,
         sequence: u64,
         input: InputName,
-        result: Result<crate::domain::control::SourceDetail, String>,
+        result: Result<crate::domain::workspace::source::SourceDetail, String>,
     },
     WorkspaceLoaded {
         epoch: u64,

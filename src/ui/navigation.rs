@@ -404,7 +404,7 @@ mod tests {
                 obs_version: "fixture".into(),
             };
             state.scene_collections.current = Some("Show".into());
-            let mut snapshot = crate::domain::control::ControlSnapshot::default();
+            let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
             snapshot.studio.enabled = Some(false);
             state.workspace.snapshot = Some(snapshot);
             state.workspace.observed_at = Some(std::time::Instant::now());

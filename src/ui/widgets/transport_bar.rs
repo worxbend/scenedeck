@@ -324,7 +324,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
         };
         button.set_tooltip_text(Some(&action));
         button.update_property(&[gtk4::accessible::Property::Description(&action)]);
-        let toggle = crate::domain::control::GlobalToggle::VirtualCamera;
+        let toggle = crate::domain::outputs::command::GlobalToggle::VirtualCamera;
         let pending = if camera {
             state.workspace.toggle_pending(toggle)
         } else {

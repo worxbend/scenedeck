@@ -44,7 +44,10 @@ fn capture(window: &gtk4::Window, name: &str) {
 #[ignore = "requires a disposable GTK display; real toggle timers and animations"]
 fn native_global_toggles_only_show_their_own_pending_state() {
     crate::ui::native_test!(|| {
-        use crate::domain::control::{ControlAction, ControlSnapshot, GlobalToggle};
+        use crate::domain::{
+            control::ControlAction, outputs::command::GlobalToggle,
+            workspace::source::ControlSnapshot,
+        };
         let (nav, _stack, _runtime, _events) = navigation();
         gtk4::Settings::default()
             .unwrap()

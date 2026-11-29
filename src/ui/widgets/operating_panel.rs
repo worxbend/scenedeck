@@ -9,10 +9,13 @@ use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
 use i18n_embed_fl::fl;
 
+use crate::domain::audio::settings::AudioMonitor;
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::control::{AudioMonitor, ControlAction, MediaAction, SourceDetail};
+use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::workspace::command::MediaAction;
+use crate::domain::workspace::source::{InventoryReadWarning, SourceDetail, SourceItem};
 use crate::ui::{navigation::NavigationContext, workspace};
 use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
@@ -324,13 +327,10 @@ struct SourcesContent {
     scene: Option<SceneName>,
     input: Option<InputName>,
     scenes: Vec<SceneName>,
-    sources: Option<(
-        Vec<crate::domain::control::SourceItem>,
-        Vec<crate::domain::control::InventoryReadWarning>,
-    )>,
+    sources: Option<(Vec<SourceItem>, Vec<InventoryReadWarning>)>,
     detail: Option<SourceDetail>,
-    usage: Vec<crate::domain::control::SourceItem>,
-    warnings: Vec<crate::domain::control::InventoryReadWarning>,
+    usage: Vec<SourceItem>,
+    warnings: Vec<InventoryReadWarning>,
     capabilities: ObsCapabilities,
 }
 

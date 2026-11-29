@@ -7,7 +7,7 @@ use crate::domain::test_support::revision::generation;
 
 fn controllable_workspace(studio: Option<bool>) -> WorkspaceState {
     WorkspaceState {
-        snapshot: Some(crate::domain::control::ControlSnapshot {
+        snapshot: Some(crate::domain::workspace::source::ControlSnapshot {
             scene: Some("Inspected scene".into()),
             studio: crate::domain::program::studio::StudioState {
                 enabled: studio,
@@ -75,7 +75,7 @@ fn workspace_generation_rejects_old_and_out_of_order_results() {
         pending: true,
         selected_scene: Some("Old scene".into()),
         selected_input: Some("Old input".into()),
-        snapshot: Some(crate::domain::control::ControlSnapshot::default()),
+        snapshot: Some(crate::domain::workspace::source::ControlSnapshot::default()),
         observed_at: Some(std::time::Instant::now()),
         screenshot: Some("old image".into()),
         ..Default::default()
@@ -132,7 +132,7 @@ fn workspace_failed_read_disables_recent_cached_controls() {
 
 #[test]
 fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
-    use crate::domain::control::{ControlAction, GlobalToggle};
+    use crate::domain::{control::ControlAction, outputs::command::GlobalToggle};
     let mut workspace = controllable_workspace(Some(false));
     workspace.snapshot.as_mut().unwrap().virtual_camera_active = Some(false);
     workspace.observe_global_controls();

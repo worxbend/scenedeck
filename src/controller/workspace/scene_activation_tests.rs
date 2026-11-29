@@ -29,7 +29,7 @@ async fn queued_scene_activation_rejects_authoritative_mode_change_during_collec
     let mut workspace = WorkspaceController::new(Handle::current(), tx, slot);
     workspace.set_scope(scope.clone());
     let mut cached = crate::controller::state::WorkspaceState::default();
-    let mut snapshot = crate::domain::control::ControlSnapshot::default();
+    let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
     snapshot.studio.enabled = Some(false);
     cached.snapshot = Some(snapshot);
     cached.observed_at = Some(std::time::Instant::now());

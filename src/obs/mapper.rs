@@ -10,11 +10,11 @@ use obws::responses::scenes::Scenes;
 use obws::responses::streaming::StreamStatus;
 
 use crate::domain::audio::meter::InputLevels;
-use crate::domain::control::MediaState;
 use crate::domain::obs::ConnectionInfo;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
+use crate::domain::workspace::source::MediaState;
 use crate::obs::event::ObsEvent;
 
 mod capabilities;

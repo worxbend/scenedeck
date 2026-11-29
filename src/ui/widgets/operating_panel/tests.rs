@@ -6,7 +6,7 @@ use crate::ui::test_support::{expect_named, find_named, find_where};
 fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::control::{ControlSnapshot, SourceFilter, SourceItem};
+        use crate::domain::workspace::source::{ControlSnapshot, SourceFilter, SourceItem};
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         {
             let mut state = nav.state.borrow_mut();
@@ -46,7 +46,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                     enabled: true,
                 }],
                 text: Some("Original".into()),
-                audio: Some(crate::domain::control::AudioSettings {
+                audio: Some(crate::domain::audio::settings::AudioSettings {
                     balance: 0.5,
                     sync_offset_ms: 0,
                     monitor: AudioMonitor::Off,
@@ -178,7 +178,7 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
         .as_mut()
         .unwrap()
         .warnings
-        .push(crate::domain::control::InventoryReadWarning::InventoryTruncated);
+        .push(crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated);
     assert!(original != sources_content_from_state(&state));
 }
 
@@ -189,7 +189,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
         use super::*;
         use crate::{
             controller::{app_controller::AppController, test_support::state::app_state},
-            domain::control::{ControlSnapshot, SourceItem},
+            domain::workspace::source::{ControlSnapshot, SourceItem},
             ui::test_support::pump,
         };
         use std::time::Duration;
@@ -224,7 +224,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             state.workspace.detail = Some(SourceDetail {
                 input: "Shared caption".into(),
                 text: Some("Editable source text".into()),
-                audio: Some(crate::domain::control::AudioSettings {
+                audio: Some(crate::domain::audio::settings::AudioSettings {
                     monitor: AudioMonitor::Off,
                     sync_offset_ms: 0,
                     balance: 0.5,
@@ -554,12 +554,12 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
                 .extend([ObsCapability::SetInputAudioMonitorType]);
             state.workspace.detail = Some(SourceDetail {
                 input: "Media".into(),
-                media: Some(crate::domain::control::MediaStatus {
-                    state: crate::domain::control::MediaState::Playing,
+                media: Some(crate::domain::workspace::source::MediaStatus {
+                    state: crate::domain::workspace::source::MediaState::Playing,
                     duration_ms: Some(4000),
                     cursor_ms: Some(0),
                 }),
-                audio: Some(crate::domain::control::AudioSettings {
+                audio: Some(crate::domain::audio::settings::AudioSettings {
                     monitor: AudioMonitor::Off,
                     sync_offset_ms: 0,
                     balance: 0.5,
@@ -789,7 +789,7 @@ fn edit_detail(
 /// Connected, freshly observed Sources state that admits every listed request.
 fn observe_sources(
     nav: &crate::ui::navigation::NavigationContext,
-    items: Vec<crate::domain::control::SourceItem>,
+    items: Vec<crate::domain::workspace::source::SourceItem>,
     detail: Option<super::SourceDetail>,
     capabilities: &[ObsCapability],
 ) {
@@ -801,7 +801,7 @@ fn observe_sources(
         state.capabilities = capabilities.iter().copied().collect();
         state.workspace.observed_at = Some(std::time::Instant::now());
         state.workspace.selected_input = detail.as_ref().map(|detail| detail.input.clone());
-        state.workspace.snapshot = Some(crate::domain::control::ControlSnapshot {
+        state.workspace.snapshot = Some(crate::domain::workspace::source::ControlSnapshot {
             scene: Some("Main".into()),
             items,
             ..Default::default()
@@ -827,8 +827,8 @@ fn active_action(
     nav.read(|state| state.workspace.active_action.clone())
 }
 
-fn source_item(input: &str, item_id: i64) -> crate::domain::control::SourceItem {
-    crate::domain::control::SourceItem {
+fn source_item(input: &str, item_id: i64) -> crate::domain::workspace::source::SourceItem {
+    crate::domain::workspace::source::SourceItem {
         owner: "Main".into(),
         item_id,
         input: input.into(),
@@ -867,8 +867,7 @@ fn native_sources_browser_rows_name_item_checks_inspect_buttons_and_search() {
     crate::ui::native_test!(|| {
         use super::*;
         use crate::domain::{
-            control::{ControlAction, SourceItem},
-            program::scene::Scene,
+            control::ControlAction, program::scene::Scene, workspace::source::SourceItem,
         };
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let group = SourceItem {
@@ -1032,7 +1031,10 @@ fn native_sources_text_detail_names_editor_actions_and_conflict_warning() {
 fn native_sources_media_detail_names_transport_seek_and_section() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::control::{ControlAction, MediaState, MediaStatus};
+        use crate::domain::{
+            control::ControlAction,
+            workspace::source::{MediaState, MediaStatus},
+        };
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,
@@ -1117,7 +1119,7 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
 fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::control::{AudioSettings, ControlAction};
+        use crate::domain::{audio::settings::AudioSettings, control::ControlAction};
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,
@@ -1197,7 +1199,7 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
 fn native_sources_numeric_drafts_survive_readback_until_observed_or_scope_loss() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::control::AudioSettings;
+        use crate::domain::audio::settings::AudioSettings;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,

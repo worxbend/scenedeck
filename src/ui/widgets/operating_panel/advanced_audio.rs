@@ -12,8 +12,10 @@ use super::{
     text, LocalState,
 };
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
-use crate::domain::control::{
-    AudioBalance, AudioMonitor, AudioSyncOffset, AudioTracks, ControlAction, SourceDetail,
+use crate::domain::{
+    audio::settings::{AudioBalance, AudioMonitor, AudioSyncOffset, AudioTracks},
+    control::ControlAction,
+    workspace::source::SourceDetail,
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{navigation::NavigationContext, workspace};

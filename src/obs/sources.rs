@@ -6,9 +6,9 @@ use std::collections::{HashMap, HashSet};
 use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::{SceneItem, SourceType};
 
-use crate::domain::control::{InventoryReadWarning, SourceItem};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::graph::SceneGraph;
+use crate::domain::workspace::source::{InventoryReadWarning, SourceItem};
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};

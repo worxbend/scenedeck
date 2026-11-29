@@ -2,9 +2,9 @@
 
 use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
-use crate::domain::control::SourceDetail;
 use crate::domain::kernel::identity::InputName;
 use crate::domain::workspace::request::WorkspaceObservation;
+use crate::domain::workspace::source::SourceDetail;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
@@ -253,7 +253,9 @@ mod tests {
                 crate::domain::outputs::output::OutputRunState::Active,
             )),
             screenshot: None,
-            warnings: vec![crate::domain::control::InventoryReadWarning::InventoryTruncated],
+            warnings: vec![
+                crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated,
+            ],
             observed_at: Instant::now(),
         })
     }
@@ -334,7 +336,7 @@ mod tests {
 
     #[test]
     fn older_readback_cannot_roll_back_global_toggle_events_or_their_timestamps() {
-        use crate::domain::control::GlobalToggle;
+        use crate::domain::outputs::command::GlobalToggle;
         for dirty in [false, true] {
             for camera in [None, Some(true)] {
                 let mut state = app_state();
@@ -393,7 +395,7 @@ mod tests {
         assert!(state.workspace.snapshot.is_some());
         assert_eq!(
             state.workspace.warnings,
-            [crate::domain::control::InventoryReadWarning::InventoryTruncated]
+            [crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated]
         );
         assert!(!state.workspace.loading && !state.workspace.pending);
         assert!(state.workspace.dirty);
@@ -566,7 +568,7 @@ mod tests {
     fn workspace_readback_retains_newer_mute_and_volume_echoes_for_pins_and_sources() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::input::AudioInput, control::SourceDetail},
+            domain::{audio::input::AudioInput, workspace::source::SourceDetail},
         };
         let mut state = app_state();
         state.reconcile_observation(
@@ -613,7 +615,7 @@ mod tests {
     fn lost_echo_coverage_leaves_workspace_audio_unknown_and_other_controls_intact() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::input::AudioInput, control::SourceDetail},
+            domain::{audio::input::AudioInput, workspace::source::SourceDetail},
         };
         let mut state = app_state();
         for index in 0..=4096 {
@@ -646,7 +648,7 @@ mod tests {
         );
         assert!(state.workspace.warnings.iter().any(|warning| matches!(
             warning,
-            crate::domain::control::InventoryReadWarning::ReadFailed { .. }
+            crate::domain::workspace::source::InventoryReadWarning::ReadFailed { .. }
         )));
     }
 }

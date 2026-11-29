@@ -4,7 +4,7 @@ use adw::prelude::*;
 use gtk4::{Box as GtkBox, Label, ProgressBar};
 use i18n_embed_fl::fl;
 
-use crate::domain::control::{MediaState, MediaStatus};
+use crate::domain::workspace::source::{MediaState, MediaStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 pub(super) fn build() -> GtkBox {
@@ -146,7 +146,7 @@ mod tests {
         crate::ui::native_test!(|| {
             use crate::controller::state::Page;
             use crate::domain::connection::status::ObsStatus;
-            use crate::domain::control::{ControlSnapshot, SourceDetail};
+            use crate::domain::workspace::source::{ControlSnapshot, SourceDetail};
             use crate::ui::test_support::{navigation, pump};
             use std::time::{Duration, Instant};
             fn named(root: &gtk4::Widget, name: &str) -> gtk4::Widget {

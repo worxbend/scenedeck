@@ -1030,7 +1030,7 @@ these are temporary evidence, not a permanent release artifact.
 - Extend existing controls rather than duplicate them: recording pause/resume
   lives in `src/ui/widgets/transport_bar.rs`; media progress/seek widgets and
   in-place media polling updates live in `src/ui/widgets/operating_panel.rs`.
-  `domain::control::MediaStatus` already carries optional duration/cursor ms,
+  `domain::workspace::source::MediaStatus` already carries optional duration/cursor ms,
   populated by the OBS adapter. Display progress and remaining time with explicit
   unavailable/indefinite handling, preserving focus/seek edits during polling.
 - Add named timestamp bookmarks with visible session/recording timing semantics,

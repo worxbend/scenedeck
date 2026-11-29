@@ -8,12 +8,13 @@ use crate::domain::audio::{input::AudioInput, mixer::MixerSelection};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
+use crate::domain::outputs::command::GlobalToggle;
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::{graph::SceneGraph, scene::SceneInventory};
 use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
 use crate::domain::reporting::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::revision::{Generation, Revision};
-use crate::domain::{capabilities::ObsCapabilities, control::is_fresh};
+use crate::domain::{capabilities::ObsCapabilities, workspace::source::is_fresh};
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
 use crate::storage::config::AppConfig;
@@ -139,10 +140,10 @@ pub struct WorkspaceState {
     pub error: Option<String>,
     pub selected_scene: Option<SceneName>,
     pub selected_input: Option<InputName>,
-    pub snapshot: Option<crate::domain::control::ControlSnapshot>,
-    pub detail: Option<crate::domain::control::SourceDetail>,
-    pub usage: Vec<crate::domain::control::SourceItem>,
-    pub warnings: Vec<crate::domain::control::InventoryReadWarning>,
+    pub snapshot: Option<crate::domain::workspace::source::ControlSnapshot>,
+    pub detail: Option<crate::domain::workspace::source::SourceDetail>,
+    pub usage: Vec<crate::domain::workspace::source::SourceItem>,
+    pub warnings: Vec<crate::domain::workspace::source::InventoryReadWarning>,
     pub audio: Vec<AudioInput>,
     pub observed_at: Option<Instant>,
     pub screenshot: Option<String>,
@@ -170,8 +171,7 @@ impl WorkspaceState {
         self.operator_inspections.retain(|(id, _)| *id != token);
     }
 
-    pub fn toggle_value(&self, toggle: crate::domain::control::GlobalToggle) -> Option<bool> {
-        use crate::domain::control::GlobalToggle;
+    pub fn toggle_value(&self, toggle: GlobalToggle) -> Option<bool> {
         let observed = match toggle {
             GlobalToggle::StudioMode => self
                 .scene_control_observation
@@ -191,11 +191,11 @@ impl WorkspaceState {
         }
     }
 
-    pub fn toggle_pending(&self, toggle: crate::domain::control::GlobalToggle) -> bool {
+    pub fn toggle_pending(&self, toggle: GlobalToggle) -> bool {
         self.toggle_target(toggle).is_some()
     }
 
-    pub fn toggle_target(&self, toggle: crate::domain::control::GlobalToggle) -> Option<bool> {
+    pub fn toggle_target(&self, toggle: GlobalToggle) -> Option<bool> {
         self.active_action
             .iter()
             .chain(self.queued_toggles.iter())

@@ -2,11 +2,13 @@
 //! controller observed in OBS to answer them.
 
 use crate::domain::audio::input::AudioInput;
-use crate::domain::control::{ControlSnapshot, InventoryReadWarning, SourceDetail, SourceItem};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::workspace::operator_input::{InputIdentity, InputObservation, InputRead};
+use crate::domain::workspace::source::{
+    ControlSnapshot, InventoryReadWarning, SourceDetail, SourceItem,
+};
 use std::time::Instant;
 
 #[derive(Debug, Clone)]

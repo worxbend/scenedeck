@@ -3,9 +3,9 @@
 use crate::controller::event::AppEvent;
 use crate::controller::runtime::budgets::{AUDIO_TASK_CAPACITY, REQUEST_BUDGET};
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
-use crate::domain::control::{ControlAction, InventoryReadWarning};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::workspace::request::{WorkspaceObservation, WorkspaceRequest};
+use crate::domain::{control::ControlAction, workspace::source::InventoryReadWarning};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use futures_util::FutureExt;

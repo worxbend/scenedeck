@@ -322,7 +322,7 @@ fn tally_description(program: bool, preview: bool) -> String {
 }
 
 fn studio_card_state(
-    snapshot: Option<&crate::domain::control::ControlSnapshot>,
+    snapshot: Option<&crate::domain::workspace::source::ControlSnapshot>,
     scene: &str,
 ) -> (bool, bool) {
     let studio = snapshot.is_some_and(|snapshot| snapshot.studio.enabled == Some(true));
@@ -458,7 +458,7 @@ mod tests {
     }
     #[test]
     fn preview_tally_requires_observed_studio_mode_and_matching_scene() {
-        let mut snapshot = crate::domain::control::ControlSnapshot::default();
+        let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
         snapshot.studio.preview = Some("Next".into());
         assert_eq!(studio_card_state(Some(&snapshot), "Next"), (false, false));
         snapshot.studio.enabled = Some(true);

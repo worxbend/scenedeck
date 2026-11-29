@@ -50,9 +50,9 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         error: Some("old workspace error".into()),
         selected_scene: Some("A".into()),
         selected_input: Some("Mic".into()),
-        snapshot: Some(crate::domain::control::ControlSnapshot::default()),
-        detail: Some(crate::domain::control::SourceDetail::default()),
-        usage: vec![crate::domain::control::SourceItem {
+        snapshot: Some(crate::domain::workspace::source::ControlSnapshot::default()),
+        detail: Some(crate::domain::workspace::source::SourceDetail::default()),
+        usage: vec![crate::domain::workspace::source::SourceItem {
             owner: "A".into(),
             item_id: 1,
             input: "Mic".into(),
@@ -64,7 +64,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
             is_group: false,
             is_scene: false,
         }],
-        warnings: vec![crate::domain::control::InventoryReadWarning::InventoryTruncated],
+        warnings: vec![crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated],
         audio: vec![input("Mic")],
         observed_at: Some(Instant::now()),
         screenshot: Some("old image".into()),

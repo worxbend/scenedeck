@@ -335,9 +335,9 @@ mod tests {
     use crate::{
         controller::state::Page,
         domain::{
-            control::{MediaState, MediaStatus},
             kernel::identity::ObsUuid,
             workspace::operator_input::{InputIdentity, InputObservation},
+            workspace::source::{MediaState, MediaStatus},
         },
     };
     use std::time::Duration;

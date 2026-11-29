@@ -2,8 +2,8 @@
 use crate::{
     domain::connection::status::ObsStatus,
     domain::{
-        capabilities::ObsCapability,
-        control::{ControlAction, GlobalToggle, TransitionDuration},
+        capabilities::ObsCapability, control::ControlAction, outputs::command::GlobalToggle,
+        program::studio::TransitionDuration,
     },
     infra::i18n::LANGUAGE_LOADER,
     ui::{navigation::NavigationContext, workspace},
@@ -238,8 +238,8 @@ mod tests {
     use crate::controller::{
         app_controller::AppController, event::AppEvent, test_support::state::app_state,
     };
-    use crate::domain::control::ControlSnapshot;
     use crate::domain::program::studio::StudioState;
+    use crate::domain::workspace::source::ControlSnapshot;
     use std::{cell::RefCell, sync::mpsc, time::Instant};
 
     fn pump(duration: Duration) {

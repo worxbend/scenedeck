@@ -1,8 +1,8 @@
 use super::*;
 use crate::domain::{
     capabilities::ObsCapabilities,
-    control::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
     program::{role::SceneRole, scene::Scene, studio::StudioState},
+    workspace::source::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
 };
 use crate::storage::registry::SceneEntry;
 use std::time::{Duration, Instant};
@@ -336,7 +336,7 @@ fn replay_and_source_controls_require_current_observations() {
 
 #[test]
 fn media_and_filters_use_targeted_reads_without_sources_selection() {
-    use crate::domain::control::{MediaState, MediaStatus};
+    use crate::domain::workspace::source::{MediaState, MediaStatus};
     let mut state = connected();
     state.current_page = Page::Mixer;
     state.workspace.selected_input = Some("Unrelated editor".into());

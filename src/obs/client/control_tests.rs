@@ -1,6 +1,6 @@
 use super::*;
 use crate::domain::audio::gain::{VolumeDb, FADER_RANGE};
-use crate::domain::control::{ControlAction, MediaAction};
+use crate::domain::{control::ControlAction, workspace::command::MediaAction};
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
 use serde_json::json;

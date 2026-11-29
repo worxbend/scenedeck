@@ -342,7 +342,7 @@ mod tests {
                         ..Default::default()
                     },
                 );
-                let mut snapshot = crate::domain::control::ControlSnapshot::default();
+                let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
                 snapshot.studio.enabled = Some(false);
                 state.workspace.snapshot = Some(snapshot);
                 state.workspace.observed_at = Some(Instant::now());

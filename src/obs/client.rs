@@ -11,12 +11,17 @@ use obws::client::ConnectConfig;
 use obws::requests::EventSubscription;
 use obws::Client;
 
+use crate::domain::audio::settings::{AudioMonitor, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::program::scene::SceneInventory;
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
+use crate::domain::workspace::command::MediaAction;
+use crate::domain::workspace::source::{
+    is_text_kind, ControlSnapshot, MediaStatus, SourceDetail, SourceFilter,
+};
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEventStream;
 use crate::obs::mapper;
@@ -320,8 +325,7 @@ impl ObsClient {
         &self,
         scene: Option<&SceneName>,
         include_sources: bool,
-    ) -> Result<crate::domain::control::ControlSnapshot, AppError> {
-        use crate::domain::control::ControlSnapshot;
+    ) -> Result<ControlSnapshot, AppError> {
         let mut scene_list = self
             .request(self.inner.scenes().list())
             .await
@@ -422,11 +426,7 @@ impl ObsClient {
             .map_err(AppError::request)
     }
 
-    pub async fn get_source_detail(
-        &self,
-        input: &InputName,
-    ) -> Result<crate::domain::control::SourceDetail, AppError> {
-        use crate::domain::control::*;
+    pub async fn get_source_detail(&self, input: &InputName) -> Result<SourceDetail, AppError> {
         use obws::requests::{inputs::InputId, sources::SourceId};
         let settings = self
             .request(
@@ -577,7 +577,7 @@ impl ObsClient {
         target_uuid: Option<&str>,
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<(), AppError> {
-        use crate::domain::control::{AudioMonitor, ControlAction as A, MediaAction};
+        use crate::domain::control::ControlAction as A;
         use obws::requests::{inputs::InputId, scenes::SceneId, sources::SourceId};
         let identity = target_uuid
             .map(|value| value.parse().map(InputId::Uuid))
@@ -754,7 +754,7 @@ impl ObsClient {
                     ))
                     .await
                     .map_err(AppError::request)?;
-                if !crate::domain::control::is_text_kind(&settings.kind) {
+                if !is_text_kind(&settings.kind) {
                     return Err(AppError::request(
                         "Only built-in text sources can be edited",
                     ));

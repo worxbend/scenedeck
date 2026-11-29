@@ -1,9 +1,9 @@
 //! Input identities and targeted observations shared by operator controls.
 
 use crate::domain::{
-    control::{MediaStatus, SourceFilter},
     kernel::identity::{resolve, ObsIdentified},
     workspace::operator_action::{ActionTarget, OperatorAction},
+    workspace::source::{MediaStatus, SourceFilter},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

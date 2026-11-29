@@ -425,7 +425,7 @@ fn native_scene_cards_wait_for_ready_curation() {
                     ..Default::default()
                 },
             );
-            let mut snapshot = crate::domain::control::ControlSnapshot::default();
+            let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
             snapshot.studio.enabled = Some(false);
             state.workspace.snapshot = Some(snapshot);
             state.workspace.observed_at = Some(std::time::Instant::now());

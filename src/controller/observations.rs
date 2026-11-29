@@ -38,11 +38,11 @@ impl Observations {
                 detail.muted = None;
                 detail.volume_db = None;
             }
-            observed
-                .warnings
-                .push(crate::domain::control::InventoryReadWarning::ReadFailed {
+            observed.warnings.push(
+                crate::domain::workspace::source::InventoryReadWarning::ReadFailed {
                     detail: fl!(LANGUAGE_LOADER, "controller-audio-changed"),
-                });
+                },
+            );
             return;
         }
         self.merge(revision, &mut observed.audio);

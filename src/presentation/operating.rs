@@ -4,7 +4,7 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::control::{InventoryReadWarning, MediaState};
+use crate::domain::workspace::source::{InventoryReadWarning, MediaState};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for InventoryReadWarning {

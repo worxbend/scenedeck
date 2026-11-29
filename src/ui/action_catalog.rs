@@ -3,9 +3,9 @@
 use crate::controller::state::{AppState, Page, RegistryStatus};
 use crate::domain::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::control::{ControlAction, MediaAction};
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
+use crate::domain::{control::ControlAction, workspace::command::MediaAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
