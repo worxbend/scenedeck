@@ -72,9 +72,21 @@
           "event": {
             "type": "health",
             "data": {
-              "kind": "silence",
+              "kind": "audio_silence",
               "input": "Mic",
               "phase": "active"
+            }
+          }
+        },
+        {
+          "timestamp_unix_ms": 1450,
+          "collection": "Show",
+          "event": {
+            "type": "health",
+            "data": {
+              "kind": "network_drops",
+              "input": null,
+              "phase": null
             }
           }
         },
