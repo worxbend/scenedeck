@@ -546,7 +546,9 @@ receipt timestamp cannot advance failure or recovery; stale/missing/invalid data
 retains already raised incidents as unobserved.
 
 The application event-pump tick evaluates audio health independently of shell
-visibility. When enabled rules need inventory/mute evidence, it requests existing
+visibility. A new meter reading or a rule or scope change is evaluated at once;
+without one, a tick re-evaluates at most every 250 ms, so stale evidence still
+retires as time passes. When enabled rules need inventory/mute evidence, it requests existing
 read-only workspace observations with a ten-second retry interval, respecting
 pending/loading work. The main shell and detached Stats each own a health summary;
 closing/removing the detached window destroys its summary source. The application

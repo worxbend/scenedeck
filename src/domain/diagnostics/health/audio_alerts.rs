@@ -14,6 +14,8 @@ use crate::domain::{
 use std::time::{Duration, Instant};
 
 const METER_GAP: Duration = Duration::from_secs(2);
+/// Without a new meter reading, time alone can still retire stale evidence.
+const REEVALUATE_AFTER: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AudioState {
@@ -135,6 +137,8 @@ pub(crate) struct AudioAlerts {
     rules: Vec<AudioRule>,
     started: Option<Instant>,
     watches: Vec<Watch>,
+    /// Meter sequence and time of the last evaluation.
+    evaluated: Option<(u64, Instant)>,
 }
 impl AudioAlerts {
     pub fn observe(
@@ -150,10 +154,23 @@ impl AudioAlerts {
             self.rules = rules.to_vec();
             self.started = Some(now);
             self.watches = rules.iter().map(|rule| Watch::new(rule, rules)).collect();
+            self.evaluated = None;
         }
+        let sequence = data.levels.sequence();
+        if self.evaluated_recently(sequence, now) {
+            return;
+        }
+        self.evaluated = Some((sequence, now));
         for (rule, watch) in rules.iter().zip(&mut self.watches) {
             watch.observe(rule, &data, self.started, now);
         }
+    }
+    /// The event-pump tick outpaces OBS meters, so a tick without a new
+    /// reading only re-evaluates once enough time has passed to matter.
+    fn evaluated_recently(&self, sequence: u64, now: Instant) -> bool {
+        self.evaluated.is_some_and(|(seen, at)| {
+            seen == sequence && now.saturating_duration_since(at) < REEVALUATE_AFTER
+        })
     }
     pub fn name(&self, index: usize) -> String {
         self.watches
@@ -240,6 +257,9 @@ mod tests {
             }
         }
         fn tick(&mut self, second: u64) {
+            self.observe_at(self.start + Duration::from_secs(second));
+        }
+        fn observe_at(&mut self, now: Instant) {
             self.monitor.observe(
                 Some((1, 1)),
                 &self.rules,
@@ -248,7 +268,7 @@ mod tests {
                     audio: &self.audio,
                     levels: &self.levels,
                 },
-                self.start + Duration::from_secs(second),
+                now,
             );
         }
         fn feed(&mut self, second: u64, peak: f32, pre_fader: f32) {
@@ -283,6 +303,37 @@ mod tests {
         f.rules.pop();
         f.feed(21, 0.0, 0.0);
         assert!(f.alerts(21).is_empty());
+    }
+
+    #[test]
+    fn ticks_without_a_new_reading_reevaluate_only_after_a_quarter_second() {
+        let mut f = Fixture::new();
+        f.feed(0, 0.1, 0.1);
+        f.inputs.clear();
+        let soon = f.start + Duration::from_millis(100);
+        f.observe_at(soon);
+        assert_eq!(f.monitor.states(soon)[0].1, AudioState::Monitoring);
+        let later = f.start + REEVALUATE_AFTER;
+        f.observe_at(later);
+        assert_eq!(f.monitor.states(later)[0].1, AudioState::Missing);
+    }
+
+    #[test]
+    fn a_new_reading_or_a_rule_change_is_evaluated_at_once() {
+        let mut f = Fixture::new();
+        f.feed(0, 0.1, 0.1);
+        f.inputs[0].target.uuid = ObsUuid::new("replacement");
+        let reading = f.start + Duration::from_millis(50);
+        f.levels.update_at(
+            vec![input_levels_from_mul("Mic".into(), &[[0.1; 3]])],
+            reading,
+        );
+        f.observe_at(reading);
+        assert_eq!(f.monitor.states(reading)[0].1, AudioState::Missing);
+        f.rules[0].enabled = false;
+        let edited = f.start + Duration::from_millis(100);
+        f.observe_at(edited);
+        assert_eq!(f.monitor.states(edited)[0].1, AudioState::Disabled);
     }
 
     #[test]
