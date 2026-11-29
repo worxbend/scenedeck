@@ -1,5 +1,6 @@
 //! Operator-defined readiness requirements, separate from the active collection.
 
+mod checks;
 mod plan;
 mod report;
 mod review;

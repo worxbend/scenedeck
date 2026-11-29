@@ -161,8 +161,10 @@ Application data types that do not depend on GTK or OBS crate types.
   and `health/events.rs`) turns recent OBS observations into sustained
   alerts; `diagnostics/preflight.rs` is the preflight root, with
   `preflight/plan.rs` (the saved `PreflightPlan`), `preflight/report.rs`
-  (`CheckStatus` and `PreflightReport`) and `preflight/review.rs` (the
-  volatile `PreflightReview` that evaluates a plan).
+  (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
+  `preflight/checks.rs` (one pure function per check) and
+  `preflight/review.rs` (the volatile `PreflightReview`: `evaluate` runs the
+  checks, and `record_signal` keeps the recent-signal latch).
 - `kernel.rs`: the shared kernel every context may use. It imports no other
   domain module, and `architecture_tests` enforces that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is

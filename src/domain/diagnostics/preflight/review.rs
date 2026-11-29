@@ -1,19 +1,19 @@
 //! One readiness review: volatile evidence evaluated against a plan.
 
-use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightReport};
+use super::{
+    checks::{self, outcome, MicrophoneFinding, SignalSample},
+    CheckStatus, MicrophoneChecks, PreflightPlan, PreflightReport,
+};
 use crate::domain::{
-    audio::{
-        input::AudioInput,
-        meter::{InputLevelSnapshot, MeterEvidence},
-    },
-    kernel::{
-        identity::{resolve, Resolution},
-        observation::fresh_within,
-    },
+    audio::{input::AudioInput, meter::InputLevelSnapshot},
+    kernel::observation::fresh_within,
     program::scene::Scene,
     workspace::operator_input::InputIdentity,
 };
 use std::time::{Duration, Instant};
+
+/// How long one heard signal keeps the signal check passing.
+const SIGNAL_HOLD: Duration = Duration::from_secs(10);
 
 pub(crate) struct PreflightSnapshot<'a> {
     pub connected: bool,
@@ -33,14 +33,6 @@ pub(crate) struct PreflightReview {
     signal_at: Option<Instant>,
 }
 
-fn outcome(passed: bool) -> CheckStatus {
-    if passed {
-        CheckStatus::Passed
-    } else {
-        CheckStatus::Failed
-    }
-}
-
 impl PreflightReview {
     pub fn new(plan: &PreflightPlan, now: Instant) -> Self {
         Self {
@@ -56,86 +48,49 @@ impl PreflightReview {
         data: PreflightSnapshot<'_>,
         now: Instant,
     ) -> PreflightReport {
-        use CheckStatus::*;
-        let collection = if !data.connected
-            || !data.fresh
-            || plan.expected_collection.is_empty()
-            || data.collection.is_none()
-        {
-            Unknown
+        let collection = checks::collection(plan, &data);
+        let microphone = if plan.check_microphone {
+            let target = plan
+                .microphone
+                .as_ref()
+                .filter(|_| collection == CheckStatus::Passed);
+            checks::microphone(target, &data, self.started_at, now)
         } else {
-            outcome(data.collection == Some(plan.expected_collection.as_str()))
+            MicrophoneFinding::unresolved(MicrophoneChecks::uniform(CheckStatus::Skipped))
         };
-        let mut report = PreflightReport {
+        self.record_signal(&microphone);
+        PreflightReport {
             collection,
-            scenes: plan
-                .required_scenes
-                .iter()
-                .map(|target| {
-                    if collection != Passed {
-                        return Unknown;
-                    }
-                    match resolve(data.scenes, target) {
-                        Resolution::Unique(_) => Passed,
-                        Resolution::Missing => Failed,
-                        Resolution::Ambiguous => Unknown,
-                    }
-                })
-                .collect(),
-            microphone: MicrophoneChecks::uniform(Unknown),
-            microphone_name: None,
-            disk: match plan.minimum_disk_mib {
-                None => Skipped,
-                Some(minimum) => data
-                    .disk
-                    .filter(|(space, at)| {
-                        data.connected
-                            && minimum > 0
-                            && space.is_finite()
-                            && *space >= 0.0
-                            && fresh_within(*at, now, Duration::from_secs(5))
-                    })
-                    .map_or(Unknown, |(space, _)| outcome(space >= minimum as f64)),
+            scenes: checks::scenes(&plan.required_scenes, data.scenes, collection),
+            microphone: MicrophoneChecks {
+                signal: self.signal(&microphone, now),
+                ..microphone.checks
             },
-        };
-        if !plan.check_microphone {
-            report.microphone = MicrophoneChecks::uniform(Skipped);
-        } else if collection == Passed {
-            if let (Some(target), Some(inputs)) = (&plan.microphone, data.inputs) {
-                let resolution = resolve(inputs, target);
-                if let Resolution::Unique(input) = resolution {
-                    report.microphone_name = Some(input.target.name.clone());
-                    report.microphone.present = Passed;
-                    if let Some(input_audio) = resolve(data.audio, &input.target).unique() {
-                        report.microphone.unmuted = outcome(!input_audio.muted);
-                        if !input_audio.muted {
-                            if let Some((levels, at)) = data
-                                .levels
-                                .trusted(&input.target.name, MeterEvidence::PostFader)
-                                .filter(|(_, at)| {
-                                    *at >= self.started_at
-                                        && fresh_within(*at, now, Duration::from_secs(2))
-                                })
-                            {
-                                if levels.has_signal() {
-                                    self.signal_at = Some(at);
-                                }
-                                report.microphone.signal =
-                                    outcome(self.signal_at.is_some_and(|at| {
-                                        fresh_within(at, now, Duration::from_secs(10))
-                                    }));
-                            }
-                        }
-                    }
-                } else if matches!(resolution, Resolution::Missing) {
-                    report.microphone.present = Failed;
-                }
-            }
+            microphone_name: microphone.name,
+            disk: checks::disk(plan.minimum_disk_mib, &data, now),
         }
-        if report.microphone.unmuted != Passed {
+    }
+
+    /// Latch the newest heard signal, and forget it once the microphone is
+    /// not confirmed unmuted.
+    fn record_signal(&mut self, microphone: &MicrophoneFinding) {
+        if microphone.checks.unmuted != CheckStatus::Passed {
             self.signal_at = None;
+        } else if let Some(SignalSample::Heard(at)) = microphone.sample {
+            self.signal_at = Some(at);
         }
-        report
+    }
+
+    /// A trusted meter reading settles the signal check from the latch;
+    /// without one it stays as the finding left it.
+    fn signal(&self, microphone: &MicrophoneFinding, now: Instant) -> CheckStatus {
+        match microphone.sample {
+            Some(_) => outcome(
+                self.signal_at
+                    .is_some_and(|at| fresh_within(at, now, SIGNAL_HOLD)),
+            ),
+            None => microphone.checks.signal,
+        }
     }
 
     pub fn ready(&self, report: &PreflightReport) -> bool {
