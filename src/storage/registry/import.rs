@@ -135,7 +135,8 @@ fn check_action_texts(registry: &SceneRegistry) -> Result<(), ImportError> {
 fn check_audio_texts(registry: &SceneRegistry) -> Result<(), ImportError> {
     let alerts = registry.audio_alerts.iter().map(|rule| &rule.target);
     let presets = registry.audio_presets.values();
-    let preset_targets = presets.flat_map(|preset| preset.inputs.iter().map(|input| &input.target));
+    let preset_targets =
+        presets.flat_map(|preset| preset.inputs().iter().map(|input| &input.target));
     check_texts(
         "audio targets",
         alerts.chain(preset_targets).flat_map(target_texts),

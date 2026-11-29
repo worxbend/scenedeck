@@ -45,23 +45,52 @@ pub(crate) struct PresetInput {
     pub gain: PresetGain,
 }
 
+/// One to [`INPUT_LIMIT`] named inputs, no two sharing a name or an identity.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "PresetRecord")]
 pub(crate) struct AudioPreset {
-    pub inputs: Vec<PresetInput>,
+    inputs: Vec<PresetInput>,
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PresetRecord {
+    inputs: Vec<PresetInput>,
+}
+
+const INVALID_PRESETS: &str = "Invalid or excessive audio presets";
 
 /// A preset name round-trips exactly, so one visible name is one preset.
 pub(crate) const NAME_POLICY: LabelPolicy = LabelPolicy::Exact { max_chars: 80 };
 
 impl AudioPreset {
-    pub(crate) fn valid(&self) -> bool {
-        let targets: Vec<&ActionTarget> = self.inputs.iter().map(|input| &input.target).collect();
-        !self.inputs.is_empty()
-            && self.inputs.len() <= INPUT_LIMIT
-            && targets.iter().all(|target| !target.name.is_empty())
-            && targets_distinct(&targets)
+    pub(crate) fn try_new(inputs: Vec<PresetInput>) -> Result<Self, &'static str> {
+        let targets: Vec<&ActionTarget> = inputs.iter().map(|input| &input.target).collect();
+        if valid_targets(&targets) {
+            Ok(Self { inputs })
+        } else {
+            Err(INVALID_PRESETS)
+        }
     }
+
+    pub(crate) fn inputs(&self) -> &[PresetInput] {
+        &self.inputs
+    }
+}
+
+impl TryFrom<PresetRecord> for AudioPreset {
+    type Error = &'static str;
+    fn try_from(record: PresetRecord) -> Result<Self, Self::Error> {
+        Self::try_new(record.inputs)
+    }
+}
+
+/// The input targets one preset, or one reviewed plan of it, may hold.
+fn valid_targets(targets: &[&ActionTarget]) -> bool {
+    !targets.is_empty()
+        && targets.len() <= INPUT_LIMIT
+        && targets.iter().all(|target| !target.name.is_empty())
+        && targets_distinct(targets)
 }
 
 pub(crate) fn deserialize_presets<'de, D>(
@@ -71,14 +100,9 @@ where
     D: serde::Deserializer<'de>,
 {
     let presets = BTreeMap::<String, AudioPreset>::deserialize(deserializer)?;
-    if presets.len() > PRESET_LIMIT
-        || presets
-            .iter()
-            .any(|(name, preset)| NAME_POLICY.admit(name).is_none() || !preset.valid())
+    if presets.len() > PRESET_LIMIT || presets.keys().any(|name| NAME_POLICY.admit(name).is_none())
     {
-        return Err(serde::de::Error::custom(
-            "Invalid or excessive audio presets",
-        ));
+        return Err(serde::de::Error::custom(INVALID_PRESETS));
     }
     Ok(presets)
 }
@@ -99,19 +123,16 @@ mod tests {
             ("Music", 0.25118863582611084),
             ("Boost", 20.0),
         ] {
-            registry.audio_presets.insert(
-                name.into(),
-                AudioPreset {
-                    inputs: vec![PresetInput {
-                        target: ActionTarget {
-                            name: "Microphone".into(),
-                            uuid: ObsUuid::new("input-1"),
-                        },
-                        muted: false,
-                        gain: PresetGain::try_from(gain).unwrap(),
-                    }],
+            let input = PresetInput {
+                target: ActionTarget {
+                    name: "Microphone".into(),
+                    uuid: ObsUuid::new("input-1"),
                 },
-            );
+                muted: false,
+                gain: PresetGain::try_from(gain).unwrap(),
+            };
+            let preset = AudioPreset::try_new(vec![input]).unwrap();
+            registry.audio_presets.insert(name.into(), preset);
         }
         let loaded: SceneRegistry =
             serde_json::from_str(&serde_json::to_string(&registry).unwrap()).unwrap();
@@ -140,6 +161,7 @@ mod tests {
         let mut empty = valid;
         empty["audio_presets"]["Show"]["inputs"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SceneRegistry>(empty).is_err());
+        assert!(AudioPreset::try_new(Vec::new()).is_err());
         assert_eq!(NAME_POLICY.admit(" "), None);
         assert_eq!(NAME_POLICY.admit("Show\nOther"), None);
     }

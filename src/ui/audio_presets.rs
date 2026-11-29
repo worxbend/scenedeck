@@ -131,7 +131,7 @@ fn capable(state: &AppState) -> bool {
     state.capabilities.contains_all(&PRESET_CAPABILITIES)
 }
 fn review_matches(plan: &PresetPlan, inputs: &[PresetInput]) -> bool {
-    plan.valid()
+    plan.valid(Instant::now())
         && plan.inputs.iter().all(
             |row| match (&row.before, resolve(inputs, &row.desired.target)) {
                 (None, None) => true,
@@ -182,13 +182,13 @@ impl Editor {
         self.name.set_text(name.as_deref().unwrap_or(""));
         *self.selected.borrow_mut() = name;
         if let Some(preset) = &preset {
-            self.add_rows(preset.inputs.iter().map(|input| input.target.clone()));
+            self.add_rows(preset.inputs().iter().map(|input| input.target.clone()));
         }
         for row in self.rows.borrow().iter() {
             row.selected.set_active(
                 preset
                     .as_ref()
-                    .is_some_and(|preset| resolve(&preset.inputs, &row.target).is_some()),
+                    .is_some_and(|preset| resolve(preset.inputs(), &row.target).is_some()),
             );
         }
         self.render();
@@ -234,17 +234,18 @@ impl Editor {
             .filter(|row| row.selected.is_active())
             .map(|row| resolve(inputs.as_deref()?, &row.target).cloned())
             .collect();
-        let preset = selected.map(|inputs| AudioPreset { inputs });
-        if NAME_POLICY.admit(&name).is_none()
-            || preset.as_ref().is_none_or(|preset| !preset.valid())
-            || (next.contains_key(&name) && self.selected.borrow().as_ref() != Some(&name))
-            || (!next.contains_key(&name) && next.len() >= PRESET_LIMIT)
-        {
+        let preset = selected.and_then(|inputs| AudioPreset::try_new(inputs).ok());
+        let admitted = preset.filter(|_| {
+            NAME_POLICY.admit(&name).is_some()
+                && (!next.contains_key(&name) || self.selected.borrow().as_ref() == Some(&name))
+                && (next.contains_key(&name) || next.len() < PRESET_LIMIT)
+        });
+        let Some(preset) = admitted else {
             self.invalid.set(true);
             self.render();
             return;
-        }
-        next.insert(name.clone(), preset.unwrap());
+        };
+        next.insert(name.clone(), preset);
         self.invalid.set(false);
         self.replace(next, Some(name));
     }
@@ -399,7 +400,7 @@ impl Editor {
                 .and_then(|name| self.baseline.borrow().get(name).cloned())
                 .map(|preset| {
                     preset
-                        .inputs
+                        .inputs()
                         .iter()
                         .map(|saved| {
                             let reviewed = self.review.borrow().as_ref().and_then(|plan| {
@@ -489,11 +490,11 @@ impl Editor {
             name,
             reviewed: Instant::now(),
             inputs: preset
-                .inputs
-                .into_iter()
+                .inputs()
+                .iter()
                 .map(|desired| PlannedInput {
                     before: resolve(&inputs, &desired.target).cloned(),
-                    desired,
+                    desired: desired.clone(),
                 })
                 .collect(),
         };

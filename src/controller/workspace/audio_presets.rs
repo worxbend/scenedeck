@@ -5,6 +5,7 @@ use crate::{
     domain::{audio::preset::*, workspace::operator_input::resolve_input},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 impl WorkspaceController {
     pub(crate) fn cancel_preset(&mut self) {
@@ -15,7 +16,7 @@ impl WorkspaceController {
             .preset_task
             .as_ref()
             .is_some_and(|task| !task.is_finished());
-        let admitted = plan.valid() && !busy;
+        let admitted = plan.valid(Instant::now()) && !busy;
         let client = crate::infra::sync::lock_or_recover(self.slot.as_ref()).clone();
         let Some(client) = client.filter(|_| admitted) else {
             self.publish_preset_rejection(plan.epoch, plan.id);
@@ -42,7 +43,7 @@ impl WorkspaceController {
                     outcome.phase = PresetPhase::Cancelled;
                 } else if input.before.is_none() {
                     outcome.phase = PresetPhase::Missing;
-                } else if !plan.valid() {
+                } else if !plan.valid(Instant::now()) {
                     outcome.phase = PresetPhase::Changed;
                 } else {
                     outcome.phase = PresetPhase::Running;
@@ -130,7 +131,7 @@ async fn apply_input(
     };
     outcome.observed = Some(observed.clone());
     bounded_workspace_read(client, validate_scope(client, &plan.scope)).await?;
-    if !plan.valid() {
+    if !plan.valid(Instant::now()) {
         outcome.phase = PresetPhase::Changed;
         return Ok(());
     }
@@ -190,7 +191,7 @@ async fn apply_input(
         let result = bounded_workspace_read(
             client,
             client.apply_preset_property(&desired, property, &|| {
-                if !valid() || plan.reviewed.elapsed() > PRESET_REVIEW_WINDOW {
+                if !valid() || !plan.is_fresh(Instant::now()) {
                     return false;
                 }
                 dispatched.store(true, Ordering::Release);

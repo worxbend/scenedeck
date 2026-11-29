@@ -7,7 +7,7 @@ use i18n_embed_fl::fl;
 
 impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
-        if !plan.valid()
+        if !plan.valid(now.instant)
             || plan.epoch != self.workspace.epoch.get()
             || plan.scope != self.workflow_scope()
             || !self.obs_status.is_connected()
@@ -161,7 +161,6 @@ mod tests {
             workspace::operator_action::ActionTarget,
         },
     };
-    use std::time::Instant;
     fn fixture() -> (AppState, PresetPlan) {
         let mut state = crate::controller::test_support::state::app_state();
         state.obs_status = ObsStatus::Connected {
@@ -185,7 +184,7 @@ mod tests {
                 collection: "Show".into(),
             },
             name: "Interview".into(),
-            reviewed: Instant::now(),
+            reviewed: Now::fixture(0).instant,
             inputs: vec![PlannedInput {
                 desired: input.clone(),
                 before: Some(input),
@@ -284,8 +283,7 @@ mod tests {
         );
         state.reject_preset(plan.epoch, plan.id, Now::fixture(0));
         assert_eq!(state.preset_run.as_ref().unwrap().outcomes[0], observed);
-        let mut old = plan;
-        old.reviewed = Instant::now() - PRESET_REVIEW_WINDOW - std::time::Duration::from_secs(1);
-        assert!(state.start_preset(old, Now::fixture(0)).is_none());
+        let stale = Now::fixture(PRESET_REVIEW_WINDOW.as_millis() as u64 + 1_000);
+        assert!(state.start_preset(plan, stale).is_none());
     }
 }

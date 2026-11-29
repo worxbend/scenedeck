@@ -23,14 +23,19 @@ pub(crate) struct PresetPlan {
     pub inputs: Vec<PlannedInput>,
 }
 impl PresetPlan {
-    pub fn valid(&self) -> bool {
+    /// Whether the plan may still dispatch at `now`, given its review time.
+    pub fn is_fresh(&self, now: Instant) -> bool {
+        now.saturating_duration_since(self.reviewed) <= PRESET_REVIEW_WINDOW
+    }
+
+    /// Well formed, bound to a scene collection and still fresh at `now`.
+    pub fn valid(&self, now: Instant) -> bool {
+        let targets: Vec<&ActionTarget> =
+            self.inputs.iter().map(|row| &row.desired.target).collect();
         NAME_POLICY.admit(&self.name).is_some()
             && !self.scope.collection.is_empty()
-            && self.reviewed.elapsed() <= PRESET_REVIEW_WINDOW
-            && AudioPreset {
-                inputs: self.inputs.iter().map(|row| row.desired.clone()).collect(),
-            }
-            .valid()
+            && self.is_fresh(now)
+            && valid_targets(&targets)
             && self.inputs.iter().all(|row| {
                 row.before.as_ref().is_none_or(|before| {
                     row.desired

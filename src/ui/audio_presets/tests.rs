@@ -85,10 +85,10 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
         name(&editor, "Podcast");
         save(&editor);
         let preset = target.read().unwrap().audio_presets["Podcast"].clone();
-        assert_eq!(preset.inputs.len(), 2);
-        assert_eq!(f64::from(preset.inputs[1].gain), 2.0);
-        assert!(preset.inputs[1].muted);
-        assert_eq!(preset.inputs[0].target.uuid.as_deref(), Some("input-1"));
+        assert_eq!(preset.inputs().len(), 2);
+        assert_eq!(f64::from(preset.inputs()[1].gain), 2.0);
+        assert!(preset.inputs()[1].muted);
+        assert_eq!(preset.inputs()[0].target.uuid.as_deref(), Some("input-1"));
         {
             let mut state = nav.state.borrow_mut();
             state.workspace.audio[0].muted = true;
@@ -129,9 +129,9 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
         select(&editor, 1, false);
         save(&editor);
         let updated = target.read().unwrap().audio_presets["Podcast"].clone();
-        assert_eq!(updated.inputs.len(), 1);
-        assert_eq!(updated.inputs[0].target.name, "Renamed microphone");
-        assert_eq!(f64::from(updated.inputs[0].gain), 0.0);
+        assert_eq!(updated.inputs().len(), 1);
+        assert_eq!(updated.inputs()[0].target.name, "Renamed microphone");
+        assert_eq!(f64::from(updated.inputs()[0].gain), 0.0);
         name(&editor, "Interview");
         click(&editor, "preset-rename");
         assert!(pump_until(Duration::from_secs(3), saved));
@@ -152,7 +152,7 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
         pump(Duration::from_millis(300));
         save(&editor);
         assert_eq!(
-            target.read().unwrap().audio_presets["Interview"].inputs[0]
+            target.read().unwrap().audio_presets["Interview"].inputs()[0]
                 .target
                 .uuid
                 .as_deref(),
@@ -252,7 +252,7 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
             state
                 .registry
                 .audio_presets
-                .insert("Interview".into(), AudioPreset { inputs });
+                .insert("Interview".into(), AudioPreset::try_new(inputs).unwrap());
         }
         let parent = adw::Window::new();
         parent.present();
