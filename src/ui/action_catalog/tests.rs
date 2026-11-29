@@ -1,8 +1,8 @@
 use super::*;
 use crate::domain::{
     capabilities::ObsCapabilities,
-    control::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem, StudioState},
-    program::{role::SceneRole, scene::Scene},
+    control::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
+    program::{role::SceneRole, scene::Scene, studio::StudioState},
 };
 use crate::storage::registry::SceneEntry;
 use std::time::{Duration, Instant};

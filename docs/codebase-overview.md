@@ -123,6 +123,9 @@ Application data types that do not depend on GTK or OBS crate types.
   preferences, and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
   named input snapshots; `audio/preset/run.rs` a reviewed preset run.
+  `audio/settings.rs`: an input's advanced audio settings and the
+  range-checked values a control carries for them: `AudioSyncOffset`,
+  `AudioBalance` and `AudioTracks`.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).
@@ -136,8 +139,8 @@ Application data types that do not depend on GTK or OBS crate types.
   editor warns for any host it cannot prove local.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
-- `control/values.rs`: the range-checked values a `ControlAction` carries:
-  `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
+- `control.rs`: `ControlAction`, the native OBS control an operator sends.
+  Its data types live in the context that owns them.
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated
@@ -169,7 +172,8 @@ Application data types that do not depend on GTK or OBS crate types.
   and named OBS lists such as profiles and scene collections.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
   record status; `outputs/output_result.rs` keeps command acknowledgements
-  apart from observed output evidence.
+  apart from observed output evidence; `outputs/command.rs` holds
+  `GlobalToggle`, the controls whose state no inspected source scopes.
 - `reporting.rs`: the Reporting context. `reporting/activity.rs` holds the
   bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
   recording time; `reporting/session_report.rs` bounded session reports; and
@@ -188,7 +192,9 @@ Application data types that do not depend on GTK or OBS crate types.
   dependency graph, `program/policy.rs` the `GraphDependencyPolicy` that says
   which roles may nest which, and `program/hotkey.rs` Live scene-shortcut
   preferences, slot numbering, and the key symbols and modifier sets
-  shortcuts are matched against.
+  shortcuts are matched against. `program/studio.rs` holds `StudioState`
+  (Studio Mode, Program, Preview, transitions) and the range-checked
+  `TransitionDuration`.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`
@@ -205,6 +211,10 @@ Application data types that do not depend on GTK or OBS crate types.
   their `ActionTarget`, `workspace/operator_input.rs` observed operator
   inputs, `workspace/action_shortcut.rs` action key bindings, and
   `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
+  `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
+  `SourceItem`, `SourceDetail`, media status, `InventoryReadWarning`) and
+  `CONTROL_FRESHNESS`; `workspace/command.rs` the source controls'
+  `MediaAction`.
 
 `src/infra/`
 

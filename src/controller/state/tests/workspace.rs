@@ -9,7 +9,7 @@ fn controllable_workspace(studio: Option<bool>) -> WorkspaceState {
     WorkspaceState {
         snapshot: Some(crate::domain::control::ControlSnapshot {
             scene: Some("Inspected scene".into()),
-            studio: crate::domain::control::StudioState {
+            studio: crate::domain::program::studio::StudioState {
                 enabled: studio,
                 ..Default::default()
             },

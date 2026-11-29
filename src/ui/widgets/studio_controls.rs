@@ -238,7 +238,8 @@ mod tests {
     use crate::controller::{
         app_controller::AppController, event::AppEvent, test_support::state::app_state,
     };
-    use crate::domain::control::{ControlSnapshot, StudioState};
+    use crate::domain::control::ControlSnapshot;
+    use crate::domain::program::studio::StudioState;
     use std::{cell::RefCell, sync::mpsc, time::Instant};
 
     fn pump(duration: Duration) {

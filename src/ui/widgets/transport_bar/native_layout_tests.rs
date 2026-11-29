@@ -6,8 +6,8 @@ use crate::{
     domain::{
         appearance::language::Language,
         audio::input::AudioInput,
-        control::{ControlSnapshot, StudioState},
-        program::{role::SceneRole, scene::Scene},
+        control::ControlSnapshot,
+        program::{role::SceneRole, scene::Scene, studio::StudioState},
     },
     storage::{config::AppConfig, registry::SceneRegistry},
 };

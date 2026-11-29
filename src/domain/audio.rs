@@ -5,3 +5,4 @@ pub(crate) mod input;
 pub(crate) mod meter;
 pub(crate) mod mixer;
 pub(crate) mod preset;
+pub(crate) mod settings;

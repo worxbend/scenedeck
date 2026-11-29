@@ -4,10 +4,11 @@ use super::*;
 use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
-        control::{ControlSnapshot, StudioState},
+        control::ControlSnapshot,
         program::{
             role::SceneRole,
             scene::{Scene, SceneInventory},
+            studio::StudioState,
         },
     },
     storage::{config::AppConfig, registry::SceneRegistry},

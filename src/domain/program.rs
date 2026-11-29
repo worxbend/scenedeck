@@ -5,3 +5,4 @@ pub(crate) mod hotkey;
 pub(crate) mod policy;
 pub(crate) mod role;
 pub(crate) mod scene;
+pub(crate) mod studio;

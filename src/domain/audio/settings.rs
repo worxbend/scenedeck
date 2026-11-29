@@ -1,36 +1,20 @@
-//! Values a control command carries to OBS. Each one exists only inside the
-//! range OBS accepts, so the adapter translates it and never re-checks it.
+//! An input's advanced audio settings: balance, sync offset, monitoring and
+//! track routing. The values a control sends exist only inside the range OBS
+//! accepts, so the adapter translates them and never re-checks them.
 
-/// How long the current scene transition runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TransitionDuration(i64);
-
-impl TransitionDuration {
-    pub const MIN_MS: i64 = 50;
-    pub const MAX_MS: i64 = 20_000;
-
-    /// The nearest valid duration, for a control already bounded to this range.
-    pub fn clamped(ms: i64) -> Self {
-        Self(ms.clamp(Self::MIN_MS, Self::MAX_MS))
-    }
+#[derive(Debug, Clone, PartialEq)]
+pub struct AudioSettings {
+    pub balance: f32,
+    pub sync_offset_ms: i64,
+    pub monitor: AudioMonitor,
+    pub tracks: [bool; AUDIO_TRACK_COUNT],
 }
 
-impl TryFrom<i64> for TransitionDuration {
-    type Error = &'static str;
-
-    fn try_from(ms: i64) -> Result<Self, Self::Error> {
-        if (Self::MIN_MS..=Self::MAX_MS).contains(&ms) {
-            Ok(Self(ms))
-        } else {
-            Err("transition duration must be 50–20000 ms")
-        }
-    }
-}
-
-impl From<TransitionDuration> for i64 {
-    fn from(duration: TransitionDuration) -> Self {
-        duration.0
-    }
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AudioMonitor {
+    Off,
+    MonitorOnly,
+    MonitorAndOutput,
 }
 
 /// How far an input's audio is delayed against its video.
@@ -127,16 +111,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn transition_duration_accepts_only_its_inclusive_range() {
-        for ms in [50, 1_000, 20_000] {
-            assert_eq!(TransitionDuration::try_from(ms).map(i64::from), Ok(ms));
-        }
-        for ms in [i64::MIN, 0, 49, 20_001] {
-            assert!(TransitionDuration::try_from(ms).is_err(), "{ms}");
-        }
-    }
-
-    #[test]
     fn audio_sync_offset_accepts_only_its_inclusive_range() {
         for ms in [-950, 0, 20_000] {
             assert_eq!(AudioSyncOffset::try_from(ms).map(i64::from), Ok(ms));
@@ -158,9 +132,6 @@ mod tests {
 
     #[test]
     fn clamped_values_land_on_the_nearest_bound() {
-        assert_eq!(i64::from(TransitionDuration::clamped(0)), 50);
-        assert_eq!(i64::from(TransitionDuration::clamped(30_000)), 20_000);
-        assert_eq!(i64::from(TransitionDuration::clamped(750)), 750);
         assert_eq!(i64::from(AudioSyncOffset::clamped(-2_000)), -950);
         assert_eq!(i64::from(AudioSyncOffset::clamped(i64::MAX)), 20_000);
         assert_eq!(f32::from(AudioBalance::clamped(-1.0)), 0.0);

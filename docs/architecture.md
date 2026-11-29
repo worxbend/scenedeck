@@ -407,9 +407,11 @@ activation resolves against fresh Studio state before choosing Program or
 Preview; the conditional transition row owns the only Take action. Sources is
 a separate topbar destination with adaptive list/detail navigation.
 
-`domain::control` holds protocol-free scene items, Studio state, source details
-and native actions. `domain::control::values` (`TransitionDuration`,
-`AudioSyncOffset`, `AudioBalance`, `AudioTracks`) and `domain::audio::gain::VolumeDb`
+`domain::control` holds the native `ControlAction`. Scene items and source
+details live in `domain::workspace::source`, Studio state in
+`domain::program::studio`. `TransitionDuration`
+(`domain::program::studio`), `AudioSyncOffset`, `AudioBalance`, `AudioTracks`
+(`domain::audio::settings`) and `domain::audio::gain::VolumeDb`
 hold the ranges OBS accepts, so a `ControlAction` cannot carry an
 out-of-range value and the OBS adapter only translates it. Spin buttons take
 their bounds from the same constants. `domain::kernel::scope` holds the shared production scope and

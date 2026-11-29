@@ -111,7 +111,7 @@ _Avoid_: workspace request, refresh.
 **Inventory read warning**:
 A warning that a source inventory read was partial: truncated, a failed
 lookup, or a stopped nested scan.
-Today: `InventoryReadWarning` in `domain::control`.
+Today: `InventoryReadWarning` in `domain::workspace::source`.
 _Avoid_: workspace warning.
 
 ## Show curation
