@@ -14,7 +14,7 @@ use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::workspace::command::MediaAction;
+use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::domain::workspace::source::{InventoryReadWarning, SourceDetail, SourceItem};
 use crate::ui::{navigation::NavigationContext, workspace};
 use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
@@ -846,11 +846,11 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
             }
             workspace::act(
                 &nav_toggle,
-                ControlAction::SetItemEnabled {
+                ControlAction::Source(SourceCommand::SetItemEnabled {
                     owner: owner.clone(),
                     item_id,
                     enabled: check.is_active(),
-                },
+                }),
             )
         });
         line.append(&check);
@@ -1123,11 +1123,11 @@ fn build_source_detail(
                 }
                 workspace::act(
                     &nav,
-                    ControlAction::SetFilterEnabled {
+                    ControlAction::Source(SourceCommand::SetFilterEnabled {
                         input: input.clone(),
                         filter: filter.clone(),
                         enabled: check.is_active(),
-                    },
+                    }),
                 )
             });
             filters.append(&check);
@@ -1285,10 +1285,10 @@ fn build_source_detail(
                 &action_button(
                     &label,
                     nav,
-                    ControlAction::Media {
+                    ControlAction::Source(SourceCommand::Media {
                         input: detail.input.clone(),
                         action,
-                    },
+                    }),
                     supports(ObsCapability::TriggerMediaInputAction),
                 ),
                 -1,
@@ -1323,10 +1323,10 @@ fn build_source_detail(
                 }
                 workspace::act(
                     &nav,
-                    ControlAction::SeekMedia {
+                    ControlAction::Source(SourceCommand::SeekMedia {
                         input: input.clone(),
                         position_ms: (position.value() * 1000.0).round() as i64,
-                    },
+                    }),
                 )
             });
             line.append(&seek);

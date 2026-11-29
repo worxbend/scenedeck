@@ -136,6 +136,7 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
     use crate::domain::{
         control::ControlAction,
         outputs::command::{GlobalToggle, OutputCommand},
+        workspace::command::SourceCommand,
     };
     let mut workspace = controllable_workspace(Some(false));
     workspace.snapshot.as_mut().unwrap().virtual_camera_active = Some(false);
@@ -144,10 +145,10 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
     workspace.loading = true;
     workspace.dirty = true;
     workspace.observed_at = None;
-    workspace.active_action = Some(ControlAction::SetText {
+    workspace.active_action = Some(ControlAction::Source(SourceCommand::SetText {
         input: "Caption".into(),
         text: "Edit".into(),
-    });
+    }));
     for toggle in [GlobalToggle::StudioMode, GlobalToggle::VirtualCamera] {
         assert_eq!(workspace.toggle_value(toggle), Some(false));
         assert!(!workspace.toggle_pending(toggle));

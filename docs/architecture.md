@@ -238,8 +238,9 @@ operating workspace), `domain/curation/` (show curation),
 `domain/kernel/` (OBS identity, production scope, the string-enum serde
 macro) and `domain/revision.rs` are the shared kernel. Session concepts sit in
 `domain/connection/`, `domain/capabilities.rs` and `domain/obs.rs`, and
-`domain/control.rs` holds the cross-context `ControlAction` until it is
-split by context. `domain/mod.rs` declares only these modules.
+`domain/control.rs` holds the cross-context `ControlAction`, one variant
+per context wrapping that context's command enum. `domain/mod.rs` declares
+only these modules.
 
 `src/presentation/` holds the localized labels of domain values, behind the
 `LocalizedLabel` trait. The controller writes some of them into the activity
@@ -407,9 +408,11 @@ activation resolves against fresh Studio state before choosing Program or
 Preview; the conditional transition row owns the only Take action. Sources is
 a separate topbar destination with adaptive list/detail navigation.
 
-`domain::control` holds the native `ControlAction`. Scene items and source
-details live in `domain::workspace::source`, Studio state in
-`domain::program::studio`. `TransitionDuration`
+`domain::control` holds the native `ControlAction`, which routes to
+`ProgramCommand`, `OutputCommand`, `AudioCommand` and `SourceCommand` in
+their contexts. Scene items and source details live in
+`domain::workspace::source`, Studio state in `domain::program::studio`.
+`TransitionDuration`
 (`domain::program::studio`), `AudioSyncOffset`, `AudioBalance`, `AudioTracks`
 (`domain::audio::settings`) and `domain::audio::gain::VolumeDb`
 hold the ranges OBS accepts, so a `ControlAction` cannot carry an

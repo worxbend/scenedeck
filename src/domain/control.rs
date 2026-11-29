@@ -1,39 +1,18 @@
-//! Native OBS operating controls. These values contain no protocol or GTK types.
+//! Native OBS operating controls: one variant per bounded context, each
+//! wrapping that context's command. These values contain no protocol or GTK
+//! types.
 
 use crate::domain::audio::command::AudioCommand;
-use crate::domain::kernel::identity::{InputName, SceneName};
-
 use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
 use crate::domain::program::command::ProgramCommand;
-use crate::domain::workspace::command::MediaAction;
+use crate::domain::workspace::command::SourceCommand;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ControlAction {
-    SetItemEnabled {
-        owner: SceneName,
-        item_id: i64,
-        enabled: bool,
-    },
-    Media {
-        input: InputName,
-        action: MediaAction,
-    },
-    SeekMedia {
-        input: InputName,
-        position_ms: i64,
-    },
-    SetFilterEnabled {
-        input: InputName,
-        filter: String,
-        enabled: bool,
-    },
-    SetText {
-        input: InputName,
-        text: String,
-    },
     Program(ProgramCommand),
     Output(OutputCommand),
     Audio(AudioCommand),
+    Source(SourceCommand),
 }
 
 impl From<ProgramCommand> for ControlAction {
@@ -51,6 +30,12 @@ impl From<OutputCommand> for ControlAction {
 impl From<AudioCommand> for ControlAction {
     fn from(command: AudioCommand) -> Self {
         Self::Audio(command)
+    }
+}
+
+impl From<SourceCommand> for ControlAction {
+    fn from(command: SourceCommand) -> Self {
+        Self::Source(command)
     }
 }
 

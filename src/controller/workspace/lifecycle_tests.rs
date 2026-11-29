@@ -261,11 +261,11 @@ async fn acknowledged_write_is_published_before_gated_readback_and_deadline_neve
     );
     workspace.request(
         request(&mock.client, 1),
-        Some(ControlAction::SetItemEnabled {
+        Some(ControlAction::Source(SourceCommand::SetItemEnabled {
             owner: "Program".into(),
             item_id: 1,
             enabled: true,
-        }),
+        })),
         None,
     );
     if tokio::time::timeout(Duration::from_secs(1), mock.entered.notified())

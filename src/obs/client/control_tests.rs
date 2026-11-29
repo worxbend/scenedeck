@@ -1,8 +1,10 @@
 use super::*;
 use crate::domain::audio::gain::{VolumeDb, FADER_RANGE};
 use crate::domain::{
-    audio::command::AudioCommand, control::ControlAction, outputs::command::OutputCommand,
-    workspace::command::MediaAction,
+    audio::command::AudioCommand,
+    control::ControlAction,
+    outputs::command::OutputCommand,
+    workspace::command::{MediaAction, SourceCommand},
 };
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
@@ -19,11 +21,11 @@ async fn directional_actions_preserve_scene_item_owner_and_explicit_state() {
     ])
     .await;
     client
-        .execute_control(&ControlAction::SetItemEnabled {
+        .execute_control(&ControlAction::Source(SourceCommand::SetItemEnabled {
             owner: "Nested group".into(),
             item_id: 42,
             enabled: false,
-        })
+        }))
         .await
         .unwrap();
     client
@@ -43,10 +45,10 @@ async fn directional_actions_preserve_scene_item_owner_and_explicit_state() {
         .await
         .unwrap();
     client
-        .execute_control(&ControlAction::Media {
+        .execute_control(&ControlAction::Source(SourceCommand::Media {
             input: "Clip".into(),
             action: MediaAction::Pause,
-        })
+        }))
         .await
         .unwrap();
     let requests = server.await.unwrap();
@@ -106,10 +108,10 @@ async fn seeking_checks_fresh_duration_before_sending_cursor() {
     )])
     .await;
     let error = client
-        .execute_control(&ControlAction::SeekMedia {
+        .execute_control(&ControlAction::Source(SourceCommand::SeekMedia {
             input: "Clip".into(),
             position_ms: 5001,
-        })
+        }))
         .await
         .unwrap_err();
     assert!(error.to_string().contains("outside current duration"));
@@ -124,10 +126,10 @@ async fn text_edit_only_overlays_text_and_preserves_other_properties() {
         ("SetInputSettings", json!({})),
     ]).await;
     client
-        .execute_control(&ControlAction::SetText {
+        .execute_control(&ControlAction::Source(SourceCommand::SetText {
             input: "Caption".into(),
             text: "New".into(),
-        })
+        }))
         .await
         .unwrap();
     let requests = server.await.unwrap();
@@ -151,10 +153,10 @@ async fn file_backed_text_never_sends_write() {
     ])
     .await;
     assert!(client
-        .execute_control(&ControlAction::SetText {
+        .execute_control(&ControlAction::Source(SourceCommand::SetText {
             input: "Caption".into(),
             text: "New".into()
-        })
+        }))
         .await
         .is_err());
     assert_eq!(server.await.unwrap().len(), 3);
@@ -164,11 +166,11 @@ async fn file_backed_text_never_sends_write() {
 async fn filter_enabled_action_retains_source_and_filter_identity() {
     let (client, server) = mock_client(vec![("SetSourceFilterEnabled", json!({}))]).await;
     client
-        .execute_control(&ControlAction::SetFilterEnabled {
+        .execute_control(&ControlAction::Source(SourceCommand::SetFilterEnabled {
             input: "Mic".into(),
             filter: "Noise suppression".into(),
             enabled: false,
-        })
+        }))
         .await
         .unwrap();
     let requests = server.await.unwrap();
@@ -258,15 +260,15 @@ async fn explicit_actions_send_identity_without_cached_names() {
             input: "Reused name".into(),
             muted: true,
         }),
-        ControlAction::Media {
+        ControlAction::Source(SourceCommand::Media {
             input: "Reused name".into(),
             action: MediaAction::Restart,
-        },
-        ControlAction::SetFilterEnabled {
+        }),
+        ControlAction::Source(SourceCommand::SetFilterEnabled {
             input: "Reused name".into(),
             filter: "Limiter".into(),
             enabled: true,
-        },
+        }),
         ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Reused scene".into(),
             studio_enabled: true,

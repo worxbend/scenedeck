@@ -6,8 +6,11 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 use crate::domain::{
-    audio::command::AudioCommand, control::ControlAction, outputs::command::OutputCommand,
-    program::command::ProgramCommand, workspace::command::MediaAction,
+    audio::command::AudioCommand,
+    control::ControlAction,
+    outputs::command::OutputCommand,
+    program::command::ProgramCommand,
+    workspace::command::{MediaAction, SourceCommand},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
@@ -231,7 +234,7 @@ fn resolve_with_inputs(
         OperatorAction::ToggleFilter { filter, .. }
             if supports(ObsCapability::SetSourceFilterEnabled) =>
         {
-            ControlAction::SetFilterEnabled {
+            ControlAction::Source(SourceCommand::SetFilterEnabled {
                 input: name,
                 filter: filter.clone(),
                 enabled: !observed?
@@ -242,14 +245,14 @@ fn resolve_with_inputs(
                     .iter()
                     .find(|observed| observed.name == *filter)?
                     .enabled,
-            }
+            })
         }
         OperatorAction::RestartMedia { .. } if supports(ObsCapability::TriggerMediaInputAction) => {
             observed?.media.as_ref()?.as_ref().ok()?;
-            ControlAction::Media {
+            ControlAction::Source(SourceCommand::Media {
                 input: name,
                 action: MediaAction::Restart,
-            }
+            })
         }
         OperatorAction::SetFilterEnabled {
             filter, enabled, ..
@@ -261,11 +264,11 @@ fn resolve_with_inputs(
                 .ok()?
                 .iter()
                 .find(|observed| observed.name == *filter)?;
-            ControlAction::SetFilterEnabled {
+            ControlAction::Source(SourceCommand::SetFilterEnabled {
                 input: name,
                 filter: filter.clone(),
                 enabled: *enabled,
-            }
+            })
         }
         _ => return None,
     };

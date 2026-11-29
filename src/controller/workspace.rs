@@ -6,8 +6,9 @@ use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::workspace::request::{WorkspaceObservation, WorkspaceRequest};
 use crate::domain::{
-    control::ControlAction, program::command::ProgramCommand,
-    workspace::source::InventoryReadWarning,
+    control::ControlAction,
+    program::command::ProgramCommand,
+    workspace::{command::SourceCommand, source::InventoryReadWarning},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
@@ -262,7 +263,10 @@ impl WorkspaceController {
                                 let evidence = evidence.as_ref().ok_or_else(|| {
                                     fl!(LANGUAGE_LOADER, "controller-workspace-admission-full")
                                 })?;
-                                if let ControlAction::SetText { input, .. } = action {
+                                if let ControlAction::Source(SourceCommand::SetText {
+                                    input, ..
+                                }) = action
+                                {
                                     let detail = client
                                         .get_source_detail(input)
                                         .await
@@ -758,11 +762,11 @@ mod tests {
                 screenshot: false,
                 include_sources: false,
             },
-            Some(ControlAction::SetItemEnabled {
+            Some(ControlAction::Source(SourceCommand::SetItemEnabled {
                 owner: "Scene".into(),
                 item_id: 7,
                 enabled: false,
-            }),
+            })),
             None,
         );
         mock.collection_started.await.unwrap();

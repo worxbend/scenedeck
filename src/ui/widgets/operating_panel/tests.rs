@@ -941,11 +941,11 @@ fn native_sources_browser_rows_name_item_checks_inspect_buttons_and_search() {
         camera.set_active(false);
         assert_eq!(
             active_action(&nav),
-            Some(ControlAction::SetItemEnabled {
+            Some(ControlAction::Source(SourceCommand::SetItemEnabled {
                 owner: "Main".into(),
                 item_id: 1,
                 enabled: false,
-            })
+            }))
         );
         acknowledge(&nav);
         search.set_text("hidden");
@@ -1011,10 +1011,10 @@ fn native_sources_text_detail_names_editor_actions_and_conflict_warning() {
         save.emit_clicked();
         assert_eq!(
             active_action(&nav),
-            Some(ControlAction::SetText {
+            Some(ControlAction::Source(SourceCommand::SetText {
                 input: "Caption".into(),
                 text: "Edited".into(),
-            })
+            }))
         );
 
         acknowledge(&nav);
@@ -1066,10 +1066,10 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
             MediaAction::Previous,
             MediaAction::Next,
         ] {
-            let control = ControlAction::Media {
+            let control = ControlAction::Source(SourceCommand::Media {
                 input: "Clip".into(),
                 action,
-            };
+            });
             let button: Button = expect_named(&page, &format!("control-focus-action-{control:?}"));
             assert!(button.is_sensitive() && button.has_css_class("sources-mutation"));
         }
@@ -1083,10 +1083,10 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
         seek.emit_clicked();
         assert_eq!(
             active_action(&nav),
-            Some(ControlAction::SeekMedia {
+            Some(ControlAction::Source(SourceCommand::SeekMedia {
                 input: "Clip".into(),
                 position_ms: 3000,
-            })
+            }))
         );
 
         acknowledge(&nav);

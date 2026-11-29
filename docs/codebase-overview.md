@@ -142,10 +142,10 @@ Application data types that do not depend on GTK or OBS crate types.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.
-  It is moving to one variant per context, each wrapping that context's
-  command enum with a `From` impl; `ControlAction::Program`,
-  `ControlAction::Output` and `ControlAction::Audio` wrap `ProgramCommand`,
-  `OutputCommand` and `AudioCommand`. Its data types live in the context that owns them.
+  It has one variant per context, each wrapping that context's command with
+  a `From` impl: `Program(ProgramCommand)`, `Output(OutputCommand)`,
+  `Audio(AudioCommand)` and `Source(SourceCommand)`. `global_toggle` names
+  the Studio Mode and virtual camera toggles.
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated
@@ -221,8 +221,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
   `SourceItem`, `SourceDetail`, media status, `InventoryReadWarning`) and
-  `CONTROL_FRESHNESS`; `workspace/command.rs` the source controls'
-  `MediaAction`.
+  `CONTROL_FRESHNESS`; `workspace/command.rs` holds `SourceCommand`, the
+  scene item, filter, media and text controls, and its `MediaAction`.
 
 `src/infra/`
 

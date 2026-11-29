@@ -18,7 +18,7 @@ use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
 use crate::domain::program::{command::ProgramCommand, scene::SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
-use crate::domain::workspace::command::MediaAction;
+use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::domain::workspace::source::{
     is_text_kind, ControlSnapshot, MediaStatus, SourceDetail, SourceFilter,
 };
@@ -595,11 +595,11 @@ impl ObsClient {
                     )
                     .await;
             }
-            A::SetItemEnabled {
+            A::Source(SourceCommand::SetItemEnabled {
                 owner,
                 item_id,
                 enabled,
-            } => {
+            }) => {
                 self.mutation(
                     valid,
                     self.inner
@@ -686,7 +686,7 @@ impl ObsClient {
                     self.mutation(valid, self.inner.virtual_cam().stop()).await
                 }
             }
-            A::Media { input, action } => {
+            A::Source(SourceCommand::Media { input, action }) => {
                 self.mutation(
                     valid,
                     self.inner.media_inputs().trigger_action(
@@ -703,7 +703,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SeekMedia { input, position_ms } => {
+            A::Source(SourceCommand::SeekMedia { input, position_ms }) => {
                 let status = self
                     .request(
                         self.inner
@@ -728,11 +728,11 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetFilterEnabled {
+            A::Source(SourceCommand::SetFilterEnabled {
                 input,
                 filter,
                 enabled,
-            } => {
+            }) => {
                 self.mutation(
                     valid,
                     self.inner
@@ -745,7 +745,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetText { input, text } => {
+            A::Source(SourceCommand::SetText { input, text }) => {
                 let settings = self
                     .request(self.inner.inputs().settings::<serde_json::Value>(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),

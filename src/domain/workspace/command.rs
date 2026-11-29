@@ -1,5 +1,33 @@
 //! Source controls an operator sends to OBS from the operating view.
 
+use crate::domain::kernel::identity::{InputName, SceneName};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourceCommand {
+    SetItemEnabled {
+        owner: SceneName,
+        item_id: i64,
+        enabled: bool,
+    },
+    Media {
+        input: InputName,
+        action: MediaAction,
+    },
+    SeekMedia {
+        input: InputName,
+        position_ms: i64,
+    },
+    SetFilterEnabled {
+        input: InputName,
+        filter: String,
+        enabled: bool,
+    },
+    SetText {
+        input: InputName,
+        text: String,
+    },
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MediaAction {
     Play,

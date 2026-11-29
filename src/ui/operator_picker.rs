@@ -336,6 +336,7 @@ mod tests {
         controller::state::Page,
         domain::{
             kernel::identity::ObsUuid,
+            workspace::command::SourceCommand,
             workspace::operator_input::{InputIdentity, InputObservation},
             workspace::source::{MediaState, MediaStatus},
         },
@@ -455,7 +456,9 @@ mod tests {
             ));
             assert!(matches!(
                 nav.state.borrow().workspace.active_action,
-                Some(crate::domain::control::ControlAction::Media { .. })
+                Some(crate::domain::control::ControlAction::Source(
+                    SourceCommand::Media { .. }
+                ))
             ));
             assert_eq!(
                 nav.state.borrow().workspace.selected_input.as_deref(),

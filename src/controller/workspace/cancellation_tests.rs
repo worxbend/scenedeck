@@ -11,6 +11,7 @@ use crate::controller::lifecycle::SessionScope;
 use crate::controller::test_support::events::TEST_DEADLINE;
 use crate::controller::test_support::workspace::{binding, request};
 use crate::domain::control::ControlAction;
+use crate::domain::workspace::command::SourceCommand;
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
 
 #[tokio::test]
@@ -28,10 +29,10 @@ async fn cancelled_or_collection_invalidated_text_preflight_never_begins_final_w
         workspace.set_scope(scope.clone());
         workspace.request(
             request(&mock.client),
-            Some(ControlAction::SetText {
+            Some(ControlAction::Source(SourceCommand::SetText {
                 input: "Text".into(),
                 text: "after".into(),
-            }),
+            })),
             Some("before".into()),
         );
         mock.wait(Request::GetInputDefaultSettings, 2).await;
@@ -66,10 +67,10 @@ async fn cancelled_or_collection_invalidated_media_preflight_never_begins_cursor
         workspace.set_scope(scope.clone());
         workspace.audio(
             binding(&mock.client),
-            ControlAction::SeekMedia {
+            ControlAction::Source(SourceCommand::SeekMedia {
                 input: "Media".into(),
                 position_ms: 500,
-            },
+            }),
         );
         mock.wait(Request::GetMediaInputStatus, 1).await;
         if cancel_ui {

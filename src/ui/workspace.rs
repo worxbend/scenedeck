@@ -9,7 +9,7 @@ use crate::domain::{
     outputs::command::OutputCommand,
     program::command::ProgramCommand,
     reporting::activity::ActivityOrigin,
-    workspace::request::WorkspaceRequest,
+    workspace::{command::SourceCommand, request::WorkspaceRequest},
 };
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -18,26 +18,10 @@ use i18n_embed_fl::fl;
 
 fn action_description(action: &ControlAction) -> String {
     match action {
-        ControlAction::SetText { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-text-save"))
-        }
-        ControlAction::SetFilterEnabled { input, filter, .. } => format!(
-            "{} · {input} / {filter}",
-            fl!(LANGUAGE_LOADER, "control-filters")
-        ),
-        ControlAction::Media { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media"))
-        }
-        ControlAction::SeekMedia { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media-seek"))
-        }
-        ControlAction::SetItemEnabled { owner, item_id, .. } => format!(
-            "{} · {owner} #{item_id}",
-            fl!(LANGUAGE_LOADER, "workflow-check-item")
-        ),
         ControlAction::Program(command) => program_description(command),
         ControlAction::Output(command) => output_description(command),
         ControlAction::Audio(command) => audio_description(command),
+        ControlAction::Source(command) => source_description(command),
     }
 }
 
@@ -107,6 +91,28 @@ fn audio_description(command: &AudioCommand) -> String {
         | AudioCommand::Tracks { input, .. } => format!(
             "{} · {input}",
             fl!(LANGUAGE_LOADER, "control-advanced-audio")
+        ),
+    }
+}
+
+fn source_description(command: &SourceCommand) -> String {
+    match command {
+        SourceCommand::SetText { input, .. } => {
+            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-text-save"))
+        }
+        SourceCommand::SetFilterEnabled { input, filter, .. } => format!(
+            "{} · {input} / {filter}",
+            fl!(LANGUAGE_LOADER, "control-filters")
+        ),
+        SourceCommand::Media { input, .. } => {
+            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media"))
+        }
+        SourceCommand::SeekMedia { input, .. } => {
+            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media-seek"))
+        }
+        SourceCommand::SetItemEnabled { owner, item_id, .. } => format!(
+            "{} · {owner} #{item_id}",
+            fl!(LANGUAGE_LOADER, "workflow-check-item")
         ),
     }
 }
@@ -283,7 +289,7 @@ pub fn save_text(nav: &NavigationContext, input: InputName, text: String, expect
     }
     act_expected(
         nav,
-        ControlAction::SetText { input, text },
+        SourceCommand::SetText { input, text }.into(),
         Some(expected),
         None,
     );

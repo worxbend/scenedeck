@@ -214,11 +214,13 @@ fn source_intents_never_invert_or_target_a_replacement() {
         .enabled = true;
     assert_eq!(
         resolve(&state, &filter),
-        Some(Resolved::Control(ControlAction::SetFilterEnabled {
-            input: "Microphone".into(),
-            filter: "Limiter".into(),
-            enabled: true
-        }))
+        Some(Resolved::Control(ControlAction::Source(
+            SourceCommand::SetFilterEnabled {
+                input: "Microphone".into(),
+                filter: "Limiter".into(),
+                enabled: true
+            }
+        )))
     );
     let open = OperatorAction::OpenSource { target };
     assert!(resolve(&state, &open).is_some());
@@ -479,11 +481,13 @@ fn toggles_resolve_to_explicit_values_only_from_current_observations() {
         );
         assert_eq!(
             resolve(&state, &filter),
-            Some(Resolved::Control(ControlAction::SetFilterEnabled {
-                input: "Microphone".into(),
-                filter: "Limiter".into(),
-                enabled: !value
-            }))
+            Some(Resolved::Control(ControlAction::Source(
+                SourceCommand::SetFilterEnabled {
+                    input: "Microphone".into(),
+                    filter: "Limiter".into(),
+                    enabled: !value
+                }
+            )))
         );
         assert!(binding_entries(&state)
             .iter()
