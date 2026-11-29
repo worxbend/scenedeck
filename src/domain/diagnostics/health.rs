@@ -1,7 +1,7 @@
 //! Sustained incidents from recent OBS observations, never cumulative totals alone.
 pub(crate) mod audio_alerts;
 mod output_alerts;
-mod stats_alerts;
+pub(crate) mod stats_alerts;
 mod sustained;
 
 use crate::domain::outputs::per_output::PerOutput;
@@ -41,7 +41,7 @@ pub(crate) struct HealthMonitor {
     outputs: PerOutput<output_alerts::OutputWatch>,
     next_event: u64,
     events: BTreeMap<AlertKind, u64>,
-    previous: Option<stats_alerts::Sample>,
+    previous: Option<stats_alerts::StatsObservation>,
     conditions: BTreeMap<AlertKind, Sustained>,
 }
 impl HealthMonitor {

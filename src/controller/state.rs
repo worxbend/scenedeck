@@ -1031,15 +1031,8 @@ impl AppState {
         at: Instant,
         now: Now,
     ) {
-        let recording = self.health.output_activity(OutputKind::Record);
-        let streaming = self.health.output_activity(OutputKind::Stream);
-        let encoding = match (recording, streaming) {
-            (Some(true), _) | (_, Some(true)) => Some(true),
-            (Some(false), Some(false)) => Some(false),
-            _ => None,
-        };
-        self.health
-            .observe_stats(stats, stream, recording, encoding, at, now.instant);
+        let observation = self.health.stats_observation(stats, stream, at);
+        self.health.observe_stats(observation, now.instant);
         self.obs_stats_observed_at = Some(at);
         self.obs_stats = Some(stats);
         self.stream_bitrate_kbps = if self.stream_status.active {

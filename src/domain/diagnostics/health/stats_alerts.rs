@@ -2,6 +2,7 @@
 use super::{sustained::MAX_GAP, AlertKind, HealthMonitor};
 use crate::domain::{
     kernel::observation::fresh_within,
+    outputs::output::OutputKind,
     reporting::stats::{ObsStats, StreamHealth},
 };
 use std::time::Instant;
@@ -23,97 +24,114 @@ fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
     Some(f64::from(missed) / f64::from(total) >= SKIPPED_RATIO)
 }
 
+/// One OBS statistics sample and the output activity observed when it was read.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Sample {
-    at: Instant,
-    stats: ObsStats,
-    pub(super) stream: Option<StreamHealth>,
-    pub(super) encoding: Option<bool>,
+pub(crate) struct StatsObservation {
+    pub stats: ObsStats,
+    pub stream: Option<StreamHealth>,
+    /// Observed recording activity; only an active recording checks disk space.
+    pub recording: Option<bool>,
+    /// Observed encoding by any output; only a running encoder can overload.
+    pub encoding: Option<bool>,
+    /// Receipt time of the sample.
+    pub at: Instant,
+}
+
+impl StatsObservation {
+    fn conditions(&self, previous: Option<Self>) -> [(AlertKind, Option<bool>); 4] {
+        [
+            (AlertKind::NetworkDrops, self.network(previous)),
+            (AlertKind::RenderOverload, self.render(previous)),
+            (AlertKind::EncoderOverload, self.encoder(previous)),
+            (AlertKind::LowDisk, self.low_disk()),
+        ]
+    }
+    fn render(&self, previous: Option<Self>) -> Option<bool> {
+        let previous = previous?.stats;
+        skipped(
+            (
+                self.stats.render_skipped_frames,
+                self.stats.render_total_frames,
+            ),
+            (previous.render_skipped_frames, previous.render_total_frames),
+        )
+    }
+    fn encoder(&self, previous: Option<Self>) -> Option<bool> {
+        if self.encoding == Some(false) {
+            return Some(false);
+        }
+        let previous = previous
+            .filter(|previous| self.encoding == Some(true) && previous.encoding == Some(true))?
+            .stats;
+        skipped(
+            (
+                self.stats.output_skipped_frames,
+                self.stats.output_total_frames,
+            ),
+            (previous.output_skipped_frames, previous.output_total_frames),
+        )
+    }
+    fn network(&self, previous: Option<Self>) -> Option<bool> {
+        let stream = self.stream?;
+        if !stream.active {
+            return Some(false);
+        }
+        let previous = previous?.stream.filter(|previous| previous.active)?;
+        skipped(
+            (stream.skipped_frames, stream.total_frames),
+            (previous.skipped_frames, previous.total_frames),
+        )
+    }
+    fn low_disk(&self) -> Option<bool> {
+        if self.recording == Some(false) {
+            return Some(false);
+        }
+        self.stats
+            .disk_space_mb
+            .filter(|_| self.recording == Some(true))
+            .filter(|space| space.is_finite() && *space >= 0.0)
+            .map(|space| space < LOW_DISK_MIB)
+    }
 }
 
 impl HealthMonitor {
-    pub fn observe_stats(
-        &mut self,
+    /// A statistics sample read under the output activity this monitor observed.
+    pub fn stats_observation(
+        &self,
         stats: ObsStats,
         stream: Option<StreamHealth>,
-        recording: Option<bool>,
-        encoding: Option<bool>,
         at: Instant,
-        now: Instant,
-    ) {
+    ) -> StatsObservation {
+        let recording = self.output_activity(OutputKind::Record);
+        let streaming = self.output_activity(OutputKind::Stream);
+        let encoding = match (recording, streaming) {
+            (Some(true), _) | (_, Some(true)) => Some(true),
+            (Some(false), Some(false)) => Some(false),
+            _ => None,
+        };
+        StatsObservation {
+            stats,
+            stream,
+            recording,
+            encoding,
+            at,
+        }
+    }
+    pub fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
+        let at = observation.at;
         if self.previous.is_some_and(|previous| at <= previous.at) {
             return;
         }
         let previous = self.previous.filter(|previous| fresh(previous.at, at));
         let valid = fresh(at, now);
-        let render = previous.filter(|_| valid).and_then(|previous| {
-            skipped(
-                (stats.render_skipped_frames, stats.render_total_frames),
-                (
-                    previous.stats.render_skipped_frames,
-                    previous.stats.render_total_frames,
-                ),
-            )
-        });
-        let encoder = if !valid {
-            None
-        } else if encoding == Some(false) {
-            Some(false)
-        } else {
-            previous
-                .filter(|previous| encoding == Some(true) && previous.encoding == Some(true))
-                .and_then(|previous| {
-                    skipped(
-                        (stats.output_skipped_frames, stats.output_total_frames),
-                        (
-                            previous.stats.output_skipped_frames,
-                            previous.stats.output_total_frames,
-                        ),
-                    )
-                })
-        };
-        let network = stream.filter(|_| valid).and_then(|stream| {
-            if !stream.active {
-                return Some(false);
-            }
-            previous
-                .and_then(|previous| previous.stream)
-                .filter(|previous| previous.active)
-                .and_then(|previous| {
-                    skipped(
-                        (stream.skipped_frames, stream.total_frames),
-                        (previous.skipped_frames, previous.total_frames),
-                    )
-                })
-        });
-        let disk = if !valid {
-            None
-        } else if recording == Some(false) {
-            Some(false)
-        } else {
-            stats
-                .disk_space_mb
-                .filter(|_| recording == Some(true))
-                .filter(|space| space.is_finite() && *space >= 0.0)
-                .map(|space| space < LOW_DISK_MIB)
-        };
-        for (kind, condition) in [
-            (AlertKind::NetworkDrops, network),
-            (AlertKind::RenderOverload, render),
-            (AlertKind::EncoderOverload, encoder),
-            (AlertKind::LowDisk, disk),
-        ] {
+        for (kind, condition) in observation.conditions(previous) {
+            let (condition, observed_at) = if valid { (condition, at) } else { (None, now) };
             self.conditions
                 .entry(kind)
                 .or_default()
-                .observe(condition, if valid { at } else { now });
+                .observe(condition, observed_at);
         }
-        self.previous = valid.then_some(Sample {
-            at,
-            stats,
-            stream,
-            encoding,
-        });
+        self.previous = valid.then_some(observation);
     }
     pub fn clear_samples(&mut self) {
         self.previous = None;
@@ -222,11 +240,13 @@ mod tests {
             stats.output_total_frames += 100;
             let at = start + Duration::from_secs(seconds);
             monitor.observe_stats(
-                stats,
-                Some(stream),
-                Some(true),
-                Some(true),
-                at,
+                StatsObservation {
+                    stats,
+                    stream: Some(stream),
+                    recording: Some(true),
+                    encoding: Some(true),
+                    at,
+                },
                 at + Duration::from_secs(6),
             );
         }
@@ -302,7 +322,16 @@ mod tests {
         stats.disk_space_mb = Some(0.0);
         for seconds in 0..=6 {
             let at = start + Duration::from_secs(seconds);
-            monitor.observe_stats(stats, None, Some(false), Some(false), at, at);
+            monitor.observe_stats(
+                StatsObservation {
+                    stats,
+                    stream: None,
+                    recording: Some(false),
+                    encoding: Some(false),
+                    at,
+                },
+                at,
+            );
         }
         assert!(monitor.alerts(start + Duration::from_secs(6)).is_empty());
         monitor.clear_samples();
@@ -319,7 +348,16 @@ mod tests {
         stats.disk_space_mb = Some(4096.0);
         for seconds in 11..=22 {
             let at = start + Duration::from_secs(seconds);
-            monitor.observe_stats(stats, None, None, None, at, at);
+            monitor.observe_stats(
+                StatsObservation {
+                    stats,
+                    stream: None,
+                    recording: None,
+                    encoding: None,
+                    at,
+                },
+                at,
+            );
             assert_eq!(monitor.alerts(at)[0].phase, AlertPhase::Unobserved);
         }
     }

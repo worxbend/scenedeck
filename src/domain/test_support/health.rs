@@ -2,7 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use crate::domain::diagnostics::health::{AlertKind, HealthMonitor};
+use crate::domain::diagnostics::health::{
+    stats_alerts::StatsObservation, AlertKind, HealthMonitor,
+};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 
 /// Healthy statistics: nothing skipped, plenty of disk.
@@ -40,7 +42,16 @@ pub(crate) fn feed(
     stream: Option<StreamHealth>,
     at: Instant,
 ) {
-    monitor.observe_stats(stats, stream, Some(true), Some(true), at, at);
+    monitor.observe_stats(
+        StatsObservation {
+            stats,
+            stream,
+            recording: Some(true),
+            encoding: Some(true),
+            at,
+        },
+        at,
+    );
 }
 
 /// Feed seven seconds of samples that raise the sampled alert `kind`, and
