@@ -3,7 +3,7 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::diagnostic::DiagnosticSeverity;
+use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for DiagnosticSeverity {

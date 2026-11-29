@@ -3,11 +3,13 @@
 //! `evaluate` produces pure rule results; `run` preserves the localized Doctor
 //! page contract by formatting those results only after their stable sort.
 
-use crate::domain::diagnostic::{Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind};
-use crate::domain::graph::{EdgeStatus, SceneGraph};
-use crate::domain::registry::SceneRegistrySnapshot;
-use crate::domain::role::SceneRole;
-use crate::domain::scene::SceneInventory;
+use crate::domain::curation::snapshot::SceneRegistrySnapshot;
+use crate::domain::diagnostics::diagnostic::{
+    Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind,
+};
+use crate::domain::program::graph::{EdgeStatus, SceneGraph};
+use crate::domain::program::role::SceneRole;
+use crate::domain::program::scene::SceneInventory;
 use crate::services::doctor_format::format_finding;
 use crate::services::graph_service::classify_edge;
 
@@ -182,8 +184,11 @@ mod tests {
     use std::collections::{BTreeMap, HashMap};
 
     use crate::domain::kernel::identity::SceneName;
-    use crate::domain::registry::{GraphDependencyPolicy, RoleDependency, SceneMetadata};
-    use crate::domain::scene::Scene;
+    use crate::domain::program::scene::Scene;
+    use crate::domain::{
+        curation::snapshot::SceneMetadata,
+        program::policy::{GraphDependencyPolicy, RoleDependency},
+    };
 
     fn scene(id: &str) -> Scene {
         Scene {

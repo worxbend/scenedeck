@@ -412,7 +412,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
     content.append(&text(&fl!(LANGUAGE_LOADER, "history-retain")));
     let retention = gtk4::SpinButton::with_range(
         1.0,
-        crate::domain::session_report::HISTORY_LIMIT as f64,
+        crate::domain::reporting::session_report::HISTORY_LIMIT as f64,
         1.0,
     );
     retention.set_value(policy.borrow().limit() as f64);

@@ -4,9 +4,9 @@
 //! `obs::client::get_scene_graph`; this module classifies its edges against a
 //! domain-level graph dependency policy.
 
-use crate::domain::graph::EdgeStatus;
-use crate::domain::registry::GraphDependencyPolicy;
-use crate::domain::role::SceneRole;
+use crate::domain::program::graph::EdgeStatus;
+use crate::domain::program::policy::GraphDependencyPolicy;
+use crate::domain::program::role::SceneRole;
 
 /// Classify a single dependency edge `from → to` against the rules.
 ///

@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::operator_action::OperatorAction;
+use crate::domain::workspace::operator_action::OperatorAction;
 use crate::ui::action_catalog::CatalogAction;
 use crate::ui::test_support::{navigation, pump};
 

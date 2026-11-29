@@ -11,7 +11,7 @@ use crate::controller::state::{
 use crate::controller::test_support::events::{graph_ready, recv_event};
 use crate::controller::test_support::loopback::{consume_echo_pair, echo_pair, pump, switch_b};
 use crate::controller::test_support::state::app_state;
-use crate::domain::output::OutputKind;
+use crate::domain::outputs::output::OutputKind;
 use crate::infra::clock::Now;
 use crate::obs::testing::stateful::{Event, Request, Scene, StatefulObs, When};
 

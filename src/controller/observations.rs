@@ -1,11 +1,11 @@
 //! Merge transport echoes over reads started before them, including bootstrap.
-use crate::domain::output::OutputKind;
+use crate::domain::outputs::output::OutputKind;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
 use std::collections::BTreeMap;
 
 use super::event::AppEvent;
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::revision::Revision;
 
@@ -29,7 +29,7 @@ pub(crate) struct Observations {
 impl Observations {
     pub(crate) fn merge_workspace_audio(
         &self,
-        observed: &mut crate::domain::workspace::WorkspaceObservation,
+        observed: &mut crate::domain::workspace::request::WorkspaceObservation,
     ) {
         let revision = Revision::new(observed.audio_revision);
         if revision < self.discarded_before {

@@ -22,7 +22,7 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::AppState;
-use crate::domain::stats::{StatsMetric, StatsSample};
+use crate::domain::reporting::stats::{StatsMetric, StatsSample};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::widgets::chart::{
@@ -722,7 +722,7 @@ fn update_cards(cards: &StatsCards, state: &AppState) {
 /// Activity is bounded independently of the chart window. A retained activity
 /// entry can legitimately have no corresponding statistics sample.
 fn build_activity(nav: &NavigationContext, charts: Vec<Chart>) -> (GtkBox, Rc<dyn Fn()>) {
-    use crate::domain::workflow::{ActivityOrigin, ActivityRecord};
+    use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
     let section = GtkBox::new(Orientation::Vertical, 8);
     let heading = Label::builder()
         .label(fl!(LANGUAGE_LOADER, "stats-activity-title"))

@@ -41,7 +41,7 @@ pub enum DoctorFindingKind {
     NoRole,
     StaleEntry,
     ProtectedSwitchable {
-        role: crate::domain::role::SceneRole,
+        role: crate::domain::program::role::SceneRole,
     },
     PrimaryDebug {
         child: String,

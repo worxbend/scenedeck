@@ -3,7 +3,7 @@
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
 use crate::domain::{
     control::{MediaStatus, SourceFilter},
-    operator_input::{resolve_input, InputIdentity, InputObservation, InputRead},
+    workspace::operator_input::{resolve_input, InputIdentity, InputObservation, InputRead},
 };
 use crate::infra::error::AppError;
 use obws::requests::{inputs::InputId, sources::SourceId};

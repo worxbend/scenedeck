@@ -2,9 +2,9 @@
 //! the inspection/render decisions the Mixer page reads.
 
 use super::{ActiveAudioStatus, AppState, Page};
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::revision::Generation;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

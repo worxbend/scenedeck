@@ -1,6 +1,6 @@
 //! Bounded session history with optimistic conflict detection and atomic replacement.
 
-use crate::domain::{
+use crate::domain::reporting::{
     bookmark::BOOKMARK_LIMIT,
     session_report::{SessionReport, EVENT_LIMIT, HISTORY_LIMIT, SAMPLE_LIMIT},
 };
@@ -227,7 +227,7 @@ mod tests {
         // Without serde_json's exact float parser this loses one bit on read,
         // so the next checkpoint incorrectly sees a concurrent file change.
         stats.cpu_usage_percent = f64::from_bits(0x405c0d86c7a996b8);
-        report.sample(crate::domain::session_report::ReportSample::new(
+        report.sample(crate::domain::reporting::session_report::ReportSample::new(
             10,
             stats,
             Some(123.23456789123456),

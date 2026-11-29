@@ -3,7 +3,7 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::output::{OutputKind, OutputRunState};
+use crate::domain::outputs::output::{OutputKind, OutputRunState};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for OutputKind {

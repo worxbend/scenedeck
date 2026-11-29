@@ -5,7 +5,7 @@ use super::{
     navigation::NavigationContext,
     persist::persist_registry,
 };
-use crate::{domain::operator_action::OperatorPin, infra::i18n::LANGUAGE_LOADER};
+use crate::{domain::workspace::operator_action::OperatorPin, infra::i18n::LANGUAGE_LOADER};
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, MenuButton, Orientation};
 use i18n_embed_fl::fl;
@@ -450,7 +450,7 @@ mod tests {
         domain::{
             control::ControlAction,
             kernel::identity::ObsUuid,
-            operator_action::{ActionTarget, OperatorAction},
+            workspace::operator_action::{ActionTarget, OperatorAction},
         },
         ui::{
             action_catalog::CatalogAction,

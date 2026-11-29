@@ -5,7 +5,7 @@
 
 use i18n_embed_fl::fl;
 
-use crate::domain::diagnostic::{Diagnostic, DoctorFinding, DoctorFindingKind};
+use crate::domain::diagnostics::diagnostic::{Diagnostic, DoctorFinding, DoctorFindingKind};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 
@@ -99,8 +99,8 @@ mod tests {
     use super::*;
     use std::collections::{BTreeMap, HashMap};
 
-    use crate::domain::diagnostic::DiagnosticSeverity;
-    use crate::domain::role::SceneRole;
+    use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
+    use crate::domain::program::role::SceneRole;
 
     fn assert_localized(
         kind: DoctorFindingKind,
@@ -210,9 +210,9 @@ mod tests {
     }
 
     fn run_contract_fixture() -> Vec<Diagnostic> {
-        use crate::domain::graph::SceneGraph;
-        use crate::domain::registry::{SceneMetadata, SceneRegistrySnapshot};
-        use crate::domain::scene::{Scene, SceneInventory};
+        use crate::domain::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};
+        use crate::domain::program::graph::SceneGraph;
+        use crate::domain::program::scene::{Scene, SceneInventory};
         use crate::services::doctor_service::DoctorService;
 
         let inventory = SceneInventory {
@@ -343,7 +343,7 @@ mod tests {
             return;
         }
 
-        use crate::domain::appearance::Language;
+        use crate::domain::appearance::language::Language;
         use crate::infra::i18n::init;
         let english = run_contract_fixture();
         init(Language::De.locale_tag());

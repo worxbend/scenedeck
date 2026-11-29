@@ -422,19 +422,19 @@ mod tests {
         }
         fn get_stream_status(
             &self,
-        ) -> BoxFuture<'_, Result<crate::domain::output::OutputStatus, AppError>> {
+        ) -> BoxFuture<'_, Result<crate::domain::outputs::output::OutputStatus, AppError>> {
             Box::pin(async move {
                 self.started.notify_one();
                 self.release.notified().await;
-                Ok(crate::domain::output::OutputStatus::new(
+                Ok(crate::domain::outputs::output::OutputStatus::new(
                     true,
-                    crate::domain::output::OutputRunState::Active,
+                    crate::domain::outputs::output::OutputRunState::Active,
                 ))
             })
         }
         fn get_record_status(
             &self,
-        ) -> BoxFuture<'_, Result<crate::domain::output::OutputStatus, AppError>> {
+        ) -> BoxFuture<'_, Result<crate::domain::outputs::output::OutputStatus, AppError>> {
             Box::pin(async { Ok(Default::default()) })
         }
     }

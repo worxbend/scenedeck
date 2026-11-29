@@ -1,7 +1,7 @@
 //! The domain snapshot and the golden wire fixtures.
 
 use super::scratch_file;
-use crate::domain::registry::RoleDependency;
+use crate::domain::program::policy::RoleDependency;
 use crate::storage::registry::*;
 
 #[test]

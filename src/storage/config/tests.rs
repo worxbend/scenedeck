@@ -386,7 +386,7 @@ fn onboarding_flag_round_trips() {
 
 #[test]
 fn hotkey_section_round_trips_and_tolerates_partial_objects() {
-    use crate::domain::hotkey::{LeaderKey, SceneHotkeyStyle};
+    use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyStyle};
 
     let parsed: AppConfig =
         serde_json::from_str(r#"{"hotkeys":{"style":"leader","leader":"comma"}}"#).unwrap();
@@ -396,7 +396,7 @@ fn hotkey_section_round_trips_and_tolerates_partial_objects() {
     assert_eq!(parsed.hotkeys.leader, LeaderKey::Comma);
     assert_eq!(
         parsed.hotkeys.leader_timeout_ms,
-        crate::domain::hotkey::DEFAULT_LEADER_TIMEOUT_MS
+        crate::domain::program::hotkey::DEFAULT_LEADER_TIMEOUT_MS
     );
 
     let json = serde_json::to_string(&parsed).unwrap();

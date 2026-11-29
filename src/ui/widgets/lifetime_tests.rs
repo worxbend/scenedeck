@@ -1,7 +1,7 @@
 //! Native regressions exercise real constructors and retained public handles.
 
 use super::{audio_card, icon_picker, operating_panel, studio_controls, transport_bar};
-use crate::domain::{audio::AudioInput, scene::Scene};
+use crate::domain::{audio::input::AudioInput, program::scene::Scene};
 use crate::ui::{pages, test_support};
 use gtk4::prelude::*;
 use std::time::Duration;

@@ -2,8 +2,10 @@
 use crate::{
     controller::command::AppCommand,
     domain::{
-        capabilities::ObsCapability, connection::status::ObsStatus, kernel::identity::SceneName,
-        workflow::ScopeBinding, workspace::ThumbnailRequest,
+        capabilities::ObsCapability,
+        connection::status::ObsStatus,
+        kernel::{identity::SceneName, scope::ScopeBinding},
+        workspace::request::ThumbnailRequest,
     },
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
 };

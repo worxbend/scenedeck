@@ -21,9 +21,9 @@ use crate::controller::app_controller::AppController;
 use crate::controller::command::AppCommand;
 use crate::controller::event::{AppEvent, FailedOperation};
 use crate::controller::state::{AppState, MixerAudioRefreshTransition, Page};
-use crate::domain::appearance::ThemeMode;
-use crate::domain::output::{OutputKind, OutputStatus};
-use crate::domain::{connection::status::ObsStatus, workflow::ActivityOrigin};
+use crate::domain::appearance::theme::ThemeMode;
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::{connection::status::ObsStatus, reporting::activity::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -913,8 +913,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     OutputKind::Record => state.last_record_command_error.as_deref(),
                 } != Some(message.as_str());
                 state.health.output_unobserved(kind);
-                let unknown =
-                    OutputStatus::new(false, crate::domain::output::OutputRunState::Unknown);
+                let unknown = OutputStatus::new(false, OutputRunState::Unknown);
                 match kind {
                     OutputKind::Stream => {
                         state.set_stream_status(unknown);

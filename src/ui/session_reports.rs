@@ -3,9 +3,11 @@
 use super::{background_io, navigation::NavigationContext};
 use crate::{
     domain::{
-        output_result::{OutputResultKind, OutputResultStatus},
-        session_report::{ReportDocument, ReportEvent},
-        workflow::ActivityOrigin,
+        outputs::output_result::{OutputResultKind, OutputResultStatus},
+        reporting::{
+            activity::ActivityOrigin,
+            session_report::{ReportDocument, ReportEvent},
+        },
     },
     infra::i18n::LANGUAGE_LOADER,
     presentation::LocalizedLabel,
@@ -599,7 +601,9 @@ mod tests {
     #[ignore = "requires isolated GTK and temporary XDG files"]
     fn native_reports_snapshot_navigation_export_retry_and_narrow_layout() {
         crate::ui::native_test!(|| {
-            crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
+            crate::infra::i18n::init(
+                crate::domain::appearance::language::Language::Uk.locale_tag(),
+            );
             gtk4::Settings::default()
                 .unwrap()
                 .set_gtk_font_name(Some("Sans 22"));

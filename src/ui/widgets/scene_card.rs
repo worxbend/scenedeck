@@ -11,7 +11,7 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::role::SceneRole;
+use crate::domain::program::role::SceneRole;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::storage::registry::parse_scene_accent;

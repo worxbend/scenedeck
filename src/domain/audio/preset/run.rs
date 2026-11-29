@@ -1,6 +1,6 @@
 //! A reviewed intent and factual per-input results, independent of the editor.
 use super::*;
-use crate::domain::workflow::ScopeBinding;
+use crate::domain::kernel::scope::ScopeBinding;
 use std::time::{Duration, Instant};
 
 /// How long a reviewed plan may still dispatch changes to OBS.

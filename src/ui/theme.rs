@@ -7,7 +7,9 @@ use std::rc::Rc;
 use gtk4::{gdk, CssProvider};
 use i18n_embed_fl::fl;
 
-use crate::domain::appearance::{MotionLevel, ThemeMode, ThemePreference};
+use crate::domain::appearance::{
+    motion::MotionLevel, preference::ThemePreference, theme::ThemeMode,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 const BASE_CSS: &str = include_str!("../../assets/scenedeck.css");

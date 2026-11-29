@@ -7,7 +7,7 @@ use gtk4::{Box as GtkBox, Image, Label, Orientation, Separator};
 use i18n_embed_fl::fl;
 
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::stats::ObsStats;
+use crate::domain::reporting::stats::ObsStats;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};

@@ -2,7 +2,7 @@
 
 use crate::domain::audio::gain::PRESET_RANGE;
 use crate::domain::kernel::identity::targets_distinct;
-use crate::domain::operator_action::ActionTarget;
+use crate::domain::workspace::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

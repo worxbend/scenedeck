@@ -1,11 +1,11 @@
-use crate::domain::audio::AudioInput;
-use crate::domain::graph::SceneGraph;
+use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::meter::InputLevels;
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::meter::InputLevels;
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::scene::SceneInventory;
-use crate::domain::stats::{ObsStats, StreamHealth};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::program::graph::SceneGraph;
+use crate::domain::program::scene::SceneInventory;
+use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::infra::error::AppError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -272,7 +272,7 @@ pub enum AppEvent {
     /// Command completion, not a reusable topology observation.
     GraphRefreshRejected(AppError),
     ThumbnailLoaded {
-        request: crate::domain::workspace::ThumbnailRequest,
+        request: crate::domain::workspace::request::ThumbnailRequest,
         result: Result<String, String>,
     },
     WorkspaceMediaLoaded {
@@ -287,7 +287,7 @@ pub enum AppEvent {
         result_id: Option<u64>,
         acknowledged: bool,
         uncertain: bool,
-        result: Result<Box<crate::domain::workspace::WorkspaceObservation>, String>,
+        result: Result<Box<crate::domain::workspace::request::WorkspaceObservation>, String>,
         action: bool,
     },
     WorkspaceInvalidated,
@@ -301,7 +301,7 @@ pub enum AppEvent {
         epoch: u64,
         run: u64,
         index: usize,
-        outcome: crate::domain::audio_preset::PresetOutcome,
+        outcome: crate::domain::audio::preset::PresetOutcome,
     },
     PresetRejected {
         epoch: u64,
@@ -341,11 +341,11 @@ pub enum AppEvent {
     // Audio
     /// Completes only the exact GTK-issued current-scope Mixer request.
     MixerAudioInputsUpdated {
-        request: crate::domain::mixer::MixerAudioRequest,
+        request: crate::domain::audio::mixer::MixerAudioRequest,
         inputs: Vec<AudioInput>,
     },
     MixerAudioInputsFailed {
-        request: crate::domain::mixer::MixerAudioRequest,
+        request: crate::domain::audio::mixer::MixerAudioRequest,
         message: String,
     },
     InputMuteChanged {
@@ -375,7 +375,7 @@ pub enum AppEvent {
         command_at: std::time::Instant,
     },
     OutputReadbackFailed {
-        kind: crate::domain::output::OutputKind,
+        kind: crate::domain::outputs::output::OutputKind,
         error: AppError,
         /// Request-start time; a later echo outranks this unavailable read.
         observed_at: std::time::Instant,

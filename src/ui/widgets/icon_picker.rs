@@ -1,7 +1,7 @@
 //! Icon chooser shared by Inventory scenes and Mixer audio sources.
 //!
 //! A menu button showing the current icon, opening a popover grid of the
-//! curated catalogue in `domain::icon` plus a "no icon" entry. The widget owns
+//! curated catalogue in `domain::curation::icon` plus a "no icon" entry. The widget owns
 //! no persistence: it reports the chosen key and lets the page decide where it
 //! goes.
 
@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Align, Button, FlowBox, FlowBoxChild, Image, MenuButton, Popover};
 
-use crate::domain::icon::ICON_CATALOGUE;
+use crate::domain::curation::icon::ICON_CATALOGUE;
 use crate::presentation::{curation::no_icon_label, LocalizedLabel};
 use crate::ui::presenters::icons::{choice_icon_name, icon_name, PLACEHOLDER_ICON};
 /// Columns in the picker grid.

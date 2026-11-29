@@ -1,6 +1,6 @@
 //! Meter readings for tests.
 
-use crate::domain::meter::ChannelLevel;
+use crate::domain::audio::meter::ChannelLevel;
 
 /// A digitally silent channel.
 pub(crate) const SILENT_CHANNEL: ChannelLevel = ChannelLevel {

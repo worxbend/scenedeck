@@ -8,7 +8,7 @@
 //! Everything here is GTK-free. `services::hotkey_service` owns the leader
 //! state machine, and `ui::window` translates GDK key events into [`KeyStroke`].
 
-use crate::domain::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
 
 /// Number of scene cards reachable by a digit key: `1`–`9` then `0`.

@@ -1,7 +1,7 @@
 //! Persisted application shortcuts and conflicts independent of GTK.
 
-use crate::domain::hotkey::{Modifiers, SceneHotkeyConfig, SceneHotkeyStyle};
-use crate::domain::operator_action::OperatorAction;
+use crate::domain::program::hotkey::{Modifiers, SceneHotkeyConfig, SceneHotkeyStyle};
+use crate::domain::workspace::operator_action::OperatorAction;
 use serde::{Deserialize, Serialize};
 
 /// A normalized logical key and exact modifier set, independent of scene order.

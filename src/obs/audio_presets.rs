@@ -2,8 +2,8 @@
 use super::client::ObsClient;
 use crate::{
     domain::{
-        audio_preset::{PresetGain, PresetInput, PresetProperty},
-        operator_input::InputIdentity,
+        audio::preset::{PresetGain, PresetInput, PresetProperty},
+        workspace::operator_input::InputIdentity,
     },
     infra::error::AppError,
 };

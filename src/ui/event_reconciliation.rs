@@ -4,7 +4,7 @@ use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
 use crate::domain::control::SourceDetail;
 use crate::domain::kernel::identity::InputName;
-use crate::domain::workspace::WorkspaceObservation;
+use crate::domain::workspace::request::WorkspaceObservation;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
@@ -109,7 +109,7 @@ pub(super) fn complete_workspace(
                 state.workspace.screenshot_observed_at = Some(observed.observed_at);
             }
             if !state.workspace.dirty {
-                use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+                use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
                 for (kind, status, at) in [
                     (
                         OutputKind::Stream,
@@ -182,7 +182,7 @@ pub(super) fn complete_workspace(
                 }
             }
             state.workspace.log(
-                crate::domain::workflow::ActivityOrigin::Failed,
+                crate::domain::reporting::activity::ActivityOrigin::Failed,
                 error.clone(),
                 now.unix_ms,
             );
@@ -196,7 +196,7 @@ pub(super) fn complete_workspace(
 
 pub(super) fn audio_failed(state: &mut AppState, error: String, now: Now) {
     state.workspace.log(
-        crate::domain::workflow::ActivityOrigin::Failed,
+        crate::domain::reporting::activity::ActivityOrigin::Failed,
         error,
         now.unix_ms,
     );
@@ -206,7 +206,7 @@ pub(super) fn audio_failed(state: &mut AppState, error: String, now: Now) {
 pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
     let scope = state.workflow_scope();
     state.workspace.output_results.observe(
-        crate::domain::output_result::OutputResultKind::ReplaySave,
+        crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
         scope,
         Some(path.clone()),
         now.unix_ms,
@@ -217,7 +217,7 @@ pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
         path = path.clone()
     );
     state.workspace.log(
-        crate::domain::workflow::ActivityOrigin::Observed,
+        crate::domain::reporting::activity::ActivityOrigin::Observed,
         fl!(LANGUAGE_LOADER, "workspace-replay-observed", path = path),
         now.unix_ms,
     );
@@ -229,12 +229,12 @@ mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
     use crate::domain::kernel::identity::ObsUuid;
-    use crate::domain::output::OutputStatus;
-    use crate::domain::output_result::{OutputResultKind, OutputResultStatus};
+    use crate::domain::outputs::output::OutputStatus;
+    use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
     use std::time::Instant;
 
-    fn observation() -> Box<crate::domain::workspace::WorkspaceObservation> {
-        Box::new(crate::domain::workspace::WorkspaceObservation {
+    fn observation() -> Box<crate::domain::workspace::request::WorkspaceObservation> {
+        Box::new(crate::domain::workspace::request::WorkspaceObservation {
             audio_revision: 0,
             input_catalog: Ok(Vec::new()),
             operator_inputs: Vec::new(),
@@ -246,11 +246,11 @@ mod tests {
             record_observed_at: Instant::now(),
             stream_status: Some(OutputStatus::new(
                 true,
-                crate::domain::output::OutputRunState::Active,
+                crate::domain::outputs::output::OutputRunState::Active,
             )),
             record_status: Some(OutputStatus::new(
                 true,
-                crate::domain::output::OutputRunState::Active,
+                crate::domain::outputs::output::OutputRunState::Active,
             )),
             screenshot: None,
             warnings: vec![crate::domain::control::WorkspaceWarning::InventoryTruncated],
@@ -274,8 +274,10 @@ mod tests {
     fn workspace_output_reads_share_event_fences_and_unknown_is_not_a_stop() {
         use crate::{
             controller::event::AppEvent,
-            domain::health::AlertKind,
-            domain::output::{OutputKind, OutputRunState},
+            domain::{
+                diagnostics::health::AlertKind,
+                outputs::output::{OutputKind, OutputRunState},
+            },
         };
         let start = Instant::now() - std::time::Duration::from_secs(60);
         let mut state = app_state();
@@ -509,7 +511,7 @@ mod tests {
 
     #[test]
     fn operator_observations_follow_workspace_fences_and_preserve_inspection_intent() {
-        use crate::domain::{
+        use crate::domain::workspace::{
             operator_action::ActionTarget,
             operator_input::{InputIdentity, InputObservation},
         };
@@ -564,7 +566,7 @@ mod tests {
     fn workspace_readback_retains_newer_mute_and_volume_echoes_for_pins_and_sources() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::AudioInput, control::SourceDetail},
+            domain::{audio::input::AudioInput, control::SourceDetail},
         };
         let mut state = app_state();
         state.reconcile_observation(
@@ -611,7 +613,7 @@ mod tests {
     fn lost_echo_coverage_leaves_workspace_audio_unknown_and_other_controls_intact() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::AudioInput, control::SourceDetail},
+            domain::{audio::input::AudioInput, control::SourceDetail},
         };
         let mut state = app_state();
         for index in 0..=4096 {

@@ -141,7 +141,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
             {
                 None
             } else {
-                Some(crate::domain::workspace::WorkspaceRequest {
+                Some(crate::domain::workspace::request::WorkspaceRequest {
                     operator_reads: Vec::new(),
                     target_uuid: None,
                     epoch: state.workspace.epoch.get(),
@@ -318,7 +318,7 @@ fn update_media_values(root: &GtkBox, detail: &SourceDetail, local: &Rc<RefCell<
 /// observations. Any changed captured target/value takes the existing rebuild path.
 #[derive(Clone, PartialEq)]
 struct SourcesContent {
-    scope: crate::domain::workflow::ScopeBinding,
+    scope: crate::domain::kernel::scope::ScopeBinding,
     epoch: u64,
     connected: bool,
     scene: Option<SceneName>,

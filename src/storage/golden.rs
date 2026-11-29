@@ -16,12 +16,12 @@ use serde_json::{Map, Value};
 use crate::domain::appearance::{
     language::Language, motion::MotionLevel, preference::UiDensity, theme::ThemeMode,
 };
-use crate::domain::hotkey::{LeaderKey, SceneHotkeyStyle};
-use crate::domain::mixer::{MixerGrouping, MixerMode};
-use crate::domain::output::OutputKind;
-use crate::domain::output_result::{OutputResultKind, OutputResultStatus};
-use crate::domain::role::SceneRole;
-use crate::domain::workflow::ActivityOrigin;
+use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
+use crate::domain::outputs::output::OutputKind;
+use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
+use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyStyle};
+use crate::domain::program::role::SceneRole;
+use crate::domain::reporting::activity::ActivityOrigin;
 
 /// Fail when `fixture` is not the JSON this type writes back.
 pub(super) fn json_round_trip<T>(fixture: &str)

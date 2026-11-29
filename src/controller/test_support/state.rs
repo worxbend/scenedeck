@@ -1,7 +1,7 @@
 //! `AppState` and audio-input fixtures.
 
 use crate::controller::state::AppState;
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
 use crate::storage::{config::AppConfig, registry::SceneRegistry};
 
 /// A fresh state with default config, an empty registry and no startup

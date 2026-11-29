@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::{
-    audio::AudioInput, capabilities::ObsCapability, role::SceneRole, scene::Scene,
+    audio::input::AudioInput,
+    capabilities::ObsCapability,
+    program::{role::SceneRole, scene::Scene},
 };
 use crate::ui::test_support::{navigation, pump};
 use crate::ui::window::*;
@@ -154,22 +156,24 @@ fn native_global_toggles_only_show_their_own_pending_state() {
                 acknowledged: true,
                 uncertain: false,
                 action: true,
-                result: Ok(Box::new(crate::domain::workspace::WorkspaceObservation {
-                    audio_revision: 0,
-                    input_catalog: Ok(Vec::new()),
-                    operator_inputs: Vec::new(),
-                    snapshot,
-                    detail: None,
-                    usage: vec![],
-                    audio: vec![],
-                    stream_observed_at: std::time::Instant::now(),
-                    record_observed_at: std::time::Instant::now(),
-                    stream_status: None,
-                    record_status: None,
-                    screenshot: None,
-                    warnings: vec![],
-                    observed_at: Instant::now(),
-                })),
+                result: Ok(Box::new(
+                    crate::domain::workspace::request::WorkspaceObservation {
+                        audio_revision: 0,
+                        input_catalog: Ok(Vec::new()),
+                        operator_inputs: Vec::new(),
+                        snapshot,
+                        detail: None,
+                        usage: vec![],
+                        audio: vec![],
+                        stream_observed_at: std::time::Instant::now(),
+                        record_observed_at: std::time::Instant::now(),
+                        stream_status: None,
+                        record_status: None,
+                        screenshot: None,
+                        warnings: vec![],
+                        observed_at: Instant::now(),
+                    },
+                )),
             };
             drop(state);
             nav.state.borrow_mut().workspace.dirty = false;

@@ -5,8 +5,8 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     control::ControlAction,
     kernel::identity::{InputName, SceneName},
-    workflow::ActivityOrigin,
-    workspace::WorkspaceRequest,
+    reporting::activity::ActivityOrigin,
+    workspace::request::WorkspaceRequest,
 };
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -153,7 +153,7 @@ fn request(
 
 fn operator_reads(
     state: &crate::controller::state::AppState,
-) -> Vec<crate::domain::operator_input::InputRead> {
+) -> Vec<crate::domain::workspace::operator_input::InputRead> {
     let mut operator_reads = Vec::new();
     for binding in state
         .registry
@@ -161,12 +161,14 @@ fn operator_reads(
         .iter()
         .filter(|binding| binding.enabled)
     {
-        if let Some(read) = crate::domain::operator_input::InputRead::for_action(&binding.action) {
+        if let Some(read) =
+            crate::domain::workspace::operator_input::InputRead::for_action(&binding.action)
+        {
             read.merge_into(&mut operator_reads);
         }
     }
     for (_, target) in &state.workspace.operator_inspections {
-        crate::domain::operator_input::InputRead {
+        crate::domain::workspace::operator_input::InputRead {
             target: target.clone(),
             media: true,
             filters: true,
@@ -179,7 +181,9 @@ fn operator_reads(
         .iter()
         .filter(|pin| pin.enabled)
     {
-        if let Some(read) = crate::domain::operator_input::InputRead::for_action(&pin.action) {
+        if let Some(read) =
+            crate::domain::workspace::operator_input::InputRead::for_action(&pin.action)
+        {
             read.merge_into(&mut operator_reads);
         }
     }
@@ -304,7 +308,7 @@ fn act_expected(
     }
     if let Some(mut request) = request(nav, false, Some(&action)) {
         request.target_uuid = target_uuid;
-        use crate::domain::output_result::OutputResultKind;
+        use crate::domain::outputs::output_result::OutputResultKind;
         let kind = match &action {
             ControlAction::SaveReplay => Some(OutputResultKind::ReplaySave),
             ControlAction::SplitRecording => Some(OutputResultKind::RecordingSplit),
@@ -377,10 +381,12 @@ mod tests {
     #[test]
     fn pinned_properties_share_reads_with_bindings_and_independent_inspectors() {
         use crate::domain::{
-            action_shortcut::{ActionBinding, ActionShortcut},
-            hotkey::Modifiers,
             kernel::identity::ObsUuid,
-            operator_action::{ActionTarget, OperatorAction, OperatorPin},
+            program::hotkey::Modifiers,
+            workspace::{
+                action_shortcut::{ActionBinding, ActionShortcut},
+                operator_action::{ActionTarget, OperatorAction, OperatorPin},
+            },
         };
         let mut state = super::super::action_catalog::tests::connected();
         state.workspace.selected_input = Some("Sources editor".into());

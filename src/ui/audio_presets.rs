@@ -13,14 +13,13 @@ use std::{
 use crate::{
     controller::state::AppState,
     domain::{
-        audio_preset::{
+        audio::preset::{
             valid_name, AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun,
             PRESET_LIMIT,
         },
         capabilities::ObsCapability,
         kernel::identity::ObsUuid,
-        operator_action::ActionTarget,
-        operator_input::resolve_input,
+        workspace::{operator_action::ActionTarget, operator_input::resolve_input},
     },
     infra::i18n::LANGUAGE_LOADER,
     presentation::audio::preset_outcome_description,

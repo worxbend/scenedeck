@@ -9,12 +9,12 @@ use obws::responses::recording::RecordStatus;
 use obws::responses::scenes::Scenes;
 use obws::responses::streaming::StreamStatus;
 
+use crate::domain::audio::meter::InputLevels;
 use crate::domain::control::MediaState;
-use crate::domain::meter::InputLevels;
 use crate::domain::obs::ConnectionInfo;
-use crate::domain::output::{OutputRunState, OutputStatus};
-use crate::domain::scene::{Scene, SceneInventory};
-use crate::domain::stats::{ObsStats, StreamHealth};
+use crate::domain::outputs::output::{OutputRunState, OutputStatus};
+use crate::domain::program::scene::{Scene, SceneInventory};
+use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::obs::event::ObsEvent;
 
 mod capabilities;
@@ -391,7 +391,10 @@ mod tests {
             panic!("record status");
         };
         assert!(status.active);
-        assert_eq!(status.state, crate::domain::output::OutputRunState::Paused);
+        assert_eq!(
+            status.state,
+            crate::domain::outputs::output::OutputRunState::Paused
+        );
     }
     use super::*;
     use obws::events::OutputState;

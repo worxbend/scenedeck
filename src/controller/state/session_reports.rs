@@ -2,11 +2,10 @@
 
 use super::AppState;
 use crate::domain::{
-    health::{AlertKind, AlertPhase},
-    output::OutputKind,
-    output_result::OutputResult,
+    diagnostics::health::{AlertKind, AlertPhase},
+    outputs::{output::OutputKind, output_result::OutputResult},
+    reporting::session_report::{ReportEvent, ReportSample, SessionReport},
     revision::Generation,
-    session_report::{ReportEvent, ReportSample, SessionReport},
 };
 use crate::infra::clock::Now;
 use crate::infra::perf::{self, Counter};
@@ -65,7 +64,7 @@ impl ReportsState {
 
 impl AppState {
     pub(crate) fn prepare_report_exit(&mut self, reason: &str, now: Now) -> Option<ReportExit> {
-        use crate::domain::output_result::OutputResultStatus;
+        use crate::domain::outputs::output_result::OutputResultStatus;
         self.collect_report(now);
         let baseline = self.reports.output_baseline;
         let report = self.reports.current()?;
@@ -122,9 +121,9 @@ impl AppState {
         report.ended_unix_ms = None;
         report.push(
             now.unix_ms,
-            ReportEvent::Activity(crate::domain::workflow::ActivityRecord {
+            ReportEvent::Activity(crate::domain::reporting::activity::ActivityRecord {
                 timestamp_unix_ms: now.unix_ms,
-                origin: crate::domain::workflow::ActivityOrigin::Connection,
+                origin: crate::domain::reporting::activity::ActivityOrigin::Connection,
                 description: reason.into(),
             }),
         );

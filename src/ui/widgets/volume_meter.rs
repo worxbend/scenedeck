@@ -22,7 +22,7 @@ use gtk4::prelude::*;
 use gtk4::DrawingArea;
 use i18n_embed_fl::fl;
 
-use crate::domain::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
+use crate::domain::audio::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::audio::channel_label;
 use crate::services::meter_service::{meter_fraction, InputMeterState, MeterChannelDisplay};
@@ -453,7 +453,7 @@ fn replace_if_changed(slot: &mut Option<String>, next: String) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::meter::{METER_CEILING_DB, METER_FLOOR_DB};
+    use crate::domain::audio::meter::{METER_CEILING_DB, METER_FLOOR_DB};
 
     #[test]
     fn accessible_description_is_republished_only_when_it_changes() {

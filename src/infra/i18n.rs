@@ -91,7 +91,7 @@ pub(crate) fn init(locale_tag: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::appearance::Language;
+    use crate::domain::appearance::language::Language;
     use i18n_embed_fl::fl;
     use std::collections::{BTreeMap, BTreeSet};
 

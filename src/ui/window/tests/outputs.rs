@@ -69,7 +69,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
         );
         assert_eq!(
             nav.state.borrow().record_status.state,
-            crate::domain::output::OutputRunState::Unknown
+            crate::domain::outputs::output::OutputRunState::Unknown
         );
         assert!(nav.state.borrow().health.alerts(Instant::now()).is_empty());
         apply_event(
@@ -84,7 +84,7 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
         );
         assert_eq!(
             nav.state.borrow().health.alerts(Instant::now())[0].kind,
-            crate::domain::health::AlertKind::RecordStopped
+            crate::domain::diagnostics::health::AlertKind::RecordStopped
         );
     });
 }

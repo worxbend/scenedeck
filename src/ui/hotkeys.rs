@@ -11,7 +11,7 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
-use crate::domain::hotkey::{KeyStroke, KeySymbol, Modifiers, SceneHotkeyConfig};
+use crate::domain::program::hotkey::{KeyStroke, KeySymbol, Modifiers, SceneHotkeyConfig};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::hotkey::hint_label;
 use crate::services::hotkey_service::{HotkeyOutcome, SceneHotkeyResolver};
@@ -289,7 +289,7 @@ fn digit_for_keycode(window: &adw::ApplicationWindow, keycode: u32) -> Option<u8
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::hotkey::{MAX_LEADER_TIMEOUT_MS, MIN_LEADER_TIMEOUT_MS};
+    use crate::domain::program::hotkey::{MAX_LEADER_TIMEOUT_MS, MIN_LEADER_TIMEOUT_MS};
 
     #[test]
     fn identical_rearmed_notices_reject_old_expiry_tokens() {
@@ -331,14 +331,14 @@ mod tests {
                     obs_version: "fixture".into(),
                 };
                 state.scene_collections.current = Some("Fixture".into());
-                state.scene_inventory.scenes = vec![crate::domain::scene::Scene {
+                state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                     uuid: None,
                     id: "Main".into(),
                 }];
                 state.registry.scenes.insert(
                     "Main".into(),
                     crate::storage::registry::SceneEntry {
-                        role: Some(crate::domain::role::SceneRole::Primary),
+                        role: Some(crate::domain::program::role::SceneRole::Primary),
                         ..Default::default()
                     },
                 );

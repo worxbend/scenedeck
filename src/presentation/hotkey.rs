@@ -4,7 +4,9 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::hotkey::{digit_for_slot, LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle};
+use crate::domain::program::hotkey::{
+    digit_for_slot, LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for SceneHotkeyStyle {
@@ -50,7 +52,7 @@ fn modifier_prefix(style: SceneHotkeyStyle) -> String {
 /// Full shortcut label for one slot, e.g. `Ctrl+1` or `Space then 1`.
 ///
 /// Returns `None` when hotkeys are off or the slot is past
-/// [`MAX_SLOTS`](crate::domain::hotkey::MAX_SLOTS).
+/// [`MAX_SLOTS`](crate::domain::program::hotkey::MAX_SLOTS).
 pub(crate) fn shortcut_label(config: &SceneHotkeyConfig, slot: usize) -> Option<String> {
     if !config.enabled {
         return None;
@@ -92,7 +94,7 @@ pub(crate) fn hint_label(config: &SceneHotkeyConfig) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::hotkey::MAX_SLOTS;
+    use crate::domain::program::hotkey::MAX_SLOTS;
 
     #[test]
     fn shortcut_labels_describe_the_configured_binding() {

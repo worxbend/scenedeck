@@ -16,7 +16,7 @@ use tokio::runtime::Handle;
 use crate::controller::event::{
     fallback_status_after_failed_output_command, AppEvent, OutputCommandFailureRecovery,
 };
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;

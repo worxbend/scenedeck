@@ -7,8 +7,8 @@ use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::{SceneItem, SourceType};
 
 use crate::domain::control::{SourceItem, WorkspaceWarning};
-use crate::domain::graph::SceneGraph;
 use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::program::graph::SceneGraph;
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};

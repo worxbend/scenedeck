@@ -2,8 +2,8 @@
 
 use crate::controller::state::AppState;
 use crate::domain::{
-    action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict},
-    hotkey::Modifiers,
+    program::hotkey::Modifiers,
+    workspace::action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{action_catalog, navigation::NavigationContext, persist::persist_registry};

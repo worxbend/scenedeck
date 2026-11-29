@@ -15,8 +15,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::domain::registry::{GraphDependencyPolicy, SceneMetadata, SceneRegistrySnapshot};
-use crate::domain::role::SceneRole;
+use crate::domain::program::role::SceneRole;
+use crate::domain::{
+    curation::snapshot::{SceneMetadata, SceneRegistrySnapshot},
+    program::policy::GraphDependencyPolicy,
+};
 use crate::storage::{schema_version, xdg};
 
 /// Schema version of `registry.json`. A file from before the field existed
@@ -53,21 +56,21 @@ pub struct SceneRegistry {
     pub(crate) decks: std::collections::BTreeMap<String, SceneFilter>,
     /// Explicit actions keep their bindings when scene cards are reordered.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) action_bindings: Vec<crate::domain::action_shortcut::ActionBinding>,
+    pub(crate) action_bindings: Vec<crate::domain::workspace::action_shortcut::ActionBinding>,
     /// Ordered Live controls, independent of scene order and keyboard bindings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) quick_actions: Vec<crate::domain::operator_action::OperatorPin>,
+    pub(crate) quick_actions: Vec<crate::domain::workspace::operator_action::OperatorPin>,
     /// Audio expectations are opt-in and scoped to this production's inputs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) audio_alerts: Vec<crate::domain::health::AudioRule>,
+    pub(crate) audio_alerts: Vec<crate::domain::workspace::audio_rule::AudioRule>,
     /// Named gain/mute snapshots belonging only to this connection/collection.
     #[serde(
         default,
-        deserialize_with = "crate::domain::audio_preset::deserialize_presets",
+        deserialize_with = "crate::domain::audio::preset::deserialize_presets",
         skip_serializing_if = "std::collections::BTreeMap::is_empty"
     )]
     pub(crate) audio_presets:
-        std::collections::BTreeMap<String, crate::domain::audio_preset::AudioPreset>,
+        std::collections::BTreeMap<String, crate::domain::audio::preset::AudioPreset>,
     /// Per-audio-input metadata keyed by OBS input name.
     ///
     /// Audio inputs have no roles or ordering, only presentation, so they get
@@ -113,7 +116,7 @@ pub struct SceneEntry {
     /// intentionally not persisted; Live always renders it at 50%.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<String>,
-    /// Optional icon key from `domain::icon`. Unknown keys are ignored when
+    /// Optional icon key from `domain::curation::icon`. Unknown keys are ignored when
     /// rendering, so a registry from a newer build stays readable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
@@ -122,7 +125,7 @@ pub struct SceneEntry {
 /// Serialized metadata for one OBS audio input.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InputEntry {
-    /// Optional icon key from `domain::icon`.
+    /// Optional icon key from `domain::curation::icon`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
 }

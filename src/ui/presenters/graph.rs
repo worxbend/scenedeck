@@ -7,7 +7,7 @@
 use i18n_embed_fl::fl;
 
 use crate::controller::state::TopologyStatus;
-use crate::domain::graph::EdgeStatus;
+use crate::domain::program::graph::EdgeStatus;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Title and description shown instead of the topology until it is ready.

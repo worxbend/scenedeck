@@ -1,9 +1,9 @@
 //! OBS stats, stream health, bitrate history and audio-level telemetry.
 
 use super::fixtures::{app_state, obs_stats, stream_health};
-use crate::domain::meter::InputLevels;
-use crate::domain::output::OutputStatus;
-use crate::domain::stats::StatsMetric;
+use crate::domain::audio::meter::InputLevels;
+use crate::domain::outputs::output::OutputStatus;
+use crate::domain::reporting::stats::StatsMetric;
 use crate::infra::clock::Now;
 
 #[test]

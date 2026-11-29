@@ -7,7 +7,7 @@ use crate::ui::window::*;
 #[ignore = "requires a disposable GTK display; scratch files and synthetic identities"]
 fn native_scene_identity_reconciles_load_import_and_retired_editors() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::{Scene, SceneInventory};
+        use crate::domain::program::scene::{Scene, SceneInventory};
         use crate::storage::registry::{write_registry_yaml_to_path, SceneRegistry};
         use crate::storage::show_workspaces::RegistryTarget;
         use crate::ui::persist::{import_registry, persist_registry};

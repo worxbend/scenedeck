@@ -2,18 +2,18 @@
 //! `Rc<RefCell<AppState>>` on the GTK main thread.
 
 use crate::controller::event::OutputCommandFailureRecovery;
-use crate::domain::appearance::ThemeMode;
+use crate::domain::appearance::theme::ThemeMode;
+use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
+use crate::domain::audio::{input::AudioInput, mixer::MixerSelection};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::meter::{InputLevelSnapshot, InputLevels};
-use crate::domain::mixer::MixerSelection;
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
-use crate::domain::output::{OutputKind, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::program::{graph::SceneGraph, scene::SceneInventory};
+use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
+use crate::domain::reporting::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::revision::{Generation, Revision};
-use crate::domain::scene::SceneInventory;
-use crate::domain::stats::{ObsStats, StatsHistory, StreamHealth};
-use crate::domain::{audio::AudioInput, capabilities::ObsCapabilities};
-use crate::domain::{control::is_fresh, graph::SceneGraph, workflow::ActivityOrigin};
+use crate::domain::{capabilities::ObsCapabilities, control::is_fresh};
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
 use crate::storage::config::AppConfig;
@@ -116,10 +116,11 @@ pub(crate) fn update_active_since(active: bool, active_since: &mut Option<Instan
 
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceState {
-    pub operator_inspections: Vec<(u64, crate::domain::operator_action::ActionTarget)>,
+    pub operator_inspections: Vec<(u64, crate::domain::workspace::operator_action::ActionTarget)>,
     next_operator_inspection: Generation,
-    pub input_catalog: Option<Result<Vec<crate::domain::operator_input::InputIdentity>, String>>,
-    pub operator_inputs: Vec<crate::domain::operator_input::InputObservation>,
+    pub input_catalog:
+        Option<Result<Vec<crate::domain::workspace::operator_input::InputIdentity>, String>>,
+    pub operator_inputs: Vec<crate::domain::workspace::operator_input::InputObservation>,
     pub dirty: bool,
     pub epoch: Generation,
     pub sequence: Generation,
@@ -145,9 +146,9 @@ pub struct WorkspaceState {
     pub audio: Vec<AudioInput>,
     pub observed_at: Option<Instant>,
     pub screenshot: Option<String>,
-    pub activity: crate::domain::workflow::ActivityLog,
+    pub activity: crate::domain::reporting::activity::ActivityLog,
     pub result: String,
-    pub output_results: crate::domain::output_result::OutputResults,
+    pub output_results: crate::domain::outputs::output_result::OutputResults,
     pub recording_stop_result: Option<u64>,
     pub screenshot_scene: Option<SceneName>,
     pub screenshot_observed_at: Option<Instant>,
@@ -156,7 +157,7 @@ pub struct WorkspaceState {
 impl WorkspaceState {
     pub fn inspect_operator_input(
         &mut self,
-        target: crate::domain::operator_action::ActionTarget,
+        target: crate::domain::workspace::operator_action::ActionTarget,
     ) -> u64 {
         self.next_operator_inspection.advance();
         let token = self.next_operator_inspection.get();
@@ -321,7 +322,7 @@ impl WorkspaceState {
         self.dirty = false;
     }
     pub fn log(&mut self, origin: ActivityOrigin, description: String, now_ms: u64) {
-        self.activity.push(crate::domain::workflow::ActivityRecord {
+        self.activity.push(ActivityRecord {
             timestamp_unix_ms: now_ms,
             origin,
             description,
@@ -361,12 +362,12 @@ impl WorkspaceState {
 
 #[derive(Debug, Clone)]
 pub struct AppState {
-    pub(crate) preset_run: Option<crate::domain::audio_preset::PresetRun>,
+    pub(crate) preset_run: Option<crate::domain::audio::preset::PresetRun>,
     preset_serial: Generation,
     pub report_history: ReportHistoryState,
     pub reports: ReportsState,
     pub bookmarks: BookmarksState,
-    pub health: crate::domain::health::HealthMonitor,
+    pub health: crate::domain::diagnostics::health::HealthMonitor,
     pub workspace: WorkspaceState,
     pub session_retirements: std::collections::VecDeque<super::lifecycle::SessionRetirement>,
     pub capabilities: ObsCapabilities,
@@ -431,7 +432,7 @@ impl AppState {
             report_history: ReportHistoryState::default(),
             reports: ReportsState::default(),
             bookmarks: BookmarksState::default(),
-            health: crate::domain::health::HealthMonitor::default(),
+            health: crate::domain::diagnostics::health::HealthMonitor::default(),
             workspace: WorkspaceState::default(),
             session_retirements: std::collections::VecDeque::new(),
             capabilities: ObsCapabilities::default(),
@@ -504,7 +505,7 @@ impl AppState {
         {
             let scope = self.workflow_scope();
             let id = self.workspace.output_results.request(
-                crate::domain::output_result::OutputResultKind::RecordingStop,
+                crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
                 scope,
                 now.unix_ms,
             );
@@ -534,7 +535,7 @@ impl AppState {
         if stopped {
             let scope = self.workflow_scope();
             self.workspace.output_results.observe(
-                crate::domain::output_result::OutputResultKind::RecordingStop,
+                crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
                 scope,
                 Some(path.to_owned()),
                 now_ms,
@@ -554,9 +555,9 @@ impl AppState {
         &mut self,
         event: &crate::controller::event::AppEvent,
         now: Now,
-    ) -> Option<crate::domain::output::OutputKind> {
+    ) -> Option<crate::domain::outputs::output::OutputKind> {
         use crate::controller::event::AppEvent;
-        use crate::domain::output::OutputKind;
+        use crate::domain::outputs::output::OutputKind;
         let now_ms = now.unix_ms;
 
         if let AppEvent::OutputStatusUpdated(kind, status, at) = event {
@@ -667,7 +668,6 @@ impl AppState {
 
     /// A new session starts with unknown outputs until readback arrives.
     pub fn apply_connected(&mut self, info: ConnectionInfo, now: Now) -> ObsStatus {
-        use crate::domain::output::OutputRunState;
         self.finish_report(&ObsStatus::Connecting.label(), now);
         self.health.connected();
         self.bookmarks.begin_session(now);
@@ -700,8 +700,8 @@ impl AppState {
         self.scene_inventory = inventory;
     }
 
-    pub fn workflow_scope(&self) -> crate::domain::workflow::ScopeBinding {
-        crate::domain::workflow::ScopeBinding {
+    pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ScopeBinding {
+        crate::domain::kernel::scope::ScopeBinding {
             endpoint: self
                 .connected_endpoint
                 .clone()
@@ -816,7 +816,7 @@ impl AppState {
             self.preset_terminal(operation);
         }
         if current {
-            let unknown = OutputStatus::new(false, crate::domain::output::OutputRunState::Unknown);
+            let unknown = OutputStatus::new(false, OutputRunState::Unknown);
             self.set_stream_status(unknown.clone());
             self.set_record_status(unknown);
             for operation in &terminal.operations {
@@ -876,7 +876,7 @@ impl AppState {
         self.health.audio.observe(
             scope,
             &self.registry.audio_alerts,
-            crate::domain::health::audio::AudioSnapshot {
+            crate::domain::diagnostics::health::audio::AudioSnapshot {
                 inputs,
                 audio: &self.workspace.audio,
                 levels: &self.audio_levels,
@@ -935,7 +935,7 @@ impl AppState {
 
     pub(crate) fn merge_workspace_audio(
         &self,
-        observed: &mut crate::domain::workspace::WorkspaceObservation,
+        observed: &mut crate::domain::workspace::request::WorkspaceObservation,
     ) {
         self.observations.merge_workspace_audio(observed);
     }

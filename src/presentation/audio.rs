@@ -4,9 +4,9 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::audio::AudioSourceScope;
-use crate::domain::audio_preset::{PresetOutcome, PresetPhase};
-use crate::domain::mixer::{MixerGrouping, MixerMode};
+use crate::domain::audio::input::AudioSourceScope;
+use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
+use crate::domain::audio::preset::{PresetOutcome, PresetPhase};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for AudioSourceScope {

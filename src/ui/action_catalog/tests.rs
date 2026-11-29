@@ -2,8 +2,7 @@ use super::*;
 use crate::domain::{
     capabilities::ObsCapabilities,
     control::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem, StudioState},
-    role::SceneRole,
-    scene::Scene,
+    program::{role::SceneRole, scene::Scene},
 };
 use crate::storage::registry::SceneEntry;
 use std::time::{Duration, Instant};
@@ -58,26 +57,29 @@ pub(crate) fn connected() -> AppState {
         }],
         ..Default::default()
     });
-    state.workspace.input_catalog = Some(Ok(vec![crate::domain::operator_input::InputIdentity {
-        target: ActionTarget {
-            name: "Microphone".into(),
-            uuid: ObsUuid::new("input-1"),
+    state.workspace.input_catalog = Some(Ok(vec![
+        crate::domain::workspace::operator_input::InputIdentity {
+            target: ActionTarget {
+                name: "Microphone".into(),
+                uuid: ObsUuid::new("input-1"),
+            },
+            kind: "audio".into(),
         },
-        kind: "audio".into(),
-    }]));
+    ]));
     state.workspace.audio =
         vec![
-            crate::domain::audio::AudioInput::new("Microphone".into(), false, 1.0, 0.0)
+            crate::domain::audio::input::AudioInput::new("Microphone".into(), false, 1.0, 0.0)
                 .with_identity(Some("input-1".into())),
         ];
-    state.workspace.operator_inputs = vec![crate::domain::operator_input::InputObservation {
-        target: ActionTarget {
-            name: "Microphone".into(),
-            uuid: ObsUuid::new("input-1"),
-        },
-        media: None,
-        filters: Some(Ok(state.workspace.detail.as_ref().unwrap().filters.clone())),
-    }];
+    state.workspace.operator_inputs =
+        vec![crate::domain::workspace::operator_input::InputObservation {
+            target: ActionTarget {
+                name: "Microphone".into(),
+                uuid: ObsUuid::new("input-1"),
+            },
+            media: None,
+            filters: Some(Ok(state.workspace.detail.as_ref().unwrap().filters.clone())),
+        }];
     state.capabilities = [
         ObsCapability::SetCurrentPreviewScene,
         ObsCapability::SetCurrentProgramScene,
@@ -261,7 +263,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
 
 #[test]
 fn audio_actions_keep_identity_across_pages_and_renames() {
-    use crate::domain::audio::AudioInput;
+    use crate::domain::audio::input::AudioInput;
     let mut state = connected();
     state.current_page = Page::Settings;
     state.workspace.snapshot.as_mut().unwrap().items.clear();

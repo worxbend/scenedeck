@@ -2,8 +2,10 @@
 
 use super::AppState;
 use crate::domain::{
-    bookmark::{valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE},
-    output::OutputRunState,
+    outputs::output::OutputRunState,
+    reporting::bookmark::{
+        valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE,
+    },
 };
 use crate::infra::clock::Now;
 use crate::storage::bookmarks::BookmarkArchive;
@@ -167,7 +169,7 @@ mod tests {
     use crate::domain::connection::status::ObsStatus;
     use crate::{
         controller::event::AppEvent,
-        domain::output::{OutputKind, OutputStatus},
+        domain::outputs::output::{OutputKind, OutputStatus},
     };
     use std::time::Duration;
 

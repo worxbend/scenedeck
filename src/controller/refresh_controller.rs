@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::controller::event::{AppEvent, FailedOperation};
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::output::OutputKind;
+use crate::domain::outputs::output::OutputKind;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::obs::event::{ObsEvent, ObsEventStream};

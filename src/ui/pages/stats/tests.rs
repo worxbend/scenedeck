@@ -7,7 +7,7 @@ fn native_popout_window_does_not_own_its_strong_window_slot() {
         let (nav, stack, _runtime, _events) = crate::ui::test_support::navigation();
         let weak_state = Rc::downgrade(&nav.state);
         nav.state.borrow_mut().workspace.log(
-            crate::domain::workflow::ActivityOrigin::Observed,
+            crate::domain::reporting::activity::ActivityOrigin::Observed,
             "Stats lifetime fixture".into(),
             0,
         );
@@ -93,8 +93,8 @@ fn native_popout_application_removal_releases_refresh_subscription() {
     });
 }
 
-fn stats_sample(configured_fps: Option<f64>) -> crate::domain::stats::ObsStats {
-    crate::domain::stats::ObsStats {
+fn stats_sample(configured_fps: Option<f64>) -> crate::domain::reporting::stats::ObsStats {
+    crate::domain::reporting::stats::ObsStats {
         configured_fps,
         active_fps: 120.0,
         disk_space_mb: None,
@@ -141,7 +141,7 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
             .tooltip_text()
             .unwrap()
             .contains(&fl!(LANGUAGE_LOADER, "output-state-unknown"))));
-        let stream = crate::domain::stats::StreamHealth {
+        let stream = crate::domain::reporting::stats::StreamHealth {
             active: true,
             reconnecting: false,
             congestion: 0.8,
@@ -190,7 +190,7 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
             2_000,
             stats_sample(None),
             None,
-            Some(crate::domain::stats::StreamHealth {
+            Some(crate::domain::reporting::stats::StreamHealth {
                 congestion: 0.1,
                 ..stream
             }),

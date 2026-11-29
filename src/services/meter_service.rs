@@ -11,7 +11,7 @@
 
 use std::time::Duration;
 
-use crate::domain::meter::{ChannelLevel, InputLevels, METER_CEILING_DB, METER_FLOOR_DB};
+use crate::domain::audio::meter::{ChannelLevel, InputLevels, METER_CEILING_DB, METER_FLOOR_DB};
 
 /// Fall-off of the peak bar, in decibels per second.
 ///

@@ -85,7 +85,7 @@ fn stored_config(loaded: LoadedConfig) -> Result<AppConfig, AppError> {
 mod tests {
     use super::*;
     use crate::controller::test_support::deps::StaticConfigProvider;
-    use crate::domain::appearance::{ThemeMode, ThemePreference};
+    use crate::domain::appearance::{preference::ThemePreference, theme::ThemeMode};
     use crate::storage::config::{LiveConfig, ObsConfig};
 
     struct StaticCredentials(&'static str);

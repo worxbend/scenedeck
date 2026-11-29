@@ -4,7 +4,7 @@
 //! Fonts resource bundle. The icon picker and the card headers both show
 //! them.
 
-use crate::domain::icon::{icon_choice, IconChoice};
+use crate::domain::curation::icon::{icon_choice, IconChoice};
 
 /// Icon shown when a scene or source has none of its own.
 pub(crate) const PLACEHOLDER_ICON: &str = "image-missing-symbolic";
@@ -58,7 +58,7 @@ mod tests {
     use std::collections::HashSet;
 
     use super::*;
-    use crate::domain::icon::ICON_CATALOGUE;
+    use crate::domain::curation::icon::ICON_CATALOGUE;
 
     #[test]
     fn catalogue_icon_names_are_unique_and_symbolic() {

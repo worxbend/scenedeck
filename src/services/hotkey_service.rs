@@ -7,7 +7,7 @@
 
 use std::time::Instant;
 
-use crate::domain::hotkey::{
+use crate::domain::program::hotkey::{
     slot_for_digit, KeyStroke, KeySymbol, SceneHotkeyConfig, SceneHotkeyStyle,
 };
 
@@ -136,7 +136,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::domain::hotkey::{LeaderKey, Modifiers};
+    use crate::domain::program::hotkey::{LeaderKey, Modifiers};
 
     fn ctrl_config() -> SceneHotkeyConfig {
         SceneHotkeyConfig::default()

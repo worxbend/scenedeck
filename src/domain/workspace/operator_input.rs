@@ -3,7 +3,7 @@
 use crate::domain::{
     control::{MediaStatus, SourceFilter},
     kernel::identity::{resolve, ObsIdentified},
-    operator_action::{ActionTarget, OperatorAction},
+    workspace::operator_action::{ActionTarget, OperatorAction},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

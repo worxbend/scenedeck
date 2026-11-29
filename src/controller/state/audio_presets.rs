@@ -1,5 +1,5 @@
 use super::AppState;
-use crate::domain::{audio_preset::*, workflow::ActivityOrigin};
+use crate::domain::{audio::preset::*, reporting::activity::ActivityOrigin};
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::audio::preset_outcome_description;
@@ -157,7 +157,8 @@ mod tests {
     use crate::{
         controller::lifecycle::{OperationEvidence, OperationKind},
         domain::{
-            kernel::identity::ObsUuid, operator_action::ActionTarget, workflow::ScopeBinding,
+            kernel::{identity::ObsUuid, scope::ScopeBinding},
+            workspace::operator_action::ActionTarget,
         },
     };
     use std::time::Instant;

@@ -4,8 +4,8 @@ use crate::{
     domain::{
         connection::status::ObsStatus,
         obs::ConnectionInfo,
-        output_result::{OutputResultKind, OutputResultStatus},
-        workflow::{ActivityOrigin, ActivityRecord},
+        outputs::output_result::{OutputResultKind, OutputResultStatus},
+        reporting::activity::{ActivityOrigin, ActivityRecord},
     },
 };
 use std::time::Duration;
@@ -368,7 +368,7 @@ fn measure_collect_report_steady_state_with_a_full_activity_log() {
     const CALLS: u32 = 10_000;
     let mut state = state();
     connect(&mut state, "podcast");
-    for index in 0..crate::domain::workflow::ActivityLog::LIMIT as u64 {
+    for index in 0..crate::domain::reporting::activity::ActivityLog::LIMIT as u64 {
         state.workspace.activity.push(ActivityRecord {
             timestamp_unix_ms: index,
             origin: ActivityOrigin::Observed,

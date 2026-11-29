@@ -24,7 +24,7 @@ const THEME_BACKGROUNDS: &[&str] = &[
 #[ignore = "requires a disposable native GTK display"]
 fn native_explicit_theme_modes_style_controls_and_release_the_system_override() {
     crate::ui::native_test!(|| {
-        use crate::domain::appearance::{ThemeMode, ThemePreference};
+        use crate::domain::appearance::{preference::ThemePreference, theme::ThemeMode};
 
         let style = adw::StyleManager::default();
         style.set_color_scheme(adw::ColorScheme::ForceLight);
@@ -32,7 +32,7 @@ fn native_explicit_theme_modes_style_controls_and_release_the_system_override() 
             let generation = super::REQUEST_GENERATION.with(std::cell::Cell::get);
             ThemeManager::apply_async(
                 ThemePreference {
-                    selected_theme: Some(crate::domain::appearance::ThemeId::new("nord")),
+                    selected_theme: Some(crate::domain::appearance::theme::ThemeId::new("nord")),
                     mode,
                     motion: MotionLevel::Off,
                     ..Default::default()
@@ -339,7 +339,7 @@ fn native_custom_css_fifo_import_is_rejected_before_gtk_load() {
         ),
     ] {
         let report = ThemeManager::apply_with_custom_css(
-            &crate::domain::appearance::ThemePreference::default(),
+            &crate::domain::appearance::preference::ThemePreference::default(),
             super::CustomCssLoad::Loaded {
                 path: dir.join("custom.css"),
                 css,
@@ -356,7 +356,7 @@ fn native_custom_css_fifo_import_is_rejected_before_gtk_load() {
 #[test]
 fn system_custom_css_uses_the_resolved_variant_path() {
     use super::CustomCssLoad;
-    use crate::domain::appearance::ThemePreference;
+    use crate::domain::appearance::preference::ThemePreference;
     let mut preference = ThemePreference::default();
     preference.custom_css.enabled = true;
     preference.custom_css.light_path = Some("/scenedeck-test-light.css".into());
@@ -380,7 +380,7 @@ fn system_custom_css_uses_the_resolved_variant_path() {
 #[test]
 fn relative_custom_css_path_is_refused_without_reading_it() {
     use super::CustomCssLoad;
-    use crate::domain::appearance::ThemePreference;
+    use crate::domain::appearance::preference::ThemePreference;
     let relative = std::path::Path::new("examples/themes/my-custom-theme.css");
     let mut preference = ThemePreference::default();
     preference.custom_css.enabled = true;
@@ -408,7 +408,7 @@ fn stale_custom_css_read_cannot_replace_a_newer_request() {
     super::REQUEST_GENERATION.with(|current| current.set(2));
     let report = super::finish_css_read(
         1,
-        &crate::domain::appearance::ThemePreference::default(),
+        &crate::domain::appearance::preference::ThemePreference::default(),
         super::CustomCssLoad::Disabled,
     );
     assert!(report.is_none());
@@ -516,8 +516,10 @@ fn native_theme_and_custom_overlay_parser_smoke() {
     let style = adw::StyleManager::default();
     let settings = gtk4::Settings::default().expect("GTK settings");
     settings.set_gtk_enable_animations(true);
-    let preference = crate::domain::appearance::ThemePreference {
-        selected_theme: Some(crate::domain::appearance::ThemeId::new("scenedeck-dark")),
+    let preference = crate::domain::appearance::preference::ThemePreference {
+        selected_theme: Some(crate::domain::appearance::theme::ThemeId::new(
+            "scenedeck-dark",
+        )),
         ..Default::default()
     };
     ThemeManager::apply_async(preference, |report| assert!(report.is_ok()));
@@ -621,15 +623,15 @@ fn assert_native_caption_contrast() {
     for theme in ThemeManager::built_in_themes() {
         for variant in [ThemeVariant::Light, ThemeVariant::Dark] {
             let mode = match variant {
-                ThemeVariant::Light => crate::domain::appearance::ThemeMode::Light,
-                ThemeVariant::Dark => crate::domain::appearance::ThemeMode::Dark,
+                ThemeVariant::Light => crate::domain::appearance::theme::ThemeMode::Light,
+                ThemeVariant::Dark => crate::domain::appearance::theme::ThemeMode::Dark,
             };
             adw::StyleManager::default().set_color_scheme(match variant {
                 ThemeVariant::Light => adw::ColorScheme::ForceLight,
                 ThemeVariant::Dark => adw::ColorScheme::ForceDark,
             });
-            let preference = crate::domain::appearance::ThemePreference {
-                selected_theme: Some(crate::domain::appearance::ThemeId::new(theme.id)),
+            let preference = crate::domain::appearance::preference::ThemePreference {
+                selected_theme: Some(crate::domain::appearance::theme::ThemeId::new(theme.id)),
                 mode,
                 motion: MotionLevel::Off,
                 ..Default::default()
@@ -815,7 +817,7 @@ fn native_motion_off_stops_stack_and_restores_desktop_preference() {
         }
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
-    let mut preference = crate::domain::appearance::ThemePreference {
+    let mut preference = crate::domain::appearance::preference::ThemePreference {
         motion: MotionLevel::Off,
         ..Default::default()
     };

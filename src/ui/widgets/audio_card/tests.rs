@@ -1,5 +1,5 @@
 use super::{AudioTargetScope, OBS_FADER_INVERTED, OBS_FADER_MARKS_DB};
-use crate::domain::workflow::ScopeBinding;
+use crate::domain::kernel::scope::ScopeBinding;
 
 type GainDispatch = (ScopeBinding, String, f64);
 

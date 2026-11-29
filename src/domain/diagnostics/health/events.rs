@@ -1,6 +1,6 @@
 //! Connection and output incidents retain evidence until recovery or acknowledgement.
 use super::*;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 const STOP_INTENT_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Default)]

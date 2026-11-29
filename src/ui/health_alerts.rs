@@ -3,7 +3,7 @@ mod audio_editor;
 use super::navigation::NavigationContext;
 use crate::{
     controller::state::Page,
-    domain::health::{Alert, AlertKind, AlertPhase},
+    domain::diagnostics::health::{Alert, AlertKind, AlertPhase},
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
@@ -25,7 +25,7 @@ fn text(value: &str) -> Label {
         .xalign(0.0)
         .build()
 }
-fn title(kind: AlertKind, health: &crate::domain::health::HealthMonitor) -> String {
+fn title(kind: AlertKind, health: &crate::domain::diagnostics::health::HealthMonitor) -> String {
     match kind {
         AlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),
         AlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
@@ -59,7 +59,7 @@ fn description(kind: AlertKind) -> String {
         AlertKind::AudioClipping(_) => fl!(LANGUAGE_LOADER, "health-audio-clipping-help"),
     }
 }
-fn caption(alert: Alert, health: &crate::domain::health::HealthMonitor) -> String {
+fn caption(alert: Alert, health: &crate::domain::diagnostics::health::HealthMonitor) -> String {
     let phase = match alert.phase {
         AlertPhase::Active => fl!(LANGUAGE_LOADER, "health-active"),
         AlertPhase::Recovering => fl!(LANGUAGE_LOADER, "health-recovering"),
@@ -258,7 +258,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 .states(Instant::now())
                 .into_iter()
                 .map(|(name, status)| {
-                    use crate::domain::health::audio::AudioState;
+                    use crate::domain::diagnostics::health::audio::AudioState;
                     let status = match status {
                         AudioState::Disabled => fl!(LANGUAGE_LOADER, "health-audio-disabled"),
                         AudioState::Unavailable => fl!(LANGUAGE_LOADER, "health-unobserved"),
@@ -375,7 +375,7 @@ mod tests {
                 .unwrap()
                 .text()
                 .contains(&fl!(LANGUAGE_LOADER, "health-network-help")));
-            let mut stale = crate::domain::health::HealthMonitor::default();
+            let mut stale = crate::domain::diagnostics::health::HealthMonitor::default();
             crate::domain::test_support::health::raise(
                 &mut stale,
                 AlertKind::NetworkDrops,
@@ -403,7 +403,7 @@ mod tests {
     #[ignore = "requires isolated GTK"]
     fn native_health_event_acknowledgement_cannot_clear_new_or_cancelled_incidents() {
         crate::ui::native_test!(|| {
-            use crate::domain::output::{OutputKind, OutputStatus};
+            use crate::domain::outputs::output::{OutputKind, OutputStatus};
             let (nav, _stack, _runtime, _events) = navigation();
             let stop = || {
                 let mut state = nav.state.borrow_mut();

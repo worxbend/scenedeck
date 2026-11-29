@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::output::OutputRunState;
+use crate::domain::outputs::output::OutputRunState;
 
 #[test]
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
@@ -54,7 +54,11 @@ fn native_selector_readbacks_retain_model_rows() {
 #[ignore = "requires a disposable native GTK display"]
 fn native_obs_setup_popover_follows_the_selected_palette() {
     crate::ui::native_test!(|| {
-        use crate::domain::appearance::{MotionLevel, ThemeId, ThemeMode, ThemePreference};
+        use crate::domain::appearance::{
+            motion::MotionLevel,
+            preference::ThemePreference,
+            theme::{ThemeId, ThemeMode},
+        };
         use crate::ui::theme::ThemeManager;
 
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();

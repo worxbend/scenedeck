@@ -5,7 +5,7 @@ use super::{
     navigation::NavigationContext,
 };
 use crate::{
-    domain::operator_action::{ActionTarget, OperatorAction},
+    domain::workspace::operator_action::{ActionTarget, OperatorAction},
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
@@ -337,7 +337,7 @@ mod tests {
         domain::{
             control::{MediaState, MediaStatus},
             kernel::identity::ObsUuid,
-            operator_input::{InputIdentity, InputObservation},
+            workspace::operator_input::{InputIdentity, InputObservation},
         },
     };
     use std::time::Duration;

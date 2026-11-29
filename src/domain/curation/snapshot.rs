@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::domain::kernel::identity::SceneName;
 use crate::domain::program::policy::GraphDependencyPolicy;
-use crate::domain::role::SceneRole;
+use crate::domain::program::role::SceneRole;
 
 /// Local metadata assigned to an OBS scene.
 #[derive(Debug, Clone, Eq, PartialEq)]

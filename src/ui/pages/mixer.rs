@@ -18,8 +18,8 @@ use crate::controller::state::{
     MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
     MixerVisibleRenderSource,
 };
-use crate::domain::mixer::{MixerGrouping, MixerMode};
-use crate::domain::{audio::gain::Decibels, audio::AudioInput, kernel::identity::InputName};
+use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
+use crate::domain::{audio::gain::Decibels, audio::input::AudioInput, kernel::identity::InputName};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
 use crate::ui::navigation::NavigationContext;
@@ -31,7 +31,7 @@ use i18n_embed_fl::fl;
 
 type MixerBinding = (
     u64,
-    crate::domain::workflow::ScopeBinding,
+    crate::domain::kernel::scope::ScopeBinding,
     u64,
     crate::controller::state::RegistryStatus,
 );
@@ -599,7 +599,7 @@ fn build_mode_row(
 
 fn build_scene_row(
     nav: &NavigationContext,
-    scenes: &[crate::domain::scene::Scene],
+    scenes: &[crate::domain::program::scene::Scene],
     selected_scene: Option<&str>,
     refresh_tracker: &MixerRefreshTracker,
 ) -> ComboRow {

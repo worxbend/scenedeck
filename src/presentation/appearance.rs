@@ -2,7 +2,7 @@
 
 use i18n_embed_fl::fl;
 
-use crate::domain::appearance::Language;
+use crate::domain::appearance::language::Language;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Name shown in the Settings language picker: the language's own

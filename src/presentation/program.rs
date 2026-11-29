@@ -3,8 +3,8 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::graph::EdgeStatus;
-use crate::domain::role::SceneRole;
+use crate::domain::program::graph::EdgeStatus;
+use crate::domain::program::role::SceneRole;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for SceneRole {

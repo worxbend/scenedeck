@@ -2,7 +2,7 @@
 
 use super::AppState;
 use crate::{
-    domain::{revision::Generation, session_report::SessionReport},
+    domain::{reporting::session_report::SessionReport, revision::Generation},
     storage::report_history::HistoryArchive,
 };
 use std::{collections::BTreeSet, sync::Arc, time::Instant};
@@ -149,7 +149,7 @@ impl AppState {
     pub(crate) fn configure_report_history(&mut self, enabled: bool, retain: usize) {
         self.config.session_history.enabled = enabled;
         self.config.session_history.retain_sessions =
-            retain.clamp(1, crate::domain::session_report::HISTORY_LIMIT);
+            retain.clamp(1, crate::domain::reporting::session_report::HISTORY_LIMIT);
         self.report_history.eligible.clear();
         if enabled {
             if let Some(report) = self
@@ -209,7 +209,10 @@ mod tests {
     use crate::infra::clock::Now;
     use crate::{
         controller::test_support::state::app_state,
-        domain::{obs::ConnectionInfo, session_report::HistoryPolicy, workflow::ActivityOrigin},
+        domain::{
+            obs::ConnectionInfo,
+            reporting::{activity::ActivityOrigin, session_report::HistoryPolicy},
+        },
     };
 
     fn connect(state: &mut AppState, name: &str) {

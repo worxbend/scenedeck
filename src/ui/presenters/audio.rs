@@ -6,7 +6,7 @@
 use i18n_embed_fl::fl;
 
 use crate::controller::state::ActiveAudioStatus;
-use crate::domain::audio::{gain::VolumeDb, AudioSourceScope};
+use crate::domain::audio::{gain::VolumeDb, input::AudioSourceScope};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Text the Live page shows in place of the active scene's audio cards until

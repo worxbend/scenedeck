@@ -8,10 +8,10 @@ use adw::{
 };
 use i18n_embed_fl::fl;
 
-use crate::domain::appearance::{Language, MotionLevel, ThemeId, ThemeMode};
-use crate::domain::connection::credential::CredentialStore;
-use crate::domain::connection::status::ObsStatus;
-use crate::domain::hotkey::{
+use crate::domain::appearance::theme::{ThemeId, ThemeMode};
+use crate::domain::appearance::{language::Language, motion::MotionLevel};
+use crate::domain::connection::{credential::CredentialStore, status::ObsStatus};
+use crate::domain::program::hotkey::{
     LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MAX_SLOTS,
     MIN_LEADER_TIMEOUT_MS,
 };
@@ -750,7 +750,7 @@ fn theme_report_text(report: &crate::ui::theme::ThemeApplyReport) -> String {
 }
 
 fn apply_theme_with_status(
-    preference: crate::domain::appearance::ThemePreference,
+    preference: crate::domain::appearance::preference::ThemePreference,
     status_row: ActionRow,
 ) {
     ThemeManager::apply_async(preference, move |report| {
@@ -758,7 +758,7 @@ fn apply_theme_with_status(
     });
 }
 
-fn apply_theme_logging(preference: crate::domain::appearance::ThemePreference) {
+fn apply_theme_logging(preference: crate::domain::appearance::preference::ThemePreference) {
     ThemeManager::apply_async(preference, |report| {
         for warning in report.warnings {
             tracing::warn!(%warning, "theme warning");

@@ -1,10 +1,13 @@
 //! A session report that quotes identifying data everywhere it can.
 
 use crate::domain::{
-    bookmark::{Bookmark, RecordingTime},
-    output_result::{OutputResult, OutputResultKind, OutputResultStatus},
-    session_report::{ReportDocument, ReportEvent, SessionReport},
-    workflow::{ActivityOrigin, ActivityRecord, ScopeBinding},
+    kernel::scope::ScopeBinding,
+    outputs::output_result::{OutputResult, OutputResultKind, OutputResultStatus},
+    reporting::{
+        activity::{ActivityOrigin, ActivityRecord},
+        bookmark::{Bookmark, RecordingTime},
+        session_report::{ReportDocument, ReportEvent, SessionReport},
+    },
 };
 
 pub(crate) const HOST: &str = "studio.lan";

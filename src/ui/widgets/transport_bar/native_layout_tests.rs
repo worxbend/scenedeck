@@ -4,11 +4,10 @@ use super::*;
 use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
-        appearance::Language,
-        audio::AudioInput,
+        appearance::language::Language,
+        audio::input::AudioInput,
         control::{ControlSnapshot, StudioState},
-        role::SceneRole,
-        scene::Scene,
+        program::{role::SceneRole, scene::Scene},
     },
     storage::{config::AppConfig, registry::SceneRegistry},
 };
@@ -139,7 +138,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
     if with_alerts {
         crate::domain::test_support::health::raise(
             &mut state.borrow_mut().health,
-            crate::domain::health::AlertKind::NetworkDrops,
+            crate::domain::diagnostics::health::AlertKind::NetworkDrops,
             Instant::now() - Duration::from_secs(6),
         );
     }

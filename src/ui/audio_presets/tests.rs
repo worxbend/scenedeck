@@ -1,7 +1,7 @@
 use super::*;
 use crate::infra::clock::Now;
 use crate::{
-    domain::{audio::AudioInput, operator_input::InputIdentity},
+    domain::{audio::input::AudioInput, workspace::operator_input::InputIdentity},
     storage::show_workspaces::RegistryTarget,
     ui::{
         preflight::tests::{connected, find, window},
@@ -47,7 +47,7 @@ fn save(root: &impl IsA<gtk4::Widget>) {
 #[ignore = "requires isolated GTK and scratch workspace storage"]
 fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs() {
     crate::ui::native_test!(|| {
-        crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
+        crate::infra::i18n::init(crate::domain::appearance::language::Language::Uk.locale_tag());
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));
@@ -281,8 +281,8 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
             plan.epoch,
             plan.id,
             0,
-            crate::domain::audio_preset::PresetOutcome {
-                phase: crate::domain::audio_preset::PresetPhase::Unconfirmed,
+            crate::domain::audio::preset::PresetOutcome {
+                phase: crate::domain::audio::preset::PresetPhase::Unconfirmed,
                 gain_ack: true,
                 detail: Some("fixture readback unavailable".into()),
                 ..Default::default()

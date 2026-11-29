@@ -4,8 +4,11 @@ use crate::ui::{
     test_support::{navigation, pump, pump_until},
 };
 use crate::{
-    domain::connection::status::ObsStatus,
-    domain::{obs::ConnectionInfo, session_report::SessionReport, workflow::ActivityOrigin},
+    domain::{
+        connection::status::ObsStatus,
+        obs::ConnectionInfo,
+        reporting::{activity::ActivityOrigin, session_report::SessionReport},
+    },
     storage::report_history::{read, write},
 };
 
@@ -45,7 +48,7 @@ fn click(root: &impl IsA<gtk4::Widget>, name: &str) {
 #[ignore = "requires isolated GTK and temporary XDG history files"]
 fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
     crate::ui::native_test!(|| {
-        crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
+        crate::infra::i18n::init(crate::domain::appearance::language::Language::Uk.locale_tag());
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));
@@ -232,7 +235,7 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
                 .unwrap();
             let scope = state.workflow_scope();
             state.workspace.output_results.request(
-                crate::domain::output_result::OutputResultKind::ReplaySave,
+                crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
                 scope,
                 21,
             );
@@ -253,7 +256,7 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
         let saved = read(&path).unwrap();
         assert!(saved.entries[0].ended_unix_ms.is_some());
         assert_eq!(saved.entries[0].bookmark_ids, [1]);
-        assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::session_report::ReportEvent::Output(result) if result.status == crate::domain::output_result::OutputResultStatus::Unconfirmed)));
+        assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
         assert!(
             !serde_json::to_string(&saved)
                 .unwrap()

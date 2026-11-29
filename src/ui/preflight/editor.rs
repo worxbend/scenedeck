@@ -1,7 +1,8 @@
 //! Edit saved requirements without changing OBS or adopting its collection implicitly.
 use super::*;
 use crate::domain::{
-    kernel::identity::ObsUuid, operator_action::ActionTarget, preflight::SavedPreflight,
+    diagnostics::preflight::SavedPreflight, kernel::identity::ObsUuid,
+    workspace::operator_action::ActionTarget,
 };
 use std::cell::Cell;
 
@@ -53,7 +54,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                         .as_ref()
                         .and_then(|result| result.as_ref().ok())
                         .is_some_and(|inputs| {
-                            crate::domain::operator_input::resolve_input(
+                            crate::domain::workspace::operator_input::resolve_input(
                                 inputs,
                                 &ActionTarget {
                                     name: audio.id.to_string(),

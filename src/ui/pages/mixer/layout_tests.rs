@@ -2,7 +2,7 @@ use super::*;
 use crate::controller::app_controller::AppController;
 use crate::controller::test_support::state::{app_state, input};
 use crate::domain::audio::gain::{LinearGain, VolumeDb};
-use crate::domain::scene::{Scene, SceneInventory};
+use crate::domain::program::scene::{Scene, SceneInventory};
 
 #[test]
 #[ignore = "requires a native GTK display"]

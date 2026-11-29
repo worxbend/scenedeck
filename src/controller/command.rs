@@ -1,19 +1,19 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::output::OutputKind;
+use crate::domain::outputs::output::OutputKind;
 
 #[derive(Debug, Clone)]
 pub enum AppCommand {
-    CaptureThumbnail(crate::domain::workspace::ThumbnailRequest),
+    CaptureThumbnail(crate::domain::workspace::request::ThumbnailRequest),
     CancelThumbnails,
     /// New workspace work is scoped and never replayed after reconnecting.
-    ReadWorkspace(crate::domain::workspace::WorkspaceRequest),
+    ReadWorkspace(crate::domain::workspace::request::WorkspaceRequest),
     WorkspaceAction {
-        request: crate::domain::workspace::WorkspaceRequest,
+        request: crate::domain::workspace::request::WorkspaceRequest,
         action: crate::domain::control::ControlAction,
         expected_text: Option<String>,
     },
     CancelWorkspace,
-    RefreshWorkspaceMedia(crate::domain::workspace::WorkspaceRequest),
+    RefreshWorkspaceMedia(crate::domain::workspace::request::WorkspaceRequest),
     // Connection lifecycle
     Connect,
     Disconnect,
@@ -26,19 +26,19 @@ pub enum AppCommand {
     SetCurrentSceneCollection(String),
 
     // Audio
-    ApplyAudioPreset(crate::domain::audio_preset::PresetPlan),
+    ApplyAudioPreset(crate::domain::audio::preset::PresetPlan),
     CancelAudioPreset,
     SetInputMute {
-        scope: crate::domain::workflow::ScopeBinding,
+        scope: crate::domain::kernel::scope::ScopeBinding,
         input: InputName,
         muted: bool,
     },
     SetInputVolume {
-        scope: crate::domain::workflow::ScopeBinding,
+        scope: crate::domain::kernel::scope::ScopeBinding,
         input: InputName,
         volume_mul: f64,
     },
-    RefreshMixerSceneAudio(crate::domain::mixer::MixerAudioRequest),
+    RefreshMixerSceneAudio(crate::domain::audio::mixer::MixerAudioRequest),
 
     // Outputs
     SetOutput {

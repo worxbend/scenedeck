@@ -8,7 +8,7 @@ use crate::{
     controller::{command::AppCommand, state::AppState},
     domain::{
         connection::status::ObsStatus,
-        preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
+        diagnostics::preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
     },
     infra::i18n::LANGUAGE_LOADER,
     presentation::LocalizedLabel,
@@ -92,7 +92,7 @@ struct Run {
 struct StartReview {
     nav: NavigationContext,
     owner: Owner,
-    kind: crate::domain::output::OutputKind,
+    kind: crate::domain::outputs::output::OutputKind,
     continue_once: RefCell<Option<Box<dyn FnOnce()>>>,
 }
 impl StartReview {
@@ -102,12 +102,12 @@ impl StartReview {
         }
         let state = self.nav.state.borrow();
         let output = match self.kind {
-            crate::domain::output::OutputKind::Stream => &state.stream_status,
-            crate::domain::output::OutputKind::Record => &state.record_status,
+            crate::domain::outputs::output::OutputKind::Stream => &state.stream_status,
+            crate::domain::outputs::output::OutputKind::Record => &state.record_status,
         };
         self.owner.matches(&state)
             && !output.active
-            && output.state == crate::domain::output::OutputRunState::Inactive
+            && output.state == crate::domain::outputs::output::OutputRunState::Inactive
     }
 }
 
@@ -115,7 +115,7 @@ impl StartReview {
 pub(crate) fn review_before_start(
     parent: &Button,
     nav: &NavigationContext,
-    kind: crate::domain::output::OutputKind,
+    kind: crate::domain::outputs::output::OutputKind,
     proceed: impl FnOnce() + 'static,
 ) -> bool {
     let owner = Owner::current(&nav.state.borrow());

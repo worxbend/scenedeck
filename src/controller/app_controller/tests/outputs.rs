@@ -15,7 +15,7 @@ use crate::controller::output_controller::{FakeOutputCommandClient, OutputComman
 use crate::controller::test_support::events::{wait_until, TEST_DEADLINE};
 use crate::controller::test_support::output;
 use crate::controller::test_support::state::app_state;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 

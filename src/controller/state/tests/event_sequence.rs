@@ -15,11 +15,11 @@ use crate::controller::event::AppEvent;
 use crate::controller::lifecycle::{OperationEvidence, OperationKind, SessionRetirement};
 use crate::controller::state::AppState;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::health::AlertKind;
+use crate::domain::diagnostics::health::AlertKind;
 use crate::domain::obs::ConnectionInfo;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::output_result::OutputResultStatus;
-use crate::domain::workflow::ActivityOrigin;
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output_result::OutputResultStatus;
+use crate::domain::reporting::activity::ActivityOrigin;
 use crate::infra::clock::Now;
 
 const FIRST_TAKE: &str = "/rec/take-1.mkv";
@@ -195,7 +195,7 @@ fn connect(state: &mut AppState, base: Instant) {
 }
 
 fn read_inventory(state: &mut AppState, _base: Instant) {
-    state.apply_scene_inventory(crate::domain::scene::SceneInventory {
+    state.apply_scene_inventory(crate::domain::program::scene::SceneInventory {
         current_id: Some("Camera".into()),
         ..Default::default()
     });

@@ -10,7 +10,7 @@ use gtk4::{
     ScrolledWindow, SignalListItemFactory,
 };
 
-use crate::domain::{kernel::identity::SceneName, role::SceneRole, scene::SceneInventory};
+use crate::domain::{kernel::identity::SceneName, program::role::SceneRole};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
 use crate::storage::registry::{
@@ -60,11 +60,11 @@ struct ScenePresentation {
 
 #[derive(Clone, PartialEq, Eq)]
 struct InventoryPresentation {
-    scope: crate::domain::workflow::ScopeBinding,
+    scope: crate::domain::kernel::scope::ScopeBinding,
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,
-    language: crate::domain::appearance::Language,
+    language: crate::domain::appearance::language::Language,
     rows: Vec<ScenePresentation>,
     has_inventory: bool,
     filter: crate::storage::registry::SceneFilter,
@@ -1017,7 +1017,7 @@ fn install_scene_reordering(
 /// has a rename collision with existing metadata. Observed, unambiguous renames
 /// move the registry entry; other old names remain available for review.
 fn build_stale_group(
-    inventory: &SceneInventory,
+    inventory: &crate::domain::program::scene::SceneInventory,
     registry: &SceneRegistry,
     container: &GtkBox,
     nav: &NavigationContext,

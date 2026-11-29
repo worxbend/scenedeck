@@ -868,7 +868,7 @@ fn native_sources_browser_rows_name_item_checks_inspect_buttons_and_search() {
         use super::*;
         use crate::domain::{
             control::{ControlAction, SourceItem},
-            scene::Scene,
+            program::scene::Scene,
         };
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let group = SourceItem {

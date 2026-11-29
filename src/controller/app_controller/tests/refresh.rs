@@ -22,7 +22,7 @@ use crate::controller::test_support::events::{
 };
 use crate::controller::test_support::loopback::{consume_echo_pair, echo_pair, pump};
 use crate::controller::test_support::state::app_state;
-use crate::domain::output::OutputKind;
+use crate::domain::outputs::output::OutputKind;
 use crate::obs::client::ObsClient;
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
 

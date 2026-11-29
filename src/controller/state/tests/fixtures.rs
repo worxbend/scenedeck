@@ -7,13 +7,13 @@ use crate::controller::state::mixer::MixerInspectionInput;
 use crate::controller::state::{
     AppState, MixerAudioRefreshState, MixerAudioRefreshTransition, MixerVisibleAudioStatus,
 };
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::mixer::MixerAudioRequest;
 use crate::domain::obs::ObsNamedList;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::stats::{ObsStats, StreamHealth};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::infra::clock::Now;
 
 use crate::controller::test_support::output;

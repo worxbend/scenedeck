@@ -9,8 +9,8 @@ use crate::controller::state::{
 };
 use crate::controller::test_support::state::app_state;
 use crate::domain::audio::gain::Decibels;
-use crate::domain::audio::AudioInput;
-use crate::domain::mixer::MixerMode;
+use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::mixer::MixerMode;
 use crate::ui::presenters::audio::fader_level_text;
 
 #[test]

@@ -1,5 +1,5 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 

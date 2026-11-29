@@ -53,7 +53,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
         initial
             .scene_inventory
             .scenes
-            .push(crate::domain::scene::Scene {
+            .push(crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Fixture".into(),
             });
@@ -133,7 +133,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             },
             Now::fixture(0),
         );
-        let sample = crate::domain::stats::ObsStats {
+        let sample = crate::domain::reporting::stats::ObsStats {
             disk_space_mb: Some(1024.0),
             cpu_usage_percent: 41.0,
             memory_usage_mb: 512.0,
@@ -153,7 +153,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
                     revision: 1,
                     event: Box::new(AppEvent::StatsUpdated {
                         observed_at: std::time::Instant::now(),
-                        stats: crate::domain::stats::ObsStats {
+                        stats: crate::domain::reporting::stats::ObsStats {
                             cpu_usage_percent: cpu,
                             ..sample
                         },
@@ -210,8 +210,8 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             state.workspace.input_catalog = fixture.workspace.input_catalog;
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.dirty = false;
-            state.registry.audio_alerts = vec![crate::domain::health::AudioRule {
-                target: crate::domain::operator_action::ActionTarget {
+            state.registry.audio_alerts = vec![crate::domain::workspace::audio_rule::AudioRule {
+                target: crate::domain::workspace::operator_action::ActionTarget {
                     name: "Microphone".into(),
                     uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
                 },
@@ -223,7 +223,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
         }
         for observed_at in [Instant::now() - Duration::from_secs(1), Instant::now()] {
             tx.try_send(AppEvent::InputLevelsUpdated {
-                levels: vec![crate::domain::meter::InputLevels::from_mul(
+                levels: vec![crate::domain::audio::meter::InputLevels::from_mul(
                     "Microphone".into(),
                     &[[1.0; 3]],
                 )],

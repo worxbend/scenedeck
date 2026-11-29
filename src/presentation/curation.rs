@@ -3,7 +3,7 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::icon::IconChoice;
+use crate::domain::curation::icon::IconChoice;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for IconChoice {
@@ -57,7 +57,7 @@ pub(crate) fn no_icon_label() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::icon::ICON_CATALOGUE;
+    use crate::domain::curation::icon::ICON_CATALOGUE;
     use std::collections::HashSet;
 
     #[test]

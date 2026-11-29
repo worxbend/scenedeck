@@ -69,7 +69,7 @@ GTK signal
 Live scene shortcuts join this same path rather than bypassing it. A
 window-level `EventControllerKey` runs in the capture phase, so bare digits and
 the leader key are seen before a focused widget consumes them. It translates the
-GDK key event into a `domain::hotkey::KeyStroke`, asks
+GDK key event into a `domain::program::hotkey::KeyStroke`, asks
 `services::hotkey_service::SceneHotkeyResolver` what the stroke means, and
 dispatches the resulting `AppCommand::SwitchPrimaryScene`. The resolver holds
 the leader-armed state and takes the current `Instant` as an argument, which
@@ -229,11 +229,17 @@ reconnect, and disconnect lifecycle event sequences without a running OBS.
 
 `src/domain/` contains stable app concepts such as scenes, roles, audio inputs,
 output status, graph, diagnostics, registry snapshots, graph dependency
-policies, appearance preferences, and OBS named lists. Bounded contexts
-([ADR 0001](adr/0001-bounded-contexts.md)) become child directories:
+policies, appearance preferences, and OBS named lists. Each bounded context
+([ADR 0001](adr/0001-bounded-contexts.md)) is a child directory:
+`domain/program/` (scenes, roles, the scene graph, its dependency policy,
+scene hotkeys), `domain/audio/`, `domain/outputs/`, `domain/workspace/` (the
+operating workspace), `domain/curation/` (show curation),
+`domain/diagnostics/`, `domain/reporting/` and `domain/appearance/`.
 `domain/kernel/` (OBS identity, production scope, the string-enum serde
-macro), `domain/appearance/`, `domain/outputs/` and `domain/reporting/` exist
-today; the flat modules move in P4-T13.
+macro) and `domain/revision.rs` are the shared kernel. Session concepts sit in
+`domain/connection/`, `domain/capabilities.rs` and `domain/obs.rs`, and
+`domain/control.rs` holds the cross-context `ControlAction` until it is
+split by context. `domain/mod.rs` declares only these modules.
 
 `src/presentation/` holds the localized labels of domain values, behind the
 `LocalizedLabel` trait. The controller writes some of them into the activity
@@ -403,7 +409,7 @@ a separate topbar destination with adaptive list/detail navigation.
 
 `domain::control` holds protocol-free scene items, Studio state, source details
 and native actions. `domain::control::values` (`TransitionDuration`,
-`AudioSyncOffset`, `AudioBalance`, `AudioTracks`) and `domain::audio::VolumeDb`
+`AudioSyncOffset`, `AudioBalance`, `AudioTracks`) and `domain::audio::gain::VolumeDb`
 hold the ranges OBS accepts, so a `ControlAction` cannot carry an
 out-of-range value and the OBS adapter only translates it. Spin buttons take
 their bounds from the same constants. `domain::kernel::scope` holds the shared production scope and
@@ -490,7 +496,7 @@ its popout keep independent local marker selections.
 
 ### Preflight readiness
 
-`domain::preflight` evaluates scoped scene/input identities, mute, recent signal,
+`domain::diagnostics::preflight` evaluates scoped scene/input identities, mute, recent signal,
 and recording-space evidence. Missing and stale observations remain unknown.
 Saved expectations live in configuration by actual connection ID and endpoint,
 independent of the active collection; volatile checklist and signal evidence lives
@@ -502,7 +508,7 @@ uses the existing output confirmation flow.
 
 ### Live health incidents
 
-`domain::health::HealthMonitor` belongs to AppState and consumes scoped statistics
+`domain::diagnostics::health::HealthMonitor` belongs to AppState and consumes scoped statistics
 with monotonic observation times. Per-condition state requires sustained bad
 intervals and a longer recovery cooldown; invalid, stale, duplicate, out-of-order
 or reset counters cannot manufacture an incident or prove recovery. Rendering,
@@ -510,7 +516,7 @@ encoding and network counters retain separate baselines. The monitor's observed
 output activity, rather than command fallback status, gates recording-space and
 encoder checks.
 
-Connection/output incident tracking is in `domain::health::events`. Connection
+Connection/output incident tracking is in `domain::diagnostics::health::events`. Connection
 intent distinguishes deliberate retirement from loss. Output stop expectations
 start at controller admission (`OutputCommandPending`), expire, and are retired on
 definite failure or session change. Only actual output observations establish an
@@ -524,7 +530,7 @@ weak widget timer when closed. Performance incident data is volatile; durable
 optional session history on disk retains alert transitions as described below.
 
 
-Selected-input checks live in `domain::health::audio`. `AudioRule` is persisted in
+Selected-input checks live in `domain::diagnostics::health::audio`. `AudioRule` is persisted in
 the scoped registry, while `AudioMonitor` owns volatile per-rule observations.
 Workspace epoch, registry generation or rule changes reset that evidence. Current
 complete input identities and mute reads resolve the target before name-keyed OBS
@@ -649,7 +655,7 @@ current connection until another explicit opt-in or the next connection.
 
 ### Audio presets
 
-`domain::audio_preset` contains bounded named input snapshots. `PresetGain` has a
+`domain::audio::preset` contains bounded named input snapshots. `PresetGain` has a
 private finite multiplier inside `domain::audio::gain::PRESET_RANGE` (0–20) with
 checked deserialization, allowing the registry
 to retain its equality contract without NaN or lossy decimal quantization.
@@ -662,7 +668,7 @@ save/replace reuses ordered registry persistence and same-value retries. Window
 callbacks hold weak editor references; the bounded refresh source releases state
 when the window closes.
 
-`domain::audio_preset::run` separates immutable reviewed intent from per-input
+`domain::audio::preset::run` separates immutable reviewed intent from per-input
 results. The UI admits one fresh review through NavigationContext/AppCommand;
 `controller::workspace::audio_presets` owns one sequential session-scoped worker.
 It resolves current identities and checks previewed values before writing. Mute

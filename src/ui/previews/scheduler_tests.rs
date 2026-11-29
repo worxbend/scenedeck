@@ -5,8 +5,10 @@ use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
         control::{ControlSnapshot, StudioState},
-        role::SceneRole,
-        scene::{Scene, SceneInventory},
+        program::{
+            role::SceneRole,
+            scene::{Scene, SceneInventory},
+        },
     },
     storage::{config::AppConfig, registry::SceneRegistry},
 };

@@ -108,18 +108,21 @@ Application orchestration.
 
 Application data types that do not depend on GTK or OBS crate types.
 
-- `audio.rs`: OBS audio input identity and volume state. Child
-  `audio/gain.rs`: `LinearGain` and `Decibels`, the two scales OBS reports a
-  level in, with the one gain-to-decibel formula; `VolumeDb`, the finite fader
-  level a volume command carries; `FADER_RANGE` (-100 to 0 dB, never a boost)
-  and `PRESET_RANGE` (0 to 20 linear, which a preset may store above 0 dB).
-- `control/values.rs`: the range-checked values a `ControlAction` carries:
-  `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
 - `appearance.rs`: the Appearance context. `appearance/theme.rs` holds
   `ThemeMode` and `ThemeId`, `appearance/language.rs` the UI `Language`,
   `appearance/motion.rs` the `MotionLevel`, and `appearance/preference.rs`
   `UiDensity`, `CustomCssPreference` and the persisted `ThemePreference`.
-  The root still re-exports the old flat names until P4-T13.
+- `audio.rs`: the Audio context. `audio/input.rs` holds OBS audio input
+  identity and volume state. `audio/gain.rs`: `LinearGain` and `Decibels`, the
+  two scales OBS reports a level in, with the one gain-to-decibel formula;
+  `VolumeDb`, the finite fader level a volume command carries; `FADER_RANGE`
+  (-100 to 0 dB, never a boost) and `PRESET_RANGE` (0 to 20 linear, which a
+  preset may store above 0 dB). `audio/meter.rs`: audio level readings in
+  decibels, the volume meter's zone thresholds, and the per-input level
+  snapshot. `audio/mixer.rs`: Mixer modes, persisted selection/grouping
+  preferences, and `MixerAudioRequest`, the fenced per-scene audio read that
+  `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
+  named input snapshots; `audio/preset/run.rs` a reviewed preset run.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).
@@ -133,13 +136,18 @@ Application data types that do not depend on GTK or OBS crate types.
   editor warns for any host it cannot prove local.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
-- `diagnostic.rs`: Doctor diagnostic model.
-- `graph.rs`: scene dependency graph.
-- `hotkey.rs`: Live scene-shortcut preferences, slot numbering, and the key
-  symbols and modifier sets shortcuts are matched against.
-- `icon.rs`: the curated catalogue of scene and audio-source icons, as the
-  stable keys persisted in the registry; `ui/presenters/icons.rs` maps each
-  key to its Nerd Fonts icon name.
+- `control/values.rs`: the range-checked values a `ControlAction` carries:
+  `TransitionDuration`, `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
+- `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
+  `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
+  Doctor and the graph page consume. `curation/icon.rs` is the curated
+  catalogue of scene and audio-source icons, as the stable keys persisted in
+  the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
+  name.
+- `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
+  the Doctor diagnostic model; `diagnostics/health.rs` (with `health/audio.rs`
+  and `health/events.rs`) turns recent OBS observations into sustained
+  alerts; `diagnostics/preflight.rs` holds preflight plans and checks.
 - `kernel.rs`: the shared kernel every context may use. It imports no other
   domain module, and `architecture_tests` enforces that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
@@ -148,7 +156,8 @@ Application data types that do not depend on GTK or OBS crate types.
   back from a known uuid to a reused name. `resolve` returns a `Resolution`
   (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and
   `targets_distinct` checks that no two references in one configured set share
-  a name or an identity. `operator_action::ActionTarget` is `ObsRef<String>`.
+  a name or an identity. `workspace::operator_action::ActionTarget` is
+  `ObsRef<String>`.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
@@ -156,11 +165,6 @@ Application data types that do not depend on GTK or OBS crate types.
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed
   set of states persisted as one lowercase word.
-- `meter.rs`: audio level readings in decibels, the volume meter's zone
-  thresholds, and the per-input level snapshot.
-- `mixer.rs`: Mixer modes, persisted selection/grouping preferences, and
-  `MixerAudioRequest`, the fenced per-scene audio read that `AppState`
-  issues and the controller echoes back.
 - `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
   and named OBS lists such as profiles and scene collections.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
@@ -179,8 +183,12 @@ Application data types that do not depend on GTK or OBS crate types.
   ordering fence behind the topology, active-audio and `Observations`
   revisions. It saturates at `u64::MAX`, so it never moves backwards, and
   `new()` admits the revision a controller event carries.
-- `role.rs`: local scene roles.
-- `scene.rs`: scene inventory.
+- `program.rs`: the Program context. `program/scene.rs` holds the scene
+  inventory, `program/role.rs` local scene roles, `program/graph.rs` the scene
+  dependency graph, `program/policy.rs` the `GraphDependencyPolicy` that says
+  which roles may nest which, and `program/hotkey.rs` Live scene-shortcut
+  preferences, slot numbering, and the key symbols and modifier sets
+  shortcuts are matched against.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`
@@ -189,9 +197,14 @@ Application data types that do not depend on GTK or OBS crate types.
   `n` times. `test_support/session_report.rs` holds
   `identifying_document()`, a report that quotes `ENDPOINT`, `HOST`,
   `CONNECTION_NAME` and `HOST_PATH` in every field that can carry them.
-- `workspace.rs`: the operating-view read messages. `WorkspaceRequest` asks
-  the controller for a scoped OBS read, `WorkspaceObservation` carries what
-  it saw, and `ThumbnailRequest` asks for one scene still.
+- `workspace.rs`: the Operating workspace context.
+  `workspace/request.rs` holds the operating-view read messages:
+  `WorkspaceRequest` asks the controller for a scoped OBS read,
+  `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
+  one scene still. `workspace/operator_action.rs` holds operator actions and
+  their `ActionTarget`, `workspace/operator_input.rs` observed operator
+  inputs, `workspace/action_shortcut.rs` action key bindings, and
+  `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
 
 `src/infra/`
 
@@ -402,9 +415,11 @@ session history lives in `$XDG_STATE_HOME/scenedeck/session-history.json` (norma
 passwords. Each connection's password lives in Secret Service. See
 [configuration](configuration.md) for schema, migration and persistence rules.
 
-The newer feature modules follow the same boundaries: `domain::{health,
-preflight,audio_preset,session_report,action_shortcut,operator_action}` define
-rules/evidence; `controller/state/` owns live state and reports;
+The newer feature modules follow the same boundaries:
+`domain::diagnostics::{health, preflight}`, `domain::audio::preset`,
+`domain::reporting::session_report` and
+`domain::workspace::{action_shortcut, operator_action}` define rules/evidence;
+`controller/state/` owns live state and reports;
 `controller/workspace/audio_presets.rs` owns scoped sequential writes; storage
 modules own files. Palette, shortcut, preflight, health, preset and report UI
 modules use NavigationContext. `ui/global_shortcuts/portal.rs` is an asynchronous

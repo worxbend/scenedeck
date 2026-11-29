@@ -1,9 +1,11 @@
 //! Explicit report exports. No connection configuration or credentials are read.
 
 use crate::domain::{
-    output_result::OutputResultStatus,
-    session_report::{ReportDocument, ReportEvent},
-    workflow::ActivityOrigin,
+    outputs::output_result::OutputResultStatus,
+    reporting::{
+        activity::ActivityOrigin,
+        session_report::{ReportDocument, ReportEvent},
+    },
 };
 use std::{io, path::Path};
 
@@ -180,9 +182,9 @@ fn csv(document: &ReportDocument) -> io::Result<String> {
 mod tests {
     use super::*;
     use crate::domain::{
-        output_result::{OutputResult, OutputResultKind},
-        session_report::SessionReport,
-        workflow::ScopeBinding,
+        kernel::scope::ScopeBinding,
+        outputs::output_result::{OutputResult, OutputResultKind},
+        reporting::session_report::SessionReport,
     };
 
     #[test]
@@ -253,8 +255,8 @@ mod tests {
 
     #[test]
     fn report_export_fixture_round_trips() {
-        crate::storage::golden::json_round_trip::<crate::domain::session_report::ReportDocument>(
-            include_str!("fixtures/report-export.json"),
-        );
+        crate::storage::golden::json_round_trip::<
+            crate::domain::reporting::session_report::ReportDocument,
+        >(include_str!("fixtures/report-export.json"));
     }
 }

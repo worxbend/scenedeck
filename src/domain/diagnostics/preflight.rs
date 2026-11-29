@@ -1,6 +1,6 @@
 //! Operator-defined readiness requirements, separate from the active collection.
 
-use crate::domain::operator_action::ActionTarget;
+use crate::domain::workspace::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,11 +39,10 @@ pub(crate) struct SavedPreflight {
 }
 
 use crate::domain::{
-    audio::AudioInput,
+    audio::{input::AudioInput, meter::InputLevelSnapshot},
     kernel::identity::{resolve, Resolution},
-    meter::InputLevelSnapshot,
-    operator_input::InputIdentity,
-    scene::Scene,
+    program::scene::Scene,
+    workspace::operator_input::InputIdentity,
 };
 use std::time::{Duration, Instant};
 
@@ -216,8 +215,8 @@ impl PreflightReview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::audio::meter::{ChannelLevel, InputLevels};
     use crate::domain::kernel::identity::ObsUuid;
-    use crate::domain::meter::{ChannelLevel, InputLevels};
     struct Fixture {
         plan: PreflightPlan,
         scenes: Vec<Scene>,

@@ -10,7 +10,7 @@ use std::iter;
 use thiserror::Error;
 
 use super::{RuleConfig, SceneEntry, SceneRegistry};
-use crate::domain::operator_action::{ActionTarget, OperatorAction};
+use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 
 const SCENE_LIMIT: usize = 2_000;
 const DECK_LIMIT: usize = 200;

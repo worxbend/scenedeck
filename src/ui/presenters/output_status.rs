@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use i18n_embed_fl::fl;
 
-use crate::domain::output::{OutputKind, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 
@@ -63,7 +63,7 @@ fn format_elapsed(since: Instant) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::output::OutputRunState;
+    use crate::domain::outputs::output::OutputRunState;
 
     fn output_status(active: bool, state: OutputRunState) -> OutputStatus {
         OutputStatus {

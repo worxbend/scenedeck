@@ -13,7 +13,7 @@ use i18n_embed_fl::fl;
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, TopologyStatus};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::diagnostic::{Diagnostic, DiagnosticSeverity};
+use crate::domain::diagnostics::diagnostic::{Diagnostic, DiagnosticSeverity};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
 use crate::services::doctor_service::DoctorService;
@@ -215,7 +215,7 @@ fn diagnostic_summary(diagnostics: &[Diagnostic]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{graph::SceneGraph, role::SceneRole, scene::Scene};
+    use crate::domain::program::{graph::SceneGraph, role::SceneRole, scene::Scene};
     use crate::infra::clock::Now;
 
     #[test]

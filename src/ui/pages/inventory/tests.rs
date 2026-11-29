@@ -1,12 +1,12 @@
 use super::{reordered_scene_ids, role_at, role_row};
-use crate::domain::role::SceneRole;
+use crate::domain::program::role::SceneRole;
 use crate::presentation::{program, LocalizedLabel};
 
 #[test]
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_scene_search_keeps_focus_empty_results_and_scope_fencing() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::Scene;
+        use crate::domain::program::scene::Scene;
         use crate::ui::test_support::{navigation, pump, pump_until};
         use adw::prelude::*;
         use std::time::Duration;
@@ -102,7 +102,7 @@ fn native_scene_search_keeps_focus_empty_results_and_scope_fencing() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_scene_tags_and_favorite_preserve_editor_and_reject_retired_callbacks() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::Scene;
+        use crate::domain::program::scene::Scene;
         use crate::ui::test_support::{navigation, pump, pump_until};
         use adw::prelude::*;
         use std::time::Duration;
@@ -188,7 +188,7 @@ fn native_scene_tags_and_favorite_preserve_editor_and_reject_retired_callbacks()
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_retained_identity_is_literal_and_removable_without_changing_replacement() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::{Scene, SceneInventory};
+        use crate::domain::program::scene::{Scene, SceneInventory};
         use adw::prelude::*;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let name = "<b>Old camera & guest</b>";
@@ -272,14 +272,12 @@ fn native_inventory_rebuild_releases_yaml_rows_and_root() {
         use std::time::Duration;
         let (nav, stack, _runtime, _events) = navigation();
         for id in ["Intro", "Main"] {
-            nav.state
-                .borrow_mut()
-                .scene_inventory
-                .scenes
-                .push(crate::domain::scene::Scene {
+            nav.state.borrow_mut().scene_inventory.scenes.push(
+                crate::domain::program::scene::Scene {
                     uuid: None,
                     id: id.into(),
-                });
+                },
+            );
         }
         nav.state
             .borrow_mut()
@@ -348,7 +346,7 @@ fn every_role_round_trips_through_dropdown_including_unassigned() {
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
 fn native_unchanged_inventory_refresh_keeps_rows_and_open_popovers() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::Scene;
+        use crate::domain::program::scene::Scene;
         use crate::ui::test_support::{navigation, pump};
         use adw::prelude::*;
         use std::time::Duration;
@@ -396,7 +394,7 @@ fn native_unchanged_inventory_refresh_keeps_rows_and_open_popovers() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_changes_reconcile_without_replacing_the_page() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::Scene;
+        use crate::domain::program::scene::Scene;
         use crate::ui::test_support::{navigation, pump};
         use adw::prelude::*;
         use std::time::Duration;
@@ -561,7 +559,7 @@ fn capture(window: &gtk4::Window, name: &str) {
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
 fn native_inventory_rows_reflow_without_horizontal_scrolling() {
     crate::ui::native_test!(|| {
-        use crate::domain::{appearance::Language, scene::Scene};
+        use crate::domain::{appearance::language::Language, program::scene::Scene};
         use crate::ui::test_support::{navigation, pump};
         use adw::prelude::*;
         use std::time::Duration;
@@ -747,7 +745,7 @@ fn native_inventory_rows_reflow_without_horizontal_scrolling() {
 #[ignore = "requires a disposable GTK display and isolated XDG paths"]
 fn native_inventory_keyboard_reorder_preserves_focus_and_admits_edits() {
     crate::ui::native_test!(|| {
-        use crate::domain::scene::Scene;
+        use crate::domain::program::scene::Scene;
         use crate::ui::test_support::{navigation, pump};
         use adw::prelude::*;
         use std::time::Duration;
@@ -871,9 +869,9 @@ fn dropping_scene_on_itself_does_not_reorder() {
 // exposes today: the widget names other code finds, their labels and their
 // sensitivity. Splitting this file must keep every one of them.
 
-fn scenes(ids: &[&str]) -> Vec<crate::domain::scene::Scene> {
+fn scenes(ids: &[&str]) -> Vec<crate::domain::program::scene::Scene> {
     ids.iter()
-        .map(|id| crate::domain::scene::Scene {
+        .map(|id| crate::domain::program::scene::Scene {
             id: (*id).into(),
             uuid: None,
         })

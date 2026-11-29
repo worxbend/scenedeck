@@ -17,11 +17,11 @@ use gtk4::{
 };
 use i18n_embed_fl::fl;
 
-use crate::domain::graph::{EdgeStatus, SceneGraph};
+use crate::domain::curation::snapshot::SceneRegistrySnapshot;
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::registry::SceneRegistrySnapshot;
-use crate::domain::role::SceneRole;
-use crate::domain::scene::SceneInventory;
+use crate::domain::program::graph::{EdgeStatus, SceneGraph};
+use crate::domain::program::role::SceneRole;
+use crate::domain::program::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
 use crate::services::graph_service::classify_edge;
@@ -790,8 +790,8 @@ mod tests {
     use std::collections::BTreeMap;
 
     use crate::domain::connection::status::ObsStatus;
-    use crate::domain::registry::SceneMetadata;
-    use crate::domain::scene::Scene;
+    use crate::domain::curation::snapshot::SceneMetadata;
+    use crate::domain::program::scene::Scene;
 
     #[test]
     #[ignore = "requires a native GTK display"]

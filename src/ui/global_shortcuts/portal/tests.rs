@@ -323,10 +323,12 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
         use crate::{
             controller::state::Page,
             domain::{
-                action_shortcut::{ActionBinding, ActionShortcut},
-                hotkey::Modifiers,
                 kernel::identity::ObsUuid,
-                operator_action::{ActionTarget, OperatorAction},
+                program::hotkey::Modifiers,
+                workspace::{
+                    action_shortcut::{ActionBinding, ActionShortcut},
+                    operator_action::{ActionTarget, OperatorAction},
+                },
             },
         };
         let fixture = glib::MainContext::default().block_on(Fixture::new());

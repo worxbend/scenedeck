@@ -5,7 +5,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     capabilities::ObsCapability,
     control::ControlAction,
-    output::{OutputKind, OutputRunState, OutputStatus},
+    outputs::output::{OutputKind, OutputRunState, OutputStatus},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;

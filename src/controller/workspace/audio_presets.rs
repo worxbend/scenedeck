@@ -2,7 +2,7 @@
 use super::*;
 use crate::{
     controller::lifecycle::OperationKind,
-    domain::{audio_preset::*, operator_input::resolve_input},
+    domain::{audio::preset::*, workspace::operator_input::resolve_input},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 

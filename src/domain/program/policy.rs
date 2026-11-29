@@ -1,6 +1,6 @@
 //! Which scene roles may nest which: the scene graph dependency policy.
 
-use crate::domain::role::SceneRole;
+use crate::domain::program::role::SceneRole;
 
 /// Typed role dependency rule.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

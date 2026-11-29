@@ -7,13 +7,13 @@ use crate::controller::state::{
     AppState, MixerAudioRefreshTransition, MixerVisibleAudioStatus, Page, TopologyStatus,
     WorkspaceState,
 };
-use crate::domain::appearance::ThemeMode;
+use crate::domain::appearance::theme::ThemeMode;
+use crate::domain::audio::meter::InputLevels;
+use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::graph::SceneGraph;
-use crate::domain::meter::InputLevels;
-use crate::domain::mixer::{MixerAudioRequest, MixerMode};
-use crate::domain::output::OutputStatus;
+use crate::domain::outputs::output::OutputStatus;
+use crate::domain::program::graph::SceneGraph;
 use crate::domain::test_support::revision::generation;
 use crate::infra::clock::Now;
 
@@ -21,7 +21,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     state
         .scene_inventory
         .scenes
-        .push(crate::domain::scene::Scene {
+        .push(crate::domain::program::scene::Scene {
             uuid: None,
             id: "A".into(),
         });
@@ -76,18 +76,18 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     };
     let scope = state.workflow_scope();
     state.workspace.output_results.request(
-        crate::domain::output_result::OutputResultKind::RecordingStop,
+        crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
         scope.clone(),
         1,
     );
     state.workspace.output_results.observe(
-        crate::domain::output_result::OutputResultKind::ReplaySave,
+        crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
         scope,
         Some("old-replay.mkv".into()),
         2,
     );
     state.workspace.log(
-        crate::domain::workflow::ActivityOrigin::Observed,
+        crate::domain::reporting::activity::ActivityOrigin::Observed,
         "old observation".into(),
         0,
     );
@@ -131,11 +131,11 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     assert_eq!(history.len(), 2);
     assert_eq!(
         history[0].status,
-        crate::domain::output_result::OutputResultStatus::Unconfirmed
+        crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed
     );
     assert_eq!(
         history[1].status,
-        crate::domain::output_result::OutputResultStatus::Observed
+        crate::domain::outputs::output_result::OutputResultStatus::Observed
     );
     assert_eq!(history[1].path.as_deref(), Some("old-replay.mkv"));
     assert_eq!(workspace.activity.entries[0].description, "old observation");
@@ -143,7 +143,7 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
 
 #[test]
 fn connecting_resets_outputs_to_unknown_and_records_the_session() {
-    use crate::domain::output::OutputRunState;
+    use crate::domain::outputs::output::OutputRunState;
     let mut state = app_state();
     state.stream_status = OutputStatus::new(true, OutputRunState::Active);
     let status = state.apply_connected(
@@ -289,7 +289,7 @@ fn session_and_collection_invalidation_preserve_local_preferences() {
         state.mixer.selected_scene = Some("Preferred".into());
         state.mixer.pinned_scene = Some("Pinned".into());
         state.mixer.search = "microphone".into();
-        state.mixer.grouping = crate::domain::mixer::MixerGrouping::ScenePath;
+        state.mixer.grouping = crate::domain::audio::mixer::MixerGrouping::ScenePath;
         let before = state.clone();
         seed_session_observations(&mut state);
         seed_collection_observations(&mut state);

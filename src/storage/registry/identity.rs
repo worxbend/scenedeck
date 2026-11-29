@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::{SceneEntry, SceneRegistry};
-use crate::domain::scene::SceneInventory;
+use crate::domain::program::scene::SceneInventory;
 
 /// Retained curation is not applied to any scene until its identity is unambiguous.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,7 +133,7 @@ impl SceneRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{role::SceneRole, scene::Scene};
+    use crate::domain::program::{role::SceneRole, scene::Scene};
 
     fn inventory(scenes: &[(&str, &str)]) -> SceneInventory {
         SceneInventory {

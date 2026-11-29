@@ -6,8 +6,8 @@ use crate::controller::state::{
     previous_scene_for_inventory_update, ActiveAudioStatus, TopologyStatus,
 };
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::graph::SceneGraph;
-use crate::domain::scene::SceneInventory;
+use crate::domain::program::graph::SceneGraph;
+use crate::domain::program::scene::SceneInventory;
 use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 

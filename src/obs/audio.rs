@@ -7,7 +7,7 @@ use obws::error::Error;
 use obws::requests::{inputs::InputId, scenes::SceneId};
 use obws::responses::{scene_items::SourceType, StatusCode};
 
-use crate::domain::audio::{AudioInput, AudioSourceScope};
+use crate::domain::audio::input::{AudioInput, AudioSourceScope};
 use crate::domain::kernel::identity::SceneName;
 use crate::infra::error::AppError;
 
@@ -33,9 +33,10 @@ impl ObsClient {
     /// One complete identity read, shared by audio and targeted operator reads.
     pub(crate) async fn get_input_catalog(
         &self,
-    ) -> Result<Vec<crate::domain::operator_input::InputIdentity>, AppError> {
+    ) -> Result<Vec<crate::domain::workspace::operator_input::InputIdentity>, AppError> {
         use crate::domain::{
-            kernel::identity::ObsUuid, operator_action::ActionTarget, operator_input::InputIdentity,
+            kernel::identity::ObsUuid,
+            workspace::{operator_action::ActionTarget, operator_input::InputIdentity},
         };
         let inputs = self
             .request(self.inner.inputs().list(None))
@@ -60,7 +61,7 @@ impl ObsClient {
 
     pub(crate) async fn get_audio_for_catalog(
         &self,
-        inventory: &[crate::domain::operator_input::InputIdentity],
+        inventory: &[crate::domain::workspace::operator_input::InputIdentity],
     ) -> Result<Vec<AudioInput>, AppError> {
         let sources = inventory
             .iter()

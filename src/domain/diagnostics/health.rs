@@ -2,11 +2,7 @@
 pub(crate) mod audio;
 mod events;
 
-// Path from before the workspace context. P4-T13 moves the remaining callers
-// to workspace::audio_rule and deletes this.
-pub(crate) use crate::domain::workspace::audio_rule::AudioRule;
-
-use crate::domain::stats::{ObsStats, StreamHealth};
+use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},

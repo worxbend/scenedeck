@@ -8,7 +8,7 @@ use crate::controller::event::OutputCommandFailureRecovery;
 use crate::controller::state::Page;
 use crate::controller::test_support::output;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::clock::Now;
 
 fn command_failure_recovery(
@@ -119,8 +119,8 @@ fn output_commands_log_intent_and_only_a_settled_live_recording_opens_a_stop_tic
 fn output_events_track_clocks_paths_and_the_recording_stop_ticket() {
     use crate::controller::command::AppCommand;
     use crate::controller::event::{AppEvent, OutputCommandFailureRecovery};
-    use crate::domain::output::OutputKind;
-    use crate::domain::output_result::OutputResultStatus;
+    use crate::domain::outputs::output::OutputKind;
+    use crate::domain::outputs::output_result::OutputResultStatus;
     let mut state = app_state();
     let active = OutputStatus::new(true, OutputRunState::Active);
 

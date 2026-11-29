@@ -6,8 +6,10 @@ use super::{
 };
 use crate::{
     controller::state::{AppState, BookmarkError},
-    domain::bookmark::{Bookmark, RecordingTime, NAME_LIMIT},
-    domain::connection::status::ObsStatus,
+    domain::{
+        connection::status::ObsStatus,
+        reporting::bookmark::{Bookmark, RecordingTime, NAME_LIMIT},
+    },
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
@@ -467,7 +469,7 @@ mod tests {
         controller::event::AppEvent,
         domain::{
             obs::ConnectionInfo,
-            output::{OutputKind, OutputRunState, OutputStatus},
+            outputs::output::{OutputKind, OutputRunState, OutputStatus},
         },
     };
 
@@ -659,7 +661,9 @@ mod tests {
     #[ignore = "requires isolated GTK and temporary XDG files"]
     fn native_bookmarks_load_failure_retry_and_large_text_layout() {
         crate::ui::native_test!(|| {
-            crate::infra::i18n::init(crate::domain::appearance::Language::Uk.locale_tag());
+            crate::infra::i18n::init(
+                crate::domain::appearance::language::Language::Uk.locale_tag(),
+            );
             gtk4::Settings::default()
                 .unwrap()
                 .set_gtk_font_name(Some("Sans 22"));

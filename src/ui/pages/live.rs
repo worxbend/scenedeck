@@ -12,9 +12,9 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
-use crate::domain::hotkey::{slot_badge, SceneHotkeyConfig};
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::{connection::status::ObsStatus, scene::SceneInventory};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::program::hotkey::{slot_badge, SceneHotkeyConfig};
+use crate::domain::{connection::status::ObsStatus, program::scene::SceneInventory};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{hotkey::shortcut_label, LocalizedLabel};
 use crate::storage::config::OutputConfig;
@@ -47,8 +47,8 @@ struct AudioPresentation {
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,
-    scope: crate::domain::workflow::ScopeBinding,
-    language: crate::domain::appearance::Language,
+    scope: crate::domain::kernel::scope::ScopeBinding,
+    language: crate::domain::appearance::language::Language,
     inputs: Vec<(String, String, String)>,
 }
 
@@ -57,8 +57,8 @@ struct ScenePresentation {
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,
-    scope: crate::domain::workflow::ScopeBinding,
-    language: crate::domain::appearance::Language,
+    scope: crate::domain::kernel::scope::ScopeBinding,
+    language: crate::domain::appearance::language::Language,
     images: bool,
     has_scenes: bool,
     hotkeys: SceneHotkeyConfig,
@@ -70,7 +70,7 @@ struct ScenePresentation {
 struct SceneCardPresentation {
     id: String,
     slot: usize,
-    role: Option<crate::domain::role::SceneRole>,
+    role: Option<crate::domain::program::role::SceneRole>,
     icon: Option<String>,
     accent: Option<String>,
 }
@@ -805,7 +805,7 @@ pub(crate) fn set_hotkey_hint(handle: &LivePageHandle, text: Option<&str>) {
 /// or the connection is reset.
 pub(crate) fn rebuild_audio_cards(
     handle: &LivePageHandle,
-    inputs: &[crate::domain::audio::AudioInput],
+    inputs: &[crate::domain::audio::input::AudioInput],
     nav: &NavigationContext,
 ) {
     let (presentation, notice, loading) = {

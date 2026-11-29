@@ -6,7 +6,7 @@
 
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::controller::state::AppState;
-use crate::domain::output::{OutputKind, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputStatus};
 
 /// The output whose state a command on `kind` must leave alone.
 pub(crate) fn other(kind: OutputKind) -> OutputKind {

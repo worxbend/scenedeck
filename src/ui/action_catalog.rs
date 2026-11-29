@@ -5,7 +5,7 @@ use crate::domain::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::{ControlAction, MediaAction};
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
-use crate::domain::operator_action::{ActionTarget, OperatorAction};
+use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
@@ -49,7 +49,7 @@ fn inputs(state: &AppState) -> Vec<ActionTarget> {
 fn observed_input<'a>(
     state: &'a AppState,
     target: &ActionTarget,
-) -> Option<&'a crate::domain::operator_input::InputObservation> {
+) -> Option<&'a crate::domain::workspace::operator_input::InputObservation> {
     state
         .workspace
         .operator_inputs
@@ -99,7 +99,7 @@ pub(super) fn observed_label(state: &AppState, action: &OperatorAction) -> Optio
         | OperatorAction::SetFilterEnabled { target, .. }
         | OperatorAction::ToggleFilter { target, .. } => {
             let inventory = state.workspace.input_catalog.as_ref()?.as_ref().ok()?;
-            let input = crate::domain::operator_input::resolve_input(inventory, target)?;
+            let input = crate::domain::workspace::operator_input::resolve_input(inventory, target)?;
             match action {
                 OperatorAction::OpenSource { .. } => Some(fl!(LANGUAGE_LOADER, "quick-ready")),
                 OperatorAction::SetMuted { .. } | OperatorAction::ToggleMuted { .. } => {

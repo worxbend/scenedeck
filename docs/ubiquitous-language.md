@@ -129,7 +129,7 @@ _Avoid_: workspace (bare), registry.
 The content of a show workspace: scene roles, order, accent colors, icons,
 retained scenes, decks, filters, operator setup and audio setup.
 Today: `SceneRegistry` (the storage DTO, also used as the aggregate) and
-`domain::registry::SceneRegistrySnapshot`.
+`domain::curation::snapshot::SceneRegistrySnapshot`.
 Target: `ShowCuration` in the domain, `SceneRegistryDto` in storage
 *(planned)*.
 _Avoid_: registry, scene registry.

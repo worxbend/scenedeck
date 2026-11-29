@@ -10,9 +10,11 @@ use std::path::{Path, PathBuf};
 use i18n_embed_fl::fl;
 use serde::{Deserialize, Serialize};
 
-use crate::domain::appearance::{Language, ThemeMode, ThemePreference};
-use crate::domain::hotkey::SceneHotkeyConfig;
-use crate::domain::mixer::MixerSelection;
+use crate::domain::appearance::{
+    language::Language, preference::ThemePreference, theme::ThemeMode,
+};
+use crate::domain::audio::mixer::MixerSelection;
+use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::{schema_version, xdg};
 
@@ -25,7 +27,7 @@ pub(crate) use connections::SavedConnection;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
-    pub(crate) session_history: crate::domain::session_report::HistoryPolicy,
+    pub(crate) session_history: crate::domain::reporting::session_report::HistoryPolicy,
     #[serde(default = "default_version")]
     pub version: u32,
     #[serde(default)]
@@ -38,7 +40,7 @@ pub struct AppConfig {
     pub(crate) connections: Vec<SavedConnection>,
     /// Readiness expectations keyed by saved connection and actual endpoint.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) preflight_plans: Vec<crate::domain::preflight::SavedPreflight>,
+    pub(crate) preflight_plans: Vec<crate::domain::diagnostics::preflight::SavedPreflight>,
     /// Endpoint eligible to adopt the pre-workspace registry once.
     #[serde(default)]
     pub legacy_registry_endpoint: Option<String>,

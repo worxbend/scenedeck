@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::controller::test_support::deps::NoPassword;
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
 use crate::ui::window::*;
 use std::time::Instant;
 
@@ -19,14 +19,15 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 obs_version: "fixture".into(),
             };
             state.scene_collections.current = Some("Fixture".into());
-            state.scene_inventory.scenes = vec![crate::domain::scene::Scene {
+            state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Main".into(),
             }];
             state.scene_inventory.current_id = Some("Main".into());
-            state
-                .registry
-                .set_scene_role("Main", Some(crate::domain::role::SceneRole::Primary));
+            state.registry.set_scene_role(
+                "Main",
+                Some(crate::domain::program::role::SceneRole::Primary),
+            );
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.snapshot = Some(Default::default());
             state.workspace.snapshot.as_mut().unwrap().studio.enabled = Some(false);
@@ -35,20 +36,25 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 Some("Main".into()),
                 Ok(vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)]),
             );
-            let target = crate::domain::operator_action::ActionTarget {
+            let target = crate::domain::workspace::operator_action::ActionTarget {
                 name: "Mic".into(),
                 uuid: None,
             };
-            state.workspace.input_catalog =
-                Some(Ok(vec![crate::domain::operator_input::InputIdentity {
+            state.workspace.input_catalog = Some(Ok(vec![
+                crate::domain::workspace::operator_input::InputIdentity {
                     target: target.clone(),
                     kind: "audio".into(),
-                }]));
+                },
+            ]));
             state.workspace.audio = vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)];
-            state.registry.quick_actions = vec![crate::domain::operator_action::OperatorPin {
-                action: crate::domain::operator_action::OperatorAction::ToggleMuted { target },
-                enabled: true,
-            }];
+            state.registry.quick_actions =
+                vec![crate::domain::workspace::operator_action::OperatorPin {
+                    action:
+                        crate::domain::workspace::operator_action::OperatorAction::ToggleMuted {
+                            target,
+                        },
+                    enabled: true,
+                }];
             state
                 .capabilities
                 .extend([crate::domain::capabilities::ObsCapability::SetInputMute]);
@@ -318,14 +324,15 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
             state.capabilities = [crate::domain::capabilities::ObsCapability::GetSourceScreenshot]
                 .into_iter()
                 .collect();
-            state.scene_inventory.scenes = vec![crate::domain::scene::Scene {
+            state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Main".into(),
             }];
             state.scene_inventory.current_id = Some("Main".into());
-            state
-                .registry
-                .set_scene_role("Main", Some(crate::domain::role::SceneRole::Primary));
+            state.registry.set_scene_role(
+                "Main",
+                Some(crate::domain::program::role::SceneRole::Primary),
+            );
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.snapshot = Some(Default::default());
         }

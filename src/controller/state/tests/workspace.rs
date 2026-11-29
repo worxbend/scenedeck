@@ -50,7 +50,7 @@ fn studio_and_virtual_camera_echoes_patch_the_snapshot_and_mark_dirty() {
 fn every_visible_workspace_mutation_advances_the_revision() {
     let mut workspace = WorkspaceState::default();
     workspace.log(
-        crate::domain::workflow::ActivityOrigin::Failed,
+        crate::domain::reporting::activity::ActivityOrigin::Failed,
         "stream failed".into(),
         0,
     );

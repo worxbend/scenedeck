@@ -9,7 +9,7 @@ fn native_preflight_continuation_honors_current_output_confirmation_once() {
         connected(&nav);
         save_plan(
             &nav,
-            crate::domain::preflight::PreflightPlan {
+            crate::domain::diagnostics::preflight::PreflightPlan {
                 review_before_output: true,
                 ..Default::default()
             },
@@ -205,10 +205,10 @@ fn short_windows_collapse_audio_until_expanded() {
     assert!(!audio_collapsed(true, true));
     assert!(!audio_collapsed(false, false));
 }
-use crate::domain::hotkey::SceneHotkeyStyle;
-use crate::domain::output::OutputRunState;
-use crate::domain::role::SceneRole;
-use crate::domain::scene::Scene;
+use crate::domain::outputs::output::OutputRunState;
+use crate::domain::program::hotkey::SceneHotkeyStyle;
+use crate::domain::program::role::SceneRole;
+use crate::domain::program::scene::Scene;
 use crate::storage::registry::SceneEntry;
 
 #[test]
@@ -216,7 +216,7 @@ use crate::storage::registry::SceneEntry;
 fn native_audio_refresh_retains_controls_until_their_owner_changes() {
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
-        let input = crate::domain::audio::AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        let input = crate::domain::audio::input::AudioInput::new("Mic".into(), false, 0.5, -6.0);
         nav.state.borrow_mut().set_current_program("Main".into());
         nav.state
             .borrow_mut()
@@ -251,7 +251,8 @@ fn native_audio_refresh_retains_controls_until_their_owner_changes() {
             root,
             "Program changed the layout before membership arrived"
         );
-        let other = crate::domain::audio::AudioInput::new("Other input".into(), false, 1.0, 0.0);
+        let other =
+            crate::domain::audio::input::AudioInput::new("Other input".into(), false, 1.0, 0.0);
         let inputs = vec![input.clone(), other];
         nav.state
             .borrow_mut()
@@ -281,7 +282,7 @@ fn native_active_audio_readiness_retains_loading_but_retires_failed_controls() {
             state.set_current_program("A".into());
             state.apply_active_audio(
                 Some("A".into()),
-                Ok(vec![crate::domain::audio::AudioInput::new(
+                Ok(vec![crate::domain::audio::input::AudioInput::new(
                     "MicA".into(),
                     false,
                     0.5,

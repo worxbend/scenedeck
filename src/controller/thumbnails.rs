@@ -1,7 +1,7 @@
 //! Independent bounded scene stills. A single task never blocks workspace mutations.
 use crate::{
     controller::{event::AppEvent, runtime::budgets::THUMBNAIL_BUDGET},
-    domain::{workflow::ScopeBinding, workspace::ThumbnailRequest},
+    domain::{kernel::scope::ScopeBinding, workspace::request::ThumbnailRequest},
     obs::client::ObsClient,
 };
 use std::sync::{

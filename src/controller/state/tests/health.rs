@@ -6,12 +6,12 @@ use super::fixtures::app_state;
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::controller::state::AppState;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::clock::Now;
 
 #[test]
 fn delayed_output_publication_uses_source_times_for_stop_correlation() {
-    use crate::{controller::event::AppEvent, domain::health::AlertKind};
+    use crate::{controller::event::AppEvent, domain::diagnostics::health::AlertKind};
     let start = Instant::now() - std::time::Duration::from_secs(90);
     for (stop_second, expected_incident) in [(5, false), (32, true), (0, true)] {
         let mut state = app_state();
@@ -58,7 +58,7 @@ fn delayed_output_publication_uses_source_times_for_stop_correlation() {
 fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks() {
     use crate::{
         controller::{command::AppCommand, event::AppEvent},
-        domain::{health::AlertKind, obs::ConnectionInfo},
+        domain::{diagnostics::health::AlertKind, obs::ConnectionInfo},
     };
     let info = || ConnectionInfo {
         connection_id: "test".into(),

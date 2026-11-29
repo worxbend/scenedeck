@@ -1,6 +1,6 @@
 //! Copyable OBS-host output evidence, separate from command acknowledgement.
 
-use crate::domain::output_result::{OutputResultKind, OutputResultStatus};
+use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use adw::prelude::*;
@@ -52,7 +52,7 @@ pub(crate) fn build(nav: &NavigationContext) -> gtk4::Widget {
     expander.upcast()
 }
 
-fn populate(root: &GtkBox, entries: Vec<crate::domain::output_result::OutputResult>) {
+fn populate(root: &GtkBox, entries: Vec<crate::domain::outputs::output_result::OutputResult>) {
     let note = Label::builder()
         .label(fl!(LANGUAGE_LOADER, "output-results-detail"))
         .wrap(true)

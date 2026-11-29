@@ -300,24 +300,24 @@ mod tests {
         registry.save_deck("Show", registry.scene_filter.clone());
         registry
             .action_bindings
-            .push(crate::domain::action_shortcut::ActionBinding {
-                shortcut: crate::domain::action_shortcut::ActionShortcut {
+            .push(crate::domain::workspace::action_shortcut::ActionBinding {
+                shortcut: crate::domain::workspace::action_shortcut::ActionShortcut {
                     key: "F8".into(),
-                    modifiers: crate::domain::hotkey::Modifiers::NONE,
+                    modifiers: crate::domain::program::hotkey::Modifiers::NONE,
                 },
-                action: crate::domain::operator_action::OperatorAction::SaveReplay,
+                action: crate::domain::workspace::operator_action::OperatorAction::SaveReplay,
                 enabled: true,
             });
         registry
             .quick_actions
-            .push(crate::domain::operator_action::OperatorPin {
-                action: crate::domain::operator_action::OperatorAction::SaveReplay,
+            .push(crate::domain::workspace::operator_action::OperatorPin {
+                action: crate::domain::workspace::operator_action::OperatorAction::SaveReplay,
                 enabled: true,
             });
         registry
             .audio_alerts
-            .push(crate::domain::health::AudioRule {
-                target: crate::domain::operator_action::ActionTarget {
+            .push(crate::domain::workspace::audio_rule::AudioRule {
+                target: crate::domain::workspace::operator_action::ActionTarget {
                     name: "Mic".into(),
                     uuid: crate::domain::kernel::identity::ObsUuid::new("mic-one"),
                 },

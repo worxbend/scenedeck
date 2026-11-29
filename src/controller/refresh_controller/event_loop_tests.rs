@@ -14,7 +14,7 @@ use super::{run_event_loop, TRANSPORT_PUBLICATION_CAPACITY};
 use crate::controller::event::AppEvent;
 use crate::controller::event_sender::EventSender;
 use crate::controller::lifecycle::SessionScope;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::obs::client::ObsClient;
 use crate::obs::testing::scripted::{EventFeed, RequestCounts, ScriptedObs};
 use crate::obs::testing::wire::{self, Reply};

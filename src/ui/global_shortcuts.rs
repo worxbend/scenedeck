@@ -4,7 +4,7 @@ mod portal;
 
 use super::{action_catalog, action_shortcuts, navigation::NavigationContext};
 use crate::{
-    controller::state::AppState, domain::action_shortcut::ActionBinding,
+    controller::state::AppState, domain::workspace::action_shortcut::ActionBinding,
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
@@ -410,10 +410,12 @@ pub(super) fn controls(nav: &NavigationContext) -> gtk4::Box {
 mod tests {
     use super::*;
     use crate::domain::{
-        action_shortcut::ActionShortcut,
-        hotkey::Modifiers,
         kernel::identity::ObsUuid,
-        operator_action::{ActionTarget, OperatorAction},
+        program::hotkey::Modifiers,
+        workspace::{
+            action_shortcut::ActionShortcut,
+            operator_action::{ActionTarget, OperatorAction},
+        },
     };
 
     #[test]

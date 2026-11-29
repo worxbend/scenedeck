@@ -1,6 +1,6 @@
 //! Readiness plans belong to the actual connection, independently of collection.
 use super::AppConfig;
-use crate::domain::preflight::PreflightPlan;
+use crate::domain::diagnostics::preflight::PreflightPlan;
 
 impl AppConfig {
     pub(crate) fn preflight_plan(
@@ -20,7 +20,7 @@ impl AppConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::preflight::SavedPreflight;
+    use crate::domain::diagnostics::preflight::SavedPreflight;
     #[test]
     fn plans_round_trip_with_connection_and_endpoint_isolation() {
         let mut config: AppConfig = serde_json::from_str("{}").unwrap();

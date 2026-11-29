@@ -18,7 +18,7 @@ use crate::controller::app_controller::AppController;
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, Page};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::workflow::ScopeBinding;
+use crate::domain::kernel::scope::ScopeBinding;
 use crate::infra::clock::Now;
 use crate::ui::presenters::page::page_id;
 
@@ -280,7 +280,7 @@ mod tests {
     use super::{NavigationBinding, NavigationContext, ReentrantUpdate};
     use crate::controller::app_controller::AppController;
     use crate::controller::{state::Page, test_support::state::app_state};
-    use crate::domain::workflow::ScopeBinding;
+    use crate::domain::kernel::scope::ScopeBinding;
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicBool, Ordering};

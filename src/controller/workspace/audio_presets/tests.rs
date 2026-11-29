@@ -1,6 +1,6 @@
 use super::*;
 use crate::domain::kernel::identity::ObsUuid;
-use crate::domain::operator_action::ActionTarget;
+use crate::domain::workspace::operator_action::ActionTarget;
 use crate::obs::testing::scripted::ScriptedObs;
 use crate::obs::testing::wire::{self, Reply};
 use serde_json::{json, Value};

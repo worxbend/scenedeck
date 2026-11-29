@@ -20,7 +20,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/stats.rs", 912),
     ("ui/widgets/audio_card.rs", 883),
     ("ui/widgets/operating_panel.rs", 1464),
-    ("ui/window.rs", 1519),
+    ("ui/window.rs", 1518),
 ];
 
 /// Production files stay small enough to read in one sitting.

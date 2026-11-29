@@ -5,8 +5,8 @@ use serde_json::json;
 #[tokio::test]
 async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
     use crate::domain::kernel::identity::ObsUuid;
-    use crate::domain::operator_action::ActionTarget;
-    use crate::domain::operator_input::InputRead;
+    use crate::domain::workspace::operator_action::ActionTarget;
+    use crate::domain::workspace::operator_input::InputRead;
     let uuid = "00000000-0000-0000-0000-000000000001";
     let target = ActionTarget {
         name: "Old name".into(),
@@ -75,8 +75,8 @@ async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
 #[tokio::test]
 async fn operator_read_failure_cannot_hide_filters_or_dispatch_invalid_identity() {
     use crate::domain::kernel::identity::ObsUuid;
-    use crate::domain::operator_action::ActionTarget;
-    use crate::domain::operator_input::InputRead;
+    use crate::domain::workspace::operator_action::ActionTarget;
+    use crate::domain::workspace::operator_input::InputRead;
     let (client, server) = ScriptedObs::ordered(vec![
         (
             "GetInputList",

@@ -1,6 +1,6 @@
 //! Explicit operator bookmarks, independent of optional automatic session history.
 
-use crate::domain::bookmark::{valid_name, Bookmark, BOOKMARK_LIMIT};
+use crate::domain::reporting::bookmark::{valid_name, Bookmark, BOOKMARK_LIMIT};
 use serde::{Deserialize, Serialize};
 use std::{io, path::Path};
 

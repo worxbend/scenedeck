@@ -2,10 +2,10 @@ use super::*;
 use crate::infra::clock::Now;
 use crate::{
     domain::{
+        diagnostics::preflight::SavedPreflight,
         kernel::identity::ObsUuid,
-        operator_action::ActionTarget,
-        output::{OutputKind, OutputStatus},
-        preflight::SavedPreflight,
+        outputs::output::{OutputKind, OutputStatus},
+        workspace::operator_action::ActionTarget,
     },
     ui::test_support::{navigation, pump, pump_until},
 };
@@ -78,7 +78,7 @@ pub(crate) fn save_plan(nav: &NavigationContext, plan: PreflightPlan) {
 }
 fn signal(nav: &NavigationContext) {
     nav.state.borrow_mut().audio_levels.update_at(
-        vec![crate::domain::meter::InputLevels::from_mul(
+        vec![crate::domain::audio::meter::InputLevels::from_mul(
             "Microphone".into(),
             &[[0.5; 3]],
         )],

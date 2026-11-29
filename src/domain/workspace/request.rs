@@ -1,12 +1,12 @@
 //! Operating-view reads the GTK state asks the controller for, and what the
 //! controller observed in OBS to answer them.
 
-use crate::domain::audio::AudioInput;
+use crate::domain::audio::input::AudioInput;
 use crate::domain::control::{ControlSnapshot, SourceDetail, SourceItem, WorkspaceWarning};
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::operator_input::{InputIdentity, InputObservation, InputRead};
-use crate::domain::output::OutputStatus;
-use crate::domain::workflow::ScopeBinding;
+use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::outputs::output::OutputStatus;
+use crate::domain::workspace::operator_input::{InputIdentity, InputObservation, InputRead};
 use std::time::Instant;
 
 #[derive(Debug, Clone)]

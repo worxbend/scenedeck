@@ -5,9 +5,9 @@
 
 use futures_util::StreamExt;
 
+use crate::domain::audio::meter::InputLevels;
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::meter::InputLevels;
-use crate::domain::output::OutputStatus;
+use crate::domain::outputs::output::OutputStatus;
 use crate::obs::mapper;
 
 /// Owned OBS event stream that yields normalized SceneDeck events.

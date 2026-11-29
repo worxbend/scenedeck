@@ -57,10 +57,10 @@ fn inventory_role_selector(widget: &gtk4::Widget) -> Option<gtk4::DropDown> {
     None
 }
 
-fn set_inventory_role(page: &gtk4::Widget, role: crate::domain::role::SceneRole) {
+fn set_inventory_role(page: &gtk4::Widget, role: crate::domain::program::role::SceneRole) {
     iterate_until(|| inventory_role_selector(page).is_some());
     let selector = inventory_role_selector(page).expect("production Inventory role selector");
-    let index = crate::domain::role::SceneRole::ALL
+    let index = crate::domain::program::role::SceneRole::ALL
         .iter()
         .position(|candidate| *candidate == role)
         .unwrap() as u32
@@ -74,7 +74,7 @@ fn assert_saved_inventory_role() {
             .unwrap();
     assert_eq!(
         registry.scenes.get("Fixture").and_then(|entry| entry.role),
-        Some(crate::domain::role::SceneRole::Secondary)
+        Some(crate::domain::program::role::SceneRole::Secondary)
     );
 }
 
@@ -158,7 +158,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
         close_failure().unwrap().response("cancel");
         assert!(detached.is_visible());
         nav.state.borrow_mut().workspace.log(
-            crate::domain::workflow::ActivityOrigin::Observed,
+            crate::domain::reporting::activity::ActivityOrigin::Observed,
             "after cancelled exit".into(),
             0,
         );
@@ -258,7 +258,7 @@ fn final_stats_exit(quit: bool) {
                 let mut state = state.borrow_mut();
                 state.capture_bookmark("final note", Now::fixture(20)).unwrap();
                 let scope = state.workflow_scope();
-                state.workspace.output_results.request(crate::domain::output_result::OutputResultKind::ReplaySave, scope, 21);
+                state.workspace.output_results.request(crate::domain::outputs::output_result::OutputResultKind::ReplaySave, scope, 21);
             }
             drop(state);
             let (release, gate) = mpsc::channel();
@@ -274,7 +274,7 @@ fn final_stats_exit(quit: bool) {
                 assert_eq!(saved.entries.len(), 1);
                 assert!(saved.entries[0].ended_unix_ms.is_some());
                 assert_eq!(saved.entries[0].bookmark_ids, [1]);
-                assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::session_report::ReportEvent::Output(result) if result.status == crate::domain::output_result::OutputResultStatus::Unconfirmed)));
+                assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
                 assert!(app_weak.upgrade().is_some());
                 let _ = &tx;
                 completed.set(true);
@@ -361,15 +361,15 @@ fn native_inventory_role_edit_and_rebuild_are_admitted_before_close() {
             .borrow_mut()
             .scene_inventory
             .scenes
-            .push(crate::domain::scene::Scene {
+            .push(crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Fixture".into(),
             });
         let (page, refresh) = ui::pages::inventory::build(nav);
         window.set_content(Some(&page));
-        set_inventory_role(&page, crate::domain::role::SceneRole::Primary);
+        set_inventory_role(&page, crate::domain::program::role::SceneRole::Primary);
         refresh(); // Rebuilding rows must not lose an accepted registry edit.
-        set_inventory_role(&page, crate::domain::role::SceneRole::Secondary);
+        set_inventory_role(&page, crate::domain::program::role::SceneRole::Secondary);
         window.close(); // No 300 ms debounce wait before initiating Close.
         assert!(window.is_visible());
         iterate_until(|| !window.is_visible());
@@ -392,7 +392,7 @@ fn native_inventory_role_edit_is_admitted_before_quit_action() {
             .borrow_mut()
             .scene_inventory
             .scenes
-            .push(crate::domain::scene::Scene {
+            .push(crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Fixture".into(),
             });
@@ -431,9 +431,9 @@ fn native_inventory_role_edit_is_admitted_before_quit_action() {
                     .build();
                 install_persistence_close_guard(app, &window, Rc::downgrade(&nav.state));
                 window.present();
-                set_inventory_role(&page, crate::domain::role::SceneRole::Primary);
+                set_inventory_role(&page, crate::domain::program::role::SceneRole::Primary);
                 refresh();
-                set_inventory_role(&page, crate::domain::role::SceneRole::Secondary);
+                set_inventory_role(&page, crate::domain::program::role::SceneRole::Secondary);
                 app.activate_action("quit", None);
                 assert!(window.is_visible() && !window.is_sensitive());
             }
@@ -463,7 +463,7 @@ fn native_quit_timeout_preserves_role_edits_until_explicit_retry() {
             .borrow_mut()
             .scene_inventory
             .scenes
-            .push(crate::domain::scene::Scene {
+            .push(crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Fixture".into(),
             });
@@ -493,9 +493,9 @@ fn native_quit_timeout_preserves_role_edits_until_explicit_retry() {
                     .build();
                 install_persistence_close_guard(app, &window, Rc::downgrade(&nav.state));
                 window.present();
-                set_inventory_role(&page, crate::domain::role::SceneRole::Primary);
+                set_inventory_role(&page, crate::domain::program::role::SceneRole::Primary);
                 refresh();
-                set_inventory_role(&page, crate::domain::role::SceneRole::Secondary);
+                set_inventory_role(&page, crate::domain::program::role::SceneRole::Secondary);
                 let deadline = Instant::now() + Duration::from_secs(15);
                 let timed_out = timed_out.clone();
                 let gate_published = gate_published.clone();

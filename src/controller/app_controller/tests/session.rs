@@ -23,7 +23,7 @@ use crate::controller::test_support::state::app_state;
 use crate::controller::test_support::workspace::request;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
-use crate::domain::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::clock::Now;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;

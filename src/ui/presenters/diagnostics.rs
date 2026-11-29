@@ -1,6 +1,6 @@
 //! Doctor severity icons and classes.
 
-use crate::domain::diagnostic::DiagnosticSeverity;
+use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
 
 /// Symbolic icon name for rows carrying `severity`.
 pub(crate) const fn severity_icon_name(severity: DiagnosticSeverity) -> &'static str {
