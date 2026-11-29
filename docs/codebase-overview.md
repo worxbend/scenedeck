@@ -155,7 +155,10 @@ Application data types that do not depend on GTK or OBS crate types.
 - `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
   the Doctor diagnostic model; `diagnostics/health.rs` (with `health/audio.rs`
   and `health/events.rs`) turns recent OBS observations into sustained
-  alerts; `diagnostics/preflight.rs` holds preflight plans and checks.
+  alerts; `diagnostics/preflight.rs` is the preflight root, with
+  `preflight/plan.rs` (the saved `PreflightPlan`), `preflight/report.rs`
+  (`CheckStatus` and `PreflightReport`) and `preflight/review.rs` (the
+  volatile `PreflightReview` that evaluates a plan).
 - `kernel.rs`: the shared kernel every context may use. It imports no other
   domain module, and `architecture_tests` enforces that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
