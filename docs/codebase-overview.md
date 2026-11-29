@@ -143,8 +143,9 @@ Application data types that do not depend on GTK or OBS crate types.
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.
   It is moving to one variant per context, each wrapping that context's
-  command enum with a `From` impl; `ControlAction::Program` wraps
-  `ProgramCommand` and `ControlAction::Audio` wraps `AudioCommand`. Its data types live in the context that owns them.
+  command enum with a `From` impl; `ControlAction::Program`,
+  `ControlAction::Output` and `ControlAction::Audio` wrap `ProgramCommand`,
+  `OutputCommand` and `AudioCommand`. Its data types live in the context that owns them.
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated
@@ -177,7 +178,9 @@ Application data types that do not depend on GTK or OBS crate types.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
   record status; `outputs/output_result.rs` keeps command acknowledgements
   apart from observed output evidence; `outputs/command.rs` holds
-  `GlobalToggle`, the controls whose state no inspected source scopes.
+  `OutputCommand` (recording pause, split and chapters, the replay buffer
+  and the virtual camera) and `GlobalToggle`, the controls whose state no
+  inspected source scopes.
 - `reporting.rs`: the Reporting context. `reporting/activity.rs` holds the
   bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
   recording time; `reporting/session_report.rs` bounded session reports; and

@@ -6,3 +6,13 @@ pub enum GlobalToggle {
     StudioMode,
     VirtualCamera,
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum OutputCommand {
+    SetRecordingPaused(bool),
+    SplitRecording,
+    RecordChapter(String),
+    SetReplayActive(bool),
+    SaveReplay,
+    SetVirtualCamera(bool),
+}

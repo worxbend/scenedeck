@@ -5,16 +5,16 @@ use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::theme::ThemeMode;
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::audio::{input::AudioInput, mixer::MixerSelection};
-use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
+use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::{command::ProgramCommand, graph::SceneGraph, scene::SceneInventory};
 use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
 use crate::domain::reporting::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::revision::{Generation, Revision};
 use crate::domain::{capabilities::ObsCapabilities, workspace::source::is_fresh};
-use crate::domain::{control::ControlAction, outputs::command::GlobalToggle};
+use crate::domain::{connection::status::ObsStatus, control::ControlAction};
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
 use crate::storage::config::AppConfig;
@@ -202,7 +202,7 @@ impl WorkspaceState {
             .find(|action| action.global_toggle() == Some(toggle))
             .and_then(|action| match action {
                 ControlAction::Program(ProgramCommand::SetStudioMode(value))
-                | ControlAction::SetVirtualCamera(value) => Some(*value),
+                | ControlAction::Output(OutputCommand::SetVirtualCamera(value)) => Some(*value),
                 _ => None,
             })
     }

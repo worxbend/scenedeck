@@ -6,8 +6,8 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 use crate::domain::{
-    audio::command::AudioCommand, control::ControlAction, program::command::ProgramCommand,
-    workspace::command::MediaAction,
+    audio::command::AudioCommand, control::ControlAction, outputs::command::OutputCommand,
+    program::command::ProgramCommand, workspace::command::MediaAction,
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
@@ -195,7 +195,9 @@ fn resolve_with_inputs(
     if *action == OperatorAction::SaveReplay {
         return (state.workspace.snapshot.as_ref()?.replay_active == Some(true)
             && supports(ObsCapability::SaveReplayBuffer))
-        .then_some(Resolved::Control(ControlAction::SaveReplay));
+        .then_some(Resolved::Control(ControlAction::Output(
+            OutputCommand::SaveReplay,
+        )));
     }
     let target = match action {
         OperatorAction::OpenSource { target }

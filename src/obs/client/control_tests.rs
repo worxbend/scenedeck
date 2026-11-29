@@ -1,7 +1,8 @@
 use super::*;
 use crate::domain::audio::gain::{VolumeDb, FADER_RANGE};
 use crate::domain::{
-    audio::command::AudioCommand, control::ControlAction, workspace::command::MediaAction,
+    audio::command::AudioCommand, control::ControlAction, outputs::command::OutputCommand,
+    workspace::command::MediaAction,
 };
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
@@ -26,15 +27,19 @@ async fn directional_actions_preserve_scene_item_owner_and_explicit_state() {
         .await
         .unwrap();
     client
-        .execute_control(&ControlAction::SetRecordingPaused(true))
+        .execute_control(&ControlAction::Output(OutputCommand::SetRecordingPaused(
+            true,
+        )))
         .await
         .unwrap();
     client
-        .execute_control(&ControlAction::SetRecordingPaused(false))
+        .execute_control(&ControlAction::Output(OutputCommand::SetRecordingPaused(
+            false,
+        )))
         .await
         .unwrap();
     client
-        .execute_control(&ControlAction::SetReplayActive(true))
+        .execute_control(&ControlAction::Output(OutputCommand::SetReplayActive(true)))
         .await
         .unwrap();
     client

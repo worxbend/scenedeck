@@ -45,8 +45,10 @@ fn capture(window: &gtk4::Window, name: &str) {
 fn native_global_toggles_only_show_their_own_pending_state() {
     crate::ui::native_test!(|| {
         use crate::domain::{
-            control::ControlAction, outputs::command::GlobalToggle,
-            program::command::ProgramCommand, workspace::source::ControlSnapshot,
+            control::ControlAction,
+            outputs::command::{GlobalToggle, OutputCommand},
+            program::command::ProgramCommand,
+            workspace::source::ControlSnapshot,
         };
         let (nav, _stack, _runtime, _events) = navigation();
         gtk4::Settings::default()
@@ -186,7 +188,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         complete(snapshot.clone());
         assert!(matches!(
             nav.state.borrow().workspace.active_action,
-            Some(ControlAction::SetVirtualCamera(true))
+            Some(ControlAction::Output(OutputCommand::SetVirtualCamera(true)))
         ));
         snapshot.virtual_camera_active = Some(true);
         complete(snapshot.clone());

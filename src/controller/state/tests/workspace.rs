@@ -133,7 +133,10 @@ fn workspace_failed_read_disables_recent_cached_controls() {
 
 #[test]
 fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
-    use crate::domain::{control::ControlAction, outputs::command::GlobalToggle};
+    use crate::domain::{
+        control::ControlAction,
+        outputs::command::{GlobalToggle, OutputCommand},
+    };
     let mut workspace = controllable_workspace(Some(false));
     workspace.snapshot.as_mut().unwrap().virtual_camera_active = Some(false);
     workspace.observe_global_controls();
@@ -151,7 +154,7 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
     }
     workspace
         .queued_toggles
-        .push_back(ControlAction::SetVirtualCamera(true));
+        .push_back(ControlAction::Output(OutputCommand::SetVirtualCamera(true)));
     assert!(workspace.toggle_pending(GlobalToggle::VirtualCamera));
     assert!(!workspace.toggle_pending(GlobalToggle::StudioMode));
     workspace.virtual_camera_observation = Some((

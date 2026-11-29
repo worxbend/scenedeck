@@ -15,7 +15,7 @@ use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
-use crate::domain::outputs::output::OutputStatus;
+use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
 use crate::domain::program::{command::ProgramCommand, scene::SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::domain::workspace::command::MediaAction;
@@ -642,18 +642,18 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetRecordingPaused(paused) => {
+            A::Output(OutputCommand::SetRecordingPaused(paused)) => {
                 if *paused {
                     self.mutation(valid, self.inner.recording().pause()).await
                 } else {
                     self.mutation(valid, self.inner.recording().resume()).await
                 }
             }
-            A::SplitRecording => {
+            A::Output(OutputCommand::SplitRecording) => {
                 self.mutation(valid, self.inner.recording().split_file())
                     .await
             }
-            A::RecordChapter(name) => {
+            A::Output(OutputCommand::RecordChapter(name)) => {
                 self.mutation(
                     valid,
                     self.inner
@@ -666,7 +666,7 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetReplayActive(active) => {
+            A::Output(OutputCommand::SetReplayActive(active)) => {
                 if *active {
                     self.mutation(valid, self.inner.replay_buffer().start())
                         .await
@@ -675,11 +675,11 @@ impl ObsClient {
                         .await
                 }
             }
-            A::SaveReplay => {
+            A::Output(OutputCommand::SaveReplay) => {
                 self.mutation(valid, self.inner.replay_buffer().save())
                     .await
             }
-            A::SetVirtualCamera(active) => {
+            A::Output(OutputCommand::SetVirtualCamera(active)) => {
                 if *active {
                     self.mutation(valid, self.inner.virtual_cam().start()).await
                 } else {

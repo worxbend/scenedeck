@@ -3,7 +3,7 @@
 use crate::domain::audio::command::AudioCommand;
 use crate::domain::kernel::identity::{InputName, SceneName};
 
-use crate::domain::outputs::command::GlobalToggle;
+use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
 use crate::domain::program::command::ProgramCommand;
 use crate::domain::workspace::command::MediaAction;
 
@@ -14,12 +14,6 @@ pub enum ControlAction {
         item_id: i64,
         enabled: bool,
     },
-    SetRecordingPaused(bool),
-    SplitRecording,
-    RecordChapter(String),
-    SetReplayActive(bool),
-    SaveReplay,
-    SetVirtualCamera(bool),
     Media {
         input: InputName,
         action: MediaAction,
@@ -38,12 +32,19 @@ pub enum ControlAction {
         text: String,
     },
     Program(ProgramCommand),
+    Output(OutputCommand),
     Audio(AudioCommand),
 }
 
 impl From<ProgramCommand> for ControlAction {
     fn from(command: ProgramCommand) -> Self {
         Self::Program(command)
+    }
+}
+
+impl From<OutputCommand> for ControlAction {
+    fn from(command: OutputCommand) -> Self {
+        Self::Output(command)
     }
 }
 
@@ -57,7 +58,7 @@ impl ControlAction {
     pub fn global_toggle(&self) -> Option<GlobalToggle> {
         match self {
             Self::Program(ProgramCommand::SetStudioMode(_)) => Some(GlobalToggle::StudioMode),
-            Self::SetVirtualCamera(_) => Some(GlobalToggle::VirtualCamera),
+            Self::Output(OutputCommand::SetVirtualCamera(_)) => Some(GlobalToggle::VirtualCamera),
             _ => None,
         }
     }

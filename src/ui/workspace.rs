@@ -6,6 +6,7 @@ use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
     kernel::identity::{InputName, SceneName},
+    outputs::command::OutputCommand,
     program::command::ProgramCommand,
     reporting::activity::ActivityOrigin,
     workspace::request::WorkspaceRequest,
@@ -17,15 +18,6 @@ use i18n_embed_fl::fl;
 
 fn action_description(action: &ControlAction) -> String {
     match action {
-        ControlAction::SetRecordingPaused(true) => fl!(LANGUAGE_LOADER, "control-pause"),
-        ControlAction::SetRecordingPaused(false) => fl!(LANGUAGE_LOADER, "control-resume"),
-        ControlAction::SplitRecording => fl!(LANGUAGE_LOADER, "control-split"),
-        ControlAction::RecordChapter(_) => fl!(LANGUAGE_LOADER, "control-chapter"),
-        ControlAction::SetReplayActive(true) => fl!(LANGUAGE_LOADER, "control-replay-start"),
-        ControlAction::SetReplayActive(false) => fl!(LANGUAGE_LOADER, "control-replay-stop"),
-        ControlAction::SaveReplay => fl!(LANGUAGE_LOADER, "control-replay-save"),
-        ControlAction::SetVirtualCamera(true) => fl!(LANGUAGE_LOADER, "control-camera-start"),
-        ControlAction::SetVirtualCamera(false) => fl!(LANGUAGE_LOADER, "control-camera-stop"),
         ControlAction::SetText { input, .. } => {
             format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-text-save"))
         }
@@ -44,6 +36,7 @@ fn action_description(action: &ControlAction) -> String {
             fl!(LANGUAGE_LOADER, "workflow-check-item")
         ),
         ControlAction::Program(command) => program_description(command),
+        ControlAction::Output(command) => output_description(command),
         ControlAction::Audio(command) => audio_description(command),
     }
 }
@@ -73,6 +66,20 @@ fn program_description(command: &ProgramCommand) -> String {
             fl!(LANGUAGE_LOADER, "control-duration"),
             i64::from(*duration)
         ),
+    }
+}
+
+fn output_description(command: &OutputCommand) -> String {
+    match command {
+        OutputCommand::SetRecordingPaused(true) => fl!(LANGUAGE_LOADER, "control-pause"),
+        OutputCommand::SetRecordingPaused(false) => fl!(LANGUAGE_LOADER, "control-resume"),
+        OutputCommand::SplitRecording => fl!(LANGUAGE_LOADER, "control-split"),
+        OutputCommand::RecordChapter(_) => fl!(LANGUAGE_LOADER, "control-chapter"),
+        OutputCommand::SetReplayActive(true) => fl!(LANGUAGE_LOADER, "control-replay-start"),
+        OutputCommand::SetReplayActive(false) => fl!(LANGUAGE_LOADER, "control-replay-stop"),
+        OutputCommand::SaveReplay => fl!(LANGUAGE_LOADER, "control-replay-save"),
+        OutputCommand::SetVirtualCamera(true) => fl!(LANGUAGE_LOADER, "control-camera-start"),
+        OutputCommand::SetVirtualCamera(false) => fl!(LANGUAGE_LOADER, "control-camera-stop"),
     }
 }
 
@@ -145,7 +152,10 @@ fn request(
     ) {
         state.workspace.scene_control_observation = None;
     }
-    if matches!(action, Some(ControlAction::SetVirtualCamera(_))) {
+    if matches!(
+        action,
+        Some(ControlAction::Output(OutputCommand::SetVirtualCamera(_)))
+    ) {
         state.workspace.virtual_camera_observation = None;
     }
     state.workspace.loading = true;
@@ -329,9 +339,13 @@ fn act_expected(
         request.target_uuid = target_uuid;
         use crate::domain::outputs::output_result::OutputResultKind;
         let kind = match &action {
-            ControlAction::SaveReplay => Some(OutputResultKind::ReplaySave),
-            ControlAction::SplitRecording => Some(OutputResultKind::RecordingSplit),
-            ControlAction::RecordChapter(_) => Some(OutputResultKind::RecordingChapter),
+            ControlAction::Output(OutputCommand::SaveReplay) => Some(OutputResultKind::ReplaySave),
+            ControlAction::Output(OutputCommand::SplitRecording) => {
+                Some(OutputResultKind::RecordingSplit)
+            }
+            ControlAction::Output(OutputCommand::RecordChapter(_)) => {
+                Some(OutputResultKind::RecordingChapter)
+            }
             _ => None,
         };
         let now = Now::capture();

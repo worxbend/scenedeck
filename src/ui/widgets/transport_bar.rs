@@ -5,6 +5,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     capabilities::ObsCapability,
     control::ControlAction,
+    outputs::command::OutputCommand,
     outputs::output::{OutputKind, OutputRunState, OutputStatus},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -104,7 +105,7 @@ pub(crate) fn build(nav: NavigationContext) -> gtk4::Widget {
                 .as_ref()
                 .and_then(|snapshot| snapshot.replay_active);
             if let Some(active) = active {
-                workspace::act(&nav, ControlAction::SetReplayActive(!active));
+                workspace::act(&nav, OutputCommand::SetReplayActive(!active).into());
             }
         }
     });
@@ -119,7 +120,7 @@ pub(crate) fn build(nav: NavigationContext) -> gtk4::Widget {
                 .as_ref()
                 .and_then(|snapshot| snapshot.virtual_camera_active);
             if let Some(active) = active {
-                workspace::act(&nav, ControlAction::SetVirtualCamera(!active));
+                workspace::act(&nav, OutputCommand::SetVirtualCamera(!active).into());
             }
         }
     });
@@ -128,17 +129,17 @@ pub(crate) fn build(nav: NavigationContext) -> gtk4::Widget {
         move |_| {
             let paused = pause_action(&nav.state.borrow().record_status);
             if let Some(paused) = paused {
-                workspace::act(&nav, ControlAction::SetRecordingPaused(paused));
+                workspace::act(&nav, OutputCommand::SetRecordingPaused(paused).into());
             }
         }
     });
-    for (button, action) in [
-        (&controls.save, ControlAction::SaveReplay),
-        (&controls.split, ControlAction::SplitRecording),
+    for (button, command) in [
+        (&controls.save, OutputCommand::SaveReplay),
+        (&controls.split, OutputCommand::SplitRecording),
     ] {
         button.connect_clicked({
             let nav = nav.clone();
-            move |_| workspace::act(&nav, action.clone())
+            move |_| workspace::act(&nav, command.clone().into())
         });
     }
     let chapter_name = controls.chapter_name.clone();
@@ -152,7 +153,7 @@ pub(crate) fn build(nav: NavigationContext) -> gtk4::Widget {
         move |_| {
             let title = name.text().trim().to_string();
             if !title.is_empty() {
-                workspace::act(&nav, ControlAction::RecordChapter(title));
+                workspace::act(&nav, OutputCommand::RecordChapter(title).into());
             }
         }
     });
@@ -332,7 +333,12 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
                 .workspace
                 .active_action
                 .as_ref()
-                .is_some_and(|action| matches!(action, ControlAction::SetReplayActive(_)))
+                .is_some_and(|action| {
+                    matches!(
+                        action,
+                        ControlAction::Output(OutputCommand::SetReplayActive(_))
+                    )
+                })
         };
         let available = if camera {
             connected && state.workspace.toggle_value(toggle).is_some() && !pending
