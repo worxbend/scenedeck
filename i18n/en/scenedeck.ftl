@@ -998,6 +998,7 @@ controller-outputs-still-active = OBS outputs remain active after stop
 controller-shutdown-unconfirmed = Disconnected; output shutdown unconfirmed: { $detail }; commands were not retried
 controller-stop-deadline = graceful stop deadline exceeded
 controller-connection-deadline = OBS connection deadline exceeded
+controller-endpoint-invalid = The saved OBS host or port is not valid; correct it in Settings
 controller-publication-backlog = OBS notification publication backlog exceeded its bound; reconnect and refresh; output evidence may be incomplete
 controller-event-connection-ended = OBS event connection ended; refresh required
 
@@ -1020,7 +1021,10 @@ settings-connection-name = Connection name
 settings-connection-add = Add connection
 settings-connection-connect = Connect saved setup
 settings-connection-new-name = New connection { $number }
-settings-connection-invalid = Enter a name, a host, and a port from 1 to 65535.
+settings-connection-name-empty = Enter a name for this connection.
+settings-connection-host-empty = Enter the OBS host.
+settings-connection-host-invalid = Spaces and the characters / @ ? # [ ] : are not allowed in a host name.
+settings-connection-port-invalid = Enter a port from 1 to 65535.
 settings-connection-unencrypted-remote = Unencrypted: OBS WebSocket sends every command as plain text, and its login can be captured and cracked. For a remote host, use an SSH tunnel or a VPN.
 settings-obs-connected-profile = Connected to { $name } ({ $endpoint }), OBS { $version }
 

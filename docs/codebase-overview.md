@@ -142,9 +142,11 @@ Application data types that do not depend on GTK or OBS crate types.
   the keyring, the OBS handshake and the Settings password field.
   `CredentialStore` is the one port for reading, writing and deleting a
   connection's password; the controller and the Settings editor share it.
-- `connection/endpoint.rs`: `is_loopback`, which decides whether an OBS host
-  keeps the plain `ws://` traffic on this machine. The Settings connection
-  editor warns for any host it cannot prove local.
+- `connection/endpoint.rs`: `ObsHost` (an IP, or a DNS name kept as written,
+  since its spelling is part of stored keys), `ObsEndpoint` (host and nonzero port; `Display` brackets
+  IPv6), its `EndpointKey`, and `EndpointError`. `is_loopback` decides whether
+  an OBS host keeps the plain `ws://` traffic on this machine. The Settings
+  connection editor warns for any host it cannot prove local.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.

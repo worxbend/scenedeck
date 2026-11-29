@@ -76,9 +76,12 @@ mod tests {
             wire::send_json(&mut socket, &meters).await;
             finished.await.unwrap();
         });
-        let (client, mut events) = crate::obs::client::ObsClient::connect("127.0.0.1", port, None)
-            .await
-            .unwrap();
+        let (client, mut events) = crate::obs::client::ObsClient::connect(
+            &crate::domain::test_support::endpoint::loopback(port),
+            None,
+        )
+        .await
+        .unwrap();
         burst.send(()).unwrap();
         client.get_version().await.unwrap();
         assert!(

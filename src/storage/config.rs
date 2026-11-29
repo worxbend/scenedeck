@@ -5,6 +5,7 @@
 //! OBS passwords live in the Secret Service (see `storage::secret`).
 
 use std::io;
+use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
 
 use i18n_embed_fl::fl;
@@ -14,6 +15,7 @@ use crate::domain::appearance::{
     language::Language, preference::ThemePreference, theme::ThemeMode,
 };
 use crate::domain::audio::mixer::MixerPreference;
+use crate::domain::connection::endpoint::{EndpointError, EndpointKey, ObsEndpoint};
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -112,6 +114,33 @@ impl Default for ObsConfig {
         Self {
             host: default_obs_host(),
             port: default_obs_port(),
+        }
+    }
+}
+
+impl ObsConfig {
+    /// The stored host and port as an endpoint, or why they are not one.
+    pub(crate) fn endpoint(&self) -> Result<ObsEndpoint, EndpointError> {
+        let port = NonZeroU16::new(self.port).ok_or(EndpointError::InvalidPort)?;
+        Ok(ObsEndpoint::new(self.host.parse()?, port))
+    }
+
+    /// The workspace identity of the stored endpoint.
+    ///
+    /// `None` when the stored text is not an endpoint. Connect refuses such
+    /// an endpoint, so no workspace or legacy registry can be keyed by it.
+    pub(crate) fn endpoint_key(&self) -> Option<EndpointKey> {
+        self.endpoint().ok().map(|endpoint| endpoint.key())
+    }
+}
+
+/// The canonical spelling of `endpoint`, which reads back as the same
+/// endpoint.
+impl From<&ObsEndpoint> for ObsConfig {
+    fn from(endpoint: &ObsEndpoint) -> Self {
+        Self {
+            host: endpoint.host().to_string(),
+            port: endpoint.port().get(),
         }
     }
 }
@@ -466,8 +495,7 @@ fn migrate(config: &mut AppConfig) -> bool {
                 changed = true;
             }
             3 => {
-                config.legacy_registry_endpoint =
-                    Some(format!("{}:{}", config.obs.host, config.obs.port));
+                config.legacy_registry_endpoint = config.obs.endpoint_key().map(String::from);
                 config.version = 4;
                 changed = true;
             }

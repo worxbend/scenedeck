@@ -628,7 +628,7 @@ mod tests {
         });
         let (client, _events) = timeout(
             Duration::from_secs(2),
-            ObsClient::connect("127.0.0.1", port, None),
+            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None),
         )
         .await
         .unwrap()
@@ -697,7 +697,10 @@ mod tests {
             }
             requests
         });
-        let (client, _events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+        let (client, _events) =
+            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+                .await
+                .unwrap();
         let request = WorkspaceRequest {
             operator_reads: Vec::new(),
             target_uuid: None,

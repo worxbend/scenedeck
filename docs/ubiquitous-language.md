@@ -37,8 +37,10 @@ Bare "workspace" or "registry" in new names is ambiguous. Pick the term below.
 
 **Endpoint**:
 The host and port of one OBS WebSocket server.
-Today: a `"host:port"` `String`, built in several places.
-Target: `ObsEndpoint { host: ObsHost, port: NonZeroU16 }`, `EndpointKey` *(planned)*.
+Code: `ObsEndpoint { host: ObsHost, port: NonZeroU16 }` in
+`domain::connection::endpoint`. Its `EndpointKey` is the `"host:port"` text
+that show workspaces, preflight plans and session records are filed under;
+fields that hold it are still `String`.
 _Avoid_: address, URL, server.
 
 **Connection profile**:

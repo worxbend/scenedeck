@@ -217,6 +217,11 @@ Password retrieval takes the selected immutable connection ID from the same
 configuration snapshot used for its endpoint. The live client carries that ID
 into connection observations, so later Settings selections cannot change the
 identity of an already connected session.
+`domain::connection::endpoint::ObsEndpoint` is the only place that spells an
+endpoint as `host:port`: `ObsClient::connect` takes one, and its `key()` is the
+endpoint identity in show workspace keys, the legacy registry owner and
+production scopes. The controller parses the saved host and port before it
+reads the keyring and refuses a connect to text that is not an endpoint.
 `domain::connection::endpoint::is_loopback` decides whether a saved host keeps
 the plain `ws://` traffic on this machine; the Settings connection editor warns
 while the saved host is not loopback.

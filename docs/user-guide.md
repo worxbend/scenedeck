@@ -40,6 +40,13 @@ In Settings, use **Add connection** to create a separate setup, such as
 controls, then save its password separately. Each connection has its own keyring
 entry. New setups begin without a password.
 
+The host is an IP address or a host name; an IPv6 address such as `::1` works
+with or without brackets. Settings saves a host name exactly as you type it,
+so keep one spelling per computer: `Studio.Local` and `studio.local` keep
+separate scene curation. When a field is not valid, the status row names it:
+an empty name, an empty host, a host name with spaces or one of
+`/ @ ? # [ ] :`, or a port outside 1 to 65535.
+
 OBS WebSocket does not encrypt its traffic. When a saved host is not this
 computer (`localhost`, `127.0.0.1` or `::1`), Settings shows an
 **Unencrypted** warning under the port: every command travels as plain text,

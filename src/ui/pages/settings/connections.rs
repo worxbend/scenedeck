@@ -13,7 +13,7 @@ use crate::{
     controller::command::AppCommand,
     domain::connection::{
         credential::{CredentialStore, ObsPassword},
-        endpoint::is_loopback,
+        endpoint::{is_loopback, EndpointError, ObsEndpoint},
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
     storage::config::{AppConfig, ObsConfig, SavedConnection},
@@ -191,26 +191,21 @@ impl Editor {
         ) else {
             return;
         };
-        let port = port
-            .text()
-            .trim()
-            .parse::<u16>()
-            .ok()
-            .filter(|port| *port > 0);
-        if name.text().trim().is_empty() || host.text().trim().is_empty() || port.is_none() {
-            if let Some(status) = self.status.upgrade() {
-                status.set_subtitle(&fl!(LANGUAGE_LOADER, "settings-connection-invalid"));
+        let fields = typed_connection(name.text().trim(), host.text().trim(), port.text().trim());
+        let (name, endpoint) = match fields {
+            Ok(fields) => fields,
+            Err(message) => {
+                if let Some(status) = self.status.upgrade() {
+                    status.set_subtitle(&message);
+                }
+                return;
             }
-            return;
-        }
+        };
         let id = self.nav.state.borrow().config.connection_id.clone();
         let profile = SavedConnection {
             id: id.clone(),
-            name: name.text().trim().into(),
-            obs: ObsConfig {
-                host: host.text().trim().into(),
-                port: port.unwrap(),
-            },
+            name,
+            obs: ObsConfig::from(&endpoint),
         };
         let generation = self.generation.get();
         self.busy(true);
@@ -461,6 +456,24 @@ pub(super) fn build(
     (group, status)
 }
 
+/// The trimmed name and endpoint the editor fields hold, or a message naming
+/// the first field at fault, in the order the fields appear.
+fn typed_connection(name: &str, host: &str, port: &str) -> Result<(String, ObsEndpoint), String> {
+    if name.is_empty() {
+        return Err(fl!(LANGUAGE_LOADER, "settings-connection-name-empty"));
+    }
+    let endpoint = ObsEndpoint::parse(host, port).map_err(endpoint_error_message)?;
+    Ok((name.to_owned(), endpoint))
+}
+
+fn endpoint_error_message(error: EndpointError) -> String {
+    match error {
+        EndpointError::EmptyHost => fl!(LANGUAGE_LOADER, "settings-connection-host-empty"),
+        EndpointError::InvalidHost => fl!(LANGUAGE_LOADER, "settings-connection-host-invalid"),
+        EndpointError::InvalidPort => fl!(LANGUAGE_LOADER, "settings-connection-port-invalid"),
+    }
+}
+
 /// Shown while the saved host is not loopback. obs-websocket speaks plain
 /// `ws://`, so the authentication exchange and every command cross the
 /// network unencrypted.
@@ -534,6 +547,39 @@ mod tests {
             self.passwords.lock().unwrap().remove(id);
             Ok(())
         }
+    }
+
+    #[test]
+    fn each_field_at_fault_has_its_own_message_in_field_order() {
+        let message = |id: &str| LANGUAGE_LOADER.get(id);
+        for (fields, id) in [
+            (["", "", "0"], "settings-connection-name-empty"),
+            (["Studio", "", "0"], "settings-connection-host-empty"),
+            (
+                ["Studio", "obs/ws", "0"],
+                "settings-connection-host-invalid",
+            ),
+            (
+                ["Studio", "studio.local", "0"],
+                "settings-connection-port-invalid",
+            ),
+            (
+                ["Studio", "studio.local", "65536"],
+                "settings-connection-port-invalid",
+            ),
+        ] {
+            let [name, host, port] = fields;
+            assert_eq!(typed_connection(name, host, port), Err(message(id)), "{id}");
+        }
+        let (name, endpoint) = typed_connection("Studio", "::1", "4456").unwrap();
+        assert_eq!(name, "Studio");
+        assert_eq!(
+            ObsConfig::from(&endpoint),
+            ObsConfig {
+                host: "[::1]".into(),
+                port: 4456,
+            }
+        );
     }
 
     fn named(widget: &gtk4::Widget, name: &str) -> Option<gtk4::Widget> {
@@ -752,17 +798,17 @@ mod tests {
             flush();
             assert!(!warning.is_visible(), "the default 127.0.0.1 is loopback");
 
-            for (address, remote) in [
-                ("192.168.1.20", true),
-                ("127.0.0.1", false),
-                ("obs.example.net", true),
-                ("::1", false),
-                ("localhost", false),
+            for (address, saved, remote) in [
+                ("192.168.1.20", "192.168.1.20", true),
+                ("127.0.0.1", "127.0.0.1", false),
+                ("Obs.Example.Net.", "Obs.Example.Net.", true),
+                ("::1", "[::1]", false),
+                ("localhost", "localhost", false),
             ] {
                 host.set_text(address);
                 host.emit_by_name::<()>("apply", &[]);
                 flush();
-                assert_eq!(nav.read(|state| state.config.obs.host.clone()), address);
+                assert_eq!(nav.read(|state| state.config.obs.host.clone()), saved);
                 assert_eq!(warning.is_visible(), remote, "host {address}");
             }
 

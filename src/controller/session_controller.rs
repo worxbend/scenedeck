@@ -17,6 +17,7 @@ use crate::controller::output_controller::{
 };
 use crate::controller::refresh_controller::{run_event_loop, BitrateSample};
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
+use crate::domain::connection::endpoint::EndpointError;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::storage::config::AppConfig;
@@ -274,11 +275,12 @@ impl SessionRunner for ObsSessionRunner {
                     tracing::warn!(%error, "connecting with default settings");
                     AppConfig::default()
                 });
+                let endpoint = config.obs.endpoint().map_err(invalid_endpoint)?;
                 let password = dependencies.obs_password(&config.connection_id)?;
-                Ok::<_, AppError>((config, password))
+                Ok::<_, AppError>((config, endpoint, password))
             })
             .await;
-            let (config, password) = match settings {
+            let (config, endpoint, password) = match settings {
                 Ok(Ok(settings)) => settings,
                 Ok(Err(error)) => {
                     let _ = tx.send(AppEvent::Error(error)).await;
@@ -291,7 +293,7 @@ impl SessionRunner for ObsSessionRunner {
             };
             let connected = tokio::time::timeout(
                 REQUEST_BUDGET,
-                ObsClient::connect(&config.obs.host, config.obs.port, password.as_ref()),
+                ObsClient::connect(&endpoint, password.as_ref()),
             )
             .await;
             let (client, events) = match connected {
@@ -318,6 +320,13 @@ impl SessionRunner for ObsSessionRunner {
             run_event_loop(client, events, tx, config.live.audio_inputs, bitrate_sample).await;
         })
     }
+}
+
+/// A stored endpoint that is not one stops the connect before the keyring
+/// is read; Settings names the field at fault when the user saves it.
+fn invalid_endpoint(error: EndpointError) -> AppError {
+    tracing::warn!(?error, "the saved OBS endpoint is not valid");
+    AppError::Connection(fl!(LANGUAGE_LOADER, "controller-endpoint-invalid"))
 }
 
 #[cfg(test)]
@@ -402,6 +411,38 @@ mod tests {
         assert!(matches!(receive(&rx, &session.scope), AppEvent::Error(_)));
         assert!(rx.try_recv().is_err());
         assert!(!session.scope.is_active());
+    }
+
+    #[tokio::test]
+    async fn saved_endpoint_that_is_not_one_fails_before_the_keyring_is_read() {
+        use crate::controller::test_support::deps::{NoServices, StaticConfigProvider};
+        use crate::storage::config::ObsConfig;
+
+        let config = AppConfig {
+            obs: ObsConfig {
+                host: "user@studio".into(),
+                port: 4455,
+            },
+            ..AppConfig::default()
+        };
+        let runner = ObsSessionRunner {
+            dependencies: ControllerDependencies::new(
+                Arc::new(StaticConfigProvider(config)),
+                Arc::new(NoServices),
+            ),
+            bitrate_sample: BitrateSample::default(),
+        };
+        let (tx, rx) = mpsc::sync_channel(8);
+        let scope = SessionScope::initial(Arc::new(Mutex::new(None)));
+
+        runner.run(EventSender::new(tx), scope).await;
+
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(AppEvent::Error(AppError::Connection(detail)))
+                if detail == fl!(LANGUAGE_LOADER, "controller-endpoint-invalid")
+        ));
+        assert!(rx.try_recv().is_err());
     }
 
     struct GatedShutdown {
@@ -671,7 +712,10 @@ mod tests {
             }
             names
         });
-        let (client, _events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+        let (client, _events) =
+            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+                .await
+                .unwrap();
         DisconnectWire {
             client,
             entered,

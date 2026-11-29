@@ -84,8 +84,13 @@ Example:
 
 Fields:
 
-- `obs.host`: OBS WebSocket host.
-- `obs.port`: OBS WebSocket port.
+- `obs.host`: OBS WebSocket host: an IP address or a DNS name. Write an IPv6
+  address with or without brackets (`::1` or `[::1]`); Settings stores it in
+  brackets. A DNS name is kept exactly as written, so `Studio.Local` and
+  `studio.local` are separate endpoints with separate show workspaces. A host
+  holding whitespace or one of `/ @ ? # [ ] :` is refused, and Connect reports
+  it instead of connecting.
+- `obs.port`: OBS WebSocket port, from 1 to 65535.
 - `live.scene_previews`: scene thumbnails on Live. Defaults to `false`; change it
   in Settings. Disabling previews returns compact scene tiles.
 - `live.show_roles`: roles intended for Live display. Current Live filtering is

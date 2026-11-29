@@ -146,7 +146,10 @@ impl ScriptedObs {
             let _ = ready_rx.await;
             requests
         });
-        let (client, events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+        let (client, events) =
+            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+                .await
+                .unwrap();
         ready_tx.send(()).unwrap();
         ScriptedSession {
             client,
@@ -221,7 +224,10 @@ pub(crate) async fn unresponsive_client() -> (
         }
         requests
     });
-    let (client, _events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+    let (client, _events) =
+        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+            .await
+            .unwrap();
     (client, seen_rx, server)
 }
 

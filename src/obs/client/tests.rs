@@ -41,7 +41,7 @@ async fn connect_negotiates_obs_websocket_and_requests_meter_events() {
 
     let (client, mut events) = tokio::time::timeout(
         Duration::from_secs(2),
-        ObsClient::connect("127.0.0.1", port, None),
+        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None),
     )
     .await
     .expect("OBS handshake timed out")

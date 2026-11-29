@@ -16,6 +16,34 @@ fn partial_legacy_config_cannot_rebind_registry_by_editing_its_endpoint() {
 }
 
 #[test]
+fn a_stored_host_that_is_not_an_endpoint_records_no_legacy_endpoint() {
+    for raw in [
+        r#"{"version":3,"obs":{"host":"user@studio","port":4456}}"#,
+        r#"{"obs":{"host":"","port":4456}}"#,
+        r#"{"obs":{"host":"studio.local","port":0}}"#,
+    ] {
+        let mut config: AppConfig = serde_json::from_str(raw).unwrap();
+        apply_migrations(&mut config);
+        assert_eq!(config.legacy_registry_endpoint, None, "{raw}");
+        assert!(!apply_migrations(&mut config), "{raw}");
+    }
+}
+
+#[test]
+fn saving_a_connection_refuses_an_endpoint_that_is_not_one() {
+    let mut config = AppConfig::default();
+    for (host, port) in [("obs/ws", 4455), (" ", 4455), ("studio.local", 0)] {
+        let mut profile = config.connection_profiles()[0].clone();
+        profile.obs = ObsConfig {
+            host: host.into(),
+            port,
+        };
+        assert!(!config.save_connection(profile), "{host:?}:{port}");
+    }
+    assert_eq!(config.obs, ObsConfig::default());
+}
+
+#[test]
 fn ordinary_config_save_materializes_profiles_before_connection_reads() {
     let path = std::env::temp_dir().join(format!(
         "scenedeck-profile-save-{}.json",

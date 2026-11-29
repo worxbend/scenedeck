@@ -703,10 +703,9 @@ impl AppState {
 
     pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ScopeBinding {
         crate::domain::kernel::scope::ScopeBinding {
-            endpoint: self
-                .connected_endpoint
-                .clone()
-                .unwrap_or_else(|| format!("{}:{}", self.config.obs.host, self.config.obs.port)),
+            endpoint: (self.connected_endpoint.clone())
+                .or_else(|| self.config.obs.endpoint_key().map(String::from))
+                .unwrap_or_default(),
             collection: self.scene_collections.current.clone().unwrap_or_default(),
         }
     }

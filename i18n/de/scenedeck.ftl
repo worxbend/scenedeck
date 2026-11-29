@@ -995,6 +995,7 @@ controller-outputs-still-active = OBS-Ausgaben sind nach dem Stoppen weiterhin a
 controller-shutdown-unconfirmed = Getrennt; Stoppen der Ausgaben nicht bestätigt: { $detail }; Befehle wurden nicht wiederholt
 controller-stop-deadline = Frist für das geordnete Stoppen überschritten
 controller-connection-deadline = Frist für die OBS-Verbindung überschritten
+controller-endpoint-invalid = Der gespeicherte OBS-Host oder -Port ist ungültig; korrigiere ihn in den Einstellungen
 controller-publication-backlog = Rückstau der OBS-Benachrichtigungen hat sein Limit überschritten; neu verbinden und aktualisieren; Ausgabeverlauf möglicherweise unvollständig
 controller-event-connection-ended = OBS-Ereignisverbindung beendet; Aktualisierung erforderlich
 
@@ -1017,7 +1018,10 @@ settings-connection-name = Verbindungsname
 settings-connection-add = Verbindung hinzufügen
 settings-connection-connect = Gespeicherte Einrichtung verbinden
 settings-connection-new-name = Neue Verbindung { $number }
-settings-connection-invalid = Gib einen Namen, einen Host und einen Port von 1 bis 65535 ein.
+settings-connection-name-empty = Gib einen Namen für diese Verbindung ein.
+settings-connection-host-empty = Gib den OBS-Host ein.
+settings-connection-host-invalid = Leerzeichen und die Zeichen / @ ? # [ ] : sind in einem Hostnamen nicht erlaubt.
+settings-connection-port-invalid = Gib einen Port von 1 bis 65535 ein.
 settings-connection-unencrypted-remote = Unverschlüsselt: OBS WebSocket sendet jeden Befehl als Klartext, und die Anmeldung kann abgefangen und geknackt werden. Nutze für einen entfernten Host einen SSH-Tunnel oder ein VPN.
 settings-obs-connected-profile = Verbunden mit { $name } ({ $endpoint }), OBS { $version }
 

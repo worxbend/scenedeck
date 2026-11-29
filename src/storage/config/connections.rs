@@ -39,9 +39,8 @@ impl AppConfig {
                 .iter()
                 .find(|profile| profile.id == "default")
             {
-                self.legacy_registry_endpoint =
-                    Some(format!("{}:{}", original.obs.host, original.obs.port));
-                changed = true;
+                self.legacy_registry_endpoint = original.obs.endpoint_key().map(String::from);
+                changed |= self.legacy_registry_endpoint.is_some();
             }
         }
         if let Some(profile) = self
@@ -61,8 +60,7 @@ impl AppConfig {
     pub(crate) fn save_connection(&mut self, profile: SavedConnection) -> bool {
         if profile.id.is_empty()
             || profile.name.trim().is_empty()
-            || profile.obs.host.trim().is_empty()
-            || profile.obs.port == 0
+            || profile.obs.endpoint().is_err()
         {
             return false;
         }

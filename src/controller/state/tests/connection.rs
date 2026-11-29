@@ -314,3 +314,18 @@ fn session_and_collection_invalidation_preserve_local_preferences() {
         assert_eq!(state.mixer, before.mixer);
     }
 }
+
+#[test]
+fn a_disconnected_scope_names_the_saved_endpoint_by_its_key() {
+    let mut state = app_state();
+    for (host, endpoint) in [
+        ("Studio.Local.", "Studio.Local.:4455"),
+        ("::1", "[::1]:4455"),
+        ("user@studio", ""),
+    ] {
+        state.config.obs.host = host.into();
+        assert_eq!(state.workflow_scope().endpoint, endpoint, "{host}");
+    }
+    state.connected_endpoint = Some("obs.example:4456".into());
+    assert_eq!(state.workflow_scope().endpoint, "obs.example:4456");
+}

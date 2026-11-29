@@ -13,6 +13,7 @@ use obws::Client;
 
 use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
+use crate::domain::connection::endpoint::{EndpointKey, ObsEndpoint};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
@@ -57,7 +58,7 @@ pub struct ObsClient {
     pub(super) inner: Arc<Client>,
     requests: Arc<super::requests::RequestGate>,
     images: Arc<super::requests::RequestGate>,
-    endpoint: String,
+    endpoint: EndpointKey,
     connection_id: String,
     observation: Arc<std::sync::atomic::AtomicU64>,
 }
@@ -70,15 +71,14 @@ impl ObsClient {
     /// times a second — and it is the only source of the mixer volume meters,
     /// so it has to be asked for at connect time.
     pub async fn connect(
-        host: &str,
-        port: u16,
+        endpoint: &ObsEndpoint,
         password: Option<&ObsPassword>,
     ) -> Result<(Self, ObsEventStream), AppError> {
         let client = tokio::time::timeout(
             std::time::Duration::from_secs(15),
             Client::connect_with_config(ConnectConfig {
-                host,
-                port,
+                host: endpoint.host().to_string(),
+                port: endpoint.port().get(),
                 password: password.map(ObsPassword::expose),
                 event_subscriptions: Some(
                     EventSubscription::ALL | EventSubscription::INPUT_VOLUME_METERS,
@@ -99,7 +99,7 @@ impl ObsClient {
                 inner: Arc::new(client),
                 requests: Arc::new(super::requests::RequestGate::default()),
                 images: Arc::new(super::requests::RequestGate::optional_image()),
-                endpoint: format!("{host}:{port}"),
+                endpoint: endpoint.key(),
                 connection_id: "default".into(),
                 observation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             },
@@ -176,7 +176,7 @@ impl ObsClient {
     }
 
     pub fn endpoint(&self) -> &str {
-        &self.endpoint
+        self.endpoint.as_str()
     }
 
     /// Bind connection metadata before publishing or cloning the live session.
@@ -190,7 +190,7 @@ impl ObsClient {
             .await
             .map(|v| {
                 let mut info = mapper::map_version(&v);
-                info.endpoint = self.endpoint.clone();
+                info.endpoint = self.endpoint.clone().into();
                 info.connection_id = self.connection_id.clone();
                 info
             })

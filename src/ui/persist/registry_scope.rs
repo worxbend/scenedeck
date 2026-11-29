@@ -50,9 +50,10 @@ pub(crate) fn select_registry_scope(
                 .config
                 .legacy_registry_endpoint
                 .clone()
-                .unwrap_or_else(|| format!("{}:{}", state.config.obs.host, state.config.obs.port));
+                .or_else(|| state.config.obs.endpoint_key().map(String::from));
             matches!(&target, RegistryTarget::Workspace { key, .. }
-                if key.connection == "default" && key.endpoint == original_endpoint)
+                if key.connection == "default"
+                    && original_endpoint.as_ref() == Some(&key.endpoint))
             .then(crate::storage::xdg::registry_path)
         };
         let destination = target.clone();

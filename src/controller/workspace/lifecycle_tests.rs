@@ -74,7 +74,10 @@ async fn mock_connection(held_request: &'static str) -> MockConnection {
         }
         requests
     });
-    let (client, events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+    let (client, events) =
+        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+            .await
+            .unwrap();
     MockConnection {
         client,
         _events: events,

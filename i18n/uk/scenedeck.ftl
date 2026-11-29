@@ -1008,6 +1008,7 @@ controller-outputs-still-active = Виходи OBS залишаються акт
 controller-shutdown-unconfirmed = Від’єднано; зупинку виходів не підтверджено: { $detail }; команди не повторювалися
 controller-stop-deadline = перевищено час на коректну зупинку
 controller-connection-deadline = Перевищено час підключення до OBS
+controller-endpoint-invalid = Збережена адреса або порт OBS недійсні; виправте їх у Налаштуваннях
 controller-publication-backlog = Черга сповіщень OBS перевищила ліміт; перепідключіться й оновіть; історія виходів може бути неповною
 controller-event-connection-ended = З’єднання подій OBS завершено; потрібне оновлення
 
@@ -1030,7 +1031,10 @@ settings-connection-name = Назва підключення
 settings-connection-add = Додати підключення
 settings-connection-connect = Підключити збережене
 settings-connection-new-name = Нове підключення { $number }
-settings-connection-invalid = Введіть назву, адресу та порт від 1 до 65535.
+settings-connection-name-empty = Введіть назву цього підключення.
+settings-connection-host-empty = Введіть хост OBS.
+settings-connection-host-invalid = Пробіли та символи / @ ? # [ ] : не дозволені в імені хоста.
+settings-connection-port-invalid = Введіть порт від 1 до 65535.
 settings-connection-unencrypted-remote = Без шифрування: OBS WebSocket надсилає кожну команду відкритим текстом, а вхід можна перехопити й зламати. Для віддаленої адреси використовуйте SSH-тунель або VPN.
 settings-obs-connected-profile = Підключено до { $name } ({ $endpoint }), OBS { $version }
 

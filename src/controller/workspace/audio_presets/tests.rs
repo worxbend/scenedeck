@@ -266,7 +266,10 @@ async fn gated(script: Vec<(&'static str, Reply)>, gate: usize) -> Gated {
         }
         requests
     });
-    let (client, _events) = ObsClient::connect("127.0.0.1", port, None).await.unwrap();
+    let (client, _events) =
+        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
+            .await
+            .unwrap();
     Gated {
         client,
         server,
