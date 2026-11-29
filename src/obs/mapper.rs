@@ -260,9 +260,29 @@ pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {
     }
 }
 
+/// Only OBS's built-in text sources have a defined text-editing contract.
+pub(super) fn is_text_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "text_ft2_source"
+            | "text_ft2_source_v2"
+            | "text_gdiplus"
+            | "text_gdiplus_v2"
+            | "text_gdiplus_v3"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use crate::domain::capabilities::ObsCapability;
+
+    #[test]
+    fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
+        assert!(super::is_text_kind("text_ft2_source"));
+        assert!(super::is_text_kind("text_gdiplus_v2"));
+        assert!(!super::is_text_kind("browser_source"));
+        assert!(!super::is_text_kind("my_text_plugin"));
+    }
 
     #[test]
     fn version_carries_the_advertised_requests_as_capabilities() {

@@ -250,7 +250,8 @@ OBS WebSocket integration.
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
   snapshots and thumbnails.
-- `mapper.rs`: conversion from OBS response types into domain types.
+- `mapper.rs`: conversion from OBS response types into domain types, and
+  the allowlist of text source kinds the adapter may edit.
   `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
   keeps the advertised ones; requests no control checks are dropped.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio

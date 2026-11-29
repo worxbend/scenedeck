@@ -19,9 +19,7 @@ use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
 use crate::domain::program::{command::ProgramCommand, scene::SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
-use crate::domain::workspace::source::{
-    is_text_kind, ControlSnapshot, MediaStatus, SourceDetail, SourceFilter,
-};
+use crate::domain::workspace::source::{ControlSnapshot, MediaStatus, SourceDetail, SourceFilter};
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEventStream;
 use crate::obs::mapper;
@@ -440,7 +438,7 @@ impl ObsClient {
         match settings {
             Ok(settings) => {
                 detail.kind = settings.kind;
-                if is_text_kind(&detail.kind) {
+                if mapper::is_text_kind(&detail.kind) {
                     match self
                         .request(
                             self.inner
@@ -752,7 +750,7 @@ impl ObsClient {
                     ))
                     .await
                     .map_err(AppError::request)?;
-                if !is_text_kind(&settings.kind) {
+                if !mapper::is_text_kind(&settings.kind) {
                     return Err(AppError::request(
                         "Only built-in text sources can be edited",
                     ));

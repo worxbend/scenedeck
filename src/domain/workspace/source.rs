@@ -51,6 +51,8 @@ pub struct SourceDetail {
     pub audio: Option<AudioSettings>,
     pub muted: Option<bool>,
     pub volume_db: Option<f64>,
+    /// Present only when the source kind has a text-editing contract; the OBS
+    /// adapter decides which kinds do.
     pub text: Option<String>,
     pub text_from_file: bool,
     pub warnings: Vec<String>,
@@ -112,18 +114,6 @@ pub enum MediaState {
     Unknown,
 }
 
-/// Only OBS's built-in text sources have a defined text-editing contract.
-pub fn is_text_kind(kind: &str) -> bool {
-    matches!(
-        kind,
-        "text_ft2_source"
-            | "text_ft2_source_v2"
-            | "text_gdiplus"
-            | "text_gdiplus_v2"
-            | "text_gdiplus_v3"
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,13 +123,5 @@ mod tests {
         assert!(is_fresh(Duration::ZERO));
         assert!(is_fresh(Duration::from_millis(30_999)));
         assert!(!is_fresh(Duration::from_secs(31)));
-    }
-
-    #[test]
-    fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
-        assert!(is_text_kind("text_ft2_source"));
-        assert!(is_text_kind("text_gdiplus_v2"));
-        assert!(!is_text_kind("browser_source"));
-        assert!(!is_text_kind("my_text_plugin"));
     }
 }
