@@ -33,12 +33,6 @@ impl OutputWatch {
         false
     }
 }
-fn index(kind: OutputKind) -> usize {
-    match kind {
-        OutputKind::Stream => 0,
-        OutputKind::Record => 1,
-    }
-}
 fn stopped(kind: OutputKind) -> AlertKind {
     match kind {
         OutputKind::Stream => AlertKind::StreamStopped,
@@ -79,28 +73,28 @@ impl HealthMonitor {
         if !self.was_connected {
             return;
         }
-        self.outputs[index(kind)].expected_stop =
+        self.outputs.get_mut(kind).expected_stop =
             (status.state == OutputRunState::Stopping).then_some(at);
     }
     pub fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
         if !uncertain {
-            self.outputs[index(kind)].expected_stop = None;
+            self.outputs.get_mut(kind).expected_stop = None;
         } else {
             self.output_unobserved(kind);
         }
     }
     pub fn output_activity(&self, kind: OutputKind) -> Option<bool> {
-        self.outputs[index(kind)].observed_active
+        self.outputs.get(kind).observed_active
     }
     pub fn output_unobserved(&mut self, kind: OutputKind) {
-        self.outputs[index(kind)].observed_active = None;
+        self.outputs.get_mut(kind).observed_active = None;
     }
     /// Only actual output observations may establish a stopped-output incident.
     pub fn observe_output(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         if !self.was_connected {
             return;
         }
-        let watch = &mut self.outputs[index(kind)];
+        let watch = self.outputs.get_mut(kind);
         let was_active = watch.seen_active;
         let unexpected = watch.observe(status, at);
         if was_active != watch.seen_active {

@@ -4,6 +4,7 @@ mod output_alerts;
 mod stats_alerts;
 mod sustained;
 
+use crate::domain::outputs::per_output::PerOutput;
 use std::{collections::BTreeMap, time::Instant};
 use sustained::Sustained;
 
@@ -37,7 +38,7 @@ pub(crate) struct HealthMonitor {
     pub audio: audio_alerts::AudioAlerts,
     was_connected: bool,
     expected_disconnect: bool,
-    outputs: [output_alerts::OutputWatch; 2],
+    outputs: PerOutput<output_alerts::OutputWatch>,
     next_event: u64,
     events: BTreeMap<AlertKind, u64>,
     previous: Option<stats_alerts::Sample>,
