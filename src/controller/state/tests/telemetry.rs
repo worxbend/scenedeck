@@ -1,9 +1,9 @@
 //! OBS stats, stream health, bitrate history and audio-level telemetry.
 
 use super::fixtures::{app_state, obs_stats, stream_health};
-use crate::domain::audio::meter::InputLevels;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::reporting::stats::StatsMetric;
+use crate::domain::test_support::meter::input_levels_from_mul;
 use crate::infra::clock::Now;
 
 #[test]
@@ -13,7 +13,7 @@ fn telemetry_keeps_observation_time_through_publication_and_clears_it_on_reset()
     let observed_at = now.instant - std::time::Duration::from_secs(8);
     state.set_obs_stats_at(obs_stats(60.0), None, None, observed_at, now);
     state.set_audio_levels_at(
-        vec![InputLevels::from_mul("Mic".into(), &[[0.5; 3]])],
+        vec![input_levels_from_mul("Mic".into(), &[[0.5; 3]])],
         observed_at,
     );
     assert_eq!(state.obs_stats_observed_at, Some(observed_at));

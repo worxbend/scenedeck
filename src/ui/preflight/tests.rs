@@ -78,7 +78,7 @@ pub(crate) fn save_plan(nav: &NavigationContext, plan: PreflightPlan) {
 }
 fn signal(nav: &NavigationContext) {
     nav.state.borrow_mut().audio_levels.update_at(
-        vec![crate::domain::audio::meter::InputLevels::from_mul(
+        vec![crate::domain::test_support::meter::input_levels_from_mul(
             "Microphone".into(),
             &[[0.5; 3]],
         )],

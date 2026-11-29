@@ -9,7 +9,9 @@ use obws::responses::recording::RecordStatus;
 use obws::responses::scenes::Scenes;
 use obws::responses::streaming::StreamStatus;
 
-use crate::domain::audio::meter::InputLevels;
+use crate::domain::audio::gain::LinearGain;
+use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+use crate::domain::kernel::identity::InputName;
 use crate::domain::obs::ConnectionInfo;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
@@ -184,7 +186,7 @@ pub(super) fn map_event(event: Event) -> ObsEvent {
         Event::InputVolumeMeters { inputs } => ObsEvent::InputLevelsUpdated(
             inputs
                 .iter()
-                .map(|input| InputLevels::from_mul(input.name.as_str().into(), &input.levels))
+                .map(|input| map_input_levels(input.name.as_str().into(), &input.levels))
                 .collect(),
         ),
         Event::InputCreated { .. }
@@ -244,6 +246,40 @@ pub(super) fn map_event(event: Event) -> ObsEvent {
         | Event::MediaInputActionTriggered { .. } => ObsEvent::ControlsChanged,
         _ => ObsEvent::Ignored,
     }
+}
+
+/// Convert one input's volume-meter channels to a decibel reading.
+///
+/// A reading with no channels, or with any negative or non-finite multiplier,
+/// is kept but marked invalid, so it stays distinct from digital silence.
+fn map_input_levels(input: InputName, levels: &[[f32; 3]]) -> InputLevels {
+    InputLevels {
+        input,
+        valid: !levels.is_empty()
+            && levels
+                .iter()
+                .flatten()
+                .all(|value| value.is_finite() && *value >= 0.0),
+        channels: levels.iter().copied().map(map_channel_level).collect(),
+    }
+}
+
+/// Convert OBS's `[magnitude, peak, inputPeak]` multipliers to decibels.
+fn map_channel_level([magnitude, peak, input_peak]: [f32; 3]) -> ChannelLevel {
+    ChannelLevel {
+        magnitude_db: db_from_mul(magnitude),
+        peak_db: db_from_mul(peak),
+        input_peak_db: db_from_mul(input_peak),
+    }
+}
+
+/// Convert OBS's single-precision level multiplier to decibels.
+///
+/// Zero, negative, and non-finite multipliers all mean "no signal" and map to
+/// negative infinity rather than to a huge negative number, so callers can test
+/// for silence without picking an arbitrary threshold.
+fn db_from_mul(mul: f32) -> f64 {
+    LinearGain::new(f64::from(mul)).to_db().into()
 }
 
 pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {
@@ -417,6 +453,7 @@ mod tests {
         );
     }
     use super::*;
+    use crate::domain::test_support::meter::SILENT_CHANNEL;
     use obws::events::OutputState;
 
     #[test]
@@ -434,6 +471,42 @@ mod tests {
         assert_eq!(levels.len(), 1);
         assert_eq!(levels[0].input, "Mic");
         assert_eq!(levels[0].channels.len(), 1);
+    }
+
+    #[test]
+    fn malformed_transport_readings_remain_distinct_from_digital_silence() {
+        assert!(map_input_levels("Mic".into(), &[[0.0; 3]]).valid);
+        assert!(!map_input_levels("Mic".into(), &[]).valid);
+        for value in [-1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            for column in 0..3 {
+                let mut values = [0.0; 3];
+                values[column] = value;
+                assert!(!map_input_levels("Mic".into(), &[values]).valid);
+            }
+        }
+    }
+
+    #[test]
+    fn unity_is_zero_db_and_silence_is_negative_infinity() {
+        assert!((db_from_mul(1.0) - 0.0).abs() < 1e-9);
+        assert!((db_from_mul(0.5) - (-6.0206)).abs() < 1e-3);
+        assert_eq!(db_from_mul(0.0), f64::NEG_INFINITY);
+        assert_eq!(db_from_mul(-1.0), f64::NEG_INFINITY);
+        assert_eq!(db_from_mul(f32::NAN), f64::NEG_INFINITY);
+    }
+
+    #[test]
+    fn channel_levels_keep_obs_channel_order() {
+        let levels = map_input_levels(
+            "Mic".into(),
+            &[[1.0, 1.0, 1.0], [0.5, 0.5, 0.25], [0.0, 0.0, 0.0]],
+        );
+
+        assert_eq!(levels.channels.len(), 3);
+        assert!((levels.channels[0].peak_db - 0.0).abs() < 1e-9);
+        assert!((levels.channels[1].magnitude_db - (-6.0206)).abs() < 1e-3);
+        assert!((levels.channels[1].input_peak_db - (-12.041)).abs() < 1e-3);
+        assert_eq!(levels.channels[2], SILENT_CHANNEL);
     }
 
     #[test]

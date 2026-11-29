@@ -145,8 +145,8 @@ dependency graph.
 `InputVolumeMeters` is the one exception to "every event is delivered". It
 carries `inputLevelsMul`, three linear multipliers per channel — magnitude, peak,
 and pre-fader input peak — for every active input, about twenty times a second.
-`src/controller/refresh_controller.rs` converts it to `domain::audio::meter::InputLevels`
-and offers it to the UI channel with `try_send`, dropping the reading when the
+`src/obs/mapper.rs` converts it to `domain::audio::meter::InputLevels`, and
+`src/controller/refresh_controller.rs` offers it to the UI channel with `try_send`, dropping the reading when the
 channel is full rather than blocking the events behind it. Nothing but the
 meters depends on it, and the next reading is 50 ms away.
 

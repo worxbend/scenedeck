@@ -193,7 +193,7 @@ impl AudioMonitor {
 mod tests {
     use super::*;
     use crate::domain::{
-        audio::meter::InputLevels, kernel::identity::ObsUuid,
+        kernel::identity::ObsUuid, test_support::meter::input_levels_from_mul,
         workspace::operator_action::ActionTarget,
     };
 
@@ -243,7 +243,7 @@ mod tests {
         }
         fn feed(&mut self, second: u64, peak: f32, pre_fader: f32) {
             self.levels.update_at(
-                vec![InputLevels::from_mul(
+                vec![input_levels_from_mul(
                     self.inputs[0].target.name.clone().into(),
                     &[[peak, peak, pre_fader]],
                 )],
@@ -464,7 +464,7 @@ mod tests {
             assert!(f.alerts(second).is_empty());
         }
         f.levels.update_at(
-            vec![InputLevels::from_mul("Mic".into(), &[[0.0; 3]])],
+            vec![input_levels_from_mul("Mic".into(), &[[0.0; 3]])],
             f.start + Duration::from_secs(28),
         );
         f.tick(29);

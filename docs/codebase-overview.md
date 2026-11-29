@@ -206,7 +206,8 @@ Application data types that do not depend on GTK or OBS crate types.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`
-  into a sampled alert. `test_support/meter.rs` holds `SILENT_CHANNEL`.
+  into a sampled alert. `test_support/meter.rs` holds `SILENT_CHANNEL`
+  and `input_levels_from_mul`, a reading stated in OBS multipliers.
   `test_support/revision.rs` holds `generation(n)`, a `Generation` advanced
   `n` times. `test_support/session_report.rs` holds
   `identifying_document()`, a report that quotes `ENDPOINT`, `HOST`,
@@ -250,8 +251,9 @@ OBS WebSocket integration.
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
   snapshots and thumbnails.
-- `mapper.rs`: conversion from OBS response types into domain types, and
-  the allowlist of text source kinds the adapter may edit.
+- `mapper.rs`: conversion from OBS response types into domain types,
+  including volume-meter multipliers into decibel readings, and the
+  allowlist of text source kinds the adapter may edit.
   `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
   keeps the advertised ones; requests no control checks are dropped.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio

@@ -223,7 +223,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
         }
         for observed_at in [Instant::now() - Duration::from_secs(1), Instant::now()] {
             tx.try_send(AppEvent::InputLevelsUpdated {
-                levels: vec![crate::domain::audio::meter::InputLevels::from_mul(
+                levels: vec![crate::domain::test_support::meter::input_levels_from_mul(
                     "Microphone".into(),
                     &[[1.0; 3]],
                 )],

@@ -1,11 +1,10 @@
 //! Audio level metering — the values behind the mixer volume meters.
 //!
-//! OBS reports levels as linear multipliers, three per channel, roughly twenty
-//! times a second. This module holds the decibel form of those readings and the
-//! zone thresholds the meter is read against. The decay, hold, and drawing
-//! rules live in `services::meter_service`.
+//! OBS reports levels roughly twenty times a second. This module holds the
+//! decibel form of those readings and the zone thresholds the meter is read
+//! against; the OBS adapter converts the wire multipliers. The decay, hold, and
+//! drawing rules live in `services::meter_service`.
 
-use crate::domain::audio::gain::LinearGain;
 use crate::domain::kernel::identity::InputName;
 
 /// Quietest level the meter shows. Anything below reads as empty.
@@ -75,26 +74,6 @@ pub struct ChannelLevel {
     pub input_peak_db: f64,
 }
 
-impl ChannelLevel {
-    /// Convert OBS's `[magnitude, peak, inputPeak]` multipliers to decibels.
-    pub fn from_mul(levels: [f32; 3]) -> Self {
-        Self {
-            magnitude_db: db_from_mul(levels[0]),
-            peak_db: db_from_mul(levels[1]),
-            input_peak_db: db_from_mul(levels[2]),
-        }
-    }
-}
-
-/// Convert OBS's single-precision level multiplier to decibels.
-///
-/// Zero, negative, and non-finite multipliers all mean "no signal" and map to
-/// negative infinity rather than to a huge negative number, so callers can test
-/// for silence without picking an arbitrary threshold.
-fn db_from_mul(mul: f32) -> f64 {
-    LinearGain::new(f64::from(mul)).to_db().into()
-}
-
 /// The channels reported for one input in a single update.
 ///
 /// Channel order is OBS's: mono has one, stereo is left then right, and
@@ -108,21 +87,6 @@ pub struct InputLevels {
     pub valid: bool,
     /// One entry per active channel.
     pub channels: Vec<ChannelLevel>,
-}
-
-impl InputLevels {
-    /// Build a reading from OBS's per-channel multipliers.
-    pub fn from_mul(input: InputName, levels: &[[f32; 3]]) -> Self {
-        Self {
-            input,
-            valid: !levels.is_empty()
-                && levels
-                    .iter()
-                    .flatten()
-                    .all(|value| value.is_finite() && *value >= 0.0),
-            channels: levels.iter().copied().map(ChannelLevel::from_mul).collect(),
-        }
-    }
 }
 
 /// The most recent levels for every input OBS is currently metering.
@@ -187,7 +151,7 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
-    use crate::domain::test_support::meter::SILENT_CHANNEL;
+    use crate::domain::test_support::meter::input_levels_from_mul;
 
     /// Loudest peak across all channels, or `None` when the input is silent.
     fn loudest_peak_db(levels: &InputLevels) -> Option<f64> {
@@ -206,39 +170,17 @@ mod tests {
         let mut snapshot = InputLevelSnapshot::default();
         snapshot.update_at(
             vec![
-                InputLevels::from_mul("Mic".into(), &[[0.0; 3]]),
-                InputLevels::from_mul("Mic".into(), &[[0.1; 3]]),
+                input_levels_from_mul("Mic".into(), &[[0.0; 3]]),
+                input_levels_from_mul("Mic".into(), &[[0.1; 3]]),
             ],
             Instant::now(),
         );
         assert!(!snapshot.get("Mic").unwrap().valid);
         snapshot.update_at(
-            vec![InputLevels::from_mul("Mic".into(), &[[0.0; 3]])],
+            vec![input_levels_from_mul("Mic".into(), &[[0.0; 3]])],
             Instant::now(),
         );
         assert!(snapshot.get("Mic").unwrap().valid);
-    }
-
-    #[test]
-    fn malformed_transport_readings_remain_distinct_from_digital_silence() {
-        assert!(InputLevels::from_mul("Mic".into(), &[[0.0; 3]]).valid);
-        assert!(!InputLevels::from_mul("Mic".into(), &[]).valid);
-        for value in [-1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
-            for column in 0..3 {
-                let mut values = [0.0; 3];
-                values[column] = value;
-                assert!(!InputLevels::from_mul("Mic".into(), &[values]).valid);
-            }
-        }
-    }
-
-    #[test]
-    fn unity_is_zero_db_and_silence_is_negative_infinity() {
-        assert!((db_from_mul(1.0) - 0.0).abs() < 1e-9);
-        assert!((db_from_mul(0.5) - (-6.0206)).abs() < 1e-3);
-        assert_eq!(db_from_mul(0.0), f64::NEG_INFINITY);
-        assert_eq!(db_from_mul(-1.0), f64::NEG_INFINITY);
-        assert_eq!(db_from_mul(f32::NAN), f64::NEG_INFINITY);
     }
 
     #[test]
@@ -273,22 +215,8 @@ mod tests {
     }
 
     #[test]
-    fn channel_levels_keep_obs_channel_order() {
-        let levels = InputLevels::from_mul(
-            "Mic".into(),
-            &[[1.0, 1.0, 1.0], [0.5, 0.5, 0.25], [0.0, 0.0, 0.0]],
-        );
-
-        assert_eq!(levels.channels.len(), 3);
-        assert!((levels.channels[0].peak_db - 0.0).abs() < 1e-9);
-        assert!((levels.channels[1].magnitude_db - (-6.0206)).abs() < 1e-3);
-        assert!((levels.channels[1].input_peak_db - (-12.041)).abs() < 1e-3);
-        assert_eq!(levels.channels[2], SILENT_CHANNEL);
-    }
-
-    #[test]
     fn loudest_peak_ignores_silent_channels() {
-        let levels = InputLevels::from_mul(
+        let levels = input_levels_from_mul(
             "Desktop".into(),
             &[[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [0.1, 0.25, 0.25]],
         );
@@ -299,11 +227,11 @@ mod tests {
 
     #[test]
     fn loudest_peak_is_none_for_a_fully_silent_input() {
-        let levels = InputLevels::from_mul("Muted".into(), &[[0.0, 0.0, 0.0]]);
+        let levels = input_levels_from_mul("Muted".into(), &[[0.0, 0.0, 0.0]]);
 
         assert_eq!(loudest_peak_db(&levels), None);
         assert_eq!(
-            loudest_peak_db(&InputLevels::from_mul("None".into(), &[])),
+            loudest_peak_db(&input_levels_from_mul("None".into(), &[])),
             None
         );
     }
@@ -315,8 +243,8 @@ mod tests {
 
         snapshot.update_at(
             vec![
-                InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]),
-                InputLevels::from_mul("Music".into(), &[[0.25, 0.25, 0.25]]),
+                input_levels_from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]),
+                input_levels_from_mul("Music".into(), &[[0.25, 0.25, 0.25]]),
             ],
             Instant::now(),
         );
@@ -327,7 +255,7 @@ mod tests {
 
         // An input that stops reporting drops out of the next update entirely.
         snapshot.update_at(
-            vec![InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
+            vec![input_levels_from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
             Instant::now(),
         );
 
@@ -339,7 +267,7 @@ mod tests {
     fn clearing_a_snapshot_moves_the_sequence_only_when_it_had_levels() {
         let mut snapshot = InputLevelSnapshot::default();
         snapshot.update_at(
-            vec![InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
+            vec![input_levels_from_mul("Mic".into(), &[[0.5, 0.5, 0.5]])],
             Instant::now(),
         );
 

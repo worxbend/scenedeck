@@ -8,12 +8,12 @@ use crate::controller::state::{
     WorkspaceState,
 };
 use crate::domain::appearance::theme::ThemeMode;
-use crate::domain::audio::meter::InputLevels;
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::program::graph::SceneGraph;
+use crate::domain::test_support::meter::input_levels_from_mul;
 use crate::domain::test_support::revision::generation;
 use crate::infra::clock::Now;
 
@@ -32,7 +32,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     });
     state.audio_inputs = vec![input("Mic")];
     state.set_audio_levels_at(
-        vec![InputLevels::from_mul("Mic".into(), &[[0.5; 3]])],
+        vec![input_levels_from_mul("Mic".into(), &[[0.5; 3]])],
         Instant::now(),
     );
     state.mixer.locked_inputs.insert("Mic".into());

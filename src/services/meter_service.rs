@@ -218,7 +218,7 @@ fn decay(db: Option<f64>, fall_db: f64) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::test_support::meter::SILENT_CHANNEL;
+    use crate::domain::test_support::meter::{input_levels_from_mul, SILENT_CHANNEL};
 
     fn level(magnitude: f64, peak: f64, input_peak: f64) -> ChannelLevel {
         ChannelLevel {
@@ -402,21 +402,21 @@ mod tests {
         let mut meter = InputMeterState::new();
         assert!(meter.is_idle());
 
-        meter.observe(&InputLevels::from_mul(
+        meter.observe(&input_levels_from_mul(
             "Mic".into(),
             &[[0.5, 0.5, 0.5], [0.25, 0.25, 0.25]],
         ));
         assert_eq!(meter.channel_count(), 2);
         assert!(!meter.is_idle());
 
-        meter.observe(&InputLevels::from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]));
+        meter.observe(&input_levels_from_mul("Mic".into(), &[[0.5, 0.5, 0.5]]));
         assert_eq!(meter.channel_count(), 1);
     }
 
     #[test]
     fn an_input_meter_goes_idle_once_every_channel_empties() {
         let mut meter = InputMeterState::new();
-        meter.observe(&InputLevels::from_mul(
+        meter.observe(&input_levels_from_mul(
             "Mic".into(),
             &[[0.5, 0.5, 0.5], [0.5, 0.5, 0.5]],
         ));
