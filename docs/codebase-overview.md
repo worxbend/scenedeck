@@ -199,7 +199,7 @@ Application data types that do not depend on GTK or OBS crate types.
 - `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
   and named OBS lists such as profiles and scene collections.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
-  record status; `outputs/output_result.rs` keeps command acknowledgements
+  record status and the status a failed start or stop settles to; `outputs/output_result.rs` keeps command acknowledgements
   apart from observed output evidence; `outputs/per_output.rs` holds
   `PerOutput<T>`, one value for each `OutputKind`; `outputs/policy.rs` decides
   when an output toggle or a disconnect waits for confirmation, from the

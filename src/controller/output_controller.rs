@@ -13,9 +13,7 @@ use futures_util::{future::BoxFuture, FutureExt};
 use i18n_embed_fl::fl;
 use tokio::runtime::Handle;
 
-use crate::controller::event::{
-    fallback_status_after_failed_output_command, AppEvent, OutputCommandFailureRecovery,
-};
+use crate::controller::event::{AppEvent, OutputCommandFailureRecovery};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -102,7 +100,7 @@ impl OutputController {
         let admitted_at = std::time::Instant::now();
         let scope = self.scope.clone();
         let pending_status = pending_status(active);
-        let fallback = fallback_status_after_failed_output_command(&pending_status);
+        let fallback = pending_status.settled_after_failed_command();
         let completion = PendingOperation {
             pending: pending.clone(),
             kind,

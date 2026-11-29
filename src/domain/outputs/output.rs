@@ -82,6 +82,24 @@ impl OutputStatus {
         self.active || self.state.is_transitioning()
     }
 
+    /// The status to keep after a start or stop command failed.
+    ///
+    /// A changing state settles to what `active` says, and every other state
+    /// stays. A failed command carries no timing evidence, so the duration goes.
+    pub fn settled_after_failed_command(&self) -> Self {
+        let state = match (self.active, self.state) {
+            (true, state) if state.is_transitioning() => OutputRunState::Active,
+            (false, state) if state.is_transitioning() => OutputRunState::Inactive,
+            (_, state) => state,
+        };
+        Self {
+            active: self.active,
+            state,
+            detail: self.detail.clone(),
+            duration_ms: None,
+        }
+    }
+
     /// Compare operational state without treating a clock tick as a state change.
     pub fn same_run_state(&self, other: &Self) -> bool {
         self.active == other.active && self.state == other.state && self.detail == other.detail
@@ -149,6 +167,88 @@ mod tests {
         assert!(OutputStatus::new(false, OutputRunState::Stopping).is_running());
         assert!(!OutputStatus::inactive().is_running());
         assert!(!OutputStatus::new(false, OutputRunState::Unknown).is_running());
+    }
+
+    fn assert_non_transitioning(status: &OutputStatus) {
+        assert!(
+            !status.state.is_transitioning(),
+            "expected non-transitioning status, got {:?}",
+            status
+        );
+    }
+
+    #[test]
+    fn failed_output_command_fallback_status_maps_all_output_run_states() {
+        let cases = [
+            (false, OutputRunState::Inactive, OutputRunState::Inactive),
+            (false, OutputRunState::Starting, OutputRunState::Inactive),
+            (false, OutputRunState::Active, OutputRunState::Active),
+            (false, OutputRunState::Stopping, OutputRunState::Inactive),
+            (
+                false,
+                OutputRunState::Reconnecting,
+                OutputRunState::Inactive,
+            ),
+            (false, OutputRunState::Paused, OutputRunState::Paused),
+            (false, OutputRunState::Unknown, OutputRunState::Unknown),
+            (true, OutputRunState::Inactive, OutputRunState::Inactive),
+            (true, OutputRunState::Starting, OutputRunState::Active),
+            (true, OutputRunState::Active, OutputRunState::Active),
+            (true, OutputRunState::Stopping, OutputRunState::Active),
+            (true, OutputRunState::Reconnecting, OutputRunState::Active),
+            (true, OutputRunState::Paused, OutputRunState::Paused),
+            (true, OutputRunState::Unknown, OutputRunState::Unknown),
+        ];
+
+        for (active, state, expected_state) in cases {
+            let status = OutputStatus {
+                duration_ms: Some(1_000),
+                ..OutputStatus::new(active, state).with_detail("detail")
+            };
+
+            let fallback = status.settled_after_failed_command();
+
+            assert_eq!(fallback.active, active);
+            assert_eq!(fallback.state, expected_state);
+            assert_eq!(fallback.detail.as_deref(), Some("detail"));
+            assert_eq!(fallback.duration_ms, None);
+            assert_non_transitioning(&fallback);
+        }
+    }
+
+    #[test]
+    fn failed_output_command_fallback_normalizes_transitioning_states_only() {
+        for active in [false, true] {
+            let expected_state = if active {
+                OutputRunState::Active
+            } else {
+                OutputRunState::Inactive
+            };
+
+            for state in [
+                OutputRunState::Starting,
+                OutputRunState::Stopping,
+                OutputRunState::Reconnecting,
+            ] {
+                let fallback = OutputStatus::new(active, state).settled_after_failed_command();
+
+                assert_eq!(fallback.state, expected_state);
+                assert_ne!(fallback.state, state);
+                assert_non_transitioning(&fallback);
+            }
+        }
+    }
+
+    #[test]
+    fn failed_output_command_fallback_preserves_unknown_and_paused_states() {
+        for active in [false, true] {
+            for state in [OutputRunState::Unknown, OutputRunState::Paused] {
+                let fallback = OutputStatus::new(active, state).settled_after_failed_command();
+
+                assert_eq!(fallback, OutputStatus::new(active, state));
+                assert_non_transitioning(&fallback);
+            }
+        }
     }
 
     #[test]

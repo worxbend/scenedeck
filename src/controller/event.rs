@@ -22,7 +22,7 @@ impl OutputCommandFailureRecovery {
     ) -> Self {
         Self {
             message,
-            fallback_status: fallback_status_after_failed_output_command(&fallback_status),
+            fallback_status: fallback_status.settled_after_failed_command(),
             uncertain: false,
         }
     }
@@ -54,181 +54,6 @@ impl OutputCommandFailureRecovery {
             fallback_status,
             uncertain: false,
         }
-    }
-}
-
-pub(crate) fn fallback_status_after_failed_output_command(status: &OutputStatus) -> OutputStatus {
-    let fallback_state = match (status.active, status.state) {
-        (
-            true,
-            OutputRunState::Starting | OutputRunState::Stopping | OutputRunState::Reconnecting,
-        ) => OutputRunState::Active,
-        (
-            false,
-            OutputRunState::Starting | OutputRunState::Stopping | OutputRunState::Reconnecting,
-        ) => OutputRunState::Inactive,
-        (_, state) => state,
-    };
-
-    OutputStatus {
-        duration_ms: None,
-        active: status.active,
-        state: fallback_state,
-        detail: status.detail.clone(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn output_status(active: bool, state: OutputRunState) -> OutputStatus {
-        OutputStatus {
-            duration_ms: None,
-            active,
-            state,
-            detail: None,
-        }
-    }
-
-    fn assert_non_transitioning(status: &OutputStatus) {
-        assert!(
-            !status.state.is_transitioning(),
-            "expected non-transitioning status, got {:?}",
-            status
-        );
-    }
-
-    #[test]
-    fn failed_output_command_fallback_status_maps_all_output_run_states() {
-        let cases = [
-            (false, OutputRunState::Inactive, OutputRunState::Inactive),
-            (false, OutputRunState::Starting, OutputRunState::Inactive),
-            (false, OutputRunState::Active, OutputRunState::Active),
-            (false, OutputRunState::Stopping, OutputRunState::Inactive),
-            (
-                false,
-                OutputRunState::Reconnecting,
-                OutputRunState::Inactive,
-            ),
-            (false, OutputRunState::Paused, OutputRunState::Paused),
-            (false, OutputRunState::Unknown, OutputRunState::Unknown),
-            (true, OutputRunState::Inactive, OutputRunState::Inactive),
-            (true, OutputRunState::Starting, OutputRunState::Active),
-            (true, OutputRunState::Active, OutputRunState::Active),
-            (true, OutputRunState::Stopping, OutputRunState::Active),
-            (true, OutputRunState::Reconnecting, OutputRunState::Active),
-            (true, OutputRunState::Paused, OutputRunState::Paused),
-            (true, OutputRunState::Unknown, OutputRunState::Unknown),
-        ];
-
-        for (active, state, expected_state) in cases {
-            let status = OutputStatus {
-                duration_ms: None,
-                active,
-                state,
-                detail: Some("detail".to_string()),
-            };
-
-            let fallback = fallback_status_after_failed_output_command(&status);
-
-            assert_eq!(fallback.active, active);
-            assert_eq!(fallback.state, expected_state);
-            assert_eq!(fallback.detail.as_deref(), Some("detail"));
-            assert_non_transitioning(&fallback);
-        }
-    }
-
-    #[test]
-    fn failed_output_command_fallback_normalizes_transitioning_states_only() {
-        for active in [false, true] {
-            let expected_state = if active {
-                OutputRunState::Active
-            } else {
-                OutputRunState::Inactive
-            };
-
-            for state in [
-                OutputRunState::Starting,
-                OutputRunState::Stopping,
-                OutputRunState::Reconnecting,
-            ] {
-                let fallback =
-                    fallback_status_after_failed_output_command(&output_status(active, state));
-
-                assert_eq!(fallback.state, expected_state);
-                assert_ne!(fallback.state, state);
-                assert_non_transitioning(&fallback);
-            }
-        }
-    }
-
-    #[test]
-    fn failed_output_command_fallback_preserves_unknown_and_paused_states() {
-        for active in [false, true] {
-            for state in [OutputRunState::Unknown, OutputRunState::Paused] {
-                let fallback =
-                    fallback_status_after_failed_output_command(&output_status(active, state));
-
-                assert_eq!(fallback, output_status(active, state));
-                assert_non_transitioning(&fallback);
-            }
-        }
-    }
-
-    #[test]
-    fn failed_output_command_recovery_normalizes_transition_fallback_before_storing() {
-        for active in [false, true] {
-            let expected_state = if active {
-                OutputRunState::Active
-            } else {
-                OutputRunState::Inactive
-            };
-
-            for transition_state in [
-                OutputRunState::Starting,
-                OutputRunState::Stopping,
-                OutputRunState::Reconnecting,
-            ] {
-                let recovery = OutputCommandFailureRecovery::with_failed_command_fallback_status(
-                    "stream failed".to_string(),
-                    output_status(active, transition_state),
-                );
-
-                assert_eq!(recovery.message(), "stream failed");
-                assert_eq!(
-                    recovery.fallback_status(),
-                    &output_status(active, expected_state)
-                );
-                assert_non_transitioning(recovery.fallback_status());
-            }
-        }
-    }
-
-    #[cfg(feature = "perf-trace")]
-    #[test]
-    fn kind_names_the_variant() {
-        assert_eq!(AppEvent::Disconnected.kind(), "Disconnected");
-        assert_eq!(
-            AppEvent::ReplaySaved("clip.mkv".into()).kind(),
-            "ReplaySaved"
-        );
-    }
-
-    #[cfg(feature = "perf-trace")]
-    #[test]
-    fn kind_names_the_event_inside_session_and_observation_envelopes() {
-        let observed = AppEvent::Observation {
-            revision: 3,
-            event: Box::new(AppEvent::CurrentSceneChanged("Camera".into())),
-        };
-        let delivered = AppEvent::SessionEvent {
-            generation: 1,
-            collection: None,
-            event: Box::new(observed),
-        };
-
-        assert_eq!(delivered.kind(), "CurrentSceneChanged");
     }
 }
 
@@ -457,5 +282,82 @@ impl AppEvent {
             Self::StatsUpdated { .. } => "StatsUpdated",
             Self::Error(_) => "Error",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn output_status(active: bool, state: OutputRunState) -> OutputStatus {
+        OutputStatus {
+            duration_ms: None,
+            active,
+            state,
+            detail: None,
+        }
+    }
+
+    fn assert_non_transitioning(status: &OutputStatus) {
+        assert!(
+            !status.state.is_transitioning(),
+            "expected non-transitioning status, got {:?}",
+            status
+        );
+    }
+
+    #[test]
+    fn failed_output_command_recovery_normalizes_transition_fallback_before_storing() {
+        for active in [false, true] {
+            let expected_state = if active {
+                OutputRunState::Active
+            } else {
+                OutputRunState::Inactive
+            };
+
+            for transition_state in [
+                OutputRunState::Starting,
+                OutputRunState::Stopping,
+                OutputRunState::Reconnecting,
+            ] {
+                let recovery = OutputCommandFailureRecovery::with_failed_command_fallback_status(
+                    "stream failed".to_string(),
+                    output_status(active, transition_state),
+                );
+
+                assert_eq!(recovery.message(), "stream failed");
+                assert_eq!(
+                    recovery.fallback_status(),
+                    &output_status(active, expected_state)
+                );
+                assert_non_transitioning(recovery.fallback_status());
+            }
+        }
+    }
+
+    #[cfg(feature = "perf-trace")]
+    #[test]
+    fn kind_names_the_variant() {
+        assert_eq!(AppEvent::Disconnected.kind(), "Disconnected");
+        assert_eq!(
+            AppEvent::ReplaySaved("clip.mkv".into()).kind(),
+            "ReplaySaved"
+        );
+    }
+
+    #[cfg(feature = "perf-trace")]
+    #[test]
+    fn kind_names_the_event_inside_session_and_observation_envelopes() {
+        let observed = AppEvent::Observation {
+            revision: 3,
+            event: Box::new(AppEvent::CurrentSceneChanged("Camera".into())),
+        };
+        let delivered = AppEvent::SessionEvent {
+            generation: 1,
+            collection: None,
+            event: Box::new(observed),
+        };
+
+        assert_eq!(delivered.kind(), "CurrentSceneChanged");
     }
 }
