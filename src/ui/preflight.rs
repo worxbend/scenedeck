@@ -364,9 +364,9 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 LANGUAGE_LOADER,
                 "preflight-mic-result",
                 name = microphone,
-                presence = status(report.microphone[0]),
-                unmuted = status(report.microphone[1]),
-                signal = status(report.microphone[2])
+                presence = status(report.microphone.present),
+                unmuted = status(report.microphone.unmuted),
+                signal = status(report.microphone.signal)
             ));
             lines.push(fl!(
                 LANGUAGE_LOADER,

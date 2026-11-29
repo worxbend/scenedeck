@@ -7,5 +7,5 @@ mod review;
 mod tests;
 
 pub(crate) use plan::{PreflightPlan, SavedPreflight};
-pub(crate) use report::{CheckStatus, PreflightReport};
+pub(crate) use report::{CheckStatus, MicrophoneChecks, PreflightReport};
 pub(crate) use review::{PreflightReview, PreflightSnapshot};

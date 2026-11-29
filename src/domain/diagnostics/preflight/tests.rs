@@ -88,7 +88,10 @@ fn requires_manual_confirmation_and_reset_requires_new_signal() {
     let fixture = Fixture::new();
     let mut review = fixture.review();
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
-    assert_eq!(report.microphone, [CheckStatus::Passed; 3]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks::uniform(CheckStatus::Passed)
+    );
     assert!(!review.ready(&report));
     review.checked[0] = true;
     assert!(review.ready(&report));
@@ -98,7 +101,7 @@ fn requires_manual_confirmation_and_reset_requires_new_signal() {
         fixture.snapshot(),
         fixture.start + Duration::from_millis(1),
     );
-    assert_eq!(report.microphone[2], CheckStatus::Unknown);
+    assert_eq!(report.microphone.signal, CheckStatus::Unknown);
     assert_eq!(reset.checked, [false]);
 }
 #[test]
@@ -110,14 +113,20 @@ fn wrong_collection_or_stale_workspace_never_checks_another_namespace() {
     let report = review.evaluate(&fixture.plan, data, fixture.start);
     assert_eq!(report.collection, CheckStatus::Failed);
     assert_eq!(report.scenes, [CheckStatus::Unknown]);
-    assert_eq!(report.microphone, [CheckStatus::Unknown; 3]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks::uniform(CheckStatus::Unknown)
+    );
     for (connected, fresh) in [(false, true), (true, false)] {
         let mut data = fixture.snapshot();
         data.connected = connected;
         data.fresh = fresh;
         let report = review.evaluate(&fixture.plan, data, fixture.start);
         assert_eq!(report.collection, CheckStatus::Unknown);
-        assert_eq!(report.microphone, [CheckStatus::Unknown; 3]);
+        assert_eq!(
+            report.microphone,
+            MicrophoneChecks::uniform(CheckStatus::Unknown)
+        );
         if !connected {
             assert_eq!(report.disk, CheckStatus::Unknown);
         }
@@ -133,13 +142,19 @@ fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
     fixture.meter(-10.0, fixture.start);
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
     assert_eq!(report.scenes, [CheckStatus::Passed]);
-    assert_eq!(report.microphone, [CheckStatus::Passed; 3]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks::uniform(CheckStatus::Passed)
+    );
     assert_eq!(report.microphone_name.as_deref(), Some("Renamed mic"));
     fixture.scenes.push(fixture.scenes[0].clone());
     fixture.inputs.push(fixture.inputs[0].clone());
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
     assert_eq!(report.scenes, [CheckStatus::Unknown]);
-    assert_eq!(report.microphone, [CheckStatus::Unknown; 3]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks::uniform(CheckStatus::Unknown)
+    );
     fixture.scenes.truncate(1);
     fixture.inputs.truncate(1);
     fixture.scenes[0].id = "Camera".into();
@@ -148,7 +163,7 @@ fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
     fixture.inputs[0].target.uuid = ObsUuid::new("replacement");
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
     assert_eq!(report.scenes, [CheckStatus::Failed]);
-    assert_eq!(report.microphone[0], CheckStatus::Failed);
+    assert_eq!(report.microphone.present, CheckStatus::Failed);
 }
 #[test]
 fn a_missing_microphone_fails_presence_but_an_ambiguous_one_stays_unknown() {
@@ -158,7 +173,13 @@ fn a_missing_microphone_fails_presence_but_an_ambiguous_one_stays_unknown() {
     let report = missing
         .review()
         .evaluate(&missing.plan, missing.snapshot(), missing.start);
-    assert_eq!(report.microphone, [Failed, Unknown, Unknown]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks {
+            present: Failed,
+            ..MicrophoneChecks::uniform(Unknown)
+        }
+    );
     assert_eq!(report.microphone_name, None);
 
     let mut ambiguous = Fixture::new();
@@ -167,7 +188,7 @@ fn a_missing_microphone_fails_presence_but_an_ambiguous_one_stays_unknown() {
         ambiguous
             .review()
             .evaluate(&ambiguous.plan, ambiguous.snapshot(), ambiguous.start);
-    assert_eq!(report.microphone, [Unknown; 3]);
+    assert_eq!(report.microphone, MicrophoneChecks::uniform(Unknown));
     assert_eq!(report.microphone_name, None);
 }
 #[test]
@@ -178,23 +199,26 @@ fn silence_mute_and_missing_audio_reads_do_not_pass() {
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
-            .microphone[2],
+            .microphone
+            .signal,
         CheckStatus::Failed
     );
     fixture.meter(-10.0, fixture.start);
     fixture.audio[0].muted = true;
+    let microphone = review
+        .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
+        .microphone;
     assert_eq!(
-        review
-            .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
-            .microphone[1..],
-        [CheckStatus::Failed, CheckStatus::Unknown]
+        (microphone.unmuted, microphone.signal),
+        (CheckStatus::Failed, CheckStatus::Unknown)
     );
     fixture.audio.clear();
+    let microphone = review
+        .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
+        .microphone;
     assert_eq!(
-        review
-            .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
-            .microphone[1..],
-        [CheckStatus::Unknown; 2]
+        (microphone.unmuted, microphone.signal),
+        (CheckStatus::Unknown, CheckStatus::Unknown)
     );
     let mut data = fixture.snapshot();
     data.inputs = None;
@@ -202,7 +226,7 @@ fn silence_mute_and_missing_audio_reads_do_not_pass() {
         review
             .evaluate(&fixture.plan, data, fixture.start)
             .microphone,
-        [CheckStatus::Unknown; 3]
+        MicrophoneChecks::uniform(CheckStatus::Unknown)
     );
 }
 #[test]
@@ -214,14 +238,16 @@ fn signal_latch_expires_and_needs_continuing_valid_meter_samples() {
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), later)
-            .microphone[2],
+            .microphone
+            .signal,
         CheckStatus::Unknown
     );
     fixture.meter(f64::NEG_INFINITY, later);
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), later)
-            .microphone[2],
+            .microphone
+            .signal,
         CheckStatus::Passed
     );
     let expired = fixture.start + Duration::from_secs(11);
@@ -229,7 +255,8 @@ fn signal_latch_expires_and_needs_continuing_valid_meter_samples() {
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), expired)
-            .microphone[2],
+            .microphone
+            .signal,
         CheckStatus::Failed
     );
     for invalid in [f64::NAN, f64::INFINITY] {
@@ -237,7 +264,8 @@ fn signal_latch_expires_and_needs_continuing_valid_meter_samples() {
         assert_eq!(
             review
                 .evaluate(&fixture.plan, fixture.snapshot(), expired)
-                .microphone[2],
+                .microphone
+                .signal,
             CheckStatus::Unknown
         );
     }
@@ -246,7 +274,8 @@ fn signal_latch_expires_and_needs_continuing_valid_meter_samples() {
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), expired)
-            .microphone[2],
+            .microphone
+            .signal,
         CheckStatus::Unknown
     );
 }
@@ -294,13 +323,16 @@ fn only_explicitly_disabled_checks_are_skipped() {
     fixture.plan.check_microphone = false;
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
     assert_eq!(report.disk, CheckStatus::Skipped);
-    assert_eq!(report.microphone, [CheckStatus::Skipped; 3]);
+    assert_eq!(
+        report.microphone,
+        MicrophoneChecks::uniform(CheckStatus::Skipped)
+    );
     fixture.plan.check_microphone = true;
     fixture.plan.microphone = None;
     assert_eq!(
         review
             .evaluate(&fixture.plan, fixture.snapshot(), fixture.start)
             .microphone,
-        [CheckStatus::Unknown; 3]
+        MicrophoneChecks::uniform(CheckStatus::Unknown)
     );
 }

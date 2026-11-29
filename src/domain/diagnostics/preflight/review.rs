@@ -1,6 +1,6 @@
 //! One readiness review: volatile evidence evaluated against a plan.
 
-use super::{CheckStatus, PreflightPlan, PreflightReport};
+use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightReport};
 use crate::domain::{
     audio::{input::AudioInput, meter::InputLevelSnapshot},
     kernel::identity::{resolve, Resolution},
@@ -80,7 +80,7 @@ impl PreflightReview {
                     }
                 })
                 .collect(),
-            microphone: [Unknown; 3],
+            microphone: MicrophoneChecks::uniform(Unknown),
             microphone_name: None,
             disk: match plan.minimum_disk_mib {
                 None => Skipped,
@@ -97,15 +97,15 @@ impl PreflightReview {
             },
         };
         if !plan.check_microphone {
-            report.microphone = [Skipped; 3];
+            report.microphone = MicrophoneChecks::uniform(Skipped);
         } else if collection == Passed {
             if let (Some(target), Some(inputs)) = (&plan.microphone, data.inputs) {
                 let resolution = resolve(inputs, target);
                 if let Resolution::Unique(input) = resolution {
                     report.microphone_name = Some(input.target.name.clone());
-                    report.microphone[0] = Passed;
+                    report.microphone.present = Passed;
                     if let Some(input_audio) = resolve(data.audio, &input.target).unique() {
-                        report.microphone[1] = outcome(!input_audio.muted);
+                        report.microphone.unmuted = outcome(!input_audio.muted);
                         if !input_audio.muted {
                             if let Some((levels, at)) = data
                                 .levels
@@ -129,7 +129,7 @@ impl PreflightReview {
                                 {
                                     self.signal_at = Some(at);
                                 }
-                                report.microphone[2] = outcome(
+                                report.microphone.signal = outcome(
                                     self.signal_at
                                         .is_some_and(|at| fresh(at, now, Duration::from_secs(10))),
                                 );
@@ -137,11 +137,11 @@ impl PreflightReview {
                         }
                     }
                 } else if matches!(resolution, Resolution::Missing) {
-                    report.microphone[0] = Failed;
+                    report.microphone.present = Failed;
                 }
             }
         }
-        if report.microphone[1] != Passed {
+        if report.microphone.unmuted != Passed {
             self.signal_at = None;
         }
         report
@@ -150,7 +150,7 @@ impl PreflightReview {
     pub fn ready(&self, report: &PreflightReport) -> bool {
         std::iter::once(&report.collection)
             .chain(&report.scenes)
-            .chain(&report.microphone)
+            .chain(report.microphone.iter())
             .chain(std::iter::once(&report.disk))
             .all(|status| matches!(status, CheckStatus::Passed | CheckStatus::Skipped))
             && self.checked.iter().all(|checked| *checked)
