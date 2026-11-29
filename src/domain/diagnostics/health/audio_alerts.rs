@@ -33,15 +33,25 @@ pub(crate) struct AudioSnapshot<'a> {
 #[derive(Debug, Clone)]
 struct Watch {
     name: String,
+    /// No other rule watches the same input; fixed while the rules stay the same.
+    unique_target: bool,
     state: AudioState,
     last_meter: Option<Instant>,
     silence: Sustained,
     clipping: Sustained,
 }
 impl Watch {
-    fn new(rule: &AudioRule) -> Self {
+    fn new(rule: &AudioRule, rules: &[AudioRule]) -> Self {
+        let watching = rules
+            .iter()
+            .filter(|other| {
+                rule.target
+                    .matches(&other.target.name, other.target.uuid.as_deref())
+            })
+            .count();
         Self {
             name: rule.target.name.clone(),
+            unique_target: watching == 1,
             state: AudioState::Unavailable,
             last_meter: None,
             silence: Sustained::new(METER_GAP, Duration::from_secs(15)),
@@ -75,22 +85,14 @@ impl AudioAlerts {
             self.scope = scope;
             self.rules = rules.to_vec();
             self.started = Some(now);
-            self.watches = rules.iter().map(Watch::new).collect();
+            self.watches = rules.iter().map(|rule| Watch::new(rule, rules)).collect();
         }
         for (rule, watch) in rules.iter().zip(&mut self.watches) {
             if !rule.enabled || (!rule.silence && !rule.clipping) {
                 watch.unavailable(AudioState::Disabled);
                 continue;
             }
-            if rules
-                .iter()
-                .filter(|other| {
-                    rule.target
-                        .matches(&other.target.name, other.target.uuid.as_deref())
-                })
-                .count()
-                != 1
-            {
+            if !watch.unique_target {
                 watch.unavailable(AudioState::Unavailable);
                 continue;
             }
@@ -102,7 +104,9 @@ impl AudioAlerts {
                 watch.unavailable(AudioState::Missing);
                 continue;
             };
-            watch.name = input.target.name.clone();
+            if watch.name != input.target.name {
+                watch.name.clone_from(&input.target.name);
+            }
             let audio = resolve(data.audio, &input.target).unique();
             let reading = data
                 .levels
