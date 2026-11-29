@@ -1,16 +1,17 @@
 //! Selected-input expectations: fresh observations are required for both failure and recovery.
-use super::*;
+use super::{sustained::Sustained, Alert, AlertKind};
 use crate::domain::{
     audio::{
         input::AudioInput,
         meter::{InputLevelSnapshot, MeterEvidence},
     },
-    kernel::identity::resolve,
+    kernel::{identity::resolve, observation::fresh_within},
     workspace::{
         audio_rule::AudioRule,
         operator_input::{resolve_input, InputIdentity},
     },
 };
+use std::time::{Duration, Instant};
 
 const METER_GAP: Duration = Duration::from_secs(2);
 
@@ -185,8 +186,8 @@ impl AudioMonitor {
 mod tests {
     use super::*;
     use crate::domain::{
-        kernel::identity::ObsUuid, test_support::meter::input_levels_from_mul,
-        workspace::operator_action::ActionTarget,
+        diagnostics::health::AlertPhase, kernel::identity::ObsUuid,
+        test_support::meter::input_levels_from_mul, workspace::operator_action::ActionTarget,
     };
 
     struct Fixture {

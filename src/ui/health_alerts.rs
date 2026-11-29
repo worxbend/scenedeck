@@ -258,7 +258,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 .states(Instant::now())
                 .into_iter()
                 .map(|(name, status)| {
-                    use crate::domain::diagnostics::health::audio::AudioState;
+                    use crate::domain::diagnostics::health::audio_alerts::AudioState;
                     let status = match status {
                         AudioState::Disabled => fl!(LANGUAGE_LOADER, "health-audio-disabled"),
                         AudioState::Unavailable => fl!(LANGUAGE_LOADER, "health-unobserved"),

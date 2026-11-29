@@ -876,7 +876,7 @@ impl AppState {
         self.health.audio.observe(
             scope,
             &self.registry.audio_alerts,
-            crate::domain::diagnostics::health::audio::AudioSnapshot {
+            crate::domain::diagnostics::health::audio_alerts::AudioSnapshot {
                 inputs,
                 audio: &self.workspace.audio,
                 levels: &self.audio_levels,

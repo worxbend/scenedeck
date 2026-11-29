@@ -157,9 +157,12 @@ Application data types that do not depend on GTK or OBS crate types.
   the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
   name.
 - `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
-  the Doctor diagnostic model; `diagnostics/health.rs` (with `health/audio.rs`
-  and `health/events.rs`) turns recent OBS observations into sustained
-  alerts; `diagnostics/preflight.rs` is the preflight root, with
+  the Doctor diagnostic model; `diagnostics/health.rs` turns recent OBS
+  observations into sustained alerts: `health/sustained.rs` is one
+  condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
+  rendering, encoding, network and disk conditions, `health/output_alerts.rs`
+  connection loss and unexpected output stops, and `health/audio_alerts.rs`
+  the selected-input silence and clipping checks; `diagnostics/preflight.rs` is the preflight root, with
   `preflight/plan.rs` (the saved `PreflightPlan`), `preflight/report.rs`
   (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
   `preflight/checks.rs` (one pure function per check) and

@@ -522,7 +522,7 @@ encoding and network counters retain separate baselines. The monitor's observed
 output activity, rather than command fallback status, gates recording-space and
 encoder checks.
 
-Connection/output incident tracking is in `domain::diagnostics::health::events`. Connection
+Connection/output incident tracking is in `domain::diagnostics::health::output_alerts`. Connection
 intent distinguishes deliberate retirement from loss. Output stop expectations
 start at controller admission (`OutputCommandPending`), expire, and are retired on
 definite failure or session change. Only actual output observations establish an
@@ -536,7 +536,7 @@ weak widget timer when closed. Performance incident data is volatile; durable
 optional session history on disk retains alert transitions as described below.
 
 
-Selected-input checks live in `domain::diagnostics::health::audio`. `AudioRule` is persisted in
+Selected-input checks live in `domain::diagnostics::health::audio_alerts`. `AudioRule` is persisted in
 the scoped registry, while `AudioMonitor` owns volatile per-rule observations.
 Workspace epoch, registry generation or rule changes reset that evidence. Current
 complete input identities and mute reads resolve the target before name-keyed OBS
