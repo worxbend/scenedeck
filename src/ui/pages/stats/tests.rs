@@ -212,86 +212,9 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
 }
 
 #[test]
-fn frame_budget_follows_the_target_frame_rate() {
-    assert!((frame_budget_ms(Some(60.0)).unwrap() - 16.666).abs() < 0.01);
-    assert!((frame_budget_ms(Some(30.0)).unwrap() - 33.333).abs() < 0.01);
-}
-
-#[test]
-fn frame_budget_is_unknown_when_the_target_is_unusable() {
-    for target in [
-        None,
-        Some(0.0),
-        Some(-30.0),
-        Some(f64::NAN),
-        Some(f64::INFINITY),
-    ] {
-        assert_eq!(frame_budget_ms(target), None);
-        assert_eq!(fps_severity(30.0, target), Severity::Unknown);
-        assert_eq!(
-            frame_time_severity(10.0, frame_budget_ms(target)),
-            Severity::Unknown
-        );
-    }
-}
-
-#[test]
-fn fps_severity_escalates_as_the_render_falls_behind_target() {
-    assert_eq!(fps_severity(60.0, Some(60.0)), Severity::Good);
-    assert_eq!(fps_severity(58.0, Some(60.0)), Severity::Good);
-    assert_eq!(fps_severity(55.0, Some(60.0)), Severity::Warning);
-    assert_eq!(fps_severity(40.0, Some(60.0)), Severity::Critical);
-}
-
-#[test]
-fn fps_severity_is_unknown_without_a_usable_target() {
-    assert_eq!(fps_severity(0.0, None), Severity::Unknown);
-    assert_eq!(fps_severity(f64::NAN, Some(60.0)), Severity::Unknown);
-}
-
-#[test]
 fn configured_fps_health_is_independent_of_rounded_chart_scale() {
-    for target in [30.0, 59.94, 60.0, 120.0, 144.0] {
-        for jitter in [-0.01, 0.0, 0.01] {
-            assert_eq!(fps_severity(target + jitter, Some(target)), Severity::Good);
-        }
-        assert_eq!(fps_severity(target * 0.90, Some(target)), Severity::Warning);
-        assert_eq!(
-            fps_severity(target * 0.70, Some(target)),
-            Severity::Critical
-        );
-        assert_eq!(
-            fps_severity(target * FPS_WARNING_RATIO, Some(target)),
-            Severity::Good
-        );
-        assert_eq!(
-            fps_severity(target * FPS_CRITICAL_RATIO, Some(target)),
-            Severity::Warning
-        );
-        assert_eq!(
-            frame_time_severity(0.25 * 1000.0 / target, frame_budget_ms(Some(target))),
-            Severity::Good
-        );
-    }
     assert_eq!(chart::nice_upper_bound(60.01, FPS_BASELINE), 100.0);
-    assert_eq!(fps_severity(60.01, Some(60.0)), Severity::Good);
-}
-
-#[test]
-fn frame_time_severity_is_measured_against_the_frame_budget() {
-    let budget = frame_budget_ms(Some(60.0));
-
-    assert_eq!(frame_time_severity(4.0, budget), Severity::Good);
-    assert_eq!(frame_time_severity(10.0, budget), Severity::Warning);
-    assert_eq!(frame_time_severity(15.0, budget), Severity::Critical);
-}
-
-#[test]
-fn dropped_severity_uses_the_one_and_five_percent_thresholds() {
-    assert_eq!(dropped_severity(0.0), Severity::Good);
-    assert_eq!(dropped_severity(0.005), Severity::Good);
-    assert_eq!(dropped_severity(0.02), Severity::Warning);
-    assert_eq!(dropped_severity(0.08), Severity::Critical);
+    assert_eq!(fps_severity(60.01, Some(60.0)), HealthSeverity::Good);
 }
 
 #[test]

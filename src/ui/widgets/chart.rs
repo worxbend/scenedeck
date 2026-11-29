@@ -11,6 +11,7 @@ use std::{
     rc::Rc,
 };
 
+use crate::domain::reporting::stats::severity::HealthSeverity;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use i18n_embed_fl::fl;
 
@@ -39,47 +40,23 @@ impl Color {
     }
 }
 
-/// How healthy a reading is, which selects the accent colour.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Severity {
-    /// No authoritative target or observation is available.
-    Unknown,
-    /// Within the expected operating range.
-    Good,
-    /// Worth watching, but not yet failing.
-    Warning,
-    /// Actively degrading the stream.
-    Critical,
+/// A reading's health in words, for its tooltip and accessible description.
+fn severity_label(severity: HealthSeverity) -> String {
+    match severity {
+        HealthSeverity::Unknown => fl!(LANGUAGE_LOADER, "output-state-unknown"),
+        HealthSeverity::Good => fl!(LANGUAGE_LOADER, "edge-status-ok-label"),
+        HealthSeverity::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-label"),
+        HealthSeverity::Critical => fl!(LANGUAGE_LOADER, "diag-label-error"),
+    }
 }
 
-impl Severity {
-    /// Classify `value` against ascending warning and critical thresholds.
-    pub(crate) fn from_thresholds(value: f64, warning: f64, critical: f64) -> Self {
-        if value >= critical {
-            Self::Critical
-        } else if value >= warning {
-            Self::Warning
-        } else {
-            Self::Good
-        }
-    }
-
-    fn label(self) -> String {
-        match self {
-            Self::Unknown => fl!(LANGUAGE_LOADER, "output-state-unknown"),
-            Self::Good => fl!(LANGUAGE_LOADER, "edge-status-ok-label"),
-            Self::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-label"),
-            Self::Critical => fl!(LANGUAGE_LOADER, "diag-label-error"),
-        }
-    }
-
-    fn color(self) -> Color {
-        match self {
-            Self::Unknown => Color(0.50, 0.52, 0.56),
-            Self::Good => Color(0.20, 0.60, 0.95),
-            Self::Warning => Color(0.91, 0.62, 0.09),
-            Self::Critical => Color(0.87, 0.25, 0.25),
-        }
+/// The accent colour a reading's health selects.
+const fn severity_color(severity: HealthSeverity) -> Color {
+    match severity {
+        HealthSeverity::Unknown => Color(0.50, 0.52, 0.56),
+        HealthSeverity::Good => Color(0.20, 0.60, 0.95),
+        HealthSeverity::Warning => Color(0.91, 0.62, 0.09),
+        HealthSeverity::Critical => Color(0.87, 0.25, 0.25),
     }
 }
 
@@ -136,7 +113,7 @@ pub(crate) struct ChartOptions {
     /// Formats the axis labels for a given value.
     pub(crate) format_axis: Box<dyn Fn(f64) -> String>,
     /// Classifies the newest value, which tints the whole series.
-    pub(crate) severity: Box<dyn Fn(f64) -> Severity>,
+    pub(crate) severity: Box<dyn Fn(f64) -> HealthSeverity>,
 }
 
 impl ChartOptions {
@@ -150,12 +127,15 @@ impl ChartOptions {
             kind,
             baseline_max,
             format_axis: Box::new(format_axis),
-            severity: Box::new(|_| Severity::Good),
+            severity: Box::new(|_| HealthSeverity::Good),
         }
     }
 
     /// Tint the series by classifying its newest value.
-    pub(crate) fn with_severity(mut self, severity: impl Fn(f64) -> Severity + 'static) -> Self {
+    pub(crate) fn with_severity(
+        mut self,
+        severity: impl Fn(f64) -> HealthSeverity + 'static,
+    ) -> Self {
         self.severity = Box::new(severity);
         self
     }
@@ -190,7 +170,7 @@ impl Chart {
                 format!(
                     "{} · {}",
                     (self.options.format_axis)(*latest),
-                    (self.options.severity)(*latest).label()
+                    severity_label((self.options.severity)(*latest))
                 )
             },
         );
@@ -264,7 +244,7 @@ fn draw_chart(ctx: &Context, width: f64, height: f64, options: &ChartOptions, va
         return;
     }
 
-    let accent = (options.severity)(values[values.len() - 1]).color();
+    let accent = severity_color((options.severity)(values[values.len() - 1]));
     match options.kind {
         ChartKind::Area => draw_area_series(ctx, &plot, accent, values, upper),
         ChartKind::Bars => draw_bar_series(ctx, &plot, accent, values, upper),
@@ -410,7 +390,7 @@ pub(crate) struct GaugeReading {
     /// Small text drawn under the value.
     pub(crate) caption: String,
     /// Selects the arc colour.
-    pub(crate) severity: Severity,
+    pub(crate) severity: HealthSeverity,
 }
 
 /// A radial gauge bound to a reading source.
@@ -429,7 +409,7 @@ impl Gauge {
     /// Re-read the source and repaint.
     pub(crate) fn redraw(&self) {
         let reading = (self.source)();
-        let description = format!("{} · {}", reading.value, reading.severity.label());
+        let description = format!("{} · {}", reading.value, severity_label(reading.severity));
         let fraction = clamp_fraction(reading.fraction, 1.0);
         self.widget.update_property(&[
             gtk4::accessible::Property::Label(&reading.caption),
@@ -494,7 +474,7 @@ fn draw_gauge(ctx: &Context, width: f64, height: f64, reading: &GaugeReading) {
     let _ = ctx.stroke();
 
     if fraction > 0.0 {
-        reading.severity.color().apply(ctx);
+        severity_color(reading.severity).apply(ctx);
         ctx.arc(center_x, center_y, radius, start, start + sweep * fraction);
         let _ = ctx.stroke();
     }
@@ -570,6 +550,7 @@ pub(crate) fn clamp_fraction(value: f64, max: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::reporting::stats::severity::congestion_severity;
 
     #[test]
     #[ignore = "requires a native GTK display"]
@@ -582,7 +563,7 @@ mod tests {
                     fraction: congestion.get(),
                     value: format!("{:.0}%", congestion.get() * 100.0),
                     caption: fl!(LANGUAGE_LOADER, "stats-gauge-congestion"),
-                    severity: Severity::from_thresholds(congestion.get(), 0.3, 0.6),
+                    severity: congestion_severity(congestion.get()),
                 }
             });
             assert_eq!(
@@ -602,13 +583,13 @@ mod tests {
             assert!(gauge.widget().tooltip_text().unwrap().contains("10%"));
             congestion.set(0.8);
             gauge.redraw();
-            assert_eq!(gauge.reading.borrow().severity, Severity::Critical);
+            assert_eq!(gauge.reading.borrow().severity, HealthSeverity::Critical);
             assert!(gauge.widget().tooltip_text().unwrap().contains("80%"));
             assert!(gauge
                 .widget()
                 .tooltip_text()
                 .unwrap()
-                .contains(&Severity::Critical.label()));
+                .contains(&severity_label(HealthSeverity::Critical)));
             let weak = gauge.widget().downgrade();
             drop(gauge);
             assert!(weak.upgrade().is_none());
@@ -654,13 +635,6 @@ mod tests {
     fn fractions_degrade_to_zero_rather_than_dividing_by_zero() {
         assert_eq!(clamp_fraction(5.0, 0.0), 0.0);
         assert_eq!(clamp_fraction(f64::NAN, 60.0), 0.0);
-    }
-
-    #[test]
-    fn severity_escalates_at_each_threshold() {
-        assert_eq!(Severity::from_thresholds(0.1, 0.3, 0.6), Severity::Good);
-        assert_eq!(Severity::from_thresholds(0.3, 0.3, 0.6), Severity::Warning);
-        assert_eq!(Severity::from_thresholds(0.9, 0.3, 0.6), Severity::Critical);
     }
 
     #[test]

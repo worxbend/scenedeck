@@ -211,7 +211,9 @@ Application data types that do not depend on GTK or OBS crate types.
   bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
   recording time; `reporting/session_report.rs` bounded session reports; and
   `reporting/stats.rs` OBS performance statistics, stream health, and the
-  bounded `StatsHistory` ring buffer backing the Stats page charts.
+  bounded `StatsHistory` ring buffer backing the Stats page charts;
+  `reporting/stats/severity.rs` judges one reading as a `HealthSeverity`
+  against the Stats page thresholds.
 - `revision.rs`: the two fence counters.
   [ADR 0002](adr/0002-observation-fences-and-counters.md) gives the policy.
   `Generation` is the equality fence behind AppState's workspace epoch and

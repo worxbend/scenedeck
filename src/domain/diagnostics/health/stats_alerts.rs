@@ -10,6 +10,8 @@ use crate::domain::{
 };
 use std::{collections::BTreeMap, time::Instant};
 
+/// Share of frames skipped between two samples that raises an alert. The
+/// Stats page judges the cumulative share instead (`reporting::stats::severity`).
 const SKIPPED_RATIO: f64 = 0.01;
 const LOW_DISK_MIB: f64 = 1024.0;
 

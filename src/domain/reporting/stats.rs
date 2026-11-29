@@ -7,6 +7,8 @@
 
 use std::collections::VecDeque;
 
+pub(crate) mod severity;
+
 /// Number of samples kept for the Stats page charts. At the one-second poll
 /// cadence this is two minutes of history.
 pub const STATS_HISTORY_CAPACITY: usize = 120;

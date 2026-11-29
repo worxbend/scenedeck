@@ -357,11 +357,15 @@ The Stats page lives in `src/ui/pages/stats.rs` and draws from
 `AppState::stats_history`, a bounded ring buffer filled by the session poll. Its
 widgets are built once and refreshed in place; the cairo chart and gauge
 renderers live in `src/ui/widgets/chart.rs` and read their values through a
-closure at draw time, so a new sample only needs a `queue_draw`. Its gauge,
-chart, and card sections are `FlowBox` containers with a per-section column
-maximum, so the layout reflows continuously with the window width instead of
-snapping at a single hand-picked breakpoint; the chart widget's minimum content
-width is what tells those containers when to drop a column.
+closure at draw time, so a new sample only needs a `queue_draw`. The
+thresholds that colour a reading live in `domain::reporting::stats::severity`
+as `HealthSeverity`; the chart widget only maps it to a label and an accent.
+Its dropped-frame gauge judges the cumulative ratio, while the health alerts
+judge the share skipped between two samples, so the two may briefly disagree.
+Its gauge, chart, and card sections are `FlowBox` containers with a per-section
+column maximum, so the layout reflows continuously with the window width
+instead of snapping at a single hand-picked breakpoint; the chart widget's
+minimum content width is what tells those containers when to drop a column.
 
 The Mixer page lives in `src/ui/pages/mixer.rs`. Its mode, scene selection and
 grouping are stored in `AppState::mixer` as a `MixerPreference`, the part saved

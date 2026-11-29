@@ -22,12 +22,14 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::AppState;
+use crate::domain::reporting::stats::severity::{
+    congestion_severity, dropped_severity, fps_severity, frame_budget_ms, frame_time_severity,
+    output_skipped_severity, render_skipped_severity, HealthSeverity, DROPPED_CRITICAL_RATIO,
+};
 use crate::domain::reporting::stats::{StatsMetric, StatsSample};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
-use crate::ui::widgets::chart::{
-    self, Chart, ChartKind, ChartOptions, Gauge, GaugeReading, Severity,
-};
+use crate::ui::widgets::chart::{self, Chart, ChartKind, ChartOptions, Gauge, GaugeReading};
 
 /// Axis floor for the FPS chart and gauge. Most OBS profiles run at 30 or 60,
 /// and pinning the scale keeps the trend line from rescaling on every dip.
@@ -38,20 +40,6 @@ const FRAME_TIME_BASELINE_MS: f64 = 20.0;
 /// Axis floor for the per-interval dropped-frame charts. Small counts still
 /// need a readable scale.
 const DROPPED_BASELINE: f64 = 5.0;
-
-/// FPS is healthy above 95% of the observed target and bad below 80%.
-const FPS_WARNING_RATIO: f64 = 0.95;
-const FPS_CRITICAL_RATIO: f64 = 0.80;
-/// Frame render time is a warning past half the frame budget and critical past
-/// 80% of it — beyond that OBS starts missing frames outright.
-const FRAME_TIME_WARNING_RATIO: f64 = 0.50;
-const FRAME_TIME_CRITICAL_RATIO: f64 = 0.80;
-/// Dropped-frame ratios, matching the thresholds streamers usually act on.
-const DROPPED_WARNING_RATIO: f64 = 0.01;
-const DROPPED_CRITICAL_RATIO: f64 = 0.05;
-/// Network congestion reported by OBS.
-const CONGESTION_WARNING: f64 = 0.30;
-const CONGESTION_CRITICAL: f64 = 0.60;
 
 /// Widest layout for each section. Every section reflows to fewer columns as
 /// the window narrows — a `FlowBox` breaks lines from the children's own
@@ -439,11 +427,7 @@ fn build_gauges(nav: &NavigationContext) -> GaugeRow {
                         fraction: stream.congestion,
                         value: format!("{:.0}%", stream.congestion * 100.0),
                         caption: fl!(LANGUAGE_LOADER, "stats-gauge-congestion"),
-                        severity: Severity::from_thresholds(
-                            stream.congestion,
-                            CONGESTION_WARNING,
-                            CONGESTION_CRITICAL,
-                        ),
+                        severity: congestion_severity(stream.congestion),
                     },
                 )
         }
@@ -462,7 +446,7 @@ fn empty_reading(caption: String) -> GaugeReading {
         fraction: 0.0,
         value: fl!(LANGUAGE_LOADER, "stats-value-placeholder"),
         caption,
-        severity: Severity::Unknown,
+        severity: HealthSeverity::Unknown,
     }
 }
 
@@ -508,13 +492,7 @@ fn build_charts(nav: &NavigationContext) -> ChartGrid {
         ChartOptions::new(ChartKind::Bars, DROPPED_BASELINE, |value| {
             format!("{value:.0}")
         })
-        .with_severity(|value| {
-            if value > 0.0 {
-                Severity::Critical
-            } else {
-                Severity::Good
-            }
-        }),
+        .with_severity(output_skipped_severity),
     );
 
     let render_skipped = series_chart(
@@ -524,13 +502,7 @@ fn build_charts(nav: &NavigationContext) -> ChartGrid {
         ChartOptions::new(ChartKind::Bars, DROPPED_BASELINE, |value| {
             format!("{value:.0}")
         })
-        .with_severity(|value| {
-            if value > 0.0 {
-                Severity::Warning
-            } else {
-                Severity::Good
-            }
-        }),
+        .with_severity(render_skipped_severity),
     );
 
     let grid = responsive_section(CHART_COLUMNS);
@@ -854,48 +826,6 @@ fn fps_target(state: &AppState) -> Option<f64> {
     read_sample(state)
         .and_then(|sample| sample.stats.configured_fps)
         .filter(|target| target.is_finite() && *target > 0.0)
-}
-
-/// Milliseconds available to render one frame at `target` FPS.
-fn frame_budget_ms(target: Option<f64>) -> Option<f64> {
-    target
-        .filter(|target| target.is_finite() && *target > 0.0)
-        .map(|target| 1_000.0 / target)
-}
-
-/// FPS is inverted relative to the other metrics: falling behind is the failure.
-fn fps_severity(fps: f64, target: Option<f64>) -> Severity {
-    let Some(target) = target.filter(|target| target.is_finite() && *target > 0.0) else {
-        return Severity::Unknown;
-    };
-    if !fps.is_finite() {
-        return Severity::Unknown;
-    }
-    if fps < target * FPS_CRITICAL_RATIO {
-        Severity::Critical
-    } else if fps < target * FPS_WARNING_RATIO {
-        Severity::Warning
-    } else {
-        Severity::Good
-    }
-}
-
-fn frame_time_severity(value_ms: f64, budget_ms: Option<f64>) -> Severity {
-    let Some(budget_ms) = budget_ms.filter(|budget| budget.is_finite() && *budget > 0.0) else {
-        return Severity::Unknown;
-    };
-    if !value_ms.is_finite() {
-        return Severity::Unknown;
-    }
-    Severity::from_thresholds(
-        value_ms / budget_ms,
-        FRAME_TIME_WARNING_RATIO,
-        FRAME_TIME_CRITICAL_RATIO,
-    )
-}
-
-fn dropped_severity(ratio: f64) -> Severity {
-    Severity::from_thresholds(ratio, DROPPED_WARNING_RATIO, DROPPED_CRITICAL_RATIO)
 }
 
 /// Counters are pre-formatted as strings so the rendered digits are identical
