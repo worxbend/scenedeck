@@ -253,7 +253,7 @@ mod tests {
                 crate::domain::outputs::output::OutputRunState::Active,
             )),
             screenshot: None,
-            warnings: vec![crate::domain::control::WorkspaceWarning::InventoryTruncated],
+            warnings: vec![crate::domain::control::InventoryReadWarning::InventoryTruncated],
             observed_at: Instant::now(),
         })
     }
@@ -393,7 +393,7 @@ mod tests {
         assert!(state.workspace.snapshot.is_some());
         assert_eq!(
             state.workspace.warnings,
-            [crate::domain::control::WorkspaceWarning::InventoryTruncated]
+            [crate::domain::control::InventoryReadWarning::InventoryTruncated]
         );
         assert!(!state.workspace.loading && !state.workspace.pending);
         assert!(state.workspace.dirty);
@@ -646,7 +646,7 @@ mod tests {
         );
         assert!(state.workspace.warnings.iter().any(|warning| matches!(
             warning,
-            crate::domain::control::WorkspaceWarning::ReadFailed { .. }
+            crate::domain::control::InventoryReadWarning::ReadFailed { .. }
         )));
     }
 }

@@ -40,7 +40,7 @@ impl Observations {
             }
             observed
                 .warnings
-                .push(crate::domain::control::WorkspaceWarning::ReadFailed {
+                .push(crate::domain::control::InventoryReadWarning::ReadFailed {
                     detail: fl!(LANGUAGE_LOADER, "controller-audio-changed"),
                 });
             return;

@@ -7,11 +7,11 @@ use serde_json::json;
 fn warnings_keep_a_bounded_sample_and_count_the_rest() {
     let mut warnings = ScanWarnings::default();
     for _ in 0..MAX_WARNING_SAMPLES + 3 {
-        warnings.push(WorkspaceWarning::InventoryTruncated);
+        warnings.push(InventoryReadWarning::InventoryTruncated);
     }
     let finished = warnings.finish();
     assert_eq!(finished.len(), MAX_WARNING_SAMPLES + 1);
-    assert_eq!(finished.last(), Some(&WorkspaceWarning::Omitted(3)));
+    assert_eq!(finished.last(), Some(&InventoryReadWarning::Omitted(3)));
     assert!(ScanWarnings::default().finish().is_empty());
 }
 
@@ -61,7 +61,7 @@ async fn source_inventory_budget_stops_extra_visibility_requests_and_reports_par
     let (items, warnings) = client.scan_source_items("Program", 1).await;
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].input, "First");
-    assert!(warnings.contains(&WorkspaceWarning::InventoryTruncated));
+    assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
     assert_eq!(server.await.unwrap().len(), 4);
 }
 
@@ -85,7 +85,7 @@ async fn missing_nested_scene_reports_partial_coverage_without_losing_other_item
     assert_eq!(warnings.len(), 1);
     assert!(matches!(
         &warnings[0],
-        WorkspaceWarning::ContainerUnavailable { path, .. } if path.contains("Missing nested scene")
+        InventoryReadWarning::ContainerUnavailable { path, .. } if path.contains("Missing nested scene")
     ));
     server.await.unwrap();
 }
@@ -107,11 +107,11 @@ async fn source_usage_shares_attempts_across_failure_heavy_roots() {
     assert_eq!(
         warnings
             .iter()
-            .filter(|w| matches!(w, WorkspaceWarning::VisibilityUnavailable { .. }))
+            .filter(|w| matches!(w, InventoryReadWarning::VisibilityUnavailable { .. }))
             .count(),
         2
     );
-    assert!(warnings.contains(&WorkspaceWarning::UsagePartial {
+    assert!(warnings.contains(&InventoryReadWarning::UsagePartial {
         scenes: 64,
         items: 2
     }));
@@ -144,7 +144,7 @@ async fn source_budget_counts_failed_visibility_before_nested_cycle_scan() {
     .await;
     let (items, warnings) = client.scan_source_items("Program", 2).await;
     assert_eq!(items.len(), 1);
-    assert!(warnings.contains(&WorkspaceWarning::InventoryTruncated));
+    assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
     assert_eq!(server.await.unwrap().len(), 5);
 }
 
@@ -204,6 +204,6 @@ async fn failure_warning_samples_are_bounded_without_losing_omitted_count() {
     let (items, warnings) = client.scan_source_items("Program", 40).await;
     assert!(items.is_empty());
     assert_eq!(warnings.len(), 33);
-    assert_eq!(warnings.last(), Some(&WorkspaceWarning::Omitted(8)));
+    assert_eq!(warnings.last(), Some(&InventoryReadWarning::Omitted(8)));
     assert_eq!(server.await.unwrap().len(), 43);
 }

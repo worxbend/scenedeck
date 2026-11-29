@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::{SceneItem, SourceType};
 
-use crate::domain::control::{SourceItem, WorkspaceWarning};
+use crate::domain::control::{InventoryReadWarning, SourceItem};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::graph::SceneGraph;
 use crate::infra::error::AppError;
@@ -49,20 +49,21 @@ impl ScanBudget {
 
 #[derive(Default)]
 struct ScanWarnings {
-    samples: Vec<WorkspaceWarning>,
+    samples: Vec<InventoryReadWarning>,
     omitted: usize,
 }
 impl ScanWarnings {
-    fn push(&mut self, warning: WorkspaceWarning) {
+    fn push(&mut self, warning: InventoryReadWarning) {
         if self.samples.len() < MAX_WARNING_SAMPLES {
             self.samples.push(warning);
         } else {
             self.omitted += 1;
         }
     }
-    fn finish(mut self) -> Vec<WorkspaceWarning> {
+    fn finish(mut self) -> Vec<InventoryReadWarning> {
         if self.omitted > 0 {
-            self.samples.push(WorkspaceWarning::Omitted(self.omitted));
+            self.samples
+                .push(InventoryReadWarning::Omitted(self.omitted));
         }
         self.samples
     }
@@ -123,7 +124,7 @@ impl ObsClient {
         &self,
         scene: &str,
         limit: usize,
-    ) -> (Vec<SourceItem>, Vec<WorkspaceWarning>) {
+    ) -> (Vec<SourceItem>, Vec<InventoryReadWarning>) {
         let mut budget = ScanBudget::new(limit);
         let mut warnings = ScanWarnings::default();
         let identities = self.input_identities(&mut warnings).await;
@@ -140,7 +141,7 @@ impl ObsClient {
                 .map(|input| (input.id.name, input.id.uuid.to_string()))
                 .collect(),
             Err(error) => {
-                warnings.push(WorkspaceWarning::IdentityLookup {
+                warnings.push(InventoryReadWarning::IdentityLookup {
                     detail: error.to_string(),
                 });
                 HashMap::new()
@@ -161,13 +162,13 @@ impl ObsClient {
         let mut pending = vec![(root.clone(), false, vec![root], true)];
         while let Some((owner, group, path, ancestor_enabled)) = pending.pop() {
             if budget.remaining == 0 || budget.container().is_err() {
-                warnings.push(WorkspaceWarning::InventoryTruncated);
+                warnings.push(InventoryReadWarning::InventoryTruncated);
                 break;
             }
             let items = match self.list_container(&owner, group).await {
                 Ok(items) => items,
                 Err(error) => {
-                    warnings.push(WorkspaceWarning::ContainerUnavailable {
+                    warnings.push(InventoryReadWarning::ContainerUnavailable {
                         path: path.join(" / "),
                         detail: error.to_string(),
                     });
@@ -176,7 +177,7 @@ impl ObsClient {
             };
             let count = items.len().min(budget.remaining);
             if count < items.len() {
-                warnings.push(WorkspaceWarning::InventoryTruncated);
+                warnings.push(InventoryReadWarning::InventoryTruncated);
             }
             budget
                 .inspect(count)
@@ -201,7 +202,7 @@ impl ObsClient {
                 let enabled = match enabled {
                     Ok(enabled) => enabled,
                     Err(error) => {
-                        warnings.push(WorkspaceWarning::VisibilityUnavailable {
+                        warnings.push(InventoryReadWarning::VisibilityUnavailable {
                             owner: owner.to_string(),
                             item: item.source_name.clone(),
                             detail: error.to_string(),
@@ -229,7 +230,7 @@ impl ObsClient {
                 if is_scene {
                     let child = SceneName::from(item.source_name.as_str());
                     if path.contains(&child) || path.len() >= MAX_PATH_DEPTH {
-                        warnings.push(WorkspaceWarning::RecursionStopped {
+                        warnings.push(InventoryReadWarning::RecursionStopped {
                             path: format!("{} / {}", path.join(" / "), item.source_name),
                         });
                     } else {
@@ -248,7 +249,7 @@ impl ObsClient {
     pub async fn get_source_usage(
         &self,
         input: &InputName,
-    ) -> Result<(Vec<SourceItem>, Vec<WorkspaceWarning>), AppError> {
+    ) -> Result<(Vec<SourceItem>, Vec<InventoryReadWarning>), AppError> {
         self.source_usage_with_limit(input, MAX_INSPECTED_ITEMS)
             .await
     }
@@ -257,7 +258,7 @@ impl ObsClient {
         &self,
         input: &str,
         limit: usize,
-    ) -> Result<(Vec<SourceItem>, Vec<WorkspaceWarning>), AppError> {
+    ) -> Result<(Vec<SourceItem>, Vec<InventoryReadWarning>), AppError> {
         let scenes = self
             .request(self.inner.scenes().list())
             .await
@@ -268,7 +269,7 @@ impl ObsClient {
         let mut budget = ScanBudget::new(limit);
         for (index, scene) in scenes.scenes.into_iter().enumerate() {
             if index >= MAX_ROOT_SCENES || budget.remaining == 0 {
-                warnings.push(WorkspaceWarning::UsagePartial {
+                warnings.push(InventoryReadWarning::UsagePartial {
                     scenes: MAX_ROOT_SCENES,
                     items: limit,
                 });

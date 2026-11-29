@@ -75,7 +75,7 @@ with `ActionTarget = ObsRef<String>`. Scene and input names are the `SceneName`
 and `InputName` newtypes in the same module, and the controller, OBS adapter
 and UI hold them as those types. These still keep a plain `String`: a scene
 item's `SourceItem.input`, because the item can be a nested scene or group;
-the owner name in `WorkspaceWarning`; the Mixer page's scene-refresh tracking
+the owner name in `InventoryReadWarning`; the Mixer page's scene-refresh tracking
 (`MixerPageHandle.requested_scene` and the `&str` mixer helpers it
 feeds); and the storage registry's keys. `resolve` holds the rule for finding
 the object a reference means.
@@ -111,8 +111,7 @@ _Avoid_: workspace request, refresh.
 **Inventory read warning**:
 A warning that a source inventory read was partial: truncated, a failed
 lookup, or a stopped nested scan.
-Today: `WorkspaceWarning`.
-Target: `InventoryReadWarning` *(planned)*.
+Today: `InventoryReadWarning` in `domain::control`.
 _Avoid_: workspace warning.
 
 ## Show curation

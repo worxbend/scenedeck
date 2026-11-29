@@ -178,7 +178,7 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
         .as_mut()
         .unwrap()
         .warnings
-        .push(crate::domain::control::WorkspaceWarning::InventoryTruncated);
+        .push(crate::domain::control::InventoryReadWarning::InventoryTruncated);
     assert!(original != sources_content_from_state(&state));
 }
 

@@ -3,7 +3,7 @@
 use crate::controller::event::AppEvent;
 use crate::controller::runtime::budgets::{AUDIO_TASK_CAPACITY, REQUEST_BUDGET};
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
-use crate::domain::control::{ControlAction, WorkspaceWarning};
+use crate::domain::control::{ControlAction, InventoryReadWarning};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::workspace::request::{WorkspaceObservation, WorkspaceRequest};
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -435,7 +435,7 @@ async fn read_observation(
         match client.get_source_detail(input).await {
             Ok(value) => Some(value),
             Err(e) => {
-                warnings.push(WorkspaceWarning::ReadFailed {
+                warnings.push(InventoryReadWarning::ReadFailed {
                     detail: e.to_string(),
                 });
                 None
@@ -451,7 +451,7 @@ async fn read_observation(
                 items
             }
             Err(e) => {
-                warnings.push(WorkspaceWarning::ReadFailed {
+                warnings.push(InventoryReadWarning::ReadFailed {
                     detail: e.to_string(),
                 });
                 Vec::new()
@@ -476,7 +476,7 @@ async fn read_observation(
     let audio = match audio_read {
         Ok(value) => value,
         Err(e) => {
-            warnings.push(WorkspaceWarning::ReadFailed {
+            warnings.push(InventoryReadWarning::ReadFailed {
                 detail: e.to_string(),
             });
             Vec::new()
@@ -491,7 +491,7 @@ async fn read_observation(
             match client.get_source_screenshot(target).await {
                 Ok(image) => Some(image),
                 Err(e) => {
-                    warnings.push(WorkspaceWarning::ReadFailed {
+                    warnings.push(InventoryReadWarning::ReadFailed {
                         detail: e.to_string(),
                     });
                     None

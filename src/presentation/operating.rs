@@ -4,10 +4,10 @@
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
-use crate::domain::control::{MediaState, WorkspaceWarning};
+use crate::domain::control::{InventoryReadWarning, MediaState};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
-impl LocalizedLabel for WorkspaceWarning {
+impl LocalizedLabel for InventoryReadWarning {
     fn label(&self) -> String {
         match self {
             Self::IdentityLookup { detail } => {
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn workspace_warning_labels_keep_obs_detail_and_plural_counts() {
-        let visibility = WorkspaceWarning::VisibilityUnavailable {
+        let visibility = InventoryReadWarning::VisibilityUnavailable {
             owner: "Main".into(),
             item: "Mic".into(),
             detail: "702".into(),
@@ -88,10 +88,10 @@ mod tests {
         for part in ["Main", "Mic", "702"] {
             assert!(visibility.contains(part), "{visibility}");
         }
-        assert!(WorkspaceWarning::Omitted(1).label().contains('1'));
-        assert!(WorkspaceWarning::Omitted(8).label().contains('8'));
+        assert!(InventoryReadWarning::Omitted(1).label().contains('1'));
+        assert!(InventoryReadWarning::Omitted(8).label().contains('8'));
         assert_eq!(
-            WorkspaceWarning::ReadFailed {
+            InventoryReadWarning::ReadFailed {
                 detail: "raw".into()
             }
             .label(),

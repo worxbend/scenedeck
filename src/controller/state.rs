@@ -142,7 +142,7 @@ pub struct WorkspaceState {
     pub snapshot: Option<crate::domain::control::ControlSnapshot>,
     pub detail: Option<crate::domain::control::SourceDetail>,
     pub usage: Vec<crate::domain::control::SourceItem>,
-    pub warnings: Vec<crate::domain::control::WorkspaceWarning>,
+    pub warnings: Vec<crate::domain::control::InventoryReadWarning>,
     pub audio: Vec<AudioInput>,
     pub observed_at: Option<Instant>,
     pub screenshot: Option<String>,

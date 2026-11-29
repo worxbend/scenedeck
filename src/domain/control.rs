@@ -41,7 +41,7 @@ pub struct ControlSnapshot {
     pub scenes: Vec<crate::domain::program::scene::Scene>,
     pub scene: Option<SceneName>,
     pub items: Vec<SourceItem>,
-    pub warnings: Vec<WorkspaceWarning>,
+    pub warnings: Vec<InventoryReadWarning>,
     pub studio: StudioState,
     pub replay_active: Option<bool>,
     pub last_replay_path: Option<String>,
@@ -99,9 +99,9 @@ pub struct MediaStatus {
     pub duration_ms: Option<i64>,
     pub cursor_ms: Option<i64>,
 }
-/// A partial workspace read. `detail` fields carry raw OBS error text.
+/// A partial source inventory read. `detail` fields carry raw OBS error text.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WorkspaceWarning {
+pub enum InventoryReadWarning {
     IdentityLookup {
         detail: String,
     },

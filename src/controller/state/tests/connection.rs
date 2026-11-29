@@ -64,7 +64,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
             is_group: false,
             is_scene: false,
         }],
-        warnings: vec![crate::domain::control::WorkspaceWarning::InventoryTruncated],
+        warnings: vec![crate::domain::control::InventoryReadWarning::InventoryTruncated],
         audio: vec![input("Mic")],
         observed_at: Some(Instant::now()),
         screenshot: Some("old image".into()),

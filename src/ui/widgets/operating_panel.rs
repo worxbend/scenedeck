@@ -326,11 +326,11 @@ struct SourcesContent {
     scenes: Vec<SceneName>,
     sources: Option<(
         Vec<crate::domain::control::SourceItem>,
-        Vec<crate::domain::control::WorkspaceWarning>,
+        Vec<crate::domain::control::InventoryReadWarning>,
     )>,
     detail: Option<SourceDetail>,
     usage: Vec<crate::domain::control::SourceItem>,
-    warnings: Vec<crate::domain::control::WorkspaceWarning>,
+    warnings: Vec<crate::domain::control::InventoryReadWarning>,
     capabilities: ObsCapabilities,
 }
 

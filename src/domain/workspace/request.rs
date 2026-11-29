@@ -2,7 +2,7 @@
 //! controller observed in OBS to answer them.
 
 use crate::domain::audio::input::AudioInput;
-use crate::domain::control::{ControlSnapshot, SourceDetail, SourceItem, WorkspaceWarning};
+use crate::domain::control::{ControlSnapshot, InventoryReadWarning, SourceDetail, SourceItem};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::outputs::output::OutputStatus;
@@ -39,7 +39,7 @@ pub struct WorkspaceObservation {
     pub record_status: Option<OutputStatus>,
     pub record_observed_at: Instant,
     pub screenshot: Option<String>,
-    pub warnings: Vec<WorkspaceWarning>,
+    pub warnings: Vec<InventoryReadWarning>,
     pub observed_at: Instant,
 }
 
