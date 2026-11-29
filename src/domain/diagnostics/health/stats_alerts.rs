@@ -1,11 +1,14 @@
 //! Rendering, encoding, network and disk conditions sampled from OBS statistics.
-use super::{sustained::MAX_GAP, AlertKind, HealthMonitor};
+use super::{
+    sustained::{Sustained, MAX_GAP},
+    Alert, AlertKind,
+};
 use crate::domain::{
     kernel::observation::fresh_within,
     outputs::output::OutputKind,
     reporting::stats::{ObsStats, StreamHealth},
 };
-use std::time::Instant;
+use std::{collections::BTreeMap, time::Instant};
 
 const SKIPPED_RATIO: f64 = 0.01;
 const LOW_DISK_MIB: f64 = 1024.0;
@@ -94,30 +97,15 @@ impl StatsObservation {
     }
 }
 
-impl HealthMonitor {
-    /// A statistics sample read under the output activity this monitor observed.
-    pub fn stats_observation(
-        &self,
-        stats: ObsStats,
-        stream: Option<StreamHealth>,
-        at: Instant,
-    ) -> StatsObservation {
-        let recording = self.output_activity(OutputKind::Record);
-        let streaming = self.output_activity(OutputKind::Stream);
-        let encoding = match (recording, streaming) {
-            (Some(true), _) | (_, Some(true)) => Some(true),
-            (Some(false), Some(false)) => Some(false),
-            _ => None,
-        };
-        StatsObservation {
-            stats,
-            stream,
-            recording,
-            encoding,
-            at,
-        }
-    }
-    pub fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
+/// The sampled conditions and the baseline each new observation is compared with.
+#[derive(Debug, Clone, Default)]
+pub(super) struct StatsAlerts {
+    previous: Option<StatsObservation>,
+    conditions: BTreeMap<AlertKind, Sustained>,
+}
+
+impl StatsAlerts {
+    pub(super) fn observe(&mut self, observation: StatsObservation, now: Instant) {
         let at = observation.at;
         if self.previous.is_some_and(|previous| at <= previous.at) {
             return;
@@ -133,9 +121,27 @@ impl HealthMonitor {
         }
         self.previous = valid.then_some(observation);
     }
-    pub fn clear_samples(&mut self) {
+    /// An output started or stopped, so counters read before it are no baseline.
+    pub(super) fn invalidate_baseline(&mut self, kind: OutputKind) {
+        if let Some(previous) = &mut self.previous {
+            previous.encoding = None;
+            if kind == OutputKind::Stream {
+                previous.stream = None;
+            }
+        }
+    }
+    pub(super) fn clear(&mut self) {
         self.previous = None;
         self.conditions.clear();
+    }
+    pub(super) fn alerts(&self, now: Instant) -> impl Iterator<Item = Alert> + '_ {
+        self.conditions.iter().filter_map(move |(kind, condition)| {
+            condition.phase(now).map(|phase| Alert {
+                kind: *kind,
+                phase,
+                event_id: None,
+            })
+        })
     }
 }
 
@@ -143,7 +149,8 @@ impl HealthMonitor {
 mod tests {
     use super::*;
     use crate::domain::{
-        diagnostics::health::{Alert, AlertPhase},
+        diagnostics::health::{AlertPhase, HealthMonitor},
+        outputs::output::OutputStatus,
         test_support::health::{feed, raise, stats, stream},
     };
     use std::time::Duration;
@@ -389,6 +396,36 @@ mod tests {
                 kind: AlertKind::LowDisk,
                 phase: AlertPhase::Active
             }]
+        );
+    }
+    #[test]
+    fn an_output_restart_drops_the_counters_read_before_it_as_a_baseline() {
+        let start = Instant::now();
+        let mut monitor = HealthMonitor::default();
+        monitor.connected();
+        monitor.observe_output(OutputKind::Stream, &OutputStatus::active(), start);
+        let mut stream = stream();
+        feed(&mut monitor, stats(), Some(stream), start);
+        monitor.observe_output(OutputKind::Stream, &OutputStatus::inactive(), start);
+        monitor.observe_output(OutputKind::Stream, &OutputStatus::active(), start);
+        let mut network_drops = Vec::new();
+        for seconds in 1..=7 {
+            stream.total_frames += 100;
+            stream.skipped_frames += 10;
+            let at = start + Duration::from_secs(seconds);
+            feed(&mut monitor, stats(), Some(stream), at);
+            network_drops.push(
+                monitor
+                    .alerts(at)
+                    .into_iter()
+                    .any(|alert| alert.kind == AlertKind::NetworkDrops),
+            );
+        }
+        // The first sample after the restart has no baseline, so the drops
+        // are sustained from second 2 and raise only at second 7, not 6.
+        assert_eq!(
+            network_drops,
+            [false, false, false, false, false, false, true]
         );
     }
 }

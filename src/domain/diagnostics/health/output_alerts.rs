@@ -98,12 +98,7 @@ impl HealthMonitor {
         let was_active = watch.seen_active;
         let unexpected = watch.observe(status, at);
         if was_active != watch.seen_active {
-            if let Some(previous) = &mut self.previous {
-                previous.encoding = None;
-                if kind == OutputKind::Stream {
-                    previous.stream = None;
-                }
-            }
+            self.stats.invalidate_baseline(kind);
         }
         if watch.observed_active == Some(true) {
             self.events.remove(&stopped(kind));
