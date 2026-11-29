@@ -358,6 +358,26 @@ mod tests {
         assert_eq!(report.microphone[0], CheckStatus::Failed);
     }
     #[test]
+    fn a_missing_microphone_fails_presence_but_an_ambiguous_one_stays_unknown() {
+        use CheckStatus::{Failed, Unknown};
+        let mut missing = Fixture::new();
+        missing.inputs[0].target.uuid = ObsUuid::new("replacement");
+        let report = missing
+            .review()
+            .evaluate(&missing.plan, missing.snapshot(), missing.start);
+        assert_eq!(report.microphone, [Failed, Unknown, Unknown]);
+        assert_eq!(report.microphone_name, None);
+
+        let mut ambiguous = Fixture::new();
+        ambiguous.inputs.push(ambiguous.inputs[0].clone());
+        let report =
+            ambiguous
+                .review()
+                .evaluate(&ambiguous.plan, ambiguous.snapshot(), ambiguous.start);
+        assert_eq!(report.microphone, [Unknown; 3]);
+        assert_eq!(report.microphone_name, None);
+    }
+    #[test]
     fn silence_mute_and_missing_audio_reads_do_not_pass() {
         let mut fixture = Fixture::new();
         let mut review = fixture.review();
