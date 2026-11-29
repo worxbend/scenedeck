@@ -13,7 +13,7 @@ use super::{
 };
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::{
-    audio::settings::{AudioBalance, AudioMonitor, AudioSyncOffset, AudioTracks},
+    audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks},
     control::ControlAction,
     workspace::source::SourceDetail,
 };
@@ -39,9 +39,9 @@ pub(super) fn build(
         fl!(LANGUAGE_LOADER, "control-monitor-output"),
     ];
     let selected = match audio.monitor {
-        AudioMonitor::Off => 0,
-        AudioMonitor::MonitorOnly => 1,
-        AudioMonitor::MonitorAndOutput => 2,
+        AudioMonitoring::Off => 0,
+        AudioMonitoring::MonitorOnly => 1,
+        AudioMonitoring::MonitorAndOutput => 2,
     };
     let selector = string_selector(&choices, Some(selected));
     selector.set_widget_name(&format!("control-focus-monitor-{}", detail.input));
@@ -55,9 +55,9 @@ pub(super) fn build(
             return;
         }
         let monitor = match selector.selected() {
-            0 => AudioMonitor::Off,
-            1 => AudioMonitor::MonitorOnly,
-            _ => AudioMonitor::MonitorAndOutput,
+            0 => AudioMonitoring::Off,
+            1 => AudioMonitoring::MonitorOnly,
+            _ => AudioMonitoring::MonitorAndOutput,
         };
         workspace::act(
             &nav_monitor,

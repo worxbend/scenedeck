@@ -11,7 +11,7 @@ use obws::client::ConnectConfig;
 use obws::requests::EventSubscription;
 use obws::Client;
 
-use crate::domain::audio::settings::{AudioMonitor, AudioSettings};
+use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
@@ -535,11 +535,11 @@ impl ObsClient {
                     balance,
                     sync_offset_ms: offset.whole_milliseconds() as i64,
                     monitor: match monitor {
-                        obws::common::MonitorType::MonitorOnly => AudioMonitor::MonitorOnly,
+                        obws::common::MonitorType::MonitorOnly => AudioMonitoring::MonitorOnly,
                         obws::common::MonitorType::MonitorAndOutput => {
-                            AudioMonitor::MonitorAndOutput
+                            AudioMonitoring::MonitorAndOutput
                         }
-                        _ => AudioMonitor::Off,
+                        _ => AudioMonitoring::Off,
                     },
                     tracks,
                 })
@@ -811,9 +811,9 @@ impl ObsClient {
                     self.inner.inputs().set_audio_monitor_type(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
                         match monitor {
-                            AudioMonitor::Off => obws::common::MonitorType::None,
-                            AudioMonitor::MonitorOnly => obws::common::MonitorType::MonitorOnly,
-                            AudioMonitor::MonitorAndOutput => {
+                            AudioMonitoring::Off => obws::common::MonitorType::None,
+                            AudioMonitoring::MonitorOnly => obws::common::MonitorType::MonitorOnly,
+                            AudioMonitoring::MonitorAndOutput => {
                                 obws::common::MonitorType::MonitorAndOutput
                             }
                         },

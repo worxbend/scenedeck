@@ -49,7 +49,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                 audio: Some(crate::domain::audio::settings::AudioSettings {
                     balance: 0.5,
                     sync_offset_ms: 0,
-                    monitor: AudioMonitor::Off,
+                    monitor: AudioMonitoring::Off,
                     tracks: [true; 6],
                 }),
                 ..Default::default()
@@ -79,9 +79,9 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                 detail.text = Some(if enabled { "Enabled" } else { "Disabled" }.into());
                 let audio = detail.audio.as_mut().unwrap();
                 audio.monitor = if enabled {
-                    AudioMonitor::MonitorOnly
+                    AudioMonitoring::MonitorOnly
                 } else {
-                    AudioMonitor::Off
+                    AudioMonitoring::Off
                 };
                 audio.sync_offset_ms = if enabled { 150 } else { 250 };
                 audio.balance = if enabled { 0.25 } else { 0.75 };
@@ -225,7 +225,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
                 input: "Shared caption".into(),
                 text: Some("Editable source text".into()),
                 audio: Some(crate::domain::audio::settings::AudioSettings {
-                    monitor: AudioMonitor::Off,
+                    monitor: AudioMonitoring::Off,
                     sync_offset_ms: 0,
                     balance: 0.5,
                     tracks: [true; 6],
@@ -560,7 +560,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
                     cursor_ms: Some(0),
                 }),
                 audio: Some(crate::domain::audio::settings::AudioSettings {
-                    monitor: AudioMonitor::Off,
+                    monitor: AudioMonitoring::Off,
                     sync_offset_ms: 0,
                     balance: 0.5,
                     tracks: [true; 6],
@@ -1127,7 +1127,7 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
             Some(SourceDetail {
                 input: "Mic".into(),
                 audio: Some(AudioSettings {
-                    monitor: AudioMonitor::MonitorOnly,
+                    monitor: AudioMonitoring::MonitorOnly,
                     sync_offset_ms: 150,
                     balance: 0.25,
                     tracks: [true, false, true, false, true, false],
@@ -1178,7 +1178,7 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
             active_action(&nav),
             Some(ControlAction::SetAudioMonitor {
                 input: "Mic".into(),
-                monitor: AudioMonitor::MonitorAndOutput,
+                monitor: AudioMonitoring::MonitorAndOutput,
             })
         );
         acknowledge(&nav);
@@ -1207,7 +1207,7 @@ fn native_sources_numeric_drafts_survive_readback_until_observed_or_scope_loss()
             Some(SourceDetail {
                 input: "Mic".into(),
                 audio: Some(AudioSettings {
-                    monitor: AudioMonitor::Off,
+                    monitor: AudioMonitoring::Off,
                     sync_offset_ms: 100,
                     balance: 0.5,
                     tracks: [true; 6],

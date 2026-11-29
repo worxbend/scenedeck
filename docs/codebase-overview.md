@@ -123,9 +123,9 @@ Application data types that do not depend on GTK or OBS crate types.
   preferences, and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
   named input snapshots; `audio/preset/run.rs` a reviewed preset run.
-  `audio/settings.rs`: an input's advanced audio settings and the
-  range-checked values a control carries for them: `AudioSyncOffset`,
-  `AudioBalance` and `AudioTracks`.
+  `audio/settings.rs`: an input's advanced audio settings, its
+  `AudioMonitoring` mode, and the range-checked values a control carries for
+  them: `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).

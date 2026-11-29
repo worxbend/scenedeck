@@ -6,12 +6,14 @@
 pub struct AudioSettings {
     pub balance: f32,
     pub sync_offset_ms: i64,
-    pub monitor: AudioMonitor,
+    pub monitor: AudioMonitoring,
     pub tracks: [bool; AUDIO_TRACK_COUNT],
 }
 
+/// Where OBS plays an input for the operator to hear: nowhere, only on the
+/// monitoring device, or there and in the output.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum AudioMonitor {
+pub enum AudioMonitoring {
     Off,
     MonitorOnly,
     MonitorAndOutput,

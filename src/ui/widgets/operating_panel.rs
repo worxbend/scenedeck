@@ -9,7 +9,7 @@ use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
 use i18n_embed_fl::fl;
 
-use crate::domain::audio::settings::AudioMonitor;
+use crate::domain::audio::settings::AudioMonitoring;
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
@@ -486,9 +486,9 @@ fn update_detail_values(root: &GtkBox, detail: &SourceDetail, local: &Rc<RefCell
                 (widget.downcast_ref::<DropDown>(), detail.audio.as_ref())
             {
                 selector.set_selected(match audio.monitor {
-                    AudioMonitor::Off => 0,
-                    AudioMonitor::MonitorOnly => 1,
-                    AudioMonitor::MonitorAndOutput => 2,
+                    AudioMonitoring::Off => 0,
+                    AudioMonitoring::MonitorOnly => 1,
+                    AudioMonitoring::MonitorAndOutput => 2,
                 });
             }
         }

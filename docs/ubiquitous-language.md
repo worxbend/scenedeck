@@ -93,6 +93,13 @@ in `domain::audio::gain`. `AudioInput.volume_mul`/`volume_db` and the
 debouncer still hold plain `f64`.
 _Avoid_: volume (bare), when it is unclear which scale is meant.
 
+**Audio monitoring**:
+Where OBS plays an input for the operator to hear: off, monitor only, or
+monitor and output.
+Today: `AudioMonitoring` in `domain::audio::settings`.
+_Avoid_: audio monitor, which is the Diagnostics `AudioMonitor` that watches
+audio rules.
+
 ## Operating workspace
 
 **Operating view**:

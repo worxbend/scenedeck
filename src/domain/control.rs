@@ -3,7 +3,7 @@
 use crate::domain::audio::gain::VolumeDb;
 use crate::domain::kernel::identity::{InputName, SceneName};
 
-use crate::domain::audio::settings::{AudioBalance, AudioMonitor, AudioSyncOffset, AudioTracks};
+use crate::domain::audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks};
 use crate::domain::outputs::command::GlobalToggle;
 use crate::domain::program::studio::TransitionDuration;
 use crate::domain::workspace::command::MediaAction;
@@ -68,7 +68,7 @@ pub enum ControlAction {
     },
     SetAudioMonitor {
         input: InputName,
-        monitor: AudioMonitor,
+        monitor: AudioMonitoring,
     },
     SetAudioSync {
         input: InputName,
