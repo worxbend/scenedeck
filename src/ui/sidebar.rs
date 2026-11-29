@@ -23,16 +23,23 @@ use crate::ui::pages::live;
 use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};
 use crate::ui::presenters::page::page_icon_name;
 
-pub(super) const NAV_PAGES: [Page; 8] = [
-    Page::Live,
-    Page::Mixer,
-    Page::Stats,
-    Page::Inventory,
-    Page::Graph,
-    Page::Doctor,
-    Page::Settings,
-    Page::Help,
-];
+/// Every page but Sources, which opens from its header-bar button or when
+/// the operator inspects a source.
+pub(super) const NAV_PAGES: [Page; Page::ALL.len() - 1] = sidebar_pages();
+
+const fn sidebar_pages() -> [Page; Page::ALL.len() - 1] {
+    let mut pages = [Page::Live; Page::ALL.len() - 1];
+    let mut kept = 0;
+    let mut index = 0;
+    while index < Page::ALL.len() {
+        if !matches!(Page::ALL[index], Page::Sources) {
+            pages[kept] = Page::ALL[index];
+            kept += 1;
+        }
+        index += 1;
+    }
+    pages
+}
 
 #[derive(Clone)]
 pub(super) struct HeaderSelectors {

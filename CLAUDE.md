@@ -159,8 +159,10 @@ time via `rust-embed`. Adding a string means adding it to **every** locale:
   If a control must be gated on the request, add an `ObsCapability` variant in
   `domain/capabilities.rs` and its request name in `obs/mapper/capabilities.rs`;
   request names never appear outside `src/obs/`.
-- **New page**: add a `Page` variant in `controller/state/page.rs`, add to
-  `NAV_PAGES` in `ui/sidebar.rs`, create the module under `ui/pages/`.
+- **New page**: add a `Page` variant and its place in `Page::ALL` in
+  `controller/state/page.rs` (the palette lists every page; `NAV_PAGES` in
+  `ui/sidebar.rs` derives the sidebar from it), create the module under
+  `ui/pages/`.
 - **New icon**: SVG under `resources/icons/`, register in
   `resources/scenedeck.gresource.xml`, add a `cargo:rerun-if-changed` to
   `build.rs` if needed; reference the name without `.svg`.

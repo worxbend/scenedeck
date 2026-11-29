@@ -56,8 +56,9 @@ Application orchestration.
   `audio`). `fixtures.rs` holds the helpers the other `state` child modules'
   tests also use. `event_sequence.rs` replays one OBS session through the
   reducers `ui/window.rs` calls and compares each step to a golden snapshot.
-- `state/page.rs`: `Page`, the content pages the main window can show, and
-  their titles.
+- `state/page.rs`: `Page`, the content pages the main window can show, their
+  titles, and `Page::ALL`, the one ordered page list the sidebar and the
+  command palette derive from.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
 - `app_controller.rs`: top-level command routing and small per-command task

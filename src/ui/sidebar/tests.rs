@@ -159,6 +159,23 @@ fn native_obs_setup_popover_follows_the_selected_palette() {
 }
 
 #[test]
+fn sidebar_lists_every_page_but_sources_in_page_order() {
+    assert_eq!(
+        NAV_PAGES,
+        [
+            Page::Live,
+            Page::Mixer,
+            Page::Stats,
+            Page::Inventory,
+            Page::Graph,
+            Page::Doctor,
+            Page::Settings,
+            Page::Help,
+        ]
+    );
+}
+
+#[test]
 fn connection_model_covers_every_state() {
     let idle = OutputStatus::inactive();
     let live_out = OutputStatus::new(true, OutputRunState::Active);

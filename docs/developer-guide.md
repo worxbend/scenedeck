@@ -180,9 +180,11 @@ Add a new OBS capability:
 
 Add a new page:
 
-1. Add a page variant in `src/controller/state/page.rs`.
-2. Add it to `NAV_PAGES` in `src/ui/sidebar.rs`, or provide deliberate topbar
-   access as Sources does.
+1. Add a page variant in `src/controller/state/page.rs` and put it in
+   `Page::ALL`, which orders the sidebar and the command palette.
+2. `NAV_PAGES` in `src/ui/sidebar.rs` derives the sidebar from `Page::ALL`.
+   To keep the page out of the sidebar, as Sources is, exclude it there and
+   provide deliberate access elsewhere.
 3. Create a page module in `src/ui/pages/`.
 4. Add the module to `src/ui/pages/mod.rs`.
 5. Wire refresh behavior if the page depends on app state.

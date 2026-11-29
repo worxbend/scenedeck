@@ -14,11 +14,25 @@ pub enum Page {
     Settings,
     /// Onboarding guide and feature reference.
     Help,
-    /// Live streaming telemetry, kept last in the sidebar.
+    /// Live streaming telemetry.
     Stats,
 }
 
 impl Page {
+    /// Every page, in sidebar order. Sources, which the sidebar leaves out,
+    /// follows Live.
+    pub const ALL: [Page; 9] = [
+        Self::Live,
+        Self::Sources,
+        Self::Mixer,
+        Self::Stats,
+        Self::Inventory,
+        Self::Graph,
+        Self::Doctor,
+        Self::Settings,
+        Self::Help,
+    ];
+
     pub fn title(self) -> String {
         match self {
             Self::Live => fl!(LANGUAGE_LOADER, "page-live"),
