@@ -205,7 +205,6 @@ fn short_windows_collapse_audio_until_expanded() {
     assert!(!audio_collapsed(true, true));
     assert!(!audio_collapsed(false, false));
 }
-use crate::domain::outputs::output::OutputRunState;
 use crate::domain::program::hotkey::SceneHotkeyStyle;
 use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::Scene;
@@ -465,54 +464,6 @@ fn native_scene_cards_wait_for_ready_curation() {
     });
 }
 
-#[test]
-fn disconnect_confirmation_respects_stops_and_unknown_states() {
-    let mut config = OutputConfig {
-        confirm_stop_stream: false,
-        confirm_stop_recording: false,
-        ..Default::default()
-    };
-    assert!(!requires_disconnect_confirmation(
-        &OutputStatus::inactive(),
-        &OutputStatus::inactive(),
-        &config
-    ));
-    assert!(!requires_disconnect_confirmation(
-        &OutputStatus::active(),
-        &OutputStatus::active(),
-        &config
-    ));
-    config.confirm_stop_stream = true;
-    assert!(requires_disconnect_confirmation(
-        &OutputStatus::active(),
-        &OutputStatus::inactive(),
-        &config
-    ));
-    assert!(!requires_disconnect_confirmation(
-        &OutputStatus::inactive(),
-        &OutputStatus::active(),
-        &config
-    ));
-    config.confirm_stop_recording = true;
-    assert!(requires_disconnect_confirmation(
-        &OutputStatus::inactive(),
-        &OutputStatus::active(),
-        &config
-    ));
-    for state in [
-        OutputRunState::Unknown,
-        OutputRunState::Starting,
-        OutputRunState::Stopping,
-        OutputRunState::Reconnecting,
-    ] {
-        assert!(requires_disconnect_confirmation(
-            &OutputStatus::new(false, state),
-            &OutputStatus::inactive(),
-            &config
-        ));
-    }
-}
-
 fn scene_entry(role: SceneRole) -> SceneEntry {
     SceneEntry {
         favorite: false,
@@ -638,72 +589,6 @@ fn cards_past_the_last_slot_and_disabled_hotkeys_get_no_badge() {
 }
 
 #[test]
-fn output_confirmation_defaults_match_output_actions() {
-    let config = OutputConfig::default();
-
-    assert!(!requires_output_confirmation(
-        OutputKind::Stream,
-        false,
-        &config
-    ));
-    assert!(requires_output_confirmation(
-        OutputKind::Stream,
-        true,
-        &config
-    ));
-    assert!(!requires_output_confirmation(
-        OutputKind::Record,
-        false,
-        &config
-    ));
-    assert!(requires_output_confirmation(
-        OutputKind::Record,
-        true,
-        &config
-    ));
-}
-
-#[test]
-fn output_confirmation_honors_disabled_stop_preferences() {
-    let config = OutputConfig {
-        confirm_stop_stream: false,
-        confirm_stop_recording: false,
-        ..OutputConfig::default()
-    };
-
-    assert!(!requires_output_confirmation(
-        OutputKind::Stream,
-        true,
-        &config
-    ));
-    assert!(!requires_output_confirmation(
-        OutputKind::Record,
-        true,
-        &config
-    ));
-}
-
-#[test]
-fn output_confirmation_honors_enabled_start_preferences() {
-    let config = OutputConfig {
-        confirm_start_stream: true,
-        confirm_start_recording: true,
-        ..OutputConfig::default()
-    };
-
-    assert!(requires_output_confirmation(
-        OutputKind::Stream,
-        false,
-        &config
-    ));
-    assert!(requires_output_confirmation(
-        OutputKind::Record,
-        false,
-        &config
-    ));
-}
-
-#[test]
 fn stream_start_confirmation_metadata_is_suggested() {
     assert_eq!(
         output_confirmation_dialog(OutputKind::Stream, OutputAction::Start),
@@ -753,10 +638,4 @@ fn recording_stop_confirmation_metadata_is_destructive() {
             appearance: OutputConfirmationAppearance::Destructive,
         }
     );
-}
-
-#[test]
-fn active_state_maps_to_output_action() {
-    assert_eq!(output_action_for_active_state(false), OutputAction::Start);
-    assert_eq!(output_action_for_active_state(true), OutputAction::Stop);
 }

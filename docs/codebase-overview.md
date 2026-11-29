@@ -201,7 +201,9 @@ Application data types that do not depend on GTK or OBS crate types.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
   record status; `outputs/output_result.rs` keeps command acknowledgements
   apart from observed output evidence; `outputs/per_output.rs` holds
-  `PerOutput<T>`, one value for each `OutputKind`; `outputs/command.rs` holds
+  `PerOutput<T>`, one value for each `OutputKind`; `outputs/policy.rs` decides
+  when an output toggle or a disconnect waits for confirmation, from the
+  `OutputSafety` preferences `OutputConfig::safety` converts; `outputs/command.rs` holds
   `OutputCommand` (recording pause, split and chapters, the replay buffer
   and the virtual camera) and `GlobalToggle`, the controls whose state no
   inspected source scopes.

@@ -15,6 +15,7 @@ use crate::controller::state::{AppState, Page};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::obs::ObsNamedList;
 use crate::domain::outputs::output::OutputStatus;
+use crate::domain::outputs::policy::disconnect_stops_outputs;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
@@ -425,7 +426,7 @@ fn sidebar_connection_model(
             live::disconnect_label(stream, record),
             true,
             false,
-            live::disconnect_stops_outputs(stream, record),
+            disconnect_stops_outputs(stream, record),
         ),
         ObsStatus::Disconnected => (
             fl!(LANGUAGE_LOADER, "window-status-disconnected"),

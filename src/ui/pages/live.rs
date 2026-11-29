@@ -12,22 +12,16 @@ use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
-use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::outputs::output::{OutputKind, OutputStatus};
+use crate::domain::outputs::policy::OutputAction;
 use crate::domain::program::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::{connection::status::ObsStatus, program::scene::SceneInventory};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{hotkey::shortcut_label, LocalizedLabel};
-use crate::storage::config::OutputConfig;
 use crate::storage::registry::SceneRegistry;
 use crate::ui::widgets::scene_card::{SceneCardModel, SceneShortcut};
 use crate::ui::widgets::{audio_card, scene_card};
 use crate::ui::{insert_compact_flow_child, navigation::NavigationContext};
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-enum OutputAction {
-    Start,
-    Stop,
-}
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 enum OutputConfirmationAppearance {
@@ -340,14 +334,14 @@ fn finish_output_toggle(button: &Button, nav: &NavigationContext, kind: OutputKi
     if !nav.is_current() {
         return;
     }
-    let should_confirm =
-        requires_output_confirmation(kind, active, &nav.state.borrow().config.outputs);
+    let action = OutputAction::toggling(active);
+    let safety = nav.read(|state| state.config.outputs.safety());
+    let should_confirm = safety.requires_confirmation(kind, action);
     let command = AppCommand::SetOutput {
         kind,
         active: !active,
     };
     if should_confirm {
-        let action = output_action_for_active_state(active);
         let dialog = output_confirmation_dialog(kind, action);
         confirm_output_action(button, dialog, command, nav.clone());
     } else {
@@ -355,35 +349,14 @@ fn finish_output_toggle(button: &Button, nav: &NavigationContext, kind: OutputKi
     }
 }
 
-fn requires_disconnect_confirmation(
-    stream: &OutputStatus,
-    record: &OutputStatus,
-    config: &OutputConfig,
-) -> bool {
-    [stream, record]
-        .iter()
-        .any(|status| status.state == OutputRunState::Unknown || status.state.is_transitioning())
-        || (stream.active && config.confirm_stop_stream)
-        || (record.active && config.confirm_stop_recording)
-}
-
 /// Short windows hide the audio cards unless the user expanded them.
 fn audio_collapsed(short: bool, expanded: bool) -> bool {
     short && !expanded
 }
 
-fn output_running(status: &OutputStatus) -> bool {
-    status.active || status.state.is_transitioning()
-}
-
-/// Whether disconnecting would stop a running stream or recording.
-pub(crate) fn disconnect_stops_outputs(stream: &OutputStatus, record: &OutputStatus) -> bool {
-    output_running(stream) || output_running(record)
-}
-
 /// Names only the outputs a disconnect would actually stop.
 pub(crate) fn disconnect_label(stream: &OutputStatus, record: &OutputStatus) -> String {
-    match (output_running(stream), output_running(record)) {
+    match (stream.is_running(), record.is_running()) {
         (true, true) => fl!(LANGUAGE_LOADER, "window-stop-disconnect-label"),
         (true, false) => fl!(LANGUAGE_LOADER, "window-stop-stream-disconnect-label"),
         (false, true) => fl!(LANGUAGE_LOADER, "window-stop-record-disconnect-label"),
@@ -400,11 +373,11 @@ pub(crate) fn handle_disconnect(button: &Button, nav: &NavigationContext) {
         (
             state.stream_status.clone(),
             state.record_status.clone(),
-            requires_disconnect_confirmation(
-                &state.stream_status,
-                &state.record_status,
-                &state.config.outputs,
-            ),
+            state
+                .config
+                .outputs
+                .safety()
+                .requires_disconnect_confirmation(&state.stream_status, &state.record_status),
         )
     };
     if !confirm {
@@ -495,23 +468,6 @@ fn build_disconnected_view() -> (GtkBox, Label) {
     view.append(&title);
     view.append(&detail);
     (view, detail)
-}
-
-fn requires_output_confirmation(kind: OutputKind, active: bool, config: &OutputConfig) -> bool {
-    match (kind, active) {
-        (OutputKind::Stream, false) => config.confirm_start_stream,
-        (OutputKind::Stream, true) => config.confirm_stop_stream,
-        (OutputKind::Record, false) => config.confirm_start_recording,
-        (OutputKind::Record, true) => config.confirm_stop_recording,
-    }
-}
-
-fn output_action_for_active_state(active: bool) -> OutputAction {
-    if active {
-        OutputAction::Stop
-    } else {
-        OutputAction::Start
-    }
 }
 
 fn output_confirmation_dialog(kind: OutputKind, action: OutputAction) -> OutputConfirmationDialog {

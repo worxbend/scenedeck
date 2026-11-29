@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::outputs::{output::OutputKind, policy::OutputAction};
 
 #[test]
 fn partial_legacy_config_cannot_rebind_registry_by_editing_its_endpoint() {
@@ -568,4 +569,38 @@ fn legacy_config_fixture_migrates_theme_mode_and_custom_css_path() {
         "/tmp/scenedeck.css"
     );
     assert_eq!(saved["onboarding"]["welcome_shown"], true);
+}
+
+#[test]
+fn output_confirmation_defaults_match_output_actions() {
+    let safety = OutputConfig::default().safety();
+
+    assert!(!safety.requires_confirmation(OutputKind::Stream, OutputAction::Start));
+    assert!(safety.requires_confirmation(OutputKind::Stream, OutputAction::Stop));
+    assert!(!safety.requires_confirmation(OutputKind::Record, OutputAction::Start));
+    assert!(safety.requires_confirmation(OutputKind::Record, OutputAction::Stop));
+}
+
+#[test]
+fn output_safety_reads_each_confirmation_preference() {
+    let config = OutputConfig {
+        confirm_start_stream: true,
+        confirm_stop_stream: false,
+        confirm_start_recording: false,
+        confirm_stop_recording: true,
+    };
+
+    assert_eq!(
+        config.safety(),
+        OutputSafety {
+            stream: ConfirmedActions {
+                start: true,
+                stop: false,
+            },
+            record: ConfirmedActions {
+                start: false,
+                stop: true,
+            },
+        }
+    );
 }

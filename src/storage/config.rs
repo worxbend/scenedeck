@@ -14,6 +14,7 @@ use crate::domain::appearance::{
     language::Language, preference::ThemePreference, theme::ThemeMode,
 };
 use crate::domain::audio::mixer::MixerPreference;
+use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::{schema_version, xdg};
@@ -134,6 +135,22 @@ impl Default for OutputConfig {
             confirm_stop_stream: true,
             confirm_start_recording: false,
             confirm_stop_recording: true,
+        }
+    }
+}
+
+impl OutputConfig {
+    /// The confirmation preferences the output policy reads.
+    pub const fn safety(&self) -> OutputSafety {
+        OutputSafety {
+            stream: ConfirmedActions {
+                start: self.confirm_start_stream,
+                stop: self.confirm_stop_stream,
+            },
+            record: ConfirmedActions {
+                start: self.confirm_start_recording,
+                stop: self.confirm_stop_recording,
+            },
         }
     }
 }

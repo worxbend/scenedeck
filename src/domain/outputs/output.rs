@@ -77,6 +77,11 @@ impl OutputStatus {
         }
     }
 
+    /// Whether the output runs or is changing state, so a disconnect would stop it.
+    pub const fn is_running(&self) -> bool {
+        self.active || self.state.is_transitioning()
+    }
+
     /// Compare operational state without treating a clock tick as a state change.
     pub fn same_run_state(&self, other: &Self) -> bool {
         self.active == other.active && self.state == other.state && self.detail == other.detail
@@ -136,6 +141,14 @@ mod tests {
 
         assert_eq!(completed.detail.as_deref(), Some("/tmp/done.mkv"));
         assert_eq!(active.detail.as_deref(), Some("/tmp/live.mkv"));
+    }
+
+    #[test]
+    fn active_or_changing_outputs_are_running() {
+        assert!(OutputStatus::active().is_running());
+        assert!(OutputStatus::new(false, OutputRunState::Stopping).is_running());
+        assert!(!OutputStatus::inactive().is_running());
+        assert!(!OutputStatus::new(false, OutputRunState::Unknown).is_running());
     }
 
     #[test]
