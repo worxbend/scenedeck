@@ -12,7 +12,6 @@ i18n-loader-smoke-test = Localizzazione caricata.
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Connessione a OBS non riuscita: { $detail }
 error-request = Richiesta a OBS non riuscita: { $detail }
-error-config = Errore di configurazione: { $detail }
 error-storage = Errore di archiviazione: { $detail }
 error-notification-title = Errore di SceneDeck: { $message }
 # ui/presenters/save_error.rs: shown in place of the detail when another process holds the store lock.

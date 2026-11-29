@@ -12,7 +12,6 @@ i18n-loader-smoke-test = Локалізацію завантажено.
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Помилка підключення до OBS: { $detail }
 error-request = Помилка запиту до OBS: { $detail }
-error-config = Помилка конфігурації: { $detail }
 error-storage = Помилка сховища: { $detail }
 error-notification-title = Помилка SceneDeck: { $message }
 # ui/presenters/save_error.rs: shown in place of the detail when another process holds the store lock.
