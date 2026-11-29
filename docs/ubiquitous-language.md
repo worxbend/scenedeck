@@ -97,7 +97,7 @@ _Avoid_: volume (bare), when it is unclear which scale is meant.
 Where OBS plays an input for the operator to hear: off, monitor only, or
 monitor and output.
 Today: `AudioMonitoring` in `domain::audio::settings`.
-_Avoid_: audio monitor, which is the Diagnostics `AudioMonitor` that watches
+_Avoid_: audio monitor, for the Diagnostics `AudioAlerts` that watches
 audio rules.
 
 ## Operating workspace

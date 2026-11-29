@@ -34,7 +34,7 @@ pub(crate) struct Alert {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
-    pub audio: audio_alerts::AudioMonitor,
+    pub audio: audio_alerts::AudioAlerts,
     was_connected: bool,
     expected_disconnect: bool,
     outputs: [output_alerts::OutputWatch; 2],

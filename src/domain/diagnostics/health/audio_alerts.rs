@@ -56,13 +56,13 @@ impl Watch {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct AudioMonitor {
+pub(crate) struct AudioAlerts {
     scope: Option<(u64, u64)>,
     rules: Vec<AudioRule>,
     started: Option<Instant>,
     watches: Vec<Watch>,
 }
-impl AudioMonitor {
+impl AudioAlerts {
     pub fn observe(
         &mut self,
         scope: Option<(u64, u64)>,
@@ -196,7 +196,7 @@ mod tests {
         inputs: Vec<InputIdentity>,
         audio: Vec<AudioInput>,
         levels: InputLevelSnapshot,
-        monitor: AudioMonitor,
+        monitor: AudioAlerts,
     }
     impl Fixture {
         fn new() -> Self {
@@ -219,7 +219,7 @@ mod tests {
                 audio: vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)
                     .with_identity(Some("mic-id".into()))],
                 levels: InputLevelSnapshot::default(),
-                monitor: AudioMonitor::default(),
+                monitor: AudioAlerts::default(),
             }
         }
         fn tick(&mut self, second: u64) {
