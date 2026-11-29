@@ -262,10 +262,10 @@ async fn explicit_actions_send_identity_without_cached_names() {
             filter: "Limiter".into(),
             enabled: true,
         },
-        ControlAction::ActivateScene {
+        ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Reused scene".into(),
             studio_enabled: true,
-        },
+        }),
     ] {
         client
             .execute_control_with_identity_if(&action, Some(uuid), &|| true)

@@ -2,7 +2,7 @@ use super::*;
 use crate::domain::{
     audio::command::AudioCommand,
     capabilities::ObsCapabilities,
-    program::{role::SceneRole, scene::Scene, studio::StudioState},
+    program::{command::ProgramCommand, role::SceneRole, scene::Scene, studio::StudioState},
     workspace::source::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
 };
 use crate::storage::registry::SceneEntry;
@@ -131,20 +131,24 @@ fn scene_resolution_retains_identity_and_requires_role_freshness_and_capability(
     let mut state = connected();
     assert_eq!(
         resolve(&state, &scene()),
-        Some(Resolved::Control(ControlAction::ActivateScene {
-            scene: "Camera <b>One</b>".into(),
-            studio_enabled: true
-        }))
+        Some(Resolved::Control(ControlAction::Program(
+            ProgramCommand::ActivateScene {
+                scene: "Camera <b>One</b>".into(),
+                studio_enabled: true
+            }
+        )))
     );
     state.scene_inventory.scenes[0].id = "Renamed".into();
     let entry = state.registry.scenes.remove("Camera <b>One</b>").unwrap();
     state.registry.scenes.insert("Renamed".into(), entry);
     assert_eq!(
         resolve(&state, &scene()),
-        Some(Resolved::Control(ControlAction::ActivateScene {
-            scene: "Renamed".into(),
-            studio_enabled: true
-        }))
+        Some(Resolved::Control(ControlAction::Program(
+            ProgramCommand::ActivateScene {
+                scene: "Renamed".into(),
+                studio_enabled: true
+            }
+        )))
     );
     state.scene_inventory.scenes[0].uuid = Some("replacement".into());
     assert_eq!(resolve(&state, &scene()), None);

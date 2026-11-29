@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use crate::controller::state::WorkspaceState;
+use crate::domain::program::command::ProgramCommand;
 use crate::domain::test_support::revision::generation;
 
 fn controllable_workspace(studio: Option<bool>) -> WorkspaceState {
@@ -178,17 +179,17 @@ fn workspace_scene_action_requires_known_studio_mode() {
         .is_none());
     assert_eq!(
         controllable_workspace(Some(false)).scene_action(&"Target".into()),
-        Some(ControlAction::ActivateScene {
+        Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Target".into(),
             studio_enabled: false
-        })
+        }))
     );
     assert_eq!(
         controllable_workspace(Some(true)).scene_action(&"Target".into()),
-        Some(ControlAction::ActivateScene {
+        Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Target".into(),
             studio_enabled: true
-        })
+        }))
     );
 }
 
@@ -204,10 +205,12 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         workspace.dirty = true; // Program echo requires source membership readback.
         assert_eq!(
             workspace.scene_action(&"Next".into()),
-            Some(crate::domain::control::ControlAction::ActivateScene {
-                scene: "Next".into(),
-                studio_enabled: studio,
-            })
+            Some(crate::domain::control::ControlAction::Program(
+                ProgramCommand::ActivateScene {
+                    scene: "Next".into(),
+                    studio_enabled: studio,
+                }
+            ))
         );
         workspace.pending_scene = None;
         assert!(

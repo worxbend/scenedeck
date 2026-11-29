@@ -143,8 +143,8 @@ Application data types that do not depend on GTK or OBS crate types.
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.
   It is moving to one variant per context, each wrapping that context's
-  command enum with a `From` impl; `ControlAction::Audio` wraps
-  `AudioCommand`. Its data types live in the context that owns them.
+  command enum with a `From` impl; `ControlAction::Program` wraps
+  `ProgramCommand` and `ControlAction::Audio` wraps `AudioCommand`. Its data types live in the context that owns them.
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated
@@ -198,7 +198,8 @@ Application data types that do not depend on GTK or OBS crate types.
   preferences, slot numbering, and the key symbols and modifier sets
   shortcuts are matched against. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, Preview, transitions) and the range-checked
-  `TransitionDuration`.
+  `TransitionDuration`; `program/command.rs` holds `ProgramCommand`, the
+  scene activation, Studio Mode and transition controls.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`

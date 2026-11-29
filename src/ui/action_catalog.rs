@@ -6,7 +6,8 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 use crate::domain::{
-    audio::command::AudioCommand, control::ControlAction, workspace::command::MediaAction,
+    audio::command::AudioCommand, control::ControlAction, program::command::ProgramCommand,
+    workspace::command::MediaAction,
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
@@ -180,10 +181,10 @@ fn resolve_with_inputs(
         }
         let action = state.workspace.scene_action(&scene.id)?;
         let capability = match action {
-            ControlAction::ActivateScene {
+            ControlAction::Program(ProgramCommand::ActivateScene {
                 studio_enabled: true,
                 ..
-            } => ObsCapability::SetCurrentPreviewScene,
+            }) => ObsCapability::SetCurrentPreviewScene,
             _ => ObsCapability::SetCurrentProgramScene,
         };
         return supports(capability).then_some(Resolved::Control(action));
@@ -321,10 +322,10 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
         }
         let studio = matches!(
             state.workspace.scene_action(&scene.id),
-            Some(ControlAction::ActivateScene {
+            Some(ControlAction::Program(ProgramCommand::ActivateScene {
                 studio_enabled: true,
                 ..
-            })
+            }))
         );
         let label = if studio {
             fl!(
@@ -521,10 +522,10 @@ pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry 
             let name = SceneName::from(name(target, true));
             if matches!(
                 state.workspace.scene_action(&name),
-                Some(ControlAction::ActivateScene {
+                Some(ControlAction::Program(ProgramCommand::ActivateScene {
                     studio_enabled: true,
                     ..
-                })
+                }))
             ) {
                 fl!(LANGUAGE_LOADER, "palette-stage-scene", name = name.as_str())
             } else {

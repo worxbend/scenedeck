@@ -210,7 +210,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
         }
         crate::ui::workspace::act(
             &nav,
-            crate::domain::control::ControlAction::SetStudioMode(true),
+            crate::domain::program::command::ProgramCommand::SetStudioMode(true).into(),
         );
         assert!(nav
             .state

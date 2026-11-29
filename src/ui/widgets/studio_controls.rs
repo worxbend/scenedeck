@@ -2,8 +2,9 @@
 use crate::{
     domain::connection::status::ObsStatus,
     domain::{
-        capabilities::ObsCapability, control::ControlAction, outputs::command::GlobalToggle,
-        program::studio::TransitionDuration,
+        capabilities::ObsCapability,
+        outputs::command::GlobalToggle,
+        program::{command::ProgramCommand, studio::TransitionDuration},
     },
     infra::i18n::LANGUAGE_LOADER,
     ui::{navigation::NavigationContext, workspace},
@@ -56,7 +57,7 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
                         .contains(ObsCapability::SetStudioModeEnabled)
             };
             if !syncing.get() && allowed && mode_ready(&nav) {
-                workspace::act(&nav, ControlAction::SetStudioMode(desired));
+                workspace::act(&nav, ProgramCommand::SetStudioMode(desired).into());
             }
             glib::Propagation::Stop
         }
@@ -153,7 +154,7 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             {
                 workspace::act(
                     &nav,
-                    ControlAction::SetTransition(item.string().to_string()),
+                    ProgramCommand::SetTransition(item.string().to_string()).into(),
                 );
             }
         }
@@ -165,9 +166,10 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             if !syncing.get() && studio_ready(&nav) {
                 workspace::act(
                     &nav,
-                    ControlAction::SetTransitionDuration(TransitionDuration::clamped(
+                    ProgramCommand::SetTransitionDuration(TransitionDuration::clamped(
                         spin.value_as_int().into(),
-                    )),
+                    ))
+                    .into(),
                 );
             }
         }
@@ -176,7 +178,7 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
         let nav = nav.clone();
         move |_| {
             if studio_ready(&nav) {
-                workspace::act(&nav, ControlAction::Take);
+                workspace::act(&nav, ProgramCommand::Take.into());
             }
         }
     });

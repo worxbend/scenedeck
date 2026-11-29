@@ -16,7 +16,7 @@ use crate::domain::connection::credential::ObsPassword;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::output::OutputStatus;
-use crate::domain::program::scene::SceneInventory;
+use crate::domain::program::{command::ProgramCommand, scene::SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::domain::workspace::command::MediaAction;
 use crate::domain::workspace::source::{
@@ -208,10 +208,8 @@ impl ObsClient {
 
     #[cfg(test)]
     pub async fn set_current_program_scene(&self, name: &str) -> Result<(), AppError> {
-        self.execute_control(&crate::domain::control::ControlAction::SetProgram(
-            name.into(),
-        ))
-        .await
+        self.execute_control(&ProgramCommand::SetProgram(name.into()).into())
+            .await
     }
 
     pub async fn get_profiles(&self) -> Result<ObsNamedList, AppError> {
@@ -585,10 +583,10 @@ impl ObsClient {
             .map_err(AppError::request)?;
         let uuid = identity.and_then(|id| id.as_uuid());
         match action {
-            A::ActivateScene {
+            A::Program(ProgramCommand::ActivateScene {
                 scene,
                 studio_enabled,
-            } => {
+            }) => {
                 return self
                     .activate_scene_if(
                         uuid.map(SceneId::Uuid).unwrap_or(SceneId::Name(scene)),
@@ -614,11 +612,11 @@ impl ObsClient {
                 )
                 .await
             }
-            A::SetStudioMode(enabled) => {
+            A::Program(ProgramCommand::SetStudioMode(enabled)) => {
                 self.mutation(valid, self.inner.ui().set_studio_mode_enabled(*enabled))
                     .await
             }
-            A::SetProgram(name) => {
+            A::Program(ProgramCommand::SetProgram(name)) => {
                 self.mutation(
                     valid,
                     self.inner
@@ -627,15 +625,15 @@ impl ObsClient {
                 )
                 .await
             }
-            A::Take => {
+            A::Program(ProgramCommand::Take) => {
                 self.mutation(valid, self.inner.transitions().trigger())
                     .await
             }
-            A::SetTransition(name) => {
+            A::Program(ProgramCommand::SetTransition(name)) => {
                 self.mutation(valid, self.inner.transitions().set_current(name))
                     .await
             }
-            A::SetTransitionDuration(duration) => {
+            A::Program(ProgramCommand::SetTransitionDuration(duration)) => {
                 self.mutation(
                     valid,
                     self.inner

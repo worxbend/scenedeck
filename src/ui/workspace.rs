@@ -6,6 +6,7 @@ use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
     kernel::identity::{InputName, SceneName},
+    program::command::ProgramCommand,
     reporting::activity::ActivityOrigin,
     workspace::request::WorkspaceRequest,
 };
@@ -16,20 +17,6 @@ use i18n_embed_fl::fl;
 
 fn action_description(action: &ControlAction) -> String {
     match action {
-        ControlAction::ActivateScene {
-            scene,
-            studio_enabled: true,
-        } => {
-            fl!(LANGUAGE_LOADER, "control-preview", scene = scene.as_str())
-        }
-        ControlAction::SetProgram(scene)
-        | ControlAction::ActivateScene {
-            scene,
-            studio_enabled: false,
-        } => {
-            fl!(LANGUAGE_LOADER, "control-program", scene = scene.as_str())
-        }
-        ControlAction::Take => fl!(LANGUAGE_LOADER, "control-take"),
         ControlAction::SetRecordingPaused(true) => fl!(LANGUAGE_LOADER, "control-pause"),
         ControlAction::SetRecordingPaused(false) => fl!(LANGUAGE_LOADER, "control-resume"),
         ControlAction::SplitRecording => fl!(LANGUAGE_LOADER, "control-split"),
@@ -56,16 +43,36 @@ fn action_description(action: &ControlAction) -> String {
             "{} · {owner} #{item_id}",
             fl!(LANGUAGE_LOADER, "workflow-check-item")
         ),
-        ControlAction::SetStudioMode(_) => fl!(LANGUAGE_LOADER, "control-studio"),
-        ControlAction::SetTransition(name) => {
+        ControlAction::Program(command) => program_description(command),
+        ControlAction::Audio(command) => audio_description(command),
+    }
+}
+
+fn program_description(command: &ProgramCommand) -> String {
+    match command {
+        ProgramCommand::ActivateScene {
+            scene,
+            studio_enabled: true,
+        } => {
+            fl!(LANGUAGE_LOADER, "control-preview", scene = scene.as_str())
+        }
+        ProgramCommand::SetProgram(scene)
+        | ProgramCommand::ActivateScene {
+            scene,
+            studio_enabled: false,
+        } => {
+            fl!(LANGUAGE_LOADER, "control-program", scene = scene.as_str())
+        }
+        ProgramCommand::Take => fl!(LANGUAGE_LOADER, "control-take"),
+        ProgramCommand::SetStudioMode(_) => fl!(LANGUAGE_LOADER, "control-studio"),
+        ProgramCommand::SetTransition(name) => {
             format!("{} · {name}", fl!(LANGUAGE_LOADER, "control-transition"))
         }
-        ControlAction::SetTransitionDuration(duration) => format!(
+        ProgramCommand::SetTransitionDuration(duration) => format!(
             "{} · {}",
             fl!(LANGUAGE_LOADER, "control-duration"),
             i64::from(*duration)
         ),
-        ControlAction::Audio(command) => audio_description(command),
     }
 }
 
@@ -107,7 +114,9 @@ fn request(
     }
     let mut state = nav.state.borrow_mut();
     let scene = match action {
-        Some(ControlAction::ActivateScene { scene, .. }) => Some(scene.clone()),
+        Some(ControlAction::Program(ProgramCommand::ActivateScene { scene, .. })) => {
+            Some(scene.clone())
+        }
         _ => None,
     };
     if !matches!(state.obs_status, ObsStatus::Connected { .. })
@@ -130,7 +139,10 @@ fn request(
     if state.workspace.dirty || action.is_some() {
         state.workspace.observed_at = None;
     }
-    if matches!(action, Some(ControlAction::SetStudioMode(_))) {
+    if matches!(
+        action,
+        Some(ControlAction::Program(ProgramCommand::SetStudioMode(_)))
+    ) {
         state.workspace.scene_control_observation = None;
     }
     if matches!(action, Some(ControlAction::SetVirtualCamera(_))) {
@@ -299,7 +311,7 @@ fn act_expected(
             false
         };
         let scene_ready = match &action {
-            ControlAction::ActivateScene { scene, .. } => {
+            ControlAction::Program(ProgramCommand::ActivateScene { scene, .. }) => {
                 state.workspace.scene_action(scene).as_ref() == Some(&action)
             }
             _ => false,

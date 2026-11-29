@@ -46,7 +46,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
     crate::ui::native_test!(|| {
         use crate::domain::{
             control::ControlAction, outputs::command::GlobalToggle,
-            workspace::source::ControlSnapshot,
+            program::command::ProgramCommand, workspace::source::ControlSnapshot,
         };
         let (nav, _stack, _runtime, _events) = navigation();
         gtk4::Settings::default()
@@ -113,10 +113,10 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         capture(&window, "global-controls-before");
         crate::ui::workspace::act(
             &nav,
-            ControlAction::ActivateScene {
+            ControlAction::Program(ProgramCommand::ActivateScene {
                 scene: "Other".into(),
                 studio_enabled: false,
-            },
+            }),
         );
         let sequence = nav.state.borrow().workspace.sequence.get();
         apply_event(&nav, AppEvent::WorkspaceValuesChanged, None, Now::capture());
@@ -192,7 +192,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         complete(snapshot.clone());
         assert!(matches!(
             nav.state.borrow().workspace.active_action,
-            Some(ControlAction::SetStudioMode(true))
+            Some(ControlAction::Program(ProgramCommand::SetStudioMode(true)))
         ));
         assert!(camera.is_sensitive() && camera.has_css_class("output-active"));
         assert!(!camera.has_css_class("output-pending"));

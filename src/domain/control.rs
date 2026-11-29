@@ -4,7 +4,7 @@ use crate::domain::audio::command::AudioCommand;
 use crate::domain::kernel::identity::{InputName, SceneName};
 
 use crate::domain::outputs::command::GlobalToggle;
-use crate::domain::program::studio::TransitionDuration;
+use crate::domain::program::command::ProgramCommand;
 use crate::domain::workspace::command::MediaAction;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -14,16 +14,6 @@ pub enum ControlAction {
         item_id: i64,
         enabled: bool,
     },
-    /// A click retains the observed mode as a precondition, never a cached target.
-    ActivateScene {
-        scene: SceneName,
-        studio_enabled: bool,
-    },
-    SetStudioMode(bool),
-    SetProgram(SceneName),
-    Take,
-    SetTransition(String),
-    SetTransitionDuration(TransitionDuration),
     SetRecordingPaused(bool),
     SplitRecording,
     RecordChapter(String),
@@ -47,7 +37,14 @@ pub enum ControlAction {
         input: InputName,
         text: String,
     },
+    Program(ProgramCommand),
     Audio(AudioCommand),
+}
+
+impl From<ProgramCommand> for ControlAction {
+    fn from(command: ProgramCommand) -> Self {
+        Self::Program(command)
+    }
 }
 
 impl From<AudioCommand> for ControlAction {
@@ -59,7 +56,7 @@ impl From<AudioCommand> for ControlAction {
 impl ControlAction {
     pub fn global_toggle(&self) -> Option<GlobalToggle> {
         match self {
-            Self::SetStudioMode(_) => Some(GlobalToggle::StudioMode),
+            Self::Program(ProgramCommand::SetStudioMode(_)) => Some(GlobalToggle::StudioMode),
             Self::SetVirtualCamera(_) => Some(GlobalToggle::VirtualCamera),
             _ => None,
         }

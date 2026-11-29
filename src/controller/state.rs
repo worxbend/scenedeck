@@ -8,13 +8,13 @@ use crate::domain::audio::{input::AudioInput, mixer::MixerSelection};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
-use crate::domain::outputs::command::GlobalToggle;
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::program::{graph::SceneGraph, scene::SceneInventory};
+use crate::domain::program::{command::ProgramCommand, graph::SceneGraph, scene::SceneInventory};
 use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
 use crate::domain::reporting::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::revision::{Generation, Revision};
 use crate::domain::{capabilities::ObsCapabilities, workspace::source::is_fresh};
+use crate::domain::{control::ControlAction, outputs::command::GlobalToggle};
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
 use crate::storage::config::AppConfig;
@@ -134,8 +134,8 @@ pub struct WorkspaceState {
     pub scene_control_observation: Option<(bool, Instant)>,
     pub pending_scene: Option<SceneName>,
     /// Keep target-specific busy state through acknowledgement and readback.
-    pub active_action: Option<crate::domain::control::ControlAction>,
-    pub queued_toggles: std::collections::VecDeque<crate::domain::control::ControlAction>,
+    pub active_action: Option<ControlAction>,
+    pub queued_toggles: std::collections::VecDeque<ControlAction>,
     pub virtual_camera_observation: Option<(Option<bool>, Instant)>,
     pub error: Option<String>,
     pub selected_scene: Option<SceneName>,
@@ -201,8 +201,8 @@ impl WorkspaceState {
             .chain(self.queued_toggles.iter())
             .find(|action| action.global_toggle() == Some(toggle))
             .and_then(|action| match action {
-                crate::domain::control::ControlAction::SetStudioMode(value)
-                | crate::domain::control::ControlAction::SetVirtualCamera(value) => Some(*value),
+                ControlAction::Program(ProgramCommand::SetStudioMode(value))
+                | ControlAction::SetVirtualCamera(value) => Some(*value),
                 _ => None,
             })
     }
@@ -252,7 +252,7 @@ impl WorkspaceState {
                 .observed_at
                 .is_some_and(|time| is_fresh(time.elapsed()))
     }
-    pub fn scene_action(&self, scene: &SceneName) -> Option<crate::domain::control::ControlAction> {
+    pub fn scene_action(&self, scene: &SceneName) -> Option<ControlAction> {
         let studio_enabled = if let Some((enabled, observed_at)) = self.scene_control_observation {
             if !is_fresh(observed_at.elapsed())
                 || self.error.is_some()
@@ -267,10 +267,10 @@ impl WorkspaceState {
             }
             self.snapshot.as_ref()?.studio.enabled?
         };
-        Some(crate::domain::control::ControlAction::ActivateScene {
+        Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: scene.clone(),
             studio_enabled,
-        })
+        }))
     }
     pub fn observe_scene_controls(&mut self) {
         self.scene_control_observation = self

@@ -14,6 +14,7 @@ use crate::controller::lifecycle::SessionScope;
 use crate::controller::test_support::events::{peel, recv_matching, TEST_DEADLINE};
 use crate::controller::test_support::workspace::request;
 use crate::domain::control::ControlAction;
+use crate::domain::program::command::ProgramCommand;
 use crate::obs::testing::stateful::{Event, Request, StatefulObs, When, SCENE_WRITES};
 
 #[tokio::test]
@@ -103,10 +104,10 @@ async fn mode_echo_fences_activation(gate: GatePoint, echo: ModeEcho) {
     workspace.set_scope(scope.clone());
     workspace.request(
         request(&mock.client),
-        Some(ControlAction::ActivateScene {
+        Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "B".into(),
             studio_enabled: false,
-        }),
+        })),
         None,
     );
     mock.wait(Request::GetStudioModeEnabled, 1).await;
@@ -203,10 +204,10 @@ async fn mode_echo_with_full_gtk_queue(gate: GatePoint) {
     let accepted = scope.scene_activation_revision();
     workspace.request(
         request(&mock.client),
-        Some(ControlAction::ActivateScene {
+        Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "B".into(),
             studio_enabled: false,
-        }),
+        })),
         None,
     );
     mock.wait(Request::GetStudioModeEnabled, 1).await;
