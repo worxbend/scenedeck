@@ -239,7 +239,7 @@ output status, graph, diagnostics, registry snapshots, graph dependency
 policies, appearance preferences, and OBS named lists. Each bounded context
 ([ADR 0001](adr/0001-bounded-contexts.md)) is a child directory:
 `domain/program/` (scenes, roles, the scene graph, its dependency policy,
-scene hotkeys), `domain/audio/`, `domain/outputs/`, `domain/workspace/` (the
+deck slots, scene hotkeys), `domain/audio/`, `domain/outputs/`, `domain/workspace/` (the
 operating workspace), `domain/curation/` (show curation),
 `domain/diagnostics/`, `domain/reporting/` and `domain/appearance/`.
 `domain/kernel/` (OBS identity, production scope, operator label policies,

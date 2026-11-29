@@ -87,6 +87,15 @@ the object a reference means.
 Target: `SceneName`, `InputName` as the `N` of `ObsRef<N>` *(planned)*.
 _Avoid_: scene id, source id (OBS ids are uuids, not names).
 
+**Deck slot**:
+The shortcut slot a live-switchable scene holds on Live: its position in the
+show curation's display order, counting live-switchable scenes only. Search,
+deck filters and favorites decide which scene cards Live shows and in what
+order, never which slot a scene holds.
+Code: `DeckSlot` and `SceneDeckView` in `domain::program::deck`; storage builds
+the view with `SceneRegistry::deck_view`.
+_Avoid_: card index, scene position.
+
 **Linear gain / decibels / fader level**:
 OBS reports an input's level on two scales: a linear gain multiplier (1.0 is
 0 dB, 0.0 is silence) and decibels. A fader level is a finite level in dB that

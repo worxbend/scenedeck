@@ -141,7 +141,7 @@ fn apply_outcome(
     hotkeys: &SceneHotkeyConfig,
     outcome: HotkeyOutcome,
 ) {
-    use crate::ui::pages::live::{scene_for_slot, set_hotkey_hint};
+    use crate::ui::pages::live::set_hotkey_hint;
 
     match outcome {
         HotkeyOutcome::Ignored => {}
@@ -157,7 +157,8 @@ fn apply_outcome(
             let scene = {
                 let state = nav.state.borrow();
                 if state.show_registry.status == crate::controller::state::RegistryStatus::Ready {
-                    scene_for_slot(&state.scene_inventory, &state.registry, slot)
+                    let deck = state.registry.deck_view(&state.scene_inventory);
+                    deck.scene_for_slot(slot).cloned()
                 } else {
                     None
                 }
@@ -166,7 +167,7 @@ fn apply_outcome(
                 Some(scene_id) => {
                     tracing::debug!(slot, scene = %scene_id, "scene hotkey switch");
                     set_hotkey_hint(live, None);
-                    nav.dispatch(AppCommand::SwitchPrimaryScene(scene_id.into()));
+                    nav.dispatch(AppCommand::SwitchPrimaryScene(scene_id));
                 }
                 None => {
                     let notice = fl!(

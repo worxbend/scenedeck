@@ -14,11 +14,11 @@ use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::domain::outputs::policy::OutputAction;
+use crate::domain::program::deck::DeckSlot;
 use crate::domain::program::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::{connection::status::ObsStatus, program::scene::SceneInventory};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{hotkey::shortcut_label, LocalizedLabel};
-use crate::storage::registry::SceneRegistry;
 use crate::ui::widgets::scene_card::{SceneCardModel, SceneShortcut};
 use crate::ui::widgets::{audio_card, scene_card};
 use crate::ui::{insert_compact_flow_child, navigation::NavigationContext};
@@ -535,56 +535,6 @@ fn confirm_output_action(
     dialog.present();
 }
 
-/// Scene ids shown on Live, in card order.
-///
-/// The registry's saved display order decides the order, and therefore the
-/// shortcut slot each scene gets; scenes OBS reports but the registry has not
-/// seen yet follow in OBS order. Only live-switchable roles are assigned slots.
-/// Filtering and favorite display order never change these assignments.
-pub(crate) fn live_scene_order(
-    inventory: &SceneInventory,
-    registry: &SceneRegistry,
-) -> Vec<String> {
-    registry
-        .ordered_scene_ids(inventory.scenes.iter().map(|scene| scene.id.as_str()))
-        .into_iter()
-        .filter(|scene_id| {
-            registry
-                .scenes
-                .get(scene_id)
-                .and_then(|entry| entry.role)
-                .is_some_and(|role| role.is_live_switchable())
-        })
-        .collect()
-}
-
-fn visible_scene_slots(
-    inventory: &SceneInventory,
-    registry: &SceneRegistry,
-) -> Vec<(usize, String)> {
-    let mut scenes: Vec<_> = live_scene_order(inventory, registry)
-        .into_iter()
-        .enumerate()
-        .filter(|(_, name)| registry.scene_matches_filter(name))
-        .collect();
-    scenes.sort_by_key(|(_, name)| {
-        !registry
-            .scenes
-            .get(name)
-            .is_some_and(|entry| entry.favorite)
-    });
-    scenes
-}
-
-/// Scene bound to a shortcut slot, or `None` when that slot is empty.
-pub(crate) fn scene_for_slot(
-    inventory: &SceneInventory,
-    registry: &SceneRegistry,
-    slot: usize,
-) -> Option<String> {
-    live_scene_order(inventory, registry).into_iter().nth(slot)
-}
-
 /// Rebuild the scene cards from the current inventory.
 ///
 /// Called by `ui::window::apply_event` whenever the inventory changes.
@@ -603,8 +553,9 @@ pub(crate) fn rebuild_scene_cards(
         )
     };
     let availability = crate::ui::persist::registry_availability_message(nav);
+    let deck = registry.deck_view(inventory);
     let scene_order = if availability.is_none() {
-        visible_scene_slots(inventory, &registry)
+        deck.visible_slots()
     } else {
         Vec::new()
     };
@@ -622,10 +573,10 @@ pub(crate) fn rebuild_scene_cards(
             filter: registry.scene_filter.clone(),
             scenes: scene_order
                 .iter()
-                .map(|(slot, id)| {
-                    let entry = registry.scenes.get(id);
+                .map(|DeckSlot { slot, scene }| {
+                    let entry = registry.scenes.get(scene.as_str());
                     SceneCardPresentation {
-                        id: id.clone(),
+                        id: scene.to_string(),
                         slot: *slot,
                         role: entry.and_then(|e| e.role),
                         icon: entry.and_then(|e| e.icon.clone()),
@@ -680,9 +631,7 @@ pub(crate) fn rebuild_scene_cards(
                 message
             } else if inventory.scenes.is_empty() {
                 fl!(LANGUAGE_LOADER, "live-scenes-obs-empty")
-            } else if registry.scene_filter.is_active()
-                && !live_scene_order(inventory, &registry).is_empty()
-            {
+            } else if registry.scene_filter.is_active() && deck.has_slots() {
                 fl!(LANGUAGE_LOADER, "deck-no-results")
             } else {
                 fl!(LANGUAGE_LOADER, "live-scenes-no-primary-hint")
@@ -705,7 +654,11 @@ pub(crate) fn rebuild_scene_cards(
 
     set_hotkey_hint(handle, None);
 
-    for (slot, scene_id) in &scene_order {
+    for DeckSlot {
+        slot,
+        scene: scene_id,
+    } in &scene_order
+    {
         let Some(scene) = inventory.scenes.iter().find(|scene| &scene.id == scene_id) else {
             continue;
         };

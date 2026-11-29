@@ -232,7 +232,9 @@ Application data types that do not depend on GTK or OBS crate types.
   inventory, `program/role.rs` local scene roles, `program/graph.rs` the scene
   dependency graph (built with `SceneGraph::from_edges` and read through
   `edges()` and `children()`), `program/policy.rs` the `GraphDependencyPolicy` that says
-  which roles may nest which and classifies each graph edge against it, and
+  which roles may nest which and classifies each graph edge against it,
+  `program/deck.rs` the deck slots (`SceneDeckView::visible_slots` gives the
+  Live scene cards, `scene_for_slot` the scene a shortcut switches to), and
   `program/hotkey.rs` Live scene-shortcut preferences, slot numbering, and the key symbols and modifier sets
   shortcuts are matched against. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, Preview, transitions) and the range-checked

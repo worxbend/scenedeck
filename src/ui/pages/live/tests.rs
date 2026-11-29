@@ -82,13 +82,10 @@ fn native_preflight_continuation_honors_current_output_confirmation_once() {
 fn native_live_filters_keep_search_widget_and_original_shortcut_badges() {
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
-        let (inventory, mut registry) = live_fixture(
-            &[
-                ("Camera", SceneRole::Primary),
-                ("Slides", SceneRole::Primary),
-            ],
-            &[],
-        );
+        let (inventory, mut registry) = live_fixture(&[
+            ("Camera", SceneRole::Primary),
+            ("Slides", SceneRole::Primary),
+        ]);
         registry.set_scene_favorite("Slides", true);
         nav.state.borrow_mut().registry = registry;
         nav.state.borrow_mut().scene_inventory = inventory.clone();
@@ -146,8 +143,13 @@ fn native_live_filters_keep_search_widget_and_original_shortcut_badges() {
             search.clone().upcast::<gtk4::Widget>()
         );
         assert_eq!(
-            scene_for_slot(&inventory, &nav.state.borrow().registry, 1).as_deref(),
-            Some("Slides")
+            nav.state
+                .borrow()
+                .registry
+                .deck_view(&inventory)
+                .scene_for_slot(1)
+                .cloned(),
+            Some("Slides".into())
         );
         nav.state.borrow_mut().show_registry.generation.advance();
         nav.state.borrow_mut().registry.scene_filter.query = "Camera".into();
@@ -164,42 +166,6 @@ fn native_live_filters_keep_search_widget_and_original_shortcut_badges() {
 }
 
 #[test]
-fn favorite_sorting_and_deck_filters_keep_unfiltered_shortcut_slots() {
-    let (inventory, mut registry) = live_fixture(
-        &[
-            ("Camera", SceneRole::Primary),
-            ("Overlay", SceneRole::Module),
-            ("Slides", SceneRole::Primary),
-        ],
-        &[],
-    );
-    registry.set_scene_favorite("Slides", true);
-    assert_eq!(
-        visible_scene_slots(&inventory, &registry),
-        [(1, "Slides".into()), (0, "Camera".into())]
-    );
-    registry.scene_filter.favorites_only = true;
-    assert_eq!(
-        visible_scene_slots(&inventory, &registry),
-        [(1, "Slides".into())]
-    );
-    assert_eq!(
-        scene_for_slot(&inventory, &registry, 0).as_deref(),
-        Some("Camera")
-    );
-    registry.scene_filter.query = "nothing matches".into();
-    assert!(visible_scene_slots(&inventory, &registry).is_empty());
-    assert_eq!(
-        scene_for_slot(&inventory, &registry, 1).as_deref(),
-        Some("Slides")
-    );
-    assert_eq!(
-        registry.ordered_scene_ids(["Camera", "Slides"]),
-        ["Camera", "Slides"]
-    );
-}
-
-#[test]
 fn short_windows_collapse_audio_until_expanded() {
     assert!(audio_collapsed(true, false));
     assert!(!audio_collapsed(true, true));
@@ -208,7 +174,7 @@ fn short_windows_collapse_audio_until_expanded() {
 use crate::domain::program::hotkey::SceneHotkeyStyle;
 use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::Scene;
-use crate::storage::registry::SceneEntry;
+use crate::storage::registry::{SceneEntry, SceneRegistry};
 
 #[test]
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
@@ -476,7 +442,7 @@ fn scene_entry(role: SceneRole) -> SceneEntry {
 }
 
 /// Inventory in OBS order, with every scene registered under `roles`.
-fn live_fixture(roles: &[(&str, SceneRole)], order: &[&str]) -> (SceneInventory, SceneRegistry) {
+fn live_fixture(roles: &[(&str, SceneRole)]) -> (SceneInventory, SceneRegistry) {
     let inventory = SceneInventory {
         scenes: roles
             .iter()
@@ -488,72 +454,13 @@ fn live_fixture(roles: &[(&str, SceneRole)], order: &[&str]) -> (SceneInventory,
         current_id: None,
         previous_id: None,
     };
-    let mut registry = SceneRegistry {
-        scene_order: order.iter().map(|id| (*id).to_string()).collect(),
-        ..SceneRegistry::default()
-    };
+    let mut registry = SceneRegistry::default();
     for (id, role) in roles {
         registry
             .scenes
             .insert((*id).to_string(), scene_entry(*role));
     }
     (inventory, registry)
-}
-
-#[test]
-fn live_scene_order_follows_the_registry_order() {
-    let (inventory, registry) = live_fixture(
-        &[
-            ("Camera", SceneRole::Primary),
-            ("Slides", SceneRole::Primary),
-            ("Break", SceneRole::Primary),
-        ],
-        &["Break", "Camera"],
-    );
-
-    assert_eq!(
-        live_scene_order(&inventory, &registry),
-        ["Break", "Camera", "Slides"]
-    );
-}
-
-#[test]
-fn live_scene_order_skips_scenes_that_are_not_switchable() {
-    let (inventory, registry) = live_fixture(
-        &[
-            ("Camera", SceneRole::Primary),
-            ("Overlay", SceneRole::Module),
-            ("Slides", SceneRole::Primary),
-        ],
-        &[],
-    );
-
-    assert_eq!(
-        live_scene_order(&inventory, &registry),
-        ["Camera", "Slides"]
-    );
-}
-
-#[test]
-fn slots_index_the_rendered_card_order() {
-    let (inventory, registry) = live_fixture(
-        &[
-            ("Camera", SceneRole::Primary),
-            ("Overlay", SceneRole::Module),
-            ("Slides", SceneRole::Primary),
-        ],
-        &["Slides"],
-    );
-
-    assert_eq!(
-        scene_for_slot(&inventory, &registry, 0).as_deref(),
-        Some("Slides")
-    );
-    assert_eq!(
-        scene_for_slot(&inventory, &registry, 1).as_deref(),
-        Some("Camera")
-    );
-    assert_eq!(scene_for_slot(&inventory, &registry, 2), None);
 }
 
 #[test]
