@@ -14,7 +14,7 @@ use crate::{
     controller::state::AppState,
     domain::{
         audio::preset::{
-            valid_name, AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun,
+            AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun, NAME_POLICY,
             PRESET_LIMIT,
         },
         capabilities::ObsCapability,
@@ -235,7 +235,7 @@ impl Editor {
             .map(|row| resolve(inputs.as_deref()?, &row.target).cloned())
             .collect();
         let preset = selected.map(|inputs| AudioPreset { inputs });
-        if !valid_name(&name)
+        if NAME_POLICY.admit(&name).is_none()
             || preset.as_ref().is_none_or(|preset| !preset.valid())
             || (next.contains_key(&name) && self.selected.borrow().as_ref() != Some(&name))
             || (!next.contains_key(&name) && next.len() >= PRESET_LIMIT)
@@ -257,7 +257,7 @@ impl Editor {
         };
         let name = self.name.text().trim().to_string();
         let mut next = self.baseline.borrow().clone();
-        if !valid_name(&name) || next.contains_key(&name) {
+        if NAME_POLICY.admit(&name).is_none() || next.contains_key(&name) {
             self.invalid.set(true);
             self.render();
             return;
@@ -554,7 +554,10 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
     body.append(&new);
     let caption = fl!(LANGUAGE_LOADER, "preset-name");
     body.append(&text(&caption));
-    let name = gtk4::Entry::builder().max_length(80).hexpand(true).build();
+    let name = gtk4::Entry::builder()
+        .max_length(NAME_POLICY.max_chars() as i32)
+        .hexpand(true)
+        .build();
     name.set_widget_name("preset-name");
     name.update_property(&[gtk4::accessible::Property::Label(&caption)]);
     body.append(&name);

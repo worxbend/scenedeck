@@ -182,6 +182,11 @@ Application data types that do not depend on GTK or OBS crate types.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
+- `kernel/label.rs`: `LabelPolicy`, how a context admits a name the operator
+  types. `Trimmed` stores the text without surrounding whitespace (bookmark
+  names, at most 120 characters); `Exact` refuses surrounding whitespace so a
+  name round-trips (audio preset names, at most 80). Each context keeps its
+  own `NAME_POLICY`.
 - `kernel/observation.rs`: `fresh_within`, whether an observation is at
   most a given age; a receipt time later than now is never fresh. Preflight
   and health pass their own windows.

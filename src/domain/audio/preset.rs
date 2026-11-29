@@ -2,6 +2,7 @@
 
 use crate::domain::audio::gain::PRESET_RANGE;
 use crate::domain::kernel::identity::targets_distinct;
+use crate::domain::kernel::label::LabelPolicy;
 use crate::domain::workspace::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -50,12 +51,8 @@ pub(crate) struct AudioPreset {
     pub inputs: Vec<PresetInput>,
 }
 
-pub(crate) fn valid_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.trim() == name
-        && name.chars().count() <= 80
-        && !name.chars().any(char::is_control)
-}
+/// A preset name round-trips exactly, so one visible name is one preset.
+pub(crate) const NAME_POLICY: LabelPolicy = LabelPolicy::Exact { max_chars: 80 };
 
 impl AudioPreset {
     pub(crate) fn valid(&self) -> bool {
@@ -77,7 +74,7 @@ where
     if presets.len() > PRESET_LIMIT
         || presets
             .iter()
-            .any(|(name, preset)| !valid_name(name) || !preset.valid())
+            .any(|(name, preset)| NAME_POLICY.admit(name).is_none() || !preset.valid())
     {
         return Err(serde::de::Error::custom(
             "Invalid or excessive audio presets",
@@ -143,7 +140,7 @@ mod tests {
         let mut empty = valid;
         empty["audio_presets"]["Show"]["inputs"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SceneRegistry>(empty).is_err());
-        assert!(!valid_name(" "));
-        assert!(!valid_name("Show\nOther"));
+        assert_eq!(NAME_POLICY.admit(" "), None);
+        assert_eq!(NAME_POLICY.admit("Show\nOther"), None);
     }
 }

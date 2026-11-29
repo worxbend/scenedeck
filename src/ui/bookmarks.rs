@@ -8,7 +8,7 @@ use crate::{
     controller::state::{AppState, BookmarkError},
     domain::{
         connection::status::ObsStatus,
-        reporting::bookmark::{Bookmark, RecordingTime, NAME_LIMIT},
+        reporting::bookmark::{Bookmark, RecordingTime, NAME_POLICY},
     },
     infra::i18n::LANGUAGE_LOADER,
 };
@@ -200,7 +200,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
     body.append(&text(&fl!(LANGUAGE_LOADER, "bookmark-policy")));
     let name = Entry::builder()
         .placeholder_text(fl!(LANGUAGE_LOADER, "bookmark-name"))
-        .max_length(NAME_LIMIT as i32)
+        .max_length(NAME_POLICY.max_chars() as i32)
         .hexpand(true)
         .width_chars(1)
         .build();
@@ -396,7 +396,7 @@ fn row(nav: &NavigationContext, note: &Bookmark) -> GtkBox {
     root.set_widget_name(&format!("bookmark-{}", note.id));
     let name = Entry::builder()
         .text(&note.name)
-        .max_length(NAME_LIMIT as i32)
+        .max_length(NAME_POLICY.max_chars() as i32)
         .width_chars(1)
         .hexpand(true)
         .build();

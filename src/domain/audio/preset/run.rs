@@ -24,7 +24,7 @@ pub(crate) struct PresetPlan {
 }
 impl PresetPlan {
     pub fn valid(&self) -> bool {
-        valid_name(&self.name)
+        NAME_POLICY.admit(&self.name).is_some()
             && !self.scope.collection.is_empty()
             && self.reviewed.elapsed() <= PRESET_REVIEW_WINDOW
             && AudioPreset {

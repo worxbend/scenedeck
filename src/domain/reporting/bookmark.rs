@@ -1,5 +1,6 @@
 //! Operator notes with separate local session time and observed OBS output time.
 
+use crate::domain::kernel::label::LabelPolicy;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -34,13 +35,7 @@ pub(crate) struct Bookmark {
 }
 
 pub(crate) const BOOKMARK_LIMIT: usize = 2_000;
-pub(crate) const NAME_LIMIT: usize = 120;
+/// Notes forgive stray whitespace around the typed name and store it trimmed.
+pub(crate) const NAME_POLICY: LabelPolicy = LabelPolicy::Trimmed { max_chars: 120 };
 /// An older recording observation no longer says where the recording is.
 pub(crate) const RECORDING_SAMPLE_MAX_AGE: Duration = Duration::from_secs(5);
-
-/// Reject empty/oversized notes without silently changing their identity.
-pub(crate) fn valid_name(name: &str) -> bool {
-    !name.trim().is_empty()
-        && name.chars().count() <= NAME_LIMIT
-        && !name.chars().any(char::is_control)
-}

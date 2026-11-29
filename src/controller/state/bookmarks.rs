@@ -4,7 +4,7 @@ use super::AppState;
 use crate::domain::{
     outputs::output::OutputRunState,
     reporting::bookmark::{
-        valid_name, Bookmark, RecordingTime, BOOKMARK_LIMIT, RECORDING_SAMPLE_MAX_AGE,
+        Bookmark, RecordingTime, BOOKMARK_LIMIT, NAME_POLICY, RECORDING_SAMPLE_MAX_AGE,
     },
 };
 use crate::infra::clock::Now;
@@ -54,13 +54,16 @@ impl BookmarksState {
     }
 
     pub fn rename(&mut self, id: u64, name: &str) -> bool {
-        if self.load_error.is_some() || !valid_name(name) {
+        if self.load_error.is_some() {
             return false;
         }
+        let Some(name) = NAME_POLICY.admit(name) else {
+            return false;
+        };
         let Some(entry) = self.archive.entries.iter_mut().find(|entry| entry.id == id) else {
             return false;
         };
-        entry.name = name.trim().to_owned();
+        entry.name = name.to_owned();
         true
     }
 
@@ -96,9 +99,9 @@ impl AppState {
 
     pub fn capture_bookmark(&mut self, name: &str, now: Now) -> Result<u64, BookmarkError> {
         let Now { instant, unix_ms } = now;
-        if !valid_name(name) {
+        let Some(name) = NAME_POLICY.admit(name) else {
             return Err(BookmarkError::InvalidName);
-        }
+        };
         let Some((session_id, session_started_unix_ms, start)) = self.bookmarks.session else {
             return Err(BookmarkError::Unavailable);
         };
@@ -144,7 +147,7 @@ impl AppState {
             .unwrap_or(RecordingTime::Unavailable);
         self.bookmarks.archive.entries.push(Bookmark {
             id,
-            name: name.trim().to_owned(),
+            name: name.to_owned(),
             created_unix_ms: unix_ms,
             session_id,
             session_started_unix_ms,

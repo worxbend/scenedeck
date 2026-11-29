@@ -1,6 +1,6 @@
 //! Explicit operator bookmarks, independent of optional automatic session history.
 
-use crate::domain::reporting::bookmark::{valid_name, Bookmark, BOOKMARK_LIMIT};
+use crate::domain::reporting::bookmark::{Bookmark, BOOKMARK_LIMIT, NAME_POLICY};
 use serde::{Deserialize, Serialize};
 use std::{io, path::Path};
 
@@ -39,7 +39,7 @@ impl BookmarkArchive {
                     || entry.id >= self.next_id
                     || entry.session_id == 0
                     || entry.session_id >= self.next_session
-                    || !valid_name(&entry.name)
+                    || NAME_POLICY.admit(&entry.name).is_none()
             })
         {
             return Err(io::Error::new(
