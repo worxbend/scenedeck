@@ -53,12 +53,12 @@ pub(super) fn chord(
         .or_else(|| key.name().map(|name| name.to_string()))?;
     Some(ActionShortcut {
         key,
-        modifiers: Modifiers::new(
-            state.contains(gdk::ModifierType::CONTROL_MASK),
-            state.contains(gdk::ModifierType::ALT_MASK),
-            state.contains(gdk::ModifierType::SHIFT_MASK),
-            state.contains(gdk::ModifierType::SUPER_MASK),
-        ),
+        modifiers: Modifiers {
+            ctrl: state.contains(gdk::ModifierType::CONTROL_MASK),
+            alt: state.contains(gdk::ModifierType::ALT_MASK),
+            shift: state.contains(gdk::ModifierType::SHIFT_MASK),
+            logo: state.contains(gdk::ModifierType::SUPER_MASK),
+        },
     })
 }
 

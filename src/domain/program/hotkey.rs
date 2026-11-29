@@ -68,13 +68,34 @@ impl Modifiers {
         logo: false,
     };
 
-    /// Build a modifier set from individual flags.
-    pub const fn new(ctrl: bool, alt: bool, shift: bool, logo: bool) -> Self {
+    /// Control alone.
+    pub const CTRL: Self = Self {
+        ctrl: true,
+        ..Self::NONE
+    };
+    /// Alt alone.
+    pub const ALT: Self = Self {
+        alt: true,
+        ..Self::NONE
+    };
+    /// Shift alone.
+    pub const SHIFT: Self = Self {
+        shift: true,
+        ..Self::NONE
+    };
+    /// Super alone.
+    pub const SUPER: Self = Self {
+        logo: true,
+        ..Self::NONE
+    };
+
+    /// This set with every modifier of `other` held as well.
+    pub const fn with(self, other: Self) -> Self {
         Self {
-            ctrl,
-            alt,
-            shift,
-            logo,
+            ctrl: self.ctrl || other.ctrl,
+            alt: self.alt || other.alt,
+            shift: self.shift || other.shift,
+            logo: self.logo || other.logo,
         }
     }
 
@@ -140,12 +161,12 @@ impl SceneHotkeyStyle {
     pub const fn modifiers(self) -> Option<Modifiers> {
         match self {
             Self::Plain => Some(Modifiers::NONE),
-            Self::Ctrl => Some(Modifiers::new(true, false, false, false)),
-            Self::Alt => Some(Modifiers::new(false, true, false, false)),
-            Self::Shift => Some(Modifiers::new(false, false, true, false)),
-            Self::Super => Some(Modifiers::new(false, false, false, true)),
-            Self::CtrlAlt => Some(Modifiers::new(true, true, false, false)),
-            Self::CtrlShift => Some(Modifiers::new(true, false, true, false)),
+            Self::Ctrl => Some(Modifiers::CTRL),
+            Self::Alt => Some(Modifiers::ALT),
+            Self::Shift => Some(Modifiers::SHIFT),
+            Self::Super => Some(Modifiers::SUPER),
+            Self::CtrlAlt => Some(Modifiers::CTRL.with(Modifiers::ALT)),
+            Self::CtrlShift => Some(Modifiers::CTRL.with(Modifiers::SHIFT)),
             Self::Leader => None,
         }
     }
@@ -377,11 +398,18 @@ mod tests {
     fn styles_require_an_exact_modifier_set() {
         assert_eq!(
             SceneHotkeyStyle::Ctrl.modifiers(),
-            Some(Modifiers::new(true, false, false, false))
+            Some(Modifiers {
+                ctrl: true,
+                ..Modifiers::NONE
+            })
         );
         assert_eq!(
             SceneHotkeyStyle::CtrlAlt.modifiers(),
-            Some(Modifiers::new(true, true, false, false))
+            Some(Modifiers {
+                ctrl: true,
+                alt: true,
+                ..Modifiers::NONE
+            })
         );
         assert_eq!(SceneHotkeyStyle::Plain.modifiers(), Some(Modifiers::NONE));
         assert_eq!(SceneHotkeyStyle::Leader.modifiers(), None);
@@ -443,10 +471,7 @@ mod tests {
     #[test]
     fn bare_digit_requires_an_empty_modifier_set() {
         let bare = KeyStroke::new(KeySymbol::Digit(4), Modifiers::NONE);
-        let with_ctrl = KeyStroke::new(
-            KeySymbol::Digit(4),
-            Modifiers::new(true, false, false, false),
-        );
+        let with_ctrl = KeyStroke::new(KeySymbol::Digit(4), Modifiers::CTRL);
 
         assert_eq!(bare.bare_digit(), Some(4));
         assert_eq!(with_ctrl.bare_digit(), None);

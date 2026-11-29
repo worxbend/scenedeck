@@ -242,7 +242,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
   one scene still. `workspace/operator_action.rs` holds operator actions and
   their `ActionTarget`, `workspace/operator_input.rs` observed operator
-  inputs, `workspace/action_shortcut.rs` action key bindings, and
+  inputs, `workspace/action_shortcut.rs` action key bindings and
+  `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take, and
   `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
   `SourceItem`, `SourceDetail`, media status, `InventoryReadWarning`) and
@@ -383,7 +384,8 @@ GTK and libadwaita UI.
 - `navigation.rs`: page switching and command dispatch helper.
 - `markup.rs`: the Pango markup boundary: `escape` and `plain_toast`, the
   only toast constructor, so OBS and network text shows as typed.
-- `actions.rs`: app-level actions and keyboard shortcuts.
+- `actions.rs`: app-level actions; each accelerator is derived from its
+  domain `AppShortcut`.
 - `background_io.rs`: runs blocking work off the GTK thread, with FIFO lanes
   for ordered config and registry writes, and returns completion callbacks to
   GTK. `background_io/tests.rs` (tests only) holds its tests.

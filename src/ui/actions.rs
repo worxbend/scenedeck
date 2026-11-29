@@ -8,6 +8,7 @@ use adw::prelude::*;
 use crate::app_info::{APP_ID, APP_NAME, APP_VERSION};
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
+use crate::domain::{program::hotkey::Modifiers, workspace::action_shortcut::AppShortcut};
 use crate::ui::navigation::NavigationContext;
 
 pub(super) fn install(
@@ -19,7 +20,7 @@ pub(super) fn install(
     let window = window.clone();
     let nav = nav.clone();
 
-    register_simple_action(&app, "quit", Some("<Primary>q"), {
+    register_simple_action(&app, "quit", Some(AppShortcut::QUIT), {
         let app = app.clone();
         move || app.quit()
     });
@@ -29,32 +30,36 @@ pub(super) fn install(
         move || show_about(&window)
     });
 
-    register_simple_action(&app, "reconnect", Some("<Primary>r"), {
+    register_simple_action(&app, "reconnect", Some(AppShortcut::RECONNECT), {
         let nav = nav.clone();
         move || nav.dispatch(AppCommand::Connect)
     });
 
-    register_simple_action(&app, "settings", Some("<Primary>comma"), {
+    register_simple_action(&app, "settings", Some(AppShortcut::SETTINGS), {
         let nav = nav.clone();
         move || nav.switch_to_page(Page::Settings)
     });
 
-    // F1 is the desktop-wide convention for "show me the help", so the guide
-    // is reachable without hunting for the sidebar row.
-    register_simple_action(&app, "help", Some("F1"), {
+    // The guide is reachable without hunting for the sidebar row.
+    register_simple_action(&app, "help", Some(AppShortcut::HELP), {
         let nav = nav.clone();
         move || nav.switch_to_page(Page::Help)
     });
 
-    register_simple_action(&app, "command-palette", Some("<Primary>k"), {
-        let nav = nav.clone();
-        let window = window.downgrade();
-        move || {
-            if let Some(window) = window.upgrade() {
-                super::command_palette::show(&window, &nav);
+    register_simple_action(
+        &app,
+        "command-palette",
+        Some(AppShortcut::COMMAND_PALETTE),
+        {
+            let nav = nav.clone();
+            let window = window.downgrade();
+            move || {
+                if let Some(window) = window.upgrade() {
+                    super::command_palette::show(&window, &nav);
+                }
             }
-        }
-    });
+        },
+    );
 }
 
 /// Present the About window.
@@ -78,15 +83,65 @@ pub(super) fn show_about(parent: &adw::ApplicationWindow) {
 fn register_simple_action(
     app: &adw::Application,
     action_name: &'static str,
-    accelerator: Option<&'static str>,
+    shortcut: Option<AppShortcut>,
     handler: impl Fn() + 'static,
 ) {
     let action = gio::SimpleAction::new(action_name, None);
     action.connect_activate(move |_, _| handler());
     app.add_action(&action);
 
-    if let Some(accel) = accelerator {
+    if let Some(shortcut) = shortcut {
         let action_name = format!("app.{action_name}");
-        app.set_accels_for_action(&action_name, &[accel]);
+        app.set_accels_for_action(&action_name, &[accelerator(shortcut).as_str()]);
+    }
+}
+
+/// The GTK accelerator for `shortcut`. GTK names punctuation keys, so the
+/// domain's `,` is `comma` here.
+fn accelerator(shortcut: AppShortcut) -> String {
+    let Modifiers {
+        ctrl,
+        alt,
+        shift,
+        logo,
+    } = shortcut.modifiers;
+    let held = [
+        (ctrl, "<Primary>"),
+        (alt, "<Alt>"),
+        (shift, "<Shift>"),
+        (logo, "<Super>"),
+    ];
+    let mut accel: String = held
+        .into_iter()
+        .filter_map(|(held, name)| held.then_some(name))
+        .collect();
+    accel.push_str(match shortcut.key {
+        "," => "comma",
+        key => key,
+    });
+    accel
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::workspace::action_shortcut::RESERVED_APP_SHORTCUTS;
+
+    #[test]
+    fn reserved_app_shortcuts_become_the_registered_accelerators() {
+        let accelerators: Vec<String> = RESERVED_APP_SHORTCUTS
+            .into_iter()
+            .map(accelerator)
+            .collect();
+        assert_eq!(
+            accelerators,
+            [
+                "<Primary>q",
+                "<Primary>r",
+                "<Primary>comma",
+                "F1",
+                "<Primary>k"
+            ]
+        );
     }
 }

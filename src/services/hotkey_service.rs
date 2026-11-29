@@ -156,7 +156,7 @@ mod tests {
     }
 
     fn ctrl() -> Modifiers {
-        Modifiers::new(true, false, false, false)
+        Modifiers::CTRL
     }
 
     #[test]
@@ -190,10 +190,7 @@ mod tests {
         assert_eq!(
             resolver.resolve(
                 &ctrl_config(),
-                stroke(
-                    KeySymbol::Digit(1),
-                    Modifiers::new(true, true, false, false)
-                ),
+                stroke(KeySymbol::Digit(1), Modifiers::CTRL.with(Modifiers::ALT)),
                 now
             ),
             HotkeyOutcome::Ignored

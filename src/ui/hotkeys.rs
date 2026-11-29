@@ -219,12 +219,12 @@ fn text_input_has_focus(window: &adw::ApplicationWindow) -> bool {
 }
 
 fn modifiers_from_state(state: gdk::ModifierType) -> Modifiers {
-    Modifiers::new(
-        state.contains(gdk::ModifierType::CONTROL_MASK),
-        state.contains(gdk::ModifierType::ALT_MASK),
-        state.contains(gdk::ModifierType::SHIFT_MASK),
-        state.contains(gdk::ModifierType::SUPER_MASK),
-    )
+    Modifiers {
+        ctrl: state.contains(gdk::ModifierType::CONTROL_MASK),
+        alt: state.contains(gdk::ModifierType::ALT_MASK),
+        shift: state.contains(gdk::ModifierType::SHIFT_MASK),
+        logo: state.contains(gdk::ModifierType::SUPER_MASK),
+    }
 }
 
 fn key_symbol(window: &adw::ApplicationWindow, keyval: gdk::Key, keycode: u32) -> KeySymbol {

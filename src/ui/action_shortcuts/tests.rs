@@ -32,7 +32,7 @@ fn only_unique_enabled_nonconflicting_bindings_can_match() {
     state.registry.action_bindings = vec![ActionBinding {
         shortcut: ActionShortcut {
             key: "1".into(),
-            modifiers: Modifiers::new(true, false, false, false),
+            modifiers: Modifiers::CTRL,
         },
         ..original
     }];

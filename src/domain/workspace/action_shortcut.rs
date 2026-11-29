@@ -21,6 +21,41 @@ pub(crate) struct ActionBinding {
     pub enabled: bool,
 }
 
+/// A key and exact modifier set the application binds for itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AppShortcut {
+    pub key: &'static str,
+    pub modifiers: Modifiers,
+}
+
+impl AppShortcut {
+    pub(crate) const QUIT: Self = Self::ctrl("q");
+    pub(crate) const RECONNECT: Self = Self::ctrl("r");
+    pub(crate) const SETTINGS: Self = Self::ctrl(",");
+    /// F1 is the desktop-wide convention for help.
+    pub(crate) const HELP: Self = Self {
+        key: "F1",
+        modifiers: Modifiers::NONE,
+    };
+    pub(crate) const COMMAND_PALETTE: Self = Self::ctrl("k");
+
+    const fn ctrl(key: &'static str) -> Self {
+        Self {
+            key,
+            modifiers: Modifiers::CTRL,
+        }
+    }
+}
+
+/// Every application shortcut; no workspace binding may take one of these.
+pub(crate) const RESERVED_APP_SHORTCUTS: [AppShortcut; 5] = [
+    AppShortcut::QUIT,
+    AppShortcut::RECONNECT,
+    AppShortcut::SETTINGS,
+    AppShortcut::HELP,
+    AppShortcut::COMMAND_PALETTE,
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ShortcutConflict {
     Invalid,
@@ -60,9 +95,9 @@ impl ActionShortcut {
         if !self.valid() {
             return Some(ShortcutConflict::Invalid);
         }
-        if (self.key == "F1" && self.modifiers.is_empty())
-            || (self.modifiers == Modifiers::new(true, false, false, false)
-                && matches!(self.key.as_str(), "q" | "r" | "k" | ","))
+        if RESERVED_APP_SHORTCUTS
+            .iter()
+            .any(|reserved| reserved.key == self.key && reserved.modifiers == self.modifiers)
         {
             return Some(ShortcutConflict::Application);
         }
@@ -90,7 +125,7 @@ mod tests {
         let slots = SceneHotkeyConfig::default();
         let chord = |key: &str| ActionShortcut {
             key: key.into(),
-            modifiers: Modifiers::new(true, false, false, false),
+            modifiers: Modifiers::CTRL,
         };
         for key in ["q", "r", "k", ","] {
             assert_eq!(
@@ -98,6 +133,15 @@ mod tests {
                 Some(ShortcutConflict::Application)
             );
         }
+        let help = ActionShortcut {
+            key: "F1".into(),
+            modifiers: Modifiers::NONE,
+        };
+        assert_eq!(
+            help.conflict(&slots, std::iter::empty()),
+            Some(ShortcutConflict::Application)
+        );
+        assert_eq!(chord("F1").conflict(&slots, std::iter::empty()), None);
         assert_eq!(
             chord("1").conflict(&slots, std::iter::empty()),
             Some(ShortcutConflict::SceneSlots)
@@ -108,7 +152,7 @@ mod tests {
         );
         let alt = ActionShortcut {
             key: "1".into(),
-            modifiers: Modifiers::new(false, true, false, false),
+            modifiers: Modifiers::ALT,
         };
         assert_eq!(alt.conflict(&slots, std::iter::empty()), None);
         assert_eq!(
