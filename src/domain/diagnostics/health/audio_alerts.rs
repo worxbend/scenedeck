@@ -3,7 +3,7 @@ use super::{sustained::Sustained, Alert, AlertKind};
 use crate::domain::{
     audio::{
         input::AudioInput,
-        meter::{InputLevelSnapshot, MeterEvidence},
+        meter::{InputLevelSnapshot, InputLevels, MeterEvidence},
     },
     kernel::{identity::resolve, observation::fresh_within},
     workspace::{
@@ -63,6 +63,70 @@ impl Watch {
         self.silence.unavailable();
         self.clipping.unavailable();
     }
+    fn observe(
+        &mut self,
+        rule: &AudioRule,
+        data: &AudioSnapshot<'_>,
+        started: Option<Instant>,
+        now: Instant,
+    ) {
+        match self.reading(rule, data, started, now) {
+            Ok((muted, levels, at)) => self.record(rule, muted, levels, at),
+            Err(state) => self.unavailable(state),
+        }
+    }
+    /// The rule's mute state and fresh meter reading, or the state that explains
+    /// why there is none. A resolved input's current name replaces the old one.
+    fn reading<'a>(
+        &mut self,
+        rule: &AudioRule,
+        data: &AudioSnapshot<'a>,
+        started: Option<Instant>,
+        now: Instant,
+    ) -> Result<(bool, &'a InputLevels, Instant), AudioState> {
+        if !rule.enabled || (!rule.silence && !rule.clipping) {
+            return Err(AudioState::Disabled);
+        }
+        if !self.unique_target {
+            return Err(AudioState::Unavailable);
+        }
+        let inputs = data.inputs.ok_or(AudioState::Unavailable)?;
+        let input = resolve_input(inputs, &rule.target).ok_or(AudioState::Missing)?;
+        if self.name != input.target.name {
+            self.name.clone_from(&input.target.name);
+        }
+        let audio = resolve(data.audio, &input.target).unique();
+        let reading = data
+            .levels
+            .trusted(&input.target.name, MeterEvidence::PostAndPreFader)
+            .filter(|(_, at)| {
+                started.is_some_and(|start| *at >= start) && fresh_within(*at, now, METER_GAP)
+            });
+        let (Some(audio), Some((levels, at))) = (audio, reading) else {
+            return Err(AudioState::Unavailable);
+        };
+        Ok((audio.muted, levels, at))
+    }
+    /// A repeated receipt time is not new evidence for failure or recovery.
+    fn record(&mut self, rule: &AudioRule, muted: bool, levels: &InputLevels, at: Instant) {
+        if self.last_meter.is_some_and(|last| at <= last) {
+            return;
+        }
+        self.last_meter = Some(at);
+        self.state = if muted {
+            AudioState::Muted
+        } else {
+            AudioState::Monitoring
+        };
+        self.silence
+            .observe(Some(rule.silence && (muted || !levels.has_signal())), at);
+        self.clipping.observe(
+            Some(
+                rule.clipping && !muted && levels.channels.iter().any(|ch| ch.input_peak_db >= 0.0),
+            ),
+            at,
+        );
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -88,58 +152,7 @@ impl AudioAlerts {
             self.watches = rules.iter().map(|rule| Watch::new(rule, rules)).collect();
         }
         for (rule, watch) in rules.iter().zip(&mut self.watches) {
-            if !rule.enabled || (!rule.silence && !rule.clipping) {
-                watch.unavailable(AudioState::Disabled);
-                continue;
-            }
-            if !watch.unique_target {
-                watch.unavailable(AudioState::Unavailable);
-                continue;
-            }
-            let Some(inputs) = data.inputs else {
-                watch.unavailable(AudioState::Unavailable);
-                continue;
-            };
-            let Some(input) = resolve_input(inputs, &rule.target) else {
-                watch.unavailable(AudioState::Missing);
-                continue;
-            };
-            if watch.name != input.target.name {
-                watch.name.clone_from(&input.target.name);
-            }
-            let audio = resolve(data.audio, &input.target).unique();
-            let reading = data
-                .levels
-                .trusted(&input.target.name, MeterEvidence::PostAndPreFader)
-                .filter(|(_, at)| {
-                    self.started.is_some_and(|start| *at >= start)
-                        && fresh_within(*at, now, METER_GAP)
-                });
-            let (Some(audio), Some((levels, at))) = (audio, reading) else {
-                watch.unavailable(AudioState::Unavailable);
-                continue;
-            };
-            if watch.last_meter.is_some_and(|last| at <= last) {
-                continue;
-            }
-            watch.last_meter = Some(at);
-            watch.state = if audio.muted {
-                AudioState::Muted
-            } else {
-                AudioState::Monitoring
-            };
-            watch.silence.observe(
-                Some(rule.silence && (audio.muted || !levels.has_signal())),
-                at,
-            );
-            watch.clipping.observe(
-                Some(
-                    rule.clipping
-                        && !audio.muted
-                        && levels.channels.iter().any(|ch| ch.input_peak_db >= 0.0),
-                ),
-                at,
-            );
+            watch.observe(rule, &data, self.started, now);
         }
     }
     pub fn name(&self, index: usize) -> String {
