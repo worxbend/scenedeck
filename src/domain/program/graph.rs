@@ -20,6 +20,87 @@ impl EdgeStatus {
     pub const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
 }
 
+/// Directed dependency graph of OBS scenes.
+///
+/// An edge `A → [B, C]` means scene A contains B and C as nested scene
+/// sources.  Used by the Graph page and the Doctor rule engine.
+#[derive(Debug, Default, Clone)]
+pub struct SceneGraph {
+    /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
+    /// order; each child list keeps the nesting order OBS reported.
+    pub edges: BTreeMap<SceneName, Vec<SceneName>>,
+}
+
+impl SceneGraph {
+    /// Direct children of `scene`.
+    pub fn children(&self, scene: &str) -> &[SceneName] {
+        self.edges.get(scene).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// One representative cyclic edge per scene, using a linear iterative SCC
+    /// pass followed by deterministic report sorting. No scene depth uses call stack.
+    pub fn cycle_edges(&self) -> Vec<(&str, &str)> {
+        let mut reverse: HashMap<&str, Vec<&str>> = HashMap::new();
+        for (parent, children) in &self.edges {
+            reverse.entry(parent).or_default();
+            for child in children {
+                reverse.entry(child).or_default().push(parent);
+            }
+        }
+        let mut visited = HashSet::new();
+        let mut order = Vec::new();
+        for &root in reverse.keys() {
+            let mut stack = vec![(root, false)];
+            while let Some((node, finished)) = stack.pop() {
+                if finished {
+                    order.push(node);
+                    continue;
+                }
+                if !visited.insert(node) {
+                    continue;
+                }
+                stack.push((node, true));
+                stack.extend(
+                    self.children(node)
+                        .iter()
+                        .rev()
+                        .map(|child| (child.as_str(), false)),
+                );
+            }
+        }
+        let mut component = HashMap::new();
+        let mut sizes = Vec::new();
+        for root in order.into_iter().rev() {
+            if component.contains_key(root) {
+                continue;
+            }
+            let id = sizes.len();
+            let mut size = 0;
+            let mut stack = vec![root];
+            while let Some(node) = stack.pop() {
+                if component.contains_key(node) {
+                    continue;
+                }
+                component.insert(node, id);
+                size += 1;
+                stack.extend(reverse[node].iter().copied());
+            }
+            sizes.push(size);
+        }
+        let mut cycles = Vec::new();
+        for (parent, children) in &self.edges {
+            let id = component[parent.as_str()];
+            if let Some(child) = children.iter().find(|child| {
+                component[child.as_str()] == id && (sizes[id] > 1 || *child == parent)
+            }) {
+                cycles.push((parent.as_str(), child.as_str()));
+            }
+        }
+        cycles.sort_unstable();
+        cycles
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,86 +184,5 @@ mod tests {
                 .collect();
             assert_eq!(actual, expected, "adjacency mask {mask}");
         }
-    }
-}
-
-/// Directed dependency graph of OBS scenes.
-///
-/// An edge `A → [B, C]` means scene A contains B and C as nested scene
-/// sources.  Used by the Graph page and the Doctor rule engine.
-#[derive(Debug, Default, Clone)]
-pub struct SceneGraph {
-    /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
-    /// order; each child list keeps the nesting order OBS reported.
-    pub edges: BTreeMap<SceneName, Vec<SceneName>>,
-}
-
-impl SceneGraph {
-    /// Direct children of `scene`.
-    pub fn children(&self, scene: &str) -> &[SceneName] {
-        self.edges.get(scene).map(Vec::as_slice).unwrap_or(&[])
-    }
-
-    /// One representative cyclic edge per scene, using a linear iterative SCC
-    /// pass followed by deterministic report sorting. No scene depth uses call stack.
-    pub fn cycle_edges(&self) -> Vec<(&str, &str)> {
-        let mut reverse: HashMap<&str, Vec<&str>> = HashMap::new();
-        for (parent, children) in &self.edges {
-            reverse.entry(parent).or_default();
-            for child in children {
-                reverse.entry(child).or_default().push(parent);
-            }
-        }
-        let mut visited = HashSet::new();
-        let mut order = Vec::new();
-        for &root in reverse.keys() {
-            let mut stack = vec![(root, false)];
-            while let Some((node, finished)) = stack.pop() {
-                if finished {
-                    order.push(node);
-                    continue;
-                }
-                if !visited.insert(node) {
-                    continue;
-                }
-                stack.push((node, true));
-                stack.extend(
-                    self.children(node)
-                        .iter()
-                        .rev()
-                        .map(|child| (child.as_str(), false)),
-                );
-            }
-        }
-        let mut component = HashMap::new();
-        let mut sizes = Vec::new();
-        for root in order.into_iter().rev() {
-            if component.contains_key(root) {
-                continue;
-            }
-            let id = sizes.len();
-            let mut size = 0;
-            let mut stack = vec![root];
-            while let Some(node) = stack.pop() {
-                if component.contains_key(node) {
-                    continue;
-                }
-                component.insert(node, id);
-                size += 1;
-                stack.extend(reverse[node].iter().copied());
-            }
-            sizes.push(size);
-        }
-        let mut cycles = Vec::new();
-        for (parent, children) in &self.edges {
-            let id = component[parent.as_str()];
-            if let Some(child) = children.iter().find(|child| {
-                component[child.as_str()] == id && (sizes[id] > 1 || *child == parent)
-            }) {
-                cycles.push((parent.as_str(), child.as_str()));
-            }
-        }
-        cycles.sort_unstable();
-        cycles
     }
 }
