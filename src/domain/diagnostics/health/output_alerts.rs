@@ -1,7 +1,13 @@
 //! Connection and output incidents retain evidence until recovery or acknowledgement.
-use super::{Alert, AlertKind, HealthMonitor};
-use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
-use std::time::{Duration, Instant};
+use super::{Alert, AlertKind, AlertPhase};
+use crate::domain::outputs::{
+    output::{OutputKind, OutputRunState, OutputStatus},
+    per_output::PerOutput,
+};
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant},
+};
 const STOP_INTENT_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Default)]
@@ -40,66 +46,72 @@ fn stopped(kind: OutputKind) -> AlertKind {
     }
 }
 
-impl HealthMonitor {
+/// Connection loss and unexpected output stops, latched until recovery or
+/// acknowledgement. Each latch gets a new event id, so a stale acknowledgement
+/// cannot dismiss a newer incident of the same kind.
+#[derive(Debug, Clone, Default)]
+pub(super) struct OutputAlerts {
+    was_connected: bool,
+    expected_disconnect: bool,
+    watches: PerOutput<OutputWatch>,
+    next_event: u64,
+    events: BTreeMap<AlertKind, u64>,
+}
+
+impl OutputAlerts {
     fn latch(&mut self, kind: AlertKind) {
         if !self.events.contains_key(&kind) {
             self.next_event = self.next_event.wrapping_add(1);
             self.events.insert(kind, self.next_event);
         }
     }
-    pub fn connection_requested(&mut self) {
+    pub(super) fn connection_requested(&mut self) {
         self.expected_disconnect = true;
     }
-    pub fn connected(&mut self) {
-        self.audio = Default::default();
-        self.clear_samples();
+    pub(super) fn connected(&mut self) {
         self.events.clear();
-        self.outputs = Default::default();
+        self.watches = Default::default();
         self.was_connected = true;
         self.expected_disconnect = false;
     }
-    pub fn disconnected(&mut self) {
-        self.audio = Default::default();
-        self.clear_samples();
-        self.outputs = Default::default();
+    pub(super) fn disconnected(&mut self) {
+        self.watches = Default::default();
         if self.was_connected && !self.expected_disconnect {
             self.latch(AlertKind::ConnectionLost);
         }
         self.was_connected = false;
         self.expected_disconnect = false;
     }
-    /// Called only after the controller admits an output command, not on a click.
-    pub fn output_pending(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
+    pub(super) fn pending(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         if !self.was_connected {
             return;
         }
-        self.outputs.get_mut(kind).expected_stop =
+        self.watches.get_mut(kind).expected_stop =
             (status.state == OutputRunState::Stopping).then_some(at);
     }
-    pub fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
+    pub(super) fn failed(&mut self, kind: OutputKind, uncertain: bool) {
         if !uncertain {
-            self.outputs.get_mut(kind).expected_stop = None;
+            self.watches.get_mut(kind).expected_stop = None;
         } else {
-            self.output_unobserved(kind);
+            self.unobserved(kind);
         }
     }
-    pub fn output_activity(&self, kind: OutputKind) -> Option<bool> {
-        self.outputs.get(kind).observed_active
+    pub(super) fn activity(&self, kind: OutputKind) -> Option<bool> {
+        self.watches.get(kind).observed_active
     }
-    pub fn output_unobserved(&mut self, kind: OutputKind) {
-        self.outputs.get_mut(kind).observed_active = None;
+    /// Whether the output has been seen running since it last stopped.
+    pub(super) fn seen_active(&self, kind: OutputKind) -> bool {
+        self.watches.get(kind).seen_active
     }
-    /// Only actual output observations may establish a stopped-output incident.
-    pub fn observe_output(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
+    pub(super) fn unobserved(&mut self, kind: OutputKind) {
+        self.watches.get_mut(kind).observed_active = None;
+    }
+    pub(super) fn observe(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         if !self.was_connected {
             return;
         }
-        let watch = self.outputs.get_mut(kind);
-        let was_active = watch.seen_active;
+        let watch = self.watches.get_mut(kind);
         let unexpected = watch.observe(status, at);
-        if was_active != watch.seen_active {
-            self.stats.invalidate_baseline(kind);
-        }
         if watch.observed_active == Some(true) {
             self.events.remove(&stopped(kind));
         }
@@ -107,17 +119,24 @@ impl HealthMonitor {
             self.latch(stopped(kind));
         }
     }
-    /// A stale UI callback cannot acknowledge a different, newer incident.
-    pub fn acknowledge(&mut self, alert: Alert) {
+    pub(super) fn acknowledge(&mut self, alert: Alert) {
         if alert.event_id.is_some() && self.events.get(&alert.kind).copied() == alert.event_id {
             self.events.remove(&alert.kind);
         }
+    }
+    pub(super) fn alerts(&self) -> impl Iterator<Item = Alert> + '_ {
+        self.events.iter().map(|(kind, id)| Alert {
+            kind: *kind,
+            phase: AlertPhase::Active,
+            event_id: Some(*id),
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::diagnostics::health::HealthMonitor;
     #[test]
     fn only_unrequested_connection_loss_latches_and_retry_does_not_hide_it() {
         let mut health = HealthMonitor::default();
