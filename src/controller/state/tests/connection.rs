@@ -35,7 +35,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         vec![input_levels_from_mul("Mic".into(), &[[0.5; 3]])],
         Instant::now(),
     );
-    state.mixer.locked_inputs.insert("Mic".into());
+    state.mixer_session.locked_inputs.insert("Mic".into());
     let loaded = state.set_mixer_audio_loading("A".into());
     state.set_mixer_audio_success(loaded, vec![input("Old Mic")]);
     let failed = state.set_mixer_audio_loading("A".into());
@@ -104,7 +104,7 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     assert!(state.mixer_audio_refresh.loaded.is_none());
     assert!(state.mixer_audio_refresh.error.is_none());
     assert_eq!(state.mixer_audio_refresh.requested_scene(), None);
-    assert!(state.mixer.locked_inputs.is_empty());
+    assert!(state.mixer_session.locked_inputs.is_empty());
     assert_eq!(state.scene_collections.current, None);
     assert!(matches!(
         state.visible_mixer_audio_status("A"),
@@ -288,7 +288,7 @@ fn session_and_collection_invalidation_preserve_local_preferences() {
         state.mixer.mode = MixerMode::PinnedScene;
         state.mixer.selected_scene = Some("Preferred".into());
         state.mixer.pinned_scene = Some("Pinned".into());
-        state.mixer.search = "microphone".into();
+        state.mixer_session.search = "microphone".into();
         state.mixer.grouping = crate::domain::audio::mixer::MixerGrouping::ScenePath;
         let before = state.clone();
         seed_session_observations(&mut state);

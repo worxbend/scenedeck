@@ -363,8 +363,10 @@ maximum, so the layout reflows continuously with the window width instead of
 snapping at a single hand-picked breakpoint; the chart widget's minimum content
 width is what tells those containers when to drop a column.
 
-The Mixer page lives in `src/ui/pages/mixer.rs`. Its mode, scene selection,
-search, and grouping controls are stored in `AppState` as a `MixerSelection`.
+The Mixer page lives in `src/ui/pages/mixer.rs`. Its mode, scene selection and
+grouping are stored in `AppState::mixer` as a `MixerPreference`, the part saved
+to config; the search text and fader locks last one session in
+`AppState::mixer_session` (`MixerSession`).
 Active mode uses the active-scene audio snapshot that also feeds Live. Selected
 and Pinned modes dispatch `RefreshMixerSceneAudio` through the controller and
 receive a separate `MixerAudioInputsUpdated` snapshot. GTK never calls OBS

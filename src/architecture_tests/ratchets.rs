@@ -75,7 +75,7 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
     ("ui/report_history.rs", [1, 6, 11]),
     ("ui/session_reports.rs", [2, 1, 4]),
     ("ui/sidebar.rs", [0, 1, 1]),
-    ("ui/widgets/audio_card.rs", [1, 3, 4]),
+    ("ui/widgets/audio_card.rs", [1, 2, 3]),
     ("ui/widgets/deck_controls.rs", [1, 11, 12]),
     ("ui/widgets/operating_panel.rs", [1, 8, 10]),
     ("ui/widgets/operating_panel/media_progress.rs", [5, 2, 8]),

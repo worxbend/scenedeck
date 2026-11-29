@@ -24,7 +24,7 @@ fn mixer_structure_ignores_audio_echoes_but_tracks_membership_and_scope() {
     state.audio_inputs[0].muted = true;
     state.audio_inputs[0].volume_mul = 0.5;
     state.audio_inputs[0].volume_db = -6.0;
-    state.mixer.locked_inputs.insert("Mic".into());
+    state.mixer_session.locked_inputs.insert("Mic".into());
     assert_eq!(initial, super::mixer_structure(&state));
     state
         .audio_inputs
@@ -355,7 +355,7 @@ fn mixer_inspection_line_reports_loaded_filtered_empty_audio_sources() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::SelectedScene;
     state.mixer.selected_scene = Some("Scene A".into());
-    state.mixer.search = "does-not-match".to_string();
+    state.mixer_session.search = "does-not-match".to_string();
     let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request, vec![input("Mic", false, 1.0, 0.0)]);
     let snapshot = state.mixer_inspection_snapshot();

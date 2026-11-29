@@ -283,7 +283,7 @@ fn build_scope_bar(input: &AudioInput, input_id: &InputName, nav: &NavigationCon
 /// The local lock, which freezes this card's fader.
 ///
 /// It disables SceneDeck's own slider only; the source stays unlocked in OBS.
-/// The state lives in `MixerSelection::locked_inputs` so structural rebuilds
+/// The state lives in `MixerSession::locked_inputs` so structural rebuilds
 /// and navigation preserve the operator's lock.
 fn build_lock_button(
     nav: &NavigationContext,
@@ -312,9 +312,9 @@ fn build_lock_button(
             {
                 let mut state = nav.state.borrow_mut();
                 if locked {
-                    state.mixer.locked_inputs.insert(input_id.clone());
+                    state.mixer_session.locked_inputs.insert(input_id.clone());
                 } else {
-                    state.mixer.locked_inputs.remove(&input_id);
+                    state.mixer_session.locked_inputs.remove(&input_id);
                 }
             }
             vol_scale.set_sensitive(!locked);
@@ -478,7 +478,7 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
     let lock_btn = build_lock_button(
         &nav,
         &input.id,
-        nav.state.borrow().mixer.locked_inputs.contains(&input.id),
+        nav.read(|state| state.mixer_session.locked_inputs.contains(&input.id)),
         &vol_scale,
     );
 

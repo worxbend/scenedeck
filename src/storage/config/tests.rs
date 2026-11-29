@@ -266,7 +266,7 @@ fn empty_object_uses_defaults() {
     assert!(c.outputs.confirm_stop_recording);
     assert_eq!(c.appearance.mode, ThemeMode::System);
     assert_eq!(c.appearance.selected_theme_id(), "adwaita-default");
-    assert_eq!(c.mixer, MixerSelection::default());
+    assert_eq!(c.mixer, MixerPreference::default());
     assert_eq!(c.hotkeys, SceneHotkeyConfig::default());
     assert!(!c.onboarding.welcome_shown);
 }

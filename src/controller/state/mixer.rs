@@ -184,6 +184,13 @@ impl MixerAudioRefreshState {
 }
 
 impl AppState {
+    /// A new scene collection voids the per-scene audio reads and the fader
+    /// locks, which name inputs of the old collection; the search stays.
+    pub(super) fn invalidate_mixer_runtime(&mut self) {
+        self.mixer_audio_refresh.invalidate();
+        self.mixer_session.locked_inputs.clear();
+    }
+
     pub fn set_mixer_audio_loading(&mut self, scene: SceneName) -> MixerAudioRequest {
         self.mixer_audio_refresh.loading(scene)
     }

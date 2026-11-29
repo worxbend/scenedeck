@@ -198,7 +198,7 @@ fn mixer_structure(state: &crate::controller::state::AppState) -> String {
         &state.mixer.selected_scene,
         &state.mixer.pinned_scene,
         &state.mixer.grouping,
-        &state.mixer.search,
+        &state.mixer_session.search,
     );
     format!(
         "{:?}{:?}{:?}{:?}{selection:?}{source:?}{inputs:?}",
@@ -424,7 +424,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
             refresh_tracker,
         );
         let grouping_row = build_grouping_row(nav, mixer.grouping, refresh_tracker);
-        let search_row = build_search_row(nav, &mixer.search, refresh_tracker);
+        let search_row = build_search_row(nav, &state.mixer_session.search, refresh_tracker);
 
         refresh_tracker.controls.set(Some(&controls));
         controls.add(&mode_row);
@@ -534,7 +534,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
             }
         },
     };
-    let inputs = filter_inputs(&source_inputs, &mixer.search);
+    let inputs = filter_inputs(&source_inputs, &state.mixer_session.search);
     let inspection_status = append_mixer_inputs(
         MixerSurfaces {
             root,
@@ -545,7 +545,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
         &inputs,
         source_inputs.len(),
         mixer.grouping,
-        &mixer.search,
+        &state.mixer_session.search,
         target_scene.as_deref(),
     );
     emit_mixer_inspection(
@@ -701,7 +701,7 @@ fn build_search_row(
             let Some(refresh_tracker) = refresh_tracker.upgrade() else {
                 return;
             };
-            nav.state.borrow_mut().mixer.search = row.text().trim().to_string();
+            nav.state.borrow_mut().mixer_session.search = row.text().trim().to_string();
             refresh_tracker.refresh();
         }
     });
@@ -1207,7 +1207,7 @@ fn grouping_at(index: u32) -> MixerGrouping {
 }
 
 fn persist_mixer_selection(nav: &NavigationContext) {
-    // The mixer selection lives in `AppState::mixer` while the page is open;
+    // The mixer preference lives in `AppState::mixer` while the page is open;
     // this copies it into the config that gets written.
     let selection = nav.state.borrow().mixer.clone();
     persist_config(nav, move |config| config.mixer = selection);

@@ -123,8 +123,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `InputLevels::has_signal`, and `InputLevelSnapshot::trusted`, whose
   `MeterEvidence` names which peaks preflight (post-fader only) and health
   (post- and pre-fader) require to be readable. `audio/mixer.rs`: Mixer
-  modes, persisted selection/grouping
-  preferences, and `MixerAudioRequest`, the fenced per-scene audio read that
+  modes, the persisted `MixerPreference` (mode, scene selection, grouping),
+  the session-only `MixerSession` (search text, fader locks), and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
   named input snapshots; `AudioPreset::try_new` is the only way to build one,
   and loading a file goes through it. `audio/preset/run.rs` a reviewed preset

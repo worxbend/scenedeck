@@ -74,36 +74,27 @@ impl std::str::FromStr for MixerGrouping {
 
 string_enum_serde!(MixerGrouping);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MixerSelection {
+/// Which scene the Mixer page shows and how it groups inputs, kept in config.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MixerPreference {
     #[serde(default)]
     pub mode: MixerMode,
     #[serde(default)]
     pub selected_scene: Option<SceneName>,
     #[serde(default)]
     pub pinned_scene: Option<SceneName>,
-    #[serde(skip)]
-    pub search: String,
     #[serde(default)]
     pub grouping: MixerGrouping,
-    /// Inputs whose faders are locked against local edits. Session-only: a
-    /// lock is a safeguard against accidental drags during a show, not a
-    /// preference to carry into the next one.
-    #[serde(skip)]
-    pub locked_inputs: BTreeSet<InputName>,
 }
 
-impl Default for MixerSelection {
-    fn default() -> Self {
-        Self {
-            mode: MixerMode::ActiveScene,
-            selected_scene: None,
-            pinned_scene: None,
-            search: String::new(),
-            grouping: MixerGrouping::Scope,
-            locked_inputs: BTreeSet::new(),
-        }
-    }
+/// Mixer page state that lasts one app session and is never saved.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct MixerSession {
+    pub search: String,
+    /// Inputs whose faders are locked against local edits. A lock is a
+    /// safeguard against accidental drags during a show, not a preference to
+    /// carry into the next one.
+    pub locked_inputs: BTreeSet<InputName>,
 }
 
 /// Issued on the state-owning thread before dispatch, then echoed unchanged by
@@ -136,24 +127,23 @@ mod tests {
     }
 
     #[test]
-    fn mixer_selection_serializes_without_session_only_fields() {
-        let mut selection = MixerSelection {
+    fn mixer_preference_serializes_only_its_saved_fields() {
+        let preference = MixerPreference {
             mode: MixerMode::PinnedScene,
             selected_scene: Some("Main".into()),
             pinned_scene: Some("Main".into()),
-            search: "mic".to_string(),
             grouping: MixerGrouping::ScenePath,
-            locked_inputs: BTreeSet::new(),
         };
-        selection.locked_inputs.insert("Mic".into());
 
-        let json = serde_json::to_string(&selection).unwrap();
-        assert!(json.contains(r#""mode":"pinned""#));
-        assert!(json.contains(r#""grouping":"scene_path""#));
-        assert!(!json.contains("mic"));
-        assert!(
-            !json.contains("locked"),
-            "fader locks are session-only and must not persist"
+        let json = serde_json::to_string(&preference).unwrap();
+        assert_eq!(
+            json,
+            r#"{"mode":"pinned","selected_scene":"Main","pinned_scene":"Main","grouping":"scene_path"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<MixerPreference>(r#"{"search":"mic","locked_inputs":["Mic"]}"#)
+                .unwrap(),
+            MixerPreference::default()
         );
     }
 }

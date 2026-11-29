@@ -4,7 +4,7 @@
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::appearance::theme::ThemeMode;
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
-use crate::domain::audio::{input::AudioInput, mixer::MixerSelection};
+use crate::domain::audio::{input::AudioInput, mixer::MixerPreference};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
@@ -406,7 +406,8 @@ pub struct AppState {
     /// every active input together about twenty times a second.
     pub audio_levels: InputLevelSnapshot,
     pub mixer_audio_refresh: MixerAudioRefreshState,
-    pub mixer: MixerSelection,
+    pub mixer: MixerPreference,
+    pub mixer_session: crate::domain::audio::mixer::MixerSession,
     /// Config and registry load notices, shown once on the Settings page.
     pub startup_notices: Vec<String>,
     /// Latest OBS `GetStats` snapshot for the status bar. `None` until the
@@ -425,7 +426,6 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: AppConfig, registry: SceneRegistry, startup_notices: Vec<String>) -> Self {
-        let mixer = config.mixer.clone();
         Self {
             preset_run: None,
             preset_serial: Generation::default(),
@@ -439,6 +439,7 @@ impl AppState {
             supported_image_formats: Vec::new(),
             connected_endpoint: None,
             connected_connection_id: None,
+            mixer: config.mixer.clone(),
             config,
             registry,
             show_registry: ShowRegistryState::default(),
@@ -466,7 +467,7 @@ impl AppState {
             observations: super::observations::Observations::default(),
             audio_levels: InputLevelSnapshot::default(),
             mixer_audio_refresh: MixerAudioRefreshState::default(),
-            mixer,
+            mixer_session: Default::default(),
             startup_notices,
             obs_stats: None,
             obs_stats_observed_at: None,
@@ -759,8 +760,7 @@ impl AppState {
         self.observations = super::observations::Observations::default();
         self.active_audio_revision = Revision::default();
         self.clear_audio_levels();
-        self.mixer_audio_refresh.invalidate();
-        self.mixer.locked_inputs.clear();
+        self.invalidate_mixer_runtime();
     }
 
     /// Forget all observations from the retired connection, but retain local

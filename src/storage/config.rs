@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::domain::appearance::{
     language::Language, preference::ThemePreference, theme::ThemeMode,
 };
-use crate::domain::audio::mixer::MixerSelection;
+use crate::domain::audio::mixer::MixerPreference;
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::{schema_version, xdg};
@@ -53,7 +53,7 @@ pub struct AppConfig {
     #[serde(default)]
     pub language: Language,
     #[serde(default)]
-    pub mixer: MixerSelection,
+    pub mixer: MixerPreference,
     /// Live-page scene-switch shortcuts.
     #[serde(default)]
     pub hotkeys: SceneHotkeyConfig,
@@ -78,7 +78,7 @@ impl Default for AppConfig {
             outputs: OutputConfig::default(),
             appearance: ThemePreference::default(),
             language: Language::default(),
-            mixer: MixerSelection::default(),
+            mixer: MixerPreference::default(),
             hotkeys: SceneHotkeyConfig::default(),
             onboarding: OnboardingConfig::default(),
             legacy_theme_mode: None,
