@@ -118,8 +118,12 @@ Application data types that do not depend on GTK or OBS crate types.
   `VolumeDb`, the finite fader level a volume command carries; `FADER_RANGE`
   (-100 to 0 dB, never a boost) and `PRESET_RANGE` (0 to 20 linear, which a
   preset may store above 0 dB). `audio/meter.rs`: audio level readings in
-  decibels, the volume meter's zone thresholds, and the per-input level
-  snapshot. `audio/mixer.rs`: Mixer modes, persisted selection/grouping
+  decibels, the volume meter's zone thresholds, the per-input level
+  snapshot, and the meter-evidence rules: `SIGNAL_FLOOR_DB`,
+  `InputLevels::has_signal`, and `InputLevelSnapshot::trusted`, whose
+  `MeterEvidence` names which peaks preflight (post-fader only) and health
+  (post- and pre-fader) require to be readable. `audio/mixer.rs`: Mixer
+  modes, persisted selection/grouping
   preferences, and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
   named input snapshots; `audio/preset/run.rs` a reviewed preset run.
@@ -172,6 +176,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
+- `kernel/observation.rs`: `fresh_within`, whether an observation is at
+  most a given age; a receipt time later than now is never fresh. Preflight
+  and health pass their own windows.
 - `kernel/scope.rs`: `ScopeBinding`, the production scope (endpoint and scene
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed

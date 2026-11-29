@@ -2,7 +2,10 @@
 pub(crate) mod audio;
 mod events;
 
-use crate::domain::reporting::stats::{ObsStats, StreamHealth};
+use crate::domain::{
+    kernel::observation::fresh_within,
+    reporting::stats::{ObsStats, StreamHealth},
+};
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
@@ -130,10 +133,6 @@ impl Sustained {
 }
 fn fresh(at: Instant, now: Instant) -> bool {
     fresh_within(at, now, MAX_GAP)
-}
-fn fresh_within(at: Instant, now: Instant, limit: Duration) -> bool {
-    now.checked_duration_since(at)
-        .is_some_and(|age| age <= limit)
 }
 fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
     let (missed, total) = (

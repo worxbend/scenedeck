@@ -1,8 +1,9 @@
 //! Audio level metering — the values behind the mixer volume meters.
 //!
 //! OBS reports levels roughly twenty times a second. This module holds the
-//! decibel form of those readings and the zone thresholds the meter is read
-//! against; the OBS adapter converts the wire multipliers. The decay, hold, and
+//! decibel form of those readings, the zone thresholds the meter is read
+//! against, and the rules that decide when a reading is evidence of signal or
+//! silence; the OBS adapter converts the wire multipliers. The decay, hold, and
 //! drawing rules live in `services::meter_service`.
 
 use crate::domain::kernel::identity::InputName;
@@ -15,6 +16,8 @@ pub const METER_CEILING_DB: f64 = 0.0;
 pub const METER_WARNING_DB: f64 = -20.0;
 /// Level at which the meter enters the red zone.
 pub const METER_ERROR_DB: f64 = -9.0;
+/// Post-fader peak at or below which an input counts as silent.
+pub const SIGNAL_FLOOR_DB: f64 = -50.0;
 
 /// Which of the meter's three zones a level falls in.
 ///
@@ -89,6 +92,38 @@ pub struct InputLevels {
     pub channels: Vec<ChannelLevel>,
 }
 
+impl InputLevels {
+    /// Whether any channel's post-fader peak rises above [`SIGNAL_FLOOR_DB`].
+    pub fn has_signal(&self) -> bool {
+        self.channels
+            .iter()
+            .any(|channel| channel.peak_db > SIGNAL_FLOOR_DB)
+    }
+}
+
+/// Which peaks every channel of a reading must report as a level or as digital
+/// silence before the reading counts as evidence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeterEvidence {
+    /// The post-fader peak only: all that the preflight signal check reads.
+    PostFader,
+    /// Both peaks: health alerts read the post-fader peak for silence and the
+    /// pre-fader peak for clipping.
+    PostAndPreFader,
+}
+
+impl MeterEvidence {
+    fn trusts(self, channel: &ChannelLevel) -> bool {
+        let level_or_silence = |db: f64| db.is_finite() || db == f64::NEG_INFINITY;
+        match self {
+            Self::PostFader => level_or_silence(channel.peak_db),
+            Self::PostAndPreFader => {
+                level_or_silence(channel.peak_db) && level_or_silence(channel.input_peak_db)
+            }
+        }
+    }
+}
+
 /// The most recent levels for every input OBS is currently metering.
 ///
 /// Meter widgets poll this rather than being pushed to: OBS sends one update
@@ -139,6 +174,24 @@ impl InputLevelSnapshot {
         self.levels.get(input)
     }
 
+    /// Latest reading for one input and its receipt time, when it can serve as
+    /// evidence: OBS sent the input once in the update, with at least one
+    /// channel, and every channel passes `evidence`.
+    pub fn trusted(
+        &self,
+        input: &str,
+        evidence: MeterEvidence,
+    ) -> Option<(&InputLevels, std::time::Instant)> {
+        self.get(input).zip(self.observed_at).filter(|(levels, _)| {
+            levels.valid
+                && !levels.channels.is_empty()
+                && levels
+                    .channels
+                    .iter()
+                    .all(|channel| evidence.trusts(channel))
+        })
+    }
+
     /// Whether any input reported levels in the last update.
     #[cfg(test)]
     pub fn is_empty(&self) -> bool {
@@ -181,6 +234,52 @@ mod tests {
             Instant::now(),
         );
         assert!(snapshot.get("Mic").unwrap().valid);
+    }
+
+    fn reading(peak_db: f64, input_peak_db: f64) -> InputLevelSnapshot {
+        let mut snapshot = InputLevelSnapshot::default();
+        snapshot.update_at(
+            vec![InputLevels {
+                input: "Mic".into(),
+                valid: true,
+                channels: vec![ChannelLevel {
+                    magnitude_db: peak_db,
+                    peak_db,
+                    input_peak_db,
+                }],
+            }],
+            Instant::now(),
+        );
+        snapshot
+    }
+
+    #[test]
+    fn each_evidence_rule_checks_only_the_peaks_it_reads() {
+        let trusted =
+            |snapshot: &InputLevelSnapshot, evidence| snapshot.trusted("Mic", evidence).is_some();
+        let bad_pre_fader = reading(-12.0, f64::NAN);
+        assert!(trusted(&bad_pre_fader, MeterEvidence::PostFader));
+        assert!(!trusted(&bad_pre_fader, MeterEvidence::PostAndPreFader));
+        let silent = reading(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        assert!(trusted(&silent, MeterEvidence::PostAndPreFader));
+        for bad in [f64::NAN, f64::INFINITY] {
+            assert!(!trusted(&reading(bad, -12.0), MeterEvidence::PostFader));
+        }
+        assert!(reading(-12.0, -12.0)
+            .trusted("Other", MeterEvidence::PostFader)
+            .is_none());
+    }
+
+    #[test]
+    fn signal_starts_above_the_floor() {
+        let has_signal = |peak_db| {
+            reading(peak_db, peak_db)
+                .get("Mic")
+                .is_some_and(InputLevels::has_signal)
+        };
+        assert!(!has_signal(SIGNAL_FLOOR_DB));
+        assert!(has_signal(SIGNAL_FLOOR_DB + 0.1));
+        assert!(!has_signal(f64::NEG_INFINITY));
     }
 
     #[test]

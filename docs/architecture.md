@@ -235,8 +235,9 @@ policies, appearance preferences, and OBS named lists. Each bounded context
 scene hotkeys), `domain/audio/`, `domain/outputs/`, `domain/workspace/` (the
 operating workspace), `domain/curation/` (show curation),
 `domain/diagnostics/`, `domain/reporting/` and `domain/appearance/`.
-`domain/kernel/` (OBS identity, production scope, the string-enum serde
-macro) and `domain/revision.rs` are the shared kernel. Session concepts sit in
+`domain/kernel/` (OBS identity, production scope, observation freshness,
+the string-enum serde macro) and `domain/revision.rs` are the shared kernel.
+Session concepts sit in
 `domain/connection/`, `domain/capabilities.rs` and `domain/obs.rs`, and
 `domain/control.rs` holds the cross-context `ControlAction`, one variant
 per context wrapping that context's command enum. `domain/mod.rs` declares

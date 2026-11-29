@@ -104,7 +104,8 @@ These are not built yet. The plan tasks named here build them.
   (Phase 5).
 - **Contexts to each other: a small shared kernel, otherwise translation.**
   `domain/kernel/` holds OBS identity references, `ProductionScope`, operator
-  labels and key strokes, and `domain/revision.rs` holds `Generation` and
+  labels and key strokes, observation freshness (P4-T16), and
+  `domain/revision.rs` holds `Generation` and
   `Revision` (P4-T02 onward). Nothing else is shared. A concept two contexts
   need in different shapes is duplicated per context.
 - **Cross-context transitions only on `AppState`.** `apply_connected`,

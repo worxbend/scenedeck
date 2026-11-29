@@ -1,7 +1,10 @@
 //! Selected-input expectations: fresh observations are required for both failure and recovery.
 use super::*;
 use crate::domain::{
-    audio::{input::AudioInput, meter::InputLevelSnapshot},
+    audio::{
+        input::AudioInput,
+        meter::{InputLevelSnapshot, MeterEvidence},
+    },
     kernel::identity::resolve,
     workspace::{
         audio_rule::AudioRule,
@@ -102,17 +105,9 @@ impl AudioMonitor {
             let audio = resolve(data.audio, &input.target).unique();
             let reading = data
                 .levels
-                .get(&input.target.name)
-                .zip(data.levels.observed_at)
-                .filter(|(levels, at)| {
-                    levels.valid
-                        && !levels.channels.is_empty()
-                        && levels.channels.iter().all(|ch| {
-                            [ch.peak_db, ch.input_peak_db]
-                                .into_iter()
-                                .all(|db| db.is_finite() || db == f64::NEG_INFINITY)
-                        })
-                        && self.started.is_some_and(|start| *at >= start)
+                .trusted(&input.target.name, MeterEvidence::PostAndPreFader)
+                .filter(|(_, at)| {
+                    self.started.is_some_and(|start| *at >= start)
                         && fresh_within(*at, now, METER_GAP)
                 });
             let (Some(audio), Some((levels, at))) = (audio, reading) else {
@@ -129,10 +124,7 @@ impl AudioMonitor {
                 AudioState::Monitoring
             };
             watch.silence.observe(
-                Some(
-                    rule.silence
-                        && (audio.muted || levels.channels.iter().all(|ch| ch.peak_db <= -50.0)),
-                ),
+                Some(rule.silence && (audio.muted || !levels.has_signal())),
                 at,
             );
             watch.clipping.observe(

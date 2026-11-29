@@ -2,8 +2,14 @@
 
 use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightReport};
 use crate::domain::{
-    audio::{input::AudioInput, meter::InputLevelSnapshot},
-    kernel::identity::{resolve, Resolution},
+    audio::{
+        input::AudioInput,
+        meter::{InputLevelSnapshot, MeterEvidence},
+    },
+    kernel::{
+        identity::{resolve, Resolution},
+        observation::fresh_within,
+    },
     program::scene::Scene,
     workspace::operator_input::InputIdentity,
 };
@@ -27,10 +33,6 @@ pub(crate) struct PreflightReview {
     signal_at: Option<Instant>,
 }
 
-fn fresh(at: Instant, now: Instant, limit: Duration) -> bool {
-    now.checked_duration_since(at)
-        .is_some_and(|age| age <= limit)
-}
 fn outcome(passed: bool) -> CheckStatus {
     if passed {
         CheckStatus::Passed
@@ -91,7 +93,7 @@ impl PreflightReview {
                             && minimum > 0
                             && space.is_finite()
                             && *space >= 0.0
-                            && fresh(*at, now, Duration::from_secs(5))
+                            && fresh_within(*at, now, Duration::from_secs(5))
                     })
                     .map_or(Unknown, |(space, _)| outcome(space >= minimum as f64)),
             },
@@ -109,30 +111,19 @@ impl PreflightReview {
                         if !input_audio.muted {
                             if let Some((levels, at)) = data
                                 .levels
-                                .get(&input.target.name)
-                                .zip(data.levels.observed_at)
-                                .filter(|(levels, at)| {
+                                .trusted(&input.target.name, MeterEvidence::PostFader)
+                                .filter(|(_, at)| {
                                     *at >= self.started_at
-                                        && fresh(*at, now, Duration::from_secs(2))
-                                        && levels.valid
-                                        && !levels.channels.is_empty()
-                                        && levels.channels.iter().all(|channel| {
-                                            channel.peak_db.is_finite()
-                                                || channel.peak_db == f64::NEG_INFINITY
-                                        })
+                                        && fresh_within(*at, now, Duration::from_secs(2))
                                 })
                             {
-                                if levels
-                                    .channels
-                                    .iter()
-                                    .any(|channel| channel.peak_db > -50.0)
-                                {
+                                if levels.has_signal() {
                                     self.signal_at = Some(at);
                                 }
-                                report.microphone.signal = outcome(
-                                    self.signal_at
-                                        .is_some_and(|at| fresh(at, now, Duration::from_secs(10))),
-                                );
+                                report.microphone.signal =
+                                    outcome(self.signal_at.is_some_and(|at| {
+                                        fresh_within(at, now, Duration::from_secs(10))
+                                    }));
                             }
                         }
                     }
