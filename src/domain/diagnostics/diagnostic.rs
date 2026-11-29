@@ -24,7 +24,7 @@ impl DiagnosticSeverity {
 /// Unlocalized result of one Doctor rule, including its presentation arguments.
 ///
 /// Rule evaluation only constructs these values; localized labels and Fluent
-/// lookups belong to the formatting phase behind `DoctorService::run`.
+/// lookups belong to `ui::presenters::diagnostics::format_finding`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DoctorFinding {
     /// Importance used for the stable, most-severe-first ordering.

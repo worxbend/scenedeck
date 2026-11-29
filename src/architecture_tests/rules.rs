@@ -138,7 +138,7 @@ fn domain_types_depend_on_neither_gtk_nor_obs() {
 /// Services stay free of GTK.
 ///
 /// `src/services/` is pure logic over domain snapshots — fader debouncing,
-/// graph edge classification, the Doctor's checks. Keeping GTK out is what
+/// meter levels, scene hotkey resolution. Keeping GTK out is what
 /// lets those rules be tested by calling them, with no display, no main
 /// loop, and no widget tree to assemble first.
 #[test]
@@ -533,13 +533,10 @@ fn presentation_is_gtk_free() {
 ///
 /// Services, storage and the OBS adapter hand domain values up; whoever shows
 /// or logs them picks the words. `domain_is_innermost` covers the domain.
-///
-/// Known debt: `services/doctor_format.rs` localizes Doctor findings, role
-/// labels included, until P4-T18 moves it to `ui/presenters/diagnostics.rs`.
 #[test]
 fn nothing_below_presentation_uses_it() {
     let presentation = crate_modules(&["crate::presentation"]);
-    let mut offenders = violations("services", &presentation, &["services/doctor_format.rs"]);
+    let mut offenders = violations("services", &presentation, &[]);
     offenders.extend(violations("storage", &presentation, &[]));
     offenders.extend(violations("obs", &presentation, &[]));
 

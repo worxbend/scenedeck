@@ -157,8 +157,9 @@ Application data types that do not depend on GTK or OBS crate types.
   the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
   name.
 - `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
-  the Doctor diagnostic model; `diagnostics/health.rs` turns recent OBS
-  observations into sustained alerts: `health/sustained.rs` is one
+  the Doctor diagnostic model and `diagnostics/doctor.rs` the Doctor rules,
+  which return unlocalized findings in a stable order;
+  `diagnostics/health.rs` turns recent OBS observations into sustained alerts: `health/sustained.rs` is one
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
   rendering, encoding, network and disk conditions, `health/output_alerts.rs`
   connection loss and unexpected output stops, and `health/audio_alerts.rs`
@@ -213,8 +214,8 @@ Application data types that do not depend on GTK or OBS crate types.
 - `program.rs`: the Program context. `program/scene.rs` holds the scene
   inventory, `program/role.rs` local scene roles, `program/graph.rs` the scene
   dependency graph, `program/policy.rs` the `GraphDependencyPolicy` that says
-  which roles may nest which, and `program/hotkey.rs` Live scene-shortcut
-  preferences, slot numbering, and the key symbols and modifier sets
+  which roles may nest which and classifies each graph edge against it, and
+  `program/hotkey.rs` Live scene-shortcut preferences, slot numbering, and the key symbols and modifier sets
   shortcuts are matched against. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, Preview, transitions) and the range-checked
   `TransitionDuration`; `program/command.rs` holds `ProgramCommand`, the
@@ -322,10 +323,9 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 
 `src/services/`
 
-Higher-level logic over domain types.
+Stateful decision helpers over domain values. A rule of one bounded context
+lives in that context under `src/domain/` instead.
 
-- `doctor_service.rs`: architecture diagnostics.
-- `graph_service.rs`: graph edge classification.
 - `hotkey_service.rs`: scene-shortcut resolution, including the leader-key
   state machine.
 - `meter_service.rs`: volume meter ballistics — peak fall-off, peak hold, and
@@ -394,7 +394,8 @@ GTK and libadwaita UI.
   time; `save_error` renders the detail of a failed local save, including a
   save refused by another SceneDeck process; `audio` renders a fader level's
   dB readout, an audio source scope's class and the notice shown until the
-  active scene's audio is ready; `diagnostics` and `graph`
+  active scene's audio is ready; `diagnostics` words each Doctor finding;
+  `diagnostics` and `graph`
   give a Doctor severity and a graph edge status their icon and class, and
   `graph` words the notice shown while the scene topology is not ready;
   `connection` maps a connection status to its CSS class and

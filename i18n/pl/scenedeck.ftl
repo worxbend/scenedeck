@@ -95,7 +95,7 @@ diag-count-error = { $count ->
 ## ui/pages/inventory.rs
 inventory-no-role-assigned = Brak przypisanej roli
 
-## services/doctor_service.rs — diagnostic message/suggestion templates
+## ui/presenters/diagnostics.rs — diagnostic message/suggestion templates
 doctor-no-role = Scena nie ma przypisanej roli w lokalnym rejestrze.
 doctor-no-role-suggestion = Otwórz Inwentarz i przypisz rolę.
 doctor-stale-entry = Wpis w rejestrze odwołuje się do sceny, której nie znaleziono w OBS.
@@ -199,7 +199,7 @@ mixer-summary-pinned-active-fallback = Nie ustawiono przypiętej ani wybranej sc
 ## doctor.rs — page chrome, empty state, and all-clear text for the Doctor
 ## page. Diagnostic finding messages themselves (`doctor-no-role`,
 ## `doctor-cycle*`, `doctor-edge-*`, etc.) already exist in
-## src/services/doctor_service.rs and are NOT redefined here.
+## src/ui/presenters/diagnostics.rs and are NOT redefined here.
 doctor-page-title = Diagnostyka
 doctor-empty-state-title = Nic do sprawdzenia
 doctor-empty-state-description = Połącz się z OBS, aby uruchomić diagnostykę architektury.

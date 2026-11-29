@@ -95,7 +95,7 @@ diag-count-error = { $count ->
 ## ui/pages/inventory.rs
 inventory-no-role-assigned = Роль не призначено
 
-## services/doctor_service.rs — diagnostic message/suggestion templates
+## ui/presenters/diagnostics.rs — diagnostic message/suggestion templates
 doctor-no-role = Сцені не призначено роль у локальному реєстрі.
 doctor-no-role-suggestion = Відкрийте Інвентар і призначте роль.
 doctor-stale-entry = Запис реєстру посилається на сцену, яку не знайдено в OBS.
@@ -199,7 +199,7 @@ mixer-summary-pinned-active-fallback = Закріплену та вибрану 
 ## doctor.rs — page chrome, empty state, and all-clear text for the Doctor
 ## page. Diagnostic finding messages themselves (`doctor-no-role`,
 ## `doctor-cycle*`, `doctor-edge-*`, etc.) already exist in
-## src/services/doctor_service.rs and are NOT redefined here.
+## src/ui/presenters/diagnostics.rs and are NOT redefined here.
 doctor-page-title = Діагностика
 doctor-empty-state-title = Нічого перевіряти
 doctor-empty-state-description = Підключіться до OBS, щоб запустити діагностику архітектури.

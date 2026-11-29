@@ -1,7 +1,7 @@
 //! Doctor page — structural diagnostics.
 //!
-//! Runs `DoctorService` over a complete inventory, registry, and graph, then
-//! lists the results grouped by severity (Errors, Warnings, Info).
+//! Evaluates the Doctor rules over a complete inventory, registry, and graph,
+//! then lists the results grouped by severity (Errors, Warnings, Info).
 //! Re-analyzes cached observations when shown; manual refresh reads OBS again.
 
 use std::rc::Rc;
@@ -14,11 +14,11 @@ use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, TopologyStatus};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostics::diagnostic::{Diagnostic, DiagnosticSeverity};
+use crate::domain::diagnostics::doctor;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
-use crate::services::doctor_service::DoctorService;
 use crate::ui::navigation::NavigationContext;
-use crate::ui::presenters::diagnostics::{severity_css_class, severity_icon_name};
+use crate::ui::presenters::diagnostics::{format_finding, severity_css_class, severity_icon_name};
 use crate::ui::presenters::graph::topology_notice;
 
 fn no_diagnostics_summary() -> String {
@@ -141,7 +141,10 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     }
 
     let registry_snapshot = nav.state.borrow().registry.snapshot();
-    let diagnostics = DoctorService::run(&inventory, &registry_snapshot, &graph);
+    let diagnostics: Vec<Diagnostic> = doctor::evaluate(&inventory, &registry_snapshot, &graph)
+        .into_iter()
+        .map(format_finding)
+        .collect();
     summary_row.set_subtitle(&diagnostic_summary(&diagnostics));
 
     // ── All clear ─────────────────────────────────────────────────────────────

@@ -24,7 +24,6 @@ use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
-use crate::services::graph_service::classify_edge;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::graph::{edge_status_css_class, edge_status_icon_name, topology_notice};
 use crate::ui::widgets::status_page::status_page;
@@ -154,11 +153,9 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
             row.set_enable_expansion(false);
         }
         for child in children {
-            let status = classify_edge(
-                registry.scene_role(&parent),
-                registry.scene_role(child),
-                registry.graph_policy(),
-            );
+            let status = registry
+                .graph_policy()
+                .classify(registry.scene_role(&parent), registry.scene_role(child));
             let edge = adw::ActionRow::builder()
                 .use_markup(false)
                 .focusable(true)
@@ -359,8 +356,9 @@ impl GraphModel {
         let edges = edge_pairs
             .into_iter()
             .map(|(from, to)| {
-                let status =
-                    classify_edge(nodes[from].role, nodes[to].role, registry.graph_policy());
+                let status = registry
+                    .graph_policy()
+                    .classify(nodes[from].role, nodes[to].role);
                 edge_summary.record(status);
                 GraphEdge { from, to, status }
             })

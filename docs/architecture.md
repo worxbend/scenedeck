@@ -114,8 +114,10 @@ strip. Mute echoes update pin state directly without invalidating unrelated
 controls. The bounded audio-echo journal also merges newer mute/volume events over
 workspace readbacks; lost journal coverage leaves audio unknown without discarding
 unrelated media, scene or output observations.
-Doctor similarly separates pure typed findings from localized presentation,
-while preserving the existing `DoctorService::run` contract.
+Doctor similarly separates pure typed findings from localized presentation:
+`domain::diagnostics::doctor::evaluate` returns unlocalized findings, and
+`ui::presenters::diagnostics::format_finding` words them after their stable
+sort.
 
 ## OBS Session Lifecycle
 
@@ -251,10 +253,12 @@ formats, styles or picks an icon for itself: CSS classes and icon names live
 in `src/ui/presenters/`, and `domain_has_no_presentation` bans `fl!(`,
 `LANGUAGE_LOADER`, `css_class` and `-symbolic` under `src/domain/`.
 
-`src/services/` contains pure or mostly pure higher-level logic, such as Doctor
-checks, graph edge classification, live-switch validation, scene-hotkey
-resolution, and volume-meter ballistics. Services consume
-domain-facing snapshots and policies instead of storage adapter structs.
+`src/services/` contains pure, stateful decision helpers over domain values:
+scene-hotkey resolution, volume-meter ballistics and fader debouncing.
+Services consume domain-facing snapshots and policies instead of storage
+adapter structs. A rule of one bounded context lives in that context instead:
+the Doctor rules in `domain::diagnostics::doctor`, and edge classification on
+`GraphDependencyPolicy::classify`.
 
 `src/storage/` owns local persistence: config JSON, collection-specific show
 workspaces, legacy registry JSON,
@@ -324,7 +328,8 @@ GTK surfaces use to show domain values, so those tokens stay out of the domain.
 transport bar and the window status bar; `presenters::audio` formats the fader
 level readout for the audio cards and the Mixer inspection line, gives the
 audio card scope bar its class, and words the Live page notice shown until the
-active scene's audio is ready; `presenters::diagnostics` and
+active scene's audio is ready; `presenters::diagnostics` words each Doctor
+finding; `presenters::diagnostics` and
 `presenters::graph` give Doctor severities and graph edge statuses their icon
 and class, and `presenters::graph` words the notice the Graph and Doctor pages
 show while the scene topology is not ready;
