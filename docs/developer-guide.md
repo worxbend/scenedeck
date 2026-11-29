@@ -180,7 +180,7 @@ Add a new OBS capability:
 
 Add a new page:
 
-1. Add a page variant in `src/controller/state.rs`.
+1. Add a page variant in `src/controller/state/page.rs`.
 2. Add it to `NAV_PAGES` in `src/ui/sidebar.rs`, or provide deliberate topbar
    access as Sources does.
 3. Create a page module in `src/ui/pages/`.
