@@ -135,6 +135,16 @@ lookup, or a stopped nested scan.
 Today: `InventoryReadWarning` in `domain::workspace::source`.
 _Avoid_: workspace warning.
 
+**Action resolution / observed action state**:
+Checking a stored operator action against what the operating view knows now:
+identity, capability, scope readiness and freshness decide whether it may run
+and what it sends. The observed action state is what the action's target is
+doing now, whatever direction the action asks for.
+Today: `OperatorAction::resolve` and `OperatorAction::observe` over a
+`ResolutionContext`, returning `ResolvedAction` and `ObservedActionState`, in
+`domain::workspace::resolution`.
+_Avoid_: pin state, requested state.
+
 ## Show curation
 
 **Show workspace**:

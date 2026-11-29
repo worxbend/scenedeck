@@ -22,6 +22,7 @@ use crate::storage::registry::SceneRegistry;
 use i18n_embed_fl::fl;
 use std::time::Instant;
 
+mod action_context;
 mod audio_presets;
 mod bookmarks;
 mod mixer;
@@ -222,24 +223,21 @@ impl WorkspaceState {
                 .is_some_and(|time| is_fresh(time.elapsed()))
     }
     pub fn scene_action(&self, scene: &SceneName) -> Option<ControlAction> {
-        let studio_enabled = if let Some((enabled, observed_at)) = self.scene_control_observation {
-            if !is_fresh(observed_at.elapsed())
-                || self.error.is_some()
-                || (self.pending && self.pending_scene.is_none())
-            {
-                return None;
-            }
-            enabled
-        } else {
-            if !self.can_control() {
-                return None;
-            }
-            self.snapshot.as_ref()?.studio.enabled?
-        };
         Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: scene.clone(),
-            studio_enabled,
+            studio_enabled: self.scene_studio_mode()?,
         }))
+    }
+    /// Studio Mode, while the scene-control observation can be trusted.
+    pub fn scene_studio_mode(&self) -> Option<bool> {
+        let Some((enabled, observed_at)) = self.scene_control_observation else {
+            let studio = &self.snapshot.as_ref()?.studio;
+            return studio.enabled.filter(|_| self.can_control());
+        };
+        let trusted = is_fresh(observed_at.elapsed())
+            && self.error.is_none()
+            && !(self.pending && self.pending_scene.is_none());
+        trusted.then_some(enabled)
     }
     pub fn observe_scene_controls(&mut self) {
         self.scene_control_observation = self

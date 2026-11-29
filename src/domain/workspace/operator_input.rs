@@ -69,6 +69,28 @@ pub(crate) struct InputObservation {
     pub filters: Option<Result<Vec<SourceFilter>, String>>,
 }
 
+impl InputObservation {
+    /// The media status, when it was requested and the read succeeded.
+    pub fn media_status(&self) -> Option<&MediaStatus> {
+        self.media.as_ref()?.as_ref().ok()
+    }
+
+    /// The filters, empty unless they were requested and the read succeeded.
+    pub fn observed_filters(&self) -> &[SourceFilter] {
+        match &self.filters {
+            Some(Ok(filters)) => filters,
+            Some(Err(_)) | None => &[],
+        }
+    }
+
+    /// The observed filter called `name`.
+    pub fn filter(&self, name: &str) -> Option<&SourceFilter> {
+        self.observed_filters()
+            .iter()
+            .find(|filter| filter.name == name)
+    }
+}
+
 /// Resolve only an unambiguous identity, never a known UUID by cached name.
 pub(crate) fn resolve_input<'a>(
     inventory: &'a [InputIdentity],

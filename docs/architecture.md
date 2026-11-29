@@ -104,8 +104,10 @@ stalling safety invalidation or growing the queue. Workspace state reconciliatio
 Operator actions share the workspace's complete input identity catalog. Enabled
 bindings and scoped action pickers contribute deduplicated media/filter read
 requirements, separate from Sources selection and drafts. The OBS adapter retains
-per-property failures; the catalog resolves actions only against current identity,
-capability and freshness. Temporary picker leases retire on close or scope change,
+per-property failures; `domain::workspace::resolution` resolves actions only
+against current identity, capability and freshness, over the `ResolutionContext`
+that `AppState::resolution_context` builds, and `ui::action_catalog` only words
+and dispatches the result. Temporary picker leases retire on close or scope change,
 and an inspection selected during an existing read leaves the workspace dirty for
 a subsequent read. None of these refreshes queue a later mutation. Live pins use
 the same catalog and property-read requirements. Their buttons and menus survive

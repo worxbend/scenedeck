@@ -1,9 +1,10 @@
-//! Labels for the Operating workspace context: inventory read warnings and
-//! media playback states.
+//! Labels for the Operating workspace context: inventory read warnings, media
+//! playback states and the observed states of operator actions.
 
 use i18n_embed_fl::fl;
 
 use super::LocalizedLabel;
+use crate::domain::workspace::resolution::ObservedActionState;
 use crate::domain::workspace::source::{InventoryReadWarning, MediaState};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -69,6 +70,23 @@ impl LocalizedLabel for MediaState {
             Self::Ended => fl!(LANGUAGE_LOADER, "media-state-ended"),
             Self::Error => fl!(LANGUAGE_LOADER, "media-state-error"),
             Self::Unknown => fl!(LANGUAGE_LOADER, "media-state-unknown"),
+        }
+    }
+}
+
+impl LocalizedLabel for ObservedActionState {
+    fn label(&self) -> String {
+        match self {
+            Self::ReplayActive => fl!(LANGUAGE_LOADER, "output-state-active"),
+            Self::ReplayInactive => fl!(LANGUAGE_LOADER, "output-state-inactive"),
+            Self::OnProgram => fl!(LANGUAGE_LOADER, "scene-card-program-label"),
+            Self::OnPreview => fl!(LANGUAGE_LOADER, "scene-card-preview-label"),
+            Self::Ready => fl!(LANGUAGE_LOADER, "quick-ready"),
+            Self::Muted => fl!(LANGUAGE_LOADER, "quick-muted"),
+            Self::Unmuted => fl!(LANGUAGE_LOADER, "quick-unmuted"),
+            Self::Media(state) => state.label(),
+            Self::FilterEnabled => fl!(LANGUAGE_LOADER, "quick-filter-enabled"),
+            Self::FilterDisabled => fl!(LANGUAGE_LOADER, "quick-filter-disabled"),
         }
     }
 }

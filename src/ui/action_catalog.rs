@@ -1,17 +1,9 @@
 //! One observed-state catalog for operator actions and application navigation.
 
-use crate::controller::state::{AppState, Page, RegistryStatus};
-use crate::domain::capabilities::ObsCapability;
-use crate::domain::connection::status::ObsStatus;
-use crate::domain::kernel::identity::{self, InputName, ObsUuid, SceneName};
+use crate::controller::state::{AppState, Page};
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
-use crate::domain::{
-    audio::command::AudioCommand,
-    control::ControlAction,
-    outputs::command::OutputCommand,
-    program::command::ProgramCommand,
-    workspace::command::{MediaAction, SourceCommand},
-};
+use crate::domain::workspace::resolution::{ResolutionContext, ResolvedAction};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
@@ -42,268 +34,27 @@ impl Entry {
     }
 }
 
-fn inputs(state: &AppState) -> Vec<ActionTarget> {
-    state
-        .workspace
-        .input_catalog
-        .as_ref()
-        .and_then(|result| result.as_ref().ok())
-        .map(|inventory| inventory.iter().map(|input| input.target.clone()).collect())
-        .unwrap_or_default()
-}
-
-fn observed_input<'a>(
-    state: &'a AppState,
-    target: &ActionTarget,
-) -> Option<&'a crate::domain::workspace::operator_input::InputObservation> {
-    state
-        .workspace
-        .operator_inputs
-        .iter()
-        .find(|input| target.matches(&input.target.name, input.target.uuid.as_deref()))
-}
-
-fn observed_mute(state: &AppState, target: &ActionTarget) -> Option<bool> {
-    state
-        .workspace
-        .audio
-        .iter()
-        .find(|audio| target.matches(&audio.id, audio.uuid.as_deref()))
-        .map(|audio| audio.muted)
-}
-
 /// Actual current state, independent of the pin's requested direction.
 pub(super) fn observed_label(state: &AppState, action: &OperatorAction) -> Option<String> {
-    if !matches!(state.obs_status, ObsStatus::Connected { .. })
-        || !state.workspace.can_control()
-        || state.workflow_scope().collection.is_empty()
-        || state.show_registry.status != RegistryStatus::Ready
-    {
-        return None;
-    }
-    match action {
-        OperatorAction::SaveReplay => Some(if state.workspace.snapshot.as_ref()?.replay_active? {
-            fl!(LANGUAGE_LOADER, "output-state-active")
-        } else {
-            fl!(LANGUAGE_LOADER, "output-state-inactive")
-        }),
-        OperatorAction::Scene { target } => {
-            let scene = identity::resolve(&state.scene_inventory.scenes, target).unique()?;
-            let studio = &state.workspace.snapshot.as_ref()?.studio;
-            Some(if studio.program.as_deref() == Some(&scene.id) {
-                fl!(LANGUAGE_LOADER, "scene-card-program-label")
-            } else if studio.preview.as_deref() == Some(&scene.id) {
-                fl!(LANGUAGE_LOADER, "scene-card-preview-label")
-            } else {
-                fl!(LANGUAGE_LOADER, "quick-ready")
-            })
-        }
-        source_action => observed_source_label(state, source_action),
-    }
-}
-
-fn observed_source_label(state: &AppState, action: &OperatorAction) -> Option<String> {
-    let inventory = state.workspace.input_catalog.as_ref()?.as_ref().ok()?;
-    let input =
-        crate::domain::workspace::operator_input::resolve_input(inventory, action.target()?)?;
-    match action {
-        OperatorAction::OpenSource { .. } => Some(fl!(LANGUAGE_LOADER, "quick-ready")),
-        OperatorAction::SetMuted { .. } | OperatorAction::ToggleMuted { .. } => {
-            Some(if observed_mute(state, &input.target)? {
-                fl!(LANGUAGE_LOADER, "quick-muted")
-            } else {
-                fl!(LANGUAGE_LOADER, "quick-unmuted")
-            })
-        }
-        OperatorAction::RestartMedia { .. } => Some(
-            observed_input(state, &input.target)?
-                .media
-                .as_ref()?
-                .as_ref()
-                .ok()?
-                .state
-                .label(),
-        ),
-        OperatorAction::SetFilterEnabled { filter, .. }
-        | OperatorAction::ToggleFilter { filter, .. } => {
-            let enabled = observed_input(state, &input.target)?
-                .filters
-                .as_ref()?
-                .as_ref()
-                .ok()?
-                .iter()
-                .find(|value| &value.name == filter)?
-                .enabled;
-            Some(if enabled {
-                fl!(LANGUAGE_LOADER, "quick-filter-enabled")
-            } else {
-                fl!(LANGUAGE_LOADER, "quick-filter-disabled")
-            })
-        }
-        OperatorAction::Scene { .. } | OperatorAction::SaveReplay => None,
-    }
-}
-
-#[derive(Debug, PartialEq)]
-enum Resolved {
-    Control(ControlAction),
-    OpenSource(InputName),
-}
-
-/// Re-evaluate identity, capability, scope readiness and freshness together.
-fn resolve(state: &AppState, action: &OperatorAction) -> Option<Resolved> {
-    resolve_with_inputs(state, action, &inputs(state))
-}
-
-fn resolve_with_inputs(
-    state: &AppState,
-    action: &OperatorAction,
-    targets: &[ActionTarget],
-) -> Option<Resolved> {
-    if !matches!(state.obs_status, ObsStatus::Connected { .. })
-        || state.workflow_scope().collection.is_empty()
-    {
-        return None;
-    }
-    let supports = |capability| state.capabilities.contains(capability);
-    if let OperatorAction::Scene { target } = action {
-        if state.show_registry.status != RegistryStatus::Ready {
-            return None;
-        }
-        let scene = identity::resolve(&state.scene_inventory.scenes, target).unique()?;
-        if !state
-            .registry
-            .scenes
-            .get(scene.id.as_str())?
-            .role?
-            .is_live_switchable()
-        {
-            return None;
-        }
-        let action = state.workspace.scene_action(&scene.id)?;
-        let capability = match action {
-            ControlAction::Program(ProgramCommand::ActivateScene {
-                studio_enabled: true,
-                ..
-            }) => ObsCapability::SetCurrentPreviewScene,
-            _ => ObsCapability::SetCurrentProgramScene,
-        };
-        return supports(capability).then_some(Resolved::Control(action));
-    }
-    if !state.workspace.can_control() {
-        return None;
-    }
-    if *action == OperatorAction::SaveReplay {
-        return (state.workspace.snapshot.as_ref()?.replay_active == Some(true)
-            && supports(ObsCapability::SaveReplayBuffer))
-        .then_some(Resolved::Control(ControlAction::Output(
-            OutputCommand::SaveReplay,
-        )));
-    }
-    let input = identity::resolve(targets, action.target()?).unique()?;
-    let name = InputName::from(input.name.as_str());
-    if matches!(action, OperatorAction::OpenSource { .. }) {
-        return Some(Resolved::OpenSource(name));
-    }
-    let observed = observed_input(state, input);
-    let control = match action {
-        OperatorAction::SetMuted { muted, .. } if supports(ObsCapability::SetInputMute) => {
-            observed_mute(state, input)?;
-            ControlAction::Audio(AudioCommand::Mute {
-                input: name,
-                muted: *muted,
-            })
-        }
-        OperatorAction::ToggleMuted { .. } if supports(ObsCapability::SetInputMute) => {
-            ControlAction::Audio(AudioCommand::Mute {
-                input: name,
-                muted: !observed_mute(state, input)?,
-            })
-        }
-        OperatorAction::ToggleFilter { filter, .. }
-            if supports(ObsCapability::SetSourceFilterEnabled) =>
-        {
-            ControlAction::Source(SourceCommand::SetFilterEnabled {
-                input: name,
-                filter: filter.clone(),
-                enabled: !observed?
-                    .filters
-                    .as_ref()?
-                    .as_ref()
-                    .ok()?
-                    .iter()
-                    .find(|observed| observed.name == *filter)?
-                    .enabled,
-            })
-        }
-        OperatorAction::RestartMedia { .. } if supports(ObsCapability::TriggerMediaInputAction) => {
-            observed?.media.as_ref()?.as_ref().ok()?;
-            ControlAction::Source(SourceCommand::Media {
-                input: name,
-                action: MediaAction::Restart,
-            })
-        }
-        OperatorAction::SetFilterEnabled {
-            filter, enabled, ..
-        } if supports(ObsCapability::SetSourceFilterEnabled) => {
-            observed?
-                .filters
-                .as_ref()?
-                .as_ref()
-                .ok()?
-                .iter()
-                .find(|observed| observed.name == *filter)?;
-            ControlAction::Source(SourceCommand::SetFilterEnabled {
-                input: name,
-                filter: filter.clone(),
-                enabled: *enabled,
-            })
-        }
-        _ => return None,
-    };
-    Some(Resolved::Control(control))
+    action
+        .observe(&state.resolution_context())
+        .map(|observed| observed.label())
 }
 
 pub(super) fn entries(state: &AppState) -> Vec<Entry> {
-    let targets = inputs(state);
-    let mut entries: Vec<_> = Page::ALL
-        .into_iter()
-        .map(|page| Entry {
-            action: CatalogAction::Page(page),
-            label: fl!(LANGUAGE_LOADER, "palette-open-page", page = page.title()),
-            keywords: String::new(),
-            available: true,
-        })
-        .collect();
-    entries.push(Entry {
-        action: CatalogAction::Bookmarks,
-        label: fl!(LANGUAGE_LOADER, "bookmarks-title"),
-        keywords: String::new(),
-        available: true,
-    });
-    entries.push(Entry {
-        action: CatalogAction::Reports,
-        label: fl!(LANGUAGE_LOADER, "reports-title"),
-        keywords: String::new(),
-        available: true,
-    });
+    let context = state.resolution_context();
+    let mut entries = navigation_entries();
     let mut add = |action: OperatorAction, keywords: String| {
         let display_name = action.target().map_or("", |target| target.name.as_str());
-        let label = action_label(state, &action, display_name);
-        let available = resolve_with_inputs(state, &action, &targets).is_some();
         entries.push(Entry {
-            action: CatalogAction::Operator(action),
-            label,
+            label: action_label(&context, &action, display_name),
             keywords,
-            available,
+            available: action.resolve(&context).is_some(),
+            action: CatalogAction::Operator(action),
         });
     };
-    for scene in &state.scene_inventory.scenes {
-        let metadata = state.registry.scenes.get(scene.id.as_str());
-        if !metadata
-            .and_then(|m| m.role)
-            .is_some_and(|role| role.is_live_switchable())
-        {
+    for scene in context.scenes {
+        if !context.is_live_switchable(&scene.id) {
             continue;
         }
         add(
@@ -313,18 +64,20 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
                     uuid: scene.uuid.clone().and_then(ObsUuid::new),
                 },
             },
-            metadata.map(|m| m.tags.join(" ")).unwrap_or_default(),
+            (state.registry.scenes.get(scene.id.as_str()))
+                .map(|metadata| metadata.tags.join(" "))
+                .unwrap_or_default(),
         );
     }
     add(OperatorAction::SaveReplay, String::new());
-    for target in &targets {
+    for target in context.inputs.iter().map(|input| &input.target) {
         add(
             OperatorAction::OpenSource {
                 target: target.clone(),
             },
             String::new(),
         );
-        if let Some(muted) = observed_mute(state, target) {
+        if let Some(muted) = context.observed_mute(target) {
             add(
                 OperatorAction::SetMuted {
                     target: target.clone(),
@@ -333,10 +86,10 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
                 String::new(),
             );
         }
-        let Some(observed) = observed_input(state, target) else {
+        let Some(observed) = context.observation(target) else {
             continue;
         };
-        if observed.media.as_ref().is_some_and(Result::is_ok) {
+        if observed.media_status().is_some() {
             add(
                 OperatorAction::RestartMedia {
                     target: target.clone(),
@@ -344,13 +97,7 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
                 String::new(),
             );
         }
-        for filter in observed
-            .filters
-            .as_ref()
-            .and_then(|result| result.as_ref().ok())
-            .into_iter()
-            .flatten()
-        {
+        for filter in observed.observed_filters() {
             add(
                 OperatorAction::SetFilterEnabled {
                     target: target.clone(),
@@ -364,8 +111,36 @@ pub(super) fn entries(state: &AppState) -> Vec<Entry> {
     entries
 }
 
+/// The pages and dialogs the palette opens, available offline too.
+fn navigation_entries() -> Vec<Entry> {
+    let pages = Page::ALL.into_iter().map(|page| {
+        let label = fl!(LANGUAGE_LOADER, "palette-open-page", page = page.title());
+        (CatalogAction::Page(page), label)
+    });
+    let dialogs = [
+        (
+            CatalogAction::Bookmarks,
+            fl!(LANGUAGE_LOADER, "bookmarks-title"),
+        ),
+        (
+            CatalogAction::Reports,
+            fl!(LANGUAGE_LOADER, "reports-title"),
+        ),
+    ];
+    pages
+        .chain(dialogs)
+        .map(|(action, label)| Entry {
+            action,
+            label,
+            keywords: String::new(),
+            available: true,
+        })
+        .collect()
+}
+
 /// Configure explicit states even when the input/filter already has that state.
 pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
+    let context = state.resolution_context();
     let mut choices: Vec<_> = entries(state)
         .into_iter()
         .filter(|entry| matches!(entry.action, CatalogAction::Operator(_)))
@@ -386,7 +161,7 @@ pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
             _ => None,
         };
         if let Some(toggle) = toggle {
-            choices.push(binding_entry(state, &toggle));
+            choices.push(operator_entry(&context, &toggle));
         }
         let opposite = match entry.action {
             CatalogAction::Operator(OperatorAction::SetMuted { target, muted }) => {
@@ -407,7 +182,7 @@ pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
             _ => None,
         };
         if let Some(action) = opposite {
-            choices.push(binding_entry(state, &action));
+            choices.push(operator_entry(&context, &action));
         }
     }
     choices
@@ -415,58 +190,54 @@ pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
 
 /// Resolve the current display name while retaining the saved identity/intent.
 pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry {
+    operator_entry(&state.resolution_context(), action)
+}
+
+fn operator_entry(context: &ResolutionContext<'_>, action: &OperatorAction) -> Entry {
     Entry {
         action: CatalogAction::Operator(action.clone()),
-        label: action_label(state, action, &current_display_name(state, action)),
+        label: action_label(context, action, &current_display_name(context, action)),
         keywords: String::new(),
-        available: resolve(state, action).is_some(),
+        available: action.resolve(context).is_some(),
     }
 }
 
 /// The name OBS reports now for the action's target, or the saved name while
 /// the target does not resolve to exactly one object.
-fn current_display_name(state: &AppState, action: &OperatorAction) -> String {
+fn current_display_name(context: &ResolutionContext<'_>, action: &OperatorAction) -> String {
     let Some(target) = action.target() else {
         return String::new();
     };
-    let names: Vec<String> = if matches!(action, OperatorAction::Scene { .. }) {
-        state
-            .scene_inventory
-            .scenes
-            .iter()
+    let names: Vec<&str> = if matches!(action, OperatorAction::Scene { .. }) {
+        (context.scenes.iter())
             .filter(|scene| target.matches(&scene.id, scene.uuid.as_deref()))
-            .map(|scene| scene.id.to_string())
+            .map(|scene| scene.id.as_str())
             .collect()
     } else {
-        inputs(state)
-            .into_iter()
+        (context.inputs.iter().map(|input| &input.target))
             .filter(|input| target.matches(&input.name, input.uuid.as_deref()))
-            .map(|input| input.name)
+            .map(|input| input.name.as_str())
             .collect()
     };
     match names.as_slice() {
-        [name] => name.clone(),
+        [name] => (*name).to_owned(),
         _ => target.name.clone(),
     }
 }
 
 /// One wording for the palette and the binding editor. `display_name` names
 /// the action's target; saving the replay has none and ignores it.
-fn action_label(state: &AppState, action: &OperatorAction, display_name: &str) -> String {
+fn action_label(
+    context: &ResolutionContext<'_>,
+    action: &OperatorAction,
+    display_name: &str,
+) -> String {
     match action {
+        OperatorAction::Scene { .. } if context.studio_mode == Some(true) => {
+            fl!(LANGUAGE_LOADER, "palette-stage-scene", name = display_name)
+        }
         OperatorAction::Scene { .. } => {
-            let stages = matches!(
-                state.workspace.scene_action(&SceneName::from(display_name)),
-                Some(ControlAction::Program(ProgramCommand::ActivateScene {
-                    studio_enabled: true,
-                    ..
-                }))
-            );
-            if stages {
-                fl!(LANGUAGE_LOADER, "palette-stage-scene", name = display_name)
-            } else {
-                fl!(LANGUAGE_LOADER, "palette-switch-scene", name = display_name)
-            }
+            fl!(LANGUAGE_LOADER, "palette-switch-scene", name = display_name)
         }
         OperatorAction::OpenSource { .. } => {
             fl!(LANGUAGE_LOADER, "palette-open-source", name = display_name)
@@ -538,16 +309,16 @@ fn execute_operator(nav: &NavigationContext, action: &OperatorAction) -> bool {
     if !nav.is_current() || !nav.registry_is_current() {
         return false;
     }
-    let resolved = resolve(&nav.state.borrow(), action);
+    let resolved = nav.read(|state| action.resolve(&state.resolution_context()));
     match resolved {
-        Some(Resolved::Control(control)) => {
+        Some(ResolvedAction::Control(control)) => {
             let uuid = action
                 .target()
                 .and_then(|target| target.uuid.clone())
                 .map(String::from);
             crate::ui::workspace::act_identified(nav, control, uuid);
         }
-        Some(Resolved::OpenSource(input)) => {
+        Some(ResolvedAction::OpenSource(input)) => {
             nav.switch_to_page(Page::Sources);
             crate::ui::workspace::inspect_input(nav, Some(input));
         }

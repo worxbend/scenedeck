@@ -11,7 +11,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1081),
+    ("controller/state.rs", 1079),
     ("obs/client.rs", 866),
     ("ui/pages/inventory.rs", 1505),
     ("ui/pages/live.rs", 861),
@@ -46,7 +46,6 @@ const APP_STATE_BORROW_PATTERNS: [&str; 3] =
     [".state.borrow_mut()", ".state.borrow()", "nav.state"];
 
 const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
-    ("ui/action_catalog.rs", [0, 1, 1]),
     ("ui/action_shortcuts.rs", [0, 4, 4]),
     ("ui/audio_presets.rs", [0, 11, 11]),
     ("ui/bookmarks.rs", [8, 10, 23]),

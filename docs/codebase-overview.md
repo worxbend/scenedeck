@@ -59,6 +59,8 @@ Application orchestration.
 - `state/page.rs`: `Page`, the content pages the main window can show, their
   titles, and `Page::ALL`, the one ordered page list the sidebar and the
   command palette derive from.
+- `state/action_context.rs`: `AppState::resolution_context`, the domain view
+  of live state that operator actions resolve against.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
 - `app_controller.rs`: top-level command routing and small per-command task
@@ -258,7 +260,10 @@ Application data types that do not depend on GTK or OBS crate types.
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
   one scene still. `workspace/operator_action.rs` holds operator actions and
   their `ActionTarget`, `workspace/operator_input.rs` observed operator
-  inputs, `workspace/action_shortcut.rs` action key bindings and
+  inputs, `workspace/resolution.rs` action resolution: a `ResolutionContext`
+  of current observations, `OperatorAction::resolve` (may the action run, and
+  what does it send) and `OperatorAction::observe` (`ObservedActionState`, what
+  its target is doing now), `workspace/action_shortcut.rs` action key bindings and
   `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take, and
   `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
@@ -337,7 +342,7 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, scene hotkey
   shortcut labels and the Live scene-grid hint.
 - `operating.rs`: Operating workspace labels: inventory read warnings
-  (`InventoryReadWarning`) and `MediaState`.
+  (`InventoryReadWarning`), `MediaState` and `ObservedActionState`.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label, the
   Inventory role descriptions, and the graph `EdgeStatus` labels and
@@ -481,7 +486,8 @@ passwords. Each connection's password lives in Secret Service. See
 The newer feature modules follow the same boundaries:
 `domain::diagnostics::{health, preflight}`, `domain::audio::preset`,
 `domain::reporting::session_report` and
-`domain::workspace::{action_shortcut, operator_action}` define rules/evidence;
+`domain::workspace::{action_shortcut, operator_action, resolution}` define
+rules/evidence;
 `controller/state/` owns live state and reports;
 `controller/workspace/audio_presets.rs` owns scoped sequential writes; storage
 modules own files. Palette, shortcut, preflight, health, preset and report UI
