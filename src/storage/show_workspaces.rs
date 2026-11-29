@@ -8,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::registry::{read_registry_from_path, write_registry_to_path, SceneRegistry};
+use crate::domain::connection::id::ConnectionId;
 use crate::infra::sync::lock_or_recover;
 
 /// Creating a workspace past this count drops the least recently used one.
@@ -15,7 +16,7 @@ pub(crate) const MAX_WORKSPACES: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(crate) struct WorkspaceKey {
-    pub connection: String,
+    pub connection: ConnectionId,
     pub endpoint: String,
     pub collection: String,
 }
@@ -263,7 +264,7 @@ fn validate(store: &WorkspaceStore) -> io::Result<()> {
     let mut keys = std::collections::HashSet::new();
     if store.version != 1
         || store.entries.iter().any(|entry| {
-            entry.key.connection.is_empty()
+            entry.key.connection.as_str().is_empty()
                 || entry.key.endpoint.is_empty()
                 || entry.key.collection.is_empty()
                 || !keys.insert(&entry.key)

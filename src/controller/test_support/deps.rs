@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::controller::dependencies::{AppConfigProvider, ControllerDependencies};
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
+use crate::domain::connection::id::ConnectionId;
 use crate::infra::error::AppError;
 use crate::storage::config::AppConfig;
 
@@ -37,15 +38,19 @@ impl AppConfigProvider for NoServices {
 }
 
 impl CredentialStore for NoServices {
-    fn read(&self, _connection_id: &str) -> Result<Option<ObsPassword>, AppError> {
+    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
         panic!("fixture must not access the keyring")
     }
 
-    fn write(&self, _connection_id: &str, _password: &ObsPassword) -> Result<(), AppError> {
+    fn write(
+        &self,
+        _connection_id: &ConnectionId,
+        _password: &ObsPassword,
+    ) -> Result<(), AppError> {
         panic!("fixture must not access the keyring")
     }
 
-    fn delete(&self, _connection_id: &str) -> Result<(), AppError> {
+    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
         panic!("fixture must not access the keyring")
     }
 }
@@ -55,15 +60,19 @@ impl CredentialStore for NoServices {
 pub(crate) struct NoPassword;
 
 impl CredentialStore for NoPassword {
-    fn read(&self, _connection_id: &str) -> Result<Option<ObsPassword>, AppError> {
+    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
         Ok(None)
     }
 
-    fn write(&self, _connection_id: &str, _password: &ObsPassword) -> Result<(), AppError> {
+    fn write(
+        &self,
+        _connection_id: &ConnectionId,
+        _password: &ObsPassword,
+    ) -> Result<(), AppError> {
         panic!("fixture must not write a password")
     }
 
-    fn delete(&self, _connection_id: &str) -> Result<(), AppError> {
+    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
         panic!("fixture must not delete a password")
     }
 }

@@ -202,7 +202,7 @@ fn workspace_migration_remembers_original_endpoint_before_settings_change() {
     let mut config: AppConfig =
         serde_json::from_str(r#"{"version":3,"obs":{"host":"studio.local","port":4456}}"#).unwrap();
     assert!(apply_migrations(&mut config));
-    assert_eq!(config.connection_id, "default");
+    assert!(config.connection_id.is_legacy_default());
     assert_eq!(
         config.legacy_registry_endpoint.as_deref(),
         Some("studio.local:4456")

@@ -147,6 +147,10 @@ Application data types that do not depend on GTK or OBS crate types.
   IPv6), its `EndpointKey`, and `EndpointError`. `is_loopback` decides whether
   an OBS host keeps the plain `ws://` traffic on this machine. The Settings
   connection editor warns for any host it cannot prove local.
+- `connection/id.rs`: `ConnectionId`, a saved connection's immutable
+  identity, which keys its credential, its show workspaces and the live
+  session. `legacy_default()` and `is_legacy_default()` name the migrated
+  setup.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.

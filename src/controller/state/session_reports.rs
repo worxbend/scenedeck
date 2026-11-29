@@ -159,7 +159,7 @@ impl AppState {
         reports.entries.push_back(SessionReport::new(
             session_id,
             timestamp,
-            connection_id,
+            connection_id.into(),
             endpoint,
         ));
         reports.next_run.advance();
@@ -186,7 +186,7 @@ impl AppState {
             .config
             .connection_profiles()
             .into_iter()
-            .find(|profile| profile.id == report.connection_id)
+            .find(|profile| profile.id.as_str() == report.connection_id)
             .map(|profile| profile.name);
         if self.config.session_history.enabled {
             self.report_history.eligible.insert(report.id.clone());

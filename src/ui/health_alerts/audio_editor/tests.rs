@@ -62,8 +62,8 @@ fn native_audio_rules_save_selected_inputs_and_preserve_missing_identity() {
         assert_eq!(rules[0].target.uuid.as_deref(), Some("input-1"));
         assert!(rules[0].enabled && rules[0].silence && !rules[0].clipping);
         assert_ne!(
-            nav.state.borrow().connected_connection_id.as_deref(),
-            Some(nav.state.borrow().config.connection_id.as_str())
+            nav.state.borrow().connected_connection_id.as_ref(),
+            Some(&nav.state.borrow().config.connection_id)
         );
         editor.close();
         {

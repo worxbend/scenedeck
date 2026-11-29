@@ -14,6 +14,7 @@ use crate::{
     domain::connection::{
         credential::{CredentialStore, ObsPassword},
         endpoint::{is_loopback, EndpointError, ObsEndpoint},
+        id::ConnectionId,
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
     storage::config::{AppConfig, ObsConfig, SavedConnection},
@@ -36,15 +37,15 @@ struct Editor {
     password: glib::WeakRef<PasswordEntryRow>,
     status: glib::WeakRef<ActionRow>,
     password_status: glib::WeakRef<ActionRow>,
-    profiles: RefCell<Vec<(String, String)>>,
+    profiles: RefCell<Vec<(ConnectionId, String)>>,
     updating: Cell<bool>,
     generation: Cell<u64>,
     writes: PasswordWrites,
 }
 
 impl Editor {
-    fn current(&self, generation: u64, id: &str) -> bool {
-        self.generation.get() == generation && self.nav.state.borrow().config.connection_id == id
+    fn current(&self, generation: u64, id: &ConnectionId) -> bool {
+        self.generation.get() == generation && self.nav.state.borrow().config.connection_id == *id
     }
 
     fn busy(&self, busy: bool) {
@@ -111,7 +112,7 @@ impl Editor {
         }
     }
 
-    fn change_selection(self: &Rc<Self>, id: String, update: impl FnOnce(&mut AppConfig)) {
+    fn change_selection(self: &Rc<Self>, id: ConnectionId, update: impl FnOnce(&mut AppConfig)) {
         self.generation.set(self.generation.get().wrapping_add(1));
         let generation = self.generation.get();
         self.busy(true);
@@ -132,7 +133,7 @@ impl Editor {
         self.load_password(id, self.generation.get());
     }
 
-    fn load_password(self: &Rc<Self>, id: String, generation: u64) {
+    fn load_password(self: &Rc<Self>, id: ConnectionId, generation: u64) {
         let destination = id.clone();
         let credentials = self.credentials.clone();
         let editor = self.clone();
@@ -275,7 +276,7 @@ impl Editor {
     /// lane is FIFO, so this empty job completes only after every password
     /// write submitted before it, and Connect never reads a password that is
     /// still being saved.
-    fn connect_after_password_writes(self: &Rc<Self>, id: String, generation: u64) {
+    fn connect_after_password_writes(self: &Rc<Self>, id: ConnectionId, generation: u64) {
         let editor = self.clone();
         crate::ui::background_io::run_serialized(
             crate::ui::background_io::SerialLane::Secret,
@@ -434,7 +435,7 @@ pub(super) fn build(
     add.connect_clicked({
         let editor = editor.clone();
         move |_| {
-            let id = glib::uuid_string_random().to_string();
+            let id = ConnectionId::from(glib::uuid_string_random().to_string());
             let number = editor.nav.state.borrow().config.connection_profiles().len() + 1;
             let profile = SavedConnection {
                 id: id.clone(),
@@ -522,8 +523,8 @@ mod tests {
     }
 
     impl CredentialStore for FakeSecrets {
-        fn read(&self, id: &str) -> Result<Option<ObsPassword>, AppError> {
-            let stored = self.passwords.lock().unwrap().get(id).cloned();
+        fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+            let stored = self.passwords.lock().unwrap().get(id.as_str()).cloned();
             self.reads.lock().unwrap().push(stored.clone());
             if self.fail_read.load(Ordering::SeqCst) {
                 return Err(AppError::storage(std::io::Error::other(
@@ -532,19 +533,19 @@ mod tests {
             }
             Ok(stored.map(ObsPassword::from))
         }
-        fn write(&self, id: &str, password: &ObsPassword) -> Result<(), AppError> {
+        fn write(&self, id: &ConnectionId, password: &ObsPassword) -> Result<(), AppError> {
             self.wait_for_release();
-            self.writes.lock().unwrap().push(id.into());
+            self.writes.lock().unwrap().push(id.as_str().into());
             self.passwords
                 .lock()
                 .unwrap()
-                .insert(id.into(), password.expose().into());
+                .insert(id.as_str().into(), password.expose().into());
             Ok(())
         }
-        fn delete(&self, id: &str) -> Result<(), AppError> {
+        fn delete(&self, id: &ConnectionId) -> Result<(), AppError> {
             self.wait_for_release();
-            self.writes.lock().unwrap().push(id.into());
-            self.passwords.lock().unwrap().remove(id);
+            self.writes.lock().unwrap().push(id.as_str().into());
+            self.passwords.lock().unwrap().remove(id.as_str());
             Ok(())
         }
     }
@@ -624,21 +625,25 @@ mod tests {
                 fn load_config(&self) -> Result<AppConfig, AppError> {
                     let config = crate::storage::config::read_config().config;
                     *self.0.lock().unwrap() =
-                        Some((config.connection_id.clone(), config.obs.host.clone()));
+                        Some((config.connection_id.clone().into(), config.obs.host.clone()));
                     Ok(config)
                 }
             }
             impl CredentialStore for Observed {
-                fn read(&self, id: &str) -> Result<Option<ObsPassword>, AppError> {
-                    assert_eq!(id, "event");
+                fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+                    assert_eq!(id.as_str(), "event");
                     Err(AppError::storage(std::io::Error::other(
                         "fixture stops before OBS connection",
                     )))
                 }
-                fn write(&self, _id: &str, _password: &ObsPassword) -> Result<(), AppError> {
+                fn write(
+                    &self,
+                    _id: &ConnectionId,
+                    _password: &ObsPassword,
+                ) -> Result<(), AppError> {
                     panic!("the controller never writes a password")
                 }
-                fn delete(&self, _id: &str) -> Result<(), AppError> {
+                fn delete(&self, _id: &ConnectionId) -> Result<(), AppError> {
                     panic!("the controller never deletes a password")
                 }
             }
@@ -663,7 +668,7 @@ mod tests {
                     port: 4456,
                 },
             });
-            config.select_connection("event");
+            config.select_connection(&"event".into());
             let state = Rc::new(RefCell::new(AppState::new(
                 config,
                 Default::default(),
@@ -885,7 +890,7 @@ mod tests {
             password.set_text("updated-original");
             password.emit_by_name::<()>("apply", &[]);
             picker.set_selected(1);
-            assert_eq!(nav.state.borrow().config.connection_id, "event");
+            assert_eq!(nav.state.borrow().config.connection_id.as_str(), "event");
             assert!(password.text().is_empty());
             assert!(!group.is_sensitive());
             release.send(()).unwrap();
@@ -905,8 +910,8 @@ mod tests {
                 .emit_clicked();
             flush();
             let new_id = nav.state.borrow().config.connection_id.clone();
-            assert_ne!(new_id, "default");
-            assert_ne!(new_id, "event");
+            assert!(!new_id.is_legacy_default());
+            assert_ne!(new_id.as_str(), "event");
             assert!(password.text().is_empty());
             name.set_text("Podcast");
             host.set_text("podcast.local");

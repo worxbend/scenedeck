@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use super::id::ConnectionId;
 use crate::infra::error::AppError;
 
 /// Where each saved connection's OBS password is kept, keyed by its
@@ -14,13 +15,13 @@ use crate::infra::error::AppError;
 /// the Secret lane, never from the GTK thread or an async task.
 pub(crate) trait CredentialStore: Send + Sync {
     /// The stored password, or `None` when the connection has none.
-    fn read(&self, connection_id: &str) -> Result<Option<ObsPassword>, AppError>;
+    fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError>;
 
     /// Store `password`, replacing any earlier one.
-    fn write(&self, connection_id: &str, password: &ObsPassword) -> Result<(), AppError>;
+    fn write(&self, connection_id: &ConnectionId, password: &ObsPassword) -> Result<(), AppError>;
 
     /// Remove the stored password. Removing one that does not exist succeeds.
-    fn delete(&self, connection_id: &str) -> Result<(), AppError>;
+    fn delete(&self, connection_id: &ConnectionId) -> Result<(), AppError>;
 }
 
 /// An OBS WebSocket password.

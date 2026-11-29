@@ -14,6 +14,7 @@ use obws::Client;
 use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::connection::endpoint::{EndpointKey, ObsEndpoint};
+use crate::domain::connection::id::ConnectionId;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
@@ -59,7 +60,7 @@ pub struct ObsClient {
     requests: Arc<super::requests::RequestGate>,
     images: Arc<super::requests::RequestGate>,
     endpoint: EndpointKey,
-    connection_id: String,
+    connection_id: ConnectionId,
     observation: Arc<std::sync::atomic::AtomicU64>,
 }
 
@@ -100,7 +101,7 @@ impl ObsClient {
                 requests: Arc::new(super::requests::RequestGate::default()),
                 images: Arc::new(super::requests::RequestGate::optional_image()),
                 endpoint: endpoint.key(),
-                connection_id: "default".into(),
+                connection_id: ConnectionId::legacy_default(),
                 observation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             },
             // Wrapped here so the raw `obws` stream never leaves this module.
@@ -180,7 +181,7 @@ impl ObsClient {
     }
 
     /// Bind connection metadata before publishing or cloning the live session.
-    pub(crate) fn with_connection_id(mut self, connection_id: String) -> Self {
+    pub(crate) fn with_connection_id(mut self, connection_id: ConnectionId) -> Self {
         self.connection_id = connection_id;
         self
     }

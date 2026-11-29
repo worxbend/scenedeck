@@ -3,10 +3,11 @@
 use serde::{Deserialize, Serialize};
 
 use super::{AppConfig, ObsConfig};
+use crate::domain::connection::id::ConnectionId;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SavedConnection {
-    pub id: String,
+    pub id: ConnectionId,
     pub name: String,
     pub obs: ObsConfig,
 }
@@ -37,7 +38,7 @@ impl AppConfig {
             if let Some(original) = self
                 .connections
                 .iter()
-                .find(|profile| profile.id == "default")
+                .find(|profile| profile.id.is_legacy_default())
             {
                 self.legacy_registry_endpoint = original.obs.endpoint_key().map(String::from);
                 changed |= self.legacy_registry_endpoint.is_some();
@@ -58,7 +59,7 @@ impl AppConfig {
 
     /// Persist a new connection or edit its label/endpoint without changing ID.
     pub(crate) fn save_connection(&mut self, profile: SavedConnection) -> bool {
-        if profile.id.is_empty()
+        if profile.id.as_str().is_empty()
             || profile.name.trim().is_empty()
             || profile.obs.endpoint().is_err()
         {
@@ -83,12 +84,12 @@ impl AppConfig {
         true
     }
 
-    pub(crate) fn select_connection(&mut self, id: &str) -> bool {
+    pub(crate) fn select_connection(&mut self, id: &ConnectionId) -> bool {
         let profiles = self.connection_profiles();
-        let Some(profile) = profiles.iter().find(|profile| profile.id == id) else {
+        let Some(profile) = profiles.iter().find(|profile| profile.id == *id) else {
             return false;
         };
-        if self.connection_id == id {
+        if self.connection_id == *id {
             return false;
         }
         self.normalize_connections();
@@ -109,7 +110,7 @@ where
     let profiles = Vec::<SavedConnection>::deserialize(deserializer)?;
     let mut ids = std::collections::HashSet::new();
     if profiles.iter().any(|profile| {
-        profile.id.is_empty() || profile.name.trim().is_empty() || !ids.insert(&profile.id)
+        profile.id.as_str().is_empty() || profile.name.trim().is_empty() || !ids.insert(&profile.id)
     }) {
         return Err(serde::de::Error::custom(
             "saved connection IDs and names must be nonempty; IDs must be unique",
@@ -141,20 +142,20 @@ mod tests {
             },
         };
         assert!(config.save_connection(guest));
-        assert!(config.select_connection("guest-id"));
+        assert!(config.select_connection(&"guest-id".into()));
         assert_eq!(config.obs.host, "event.local");
         assert!(config.save_connection(SavedConnection {
             name: "Streaming PC".into(),
             ..original.clone()
         }));
-        assert_eq!(config.connection_id, "guest-id");
+        assert_eq!(config.connection_id.as_str(), "guest-id");
         assert!(config.select_connection(&original.id));
         assert_eq!(config.obs, original.obs);
         assert_eq!(config.connection_profiles()[0].name, "Streaming PC");
-        assert!(!config.select_connection("missing"));
+        assert!(!config.select_connection(&"missing".into()));
         let restored: AppConfig =
             serde_json::from_str(&serde_json::to_string(&config).unwrap()).unwrap();
-        assert_eq!(restored.connection_id, "default");
+        assert!(restored.connection_id.is_legacy_default());
         assert_eq!(restored.connection_profiles(), config.connection_profiles());
     }
 

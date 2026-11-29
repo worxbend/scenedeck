@@ -373,7 +373,7 @@ pub struct AppState {
     pub capabilities: ObsCapabilities,
     pub supported_image_formats: Vec<String>,
     pub connected_endpoint: Option<String>,
-    pub connected_connection_id: Option<String>,
+    pub(crate) connected_connection_id: Option<crate::domain::connection::id::ConnectionId>,
     /// Cached local persistence snapshots. GTK reads these values only from
     /// memory; blocking adapters update them through the background-I/O bridge.
     pub config: AppConfig,

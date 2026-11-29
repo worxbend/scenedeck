@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
+use crate::domain::connection::id::ConnectionId;
 use crate::infra::error::AppError;
 use crate::storage::config::{read_config, AppConfig, ConfigStartupNotice, LoadedConfig};
 use crate::storage::secret::KeyringCredentialStore;
@@ -36,7 +37,10 @@ impl ControllerDependencies {
         self.config_provider.load_config()
     }
 
-    pub fn obs_password(&self, connection_id: &str) -> Result<Option<ObsPassword>, AppError> {
+    pub fn obs_password(
+        &self,
+        connection_id: &ConnectionId,
+    ) -> Result<Option<ObsPassword>, AppError> {
         self.credentials.read(connection_id)
     }
 
@@ -91,16 +95,20 @@ mod tests {
     struct StaticCredentials(&'static str);
 
     impl CredentialStore for StaticCredentials {
-        fn read(&self, connection_id: &str) -> Result<Option<ObsPassword>, AppError> {
-            assert_eq!(connection_id, "studio");
+        fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+            assert_eq!(connection_id.as_str(), "studio");
             Ok(Some(ObsPassword::from(self.0)))
         }
 
-        fn write(&self, _connection_id: &str, _password: &ObsPassword) -> Result<(), AppError> {
+        fn write(
+            &self,
+            _connection_id: &ConnectionId,
+            _password: &ObsPassword,
+        ) -> Result<(), AppError> {
             panic!("the controller never writes a password")
         }
 
-        fn delete(&self, _connection_id: &str) -> Result<(), AppError> {
+        fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
             panic!("the controller never deletes a password")
         }
     }
@@ -159,7 +167,7 @@ mod tests {
             let config = stored_config(loaded(notice.clone()));
 
             assert!(
-                matches!(&config, Ok(config) if config.connection_id == "studio"),
+                matches!(&config, Ok(config) if config.connection_id.as_str() == "studio"),
                 "{notice:?}: got {config:?}"
             );
         }

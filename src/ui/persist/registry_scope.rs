@@ -52,7 +52,7 @@ pub(crate) fn select_registry_scope(
                 .clone()
                 .or_else(|| state.config.obs.endpoint_key().map(String::from));
             matches!(&target, RegistryTarget::Workspace { key, .. }
-                if key.connection == "default"
+                if key.connection.is_legacy_default()
                     && original_endpoint.as_ref() == Some(&key.endpoint))
             .then(crate::storage::xdg::registry_path)
         };

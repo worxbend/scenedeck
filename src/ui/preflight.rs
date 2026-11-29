@@ -30,7 +30,7 @@ struct Owner {
 impl Owner {
     fn current(state: &AppState) -> Option<Self> {
         Some(Self {
-            connection: state.connected_connection_id.clone()?,
+            connection: state.connected_connection_id.clone()?.into(),
             endpoint: state.connected_endpoint.clone()?,
         })
     }

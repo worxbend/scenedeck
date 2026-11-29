@@ -213,7 +213,7 @@ writes the password that Connect reads.
 The password travels as `domain::connection::credential::ObsPassword`, whose
 `Debug` is redacted, from the keyring to the OBS handshake. Its text is read
 only by `storage::secret`, `obs::client` and the Settings password field.
-Password retrieval takes the selected immutable connection ID from the same
+Password retrieval takes the selected immutable `ConnectionId` from the same
 configuration snapshot used for its endpoint. The live client carries that ID
 into connection observations, so later Settings selections cannot change the
 identity of an already connected session.

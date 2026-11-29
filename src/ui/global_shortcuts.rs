@@ -72,7 +72,7 @@ fn specs(state: &AppState) -> Vec<Spec> {
                 }
             }
             let key = serde_json::to_vec(&(
-                state.connected_connection_id.as_deref(),
+                state.connected_connection_id.as_ref(),
                 state.workflow_scope(),
                 identity,
             ))

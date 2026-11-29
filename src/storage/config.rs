@@ -16,6 +16,7 @@ use crate::domain::appearance::{
 };
 use crate::domain::audio::mixer::MixerPreference;
 use crate::domain::connection::endpoint::{EndpointError, EndpointKey, ObsEndpoint};
+use crate::domain::connection::id::ConnectionId;
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -36,8 +37,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub obs: ObsConfig,
     /// Stable saved-connection identity; display names may change independently.
-    #[serde(default = "default_connection_id")]
-    pub connection_id: String,
+    #[serde(default = "ConnectionId::legacy_default")]
+    pub(crate) connection_id: ConnectionId,
     /// Saved endpoints; passwords live only in the keyring.
     #[serde(default, deserialize_with = "connections::deserialize_connections")]
     pub(crate) connections: Vec<SavedConnection>,
@@ -73,7 +74,7 @@ impl Default for AppConfig {
             session_history: Default::default(),
             version: default_version(),
             obs: ObsConfig::default(),
-            connection_id: default_connection_id(),
+            connection_id: ConnectionId::legacy_default(),
             connections: Vec::new(),
             preflight_plans: Vec::new(),
             legacy_registry_endpoint: None,
@@ -204,10 +205,6 @@ pub struct LiveConfig {
 
 /// Current on-disk config schema version.  Bump when adding a migration.
 pub const CURRENT_VERSION: u32 = 5;
-
-fn default_connection_id() -> String {
-    "default".into()
-}
 
 fn default_version() -> u32 {
     CURRENT_VERSION

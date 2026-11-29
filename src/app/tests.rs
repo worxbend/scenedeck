@@ -1031,7 +1031,7 @@ impl LockedKeyring {
 impl crate::domain::connection::credential::CredentialStore for LockedKeyring {
     fn read(
         &self,
-        _connection_id: &str,
+        _connection_id: &crate::domain::connection::id::ConnectionId,
     ) -> Result<
         Option<crate::domain::connection::credential::ObsPassword>,
         crate::infra::error::AppError,
@@ -1057,13 +1057,16 @@ impl crate::domain::connection::credential::CredentialStore for LockedKeyring {
 
     fn write(
         &self,
-        _connection_id: &str,
+        _connection_id: &crate::domain::connection::id::ConnectionId,
         _password: &crate::domain::connection::credential::ObsPassword,
     ) -> Result<(), crate::infra::error::AppError> {
         panic!("startup must not write a password")
     }
 
-    fn delete(&self, _connection_id: &str) -> Result<(), crate::infra::error::AppError> {
+    fn delete(
+        &self,
+        _connection_id: &crate::domain::connection::id::ConnectionId,
+    ) -> Result<(), crate::infra::error::AppError> {
         panic!("startup must not delete a password")
     }
 }

@@ -155,7 +155,7 @@ impl AppState {
                 .saturating_duration_since(start)
                 .as_millis()
                 .min(u64::MAX as u128) as u64,
-            connection_id: connection_id.clone(),
+            connection_id: connection_id.as_str().to_owned(),
             endpoint: endpoint.clone(),
             collection: self.scene_collections.current.clone(),
             scene: self.scene_inventory.current_id.clone().map(String::from),

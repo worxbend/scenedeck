@@ -46,8 +46,11 @@ _Avoid_: address, URL, server.
 **Connection profile**:
 A saved connection with an id, a name, an endpoint and a password in Secret
 Service.
-Today: `SavedConnection`, `connection_id: String`, the `"default"` literal.
-Target: `ConnectionId` with `legacy_default()` *(planned)*.
+Code: `SavedConnection`, identified by `ConnectionId`
+(`domain::connection::id`). `ConnectionId::legacy_default()` is the setup
+migrated from before saved connections; only it keeps the original keyring
+username and may adopt the legacy registry. Session reports, bookmarks and
+preflight plans still record the id as a `String`.
 _Avoid_: account, server.
 
 **Capability**:

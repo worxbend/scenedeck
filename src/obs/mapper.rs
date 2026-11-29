@@ -11,6 +11,7 @@ use obws::responses::streaming::StreamStatus;
 
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+use crate::domain::connection::id::ConnectionId;
 use crate::domain::kernel::identity::InputName;
 use crate::domain::obs::ConnectionInfo;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
@@ -24,7 +25,7 @@ mod capabilities;
 /// Convert OBS version metadata into domain connection info.
 pub(super) fn map_version(v: &Version) -> ConnectionInfo {
     ConnectionInfo {
-        connection_id: "default".into(),
+        connection_id: ConnectionId::legacy_default(),
         endpoint: String::new(),
         obs_version: v.obs_studio_version.to_string(),
         websocket_version: v.obs_web_socket_version.to_string(),
