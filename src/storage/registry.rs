@@ -20,6 +20,7 @@ use crate::domain::{
     curation::snapshot::{SceneMetadata, SceneRegistrySnapshot},
     program::policy::GraphDependencyPolicy,
 };
+use crate::storage::error::StorageError;
 use crate::storage::{schema_version, xdg};
 
 /// Schema version of `registry.json`. A file from before the field existed
@@ -601,23 +602,23 @@ fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, RegistryStora
 /// Pretty-print registry JSON to an explicit path, creating parents as needed.
 ///
 /// Refused with `io::ErrorKind::Unsupported` over a file from a newer build:
-/// this build would write back only the fields it knows, and with
-/// `io::ErrorKind::ResourceBusy` while another process saves it.
-pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> io::Result<()> {
+/// this build would write back only the fields it knows, and as
+/// [`StorageError::is_busy`] while another process saves it.
+pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> Result<(), StorageError> {
     let _lock = crate::storage::lock::lock_store(path)?;
     ensure_replaceable(path)?;
     let file = RegistryFile {
         version: REGISTRY_FILE_VERSION,
         registry,
     };
-    let raw = serde_json::to_string_pretty(&file).map_err(io::Error::other)?;
+    let raw = serde_json::to_string_pretty(&file)?;
     crate::storage::small_file::check_size(
         raw.len() as u64,
         crate::storage::small_file::REGISTRY_LIMIT,
     )?;
     // Whole-file replacement: a half-written file would be unparsable, and the
     // loaders treat unparsable as absent.
-    crate::storage::atomic::write(path, raw.as_bytes())
+    Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
 }
 
 /// Fail unless the file at `path` is absent or a registry this build can
@@ -625,18 +626,14 @@ pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> io::Resu
 ///
 /// Every JSON write, including imports and whole-cache snapshots, refuses to
 /// destroy an unreadable original. Missing files still initialize normally.
-fn ensure_replaceable(path: &Path) -> io::Result<()> {
-    let Some(raw) = read_registry_text(path).map_err(io::Error::other)? else {
+fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
+    let Some(raw) = read_registry_text(path)? else {
         return Ok(());
     };
     if let Some(version) = schema_version::newer_version(&raw, REGISTRY_FILE_VERSION) {
-        return Err(schema_version::refuse_newer(
-            path,
-            version,
-            REGISTRY_FILE_VERSION,
-        ));
+        return Err(schema_version::refuse_newer(path, version, REGISTRY_FILE_VERSION).into());
     }
-    parse_registry(path, &raw).map_err(io::Error::other)?;
+    parse_registry(path, &raw)?;
     Ok(())
 }
 

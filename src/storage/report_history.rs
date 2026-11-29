@@ -1,5 +1,6 @@
 //! Bounded session history with optimistic conflict detection and atomic replacement.
 
+use super::error::StorageError;
 use crate::domain::reporting::{
     bookmark::BOOKMARK_LIMIT,
     session_report::{SessionReport, EVENT_LIMIT, HISTORY_LIMIT, SAMPLE_LIMIT},
@@ -29,18 +30,17 @@ impl Default for HistoryArchive {
     }
 }
 
-fn invalid(message: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message)
-}
 fn valid_number(value: Option<f64>) -> bool {
     value.is_none_or(|value| value.is_finite() && value >= 0.0)
 }
 
 impl HistoryArchive {
-    fn validate(&self) -> io::Result<()> {
+    fn validate(&self) -> Result<(), StorageError> {
         let mut ids = HashSet::new();
         if self.version != 1 || self.entries.len() > HISTORY_LIMIT {
-            return Err(invalid("Invalid or unsupported session history"));
+            return Err(StorageError::Invalid(
+                "Invalid or unsupported session history",
+            ));
         }
         for report in &self.entries {
             if report.version != 1
@@ -75,19 +75,19 @@ impl HistoryArchive {
                     .any(|value| !valid_number(value))
                 })
             {
-                return Err(invalid("Invalid session report in history"));
+                return Err(StorageError::Invalid("Invalid session report in history"));
             }
         }
         Ok(())
     }
 
-    pub fn upsert(&mut self, report: SessionReport) -> io::Result<()> {
+    pub fn upsert(&mut self, report: SessionReport) -> Result<(), StorageError> {
         if let Some(existing) = self.entries.iter_mut().find(|entry| entry.id == report.id) {
             if existing.started_unix_ms != report.started_unix_ms
                 || existing.connection_id != report.connection_id
                 || existing.endpoint != report.endpoint
             {
-                return Err(invalid(
+                return Err(StorageError::Invalid(
                     "Session identity collision; history was not replaced",
                 ));
             }
@@ -106,15 +106,15 @@ impl HistoryArchive {
     }
 }
 
-pub(crate) fn read(path: &Path) -> io::Result<HistoryArchive> {
+pub(crate) fn read(path: &Path) -> Result<HistoryArchive, StorageError> {
     let text = match super::small_file::read_to_string(path, FILE_LIMIT) {
         Ok(text) => text,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(HistoryArchive::default())
         }
-        Err(error) => return Err(error),
+        Err(error) => return Err(error.into()),
     };
-    let archive: HistoryArchive = serde_json::from_str(&text).map_err(io::Error::other)?;
+    let archive: HistoryArchive = serde_json::from_str(&text)?;
     archive.validate()?;
     Ok(archive)
 }
@@ -123,18 +123,18 @@ pub(crate) fn write(
     path: &Path,
     expected: &HistoryArchive,
     replacement: &HistoryArchive,
-) -> io::Result<()> {
+) -> Result<(), StorageError> {
     replacement.validate()?;
     // Cooperative writers serialize the read/compare/replace transaction.
     let _lock = super::lock::lock_store(path)?;
     if &read(path)? != expected {
-        return Err(io::Error::other(
+        return Err(StorageError::Conflict(
             "Session history changed on disk; reload before retrying",
         ));
     }
-    let bytes = serde_json::to_vec(replacement).map_err(io::Error::other)?;
+    let bytes = serde_json::to_vec(replacement)?;
     super::small_file::check_size(bytes.len() as u64, FILE_LIMIT)?;
-    super::atomic::write(path, &bytes)
+    Ok(super::atomic::write(path, &bytes)?)
 }
 
 #[cfg(test)]

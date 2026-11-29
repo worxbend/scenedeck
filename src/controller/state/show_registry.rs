@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use crate::domain::revision::Generation;
 use crate::storage::{
+    error::StorageError,
     registry::SceneRegistry,
     show_workspaces::{RegistryTarget, WorkspaceKey},
 };
@@ -133,7 +134,7 @@ impl super::AppState {
         &mut self,
         generation: u64,
         target: &RegistryTarget,
-        result: std::io::Result<SceneRegistry>,
+        result: Result<SceneRegistry, StorageError>,
     ) {
         if !self.accepts_registry_load(generation, target) {
             return;

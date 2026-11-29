@@ -4,6 +4,7 @@ use std::io;
 use std::path::Path;
 
 use super::scratch_file;
+use crate::storage::error::StorageError;
 use crate::storage::registry::*;
 use crate::storage::show_workspaces::RegistryTarget;
 
@@ -12,7 +13,7 @@ use crate::storage::show_workspaces::RegistryTarget;
 fn edit_registry_file(
     path: &Path,
     change: impl FnOnce(&mut SceneRegistry) -> bool,
-) -> io::Result<bool> {
+) -> Result<bool, StorageError> {
     let target = RegistryTarget::File(path.to_path_buf());
     let mut registry = target.read()?;
     let changed = change(&mut registry);
@@ -22,12 +23,11 @@ fn edit_registry_file(
     Ok(changed)
 }
 
-fn is_parse_failure(error: &io::Error) -> bool {
+fn is_parse_failure(error: &StorageError) -> bool {
     matches!(
-        error
-            .get_ref()
-            .and_then(|source| source.downcast_ref::<RegistryStorageError>()),
-        Some(RegistryStorageError::Parse { .. })
+        error,
+        StorageError::Registry(load)
+            if matches!(load.as_ref(), crate::infra::error::RegistryLoadError::Parse { .. })
     )
 }
 
@@ -43,10 +43,10 @@ fn oversized_registry_and_yaml_writes_preserve_existing_targets() {
             ..SceneEntry::default()
         },
     );
-    assert_eq!(
-        write_registry_to_path(&path, &registry).unwrap_err().kind(),
-        io::ErrorKind::InvalidData
-    );
+    assert!(matches!(
+        write_registry_to_path(&path, &registry).unwrap_err(),
+        StorageError::Io(error) if error.kind() == io::ErrorKind::InvalidData
+    ));
     assert_eq!(std::fs::read(&path).unwrap(), b"{}");
     assert_eq!(
         write_registry_yaml_to_path(&path, &registry)
@@ -105,7 +105,7 @@ fn a_registry_write_while_another_process_holds_its_lock_is_busy_and_writes_noth
 
     let refused = write_registry_to_path(&path, &changed).unwrap_err();
 
-    assert!(crate::storage::lock::is_busy(&refused));
+    assert!(refused.is_busy());
     assert_eq!(std::fs::read(&path).unwrap(), before);
     drop(other_process);
     write_registry_to_path(&path, &changed).unwrap();
@@ -551,7 +551,10 @@ fn a_newer_registry_json_is_read_but_never_overwritten() {
 
     let refused = write_registry_to_path(&path, &registry).unwrap_err();
 
-    assert_eq!(refused.kind(), io::ErrorKind::Unsupported);
+    assert!(
+        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+        "{refused}"
+    );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
 }
 

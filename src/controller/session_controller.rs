@@ -287,7 +287,9 @@ impl SessionRunner for ObsSessionRunner {
                     return;
                 }
                 Err(error) => {
-                    let _ = tx.send(AppEvent::Error(AppError::storage(error))).await;
+                    let _ = tx
+                        .send(AppEvent::Error(AppError::storage(error.to_string())))
+                        .await;
                     return;
                 }
             };

@@ -280,7 +280,9 @@ module, and `architecture_tests` enforces that.
   of the monotonic and wall clocks. GTK entry points capture `Now` once and
   pass it to the `AppState` reducers, which never read a clock themselves.
   `Now::fixture(ms)` gives tests fixed times.
-- `error.rs`: application error type.
+- `error.rs`: `AppError`, plus `StorageError`, `CredentialError` and
+  `RegistryLoadError`. File and keyring failures stay distinct, and an OBS
+  handshake closed with code 4009 is `AppError::Auth`.
 - `i18n.rs`: the embedded Fluent bundles and the shared `LANGUAGE_LOADER`.
   `init` takes a locale tag (`None` for the desktop locale); callers pass
   `Language::locale_tag()`.
@@ -293,6 +295,8 @@ module, and `architecture_tests` enforces that.
 
 OBS WebSocket integration.
 
+- `connect.rs`: maps a connect failure to `AppError::Auth` when OBS closes
+  the handshake with code 4009, and to `AppError::Connection` otherwise.
 - `client.rs`: thin async wrapper around `obws::Client`. `client/tests.rs`
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
@@ -366,6 +370,9 @@ lives in that context under `src/domain/` instead.
 
 Persistence and local machine integration.
 
+- `error.rs`: conversions from `io::Error`, JSON errors and
+  `RegistryStorageError` into `infra::error::StorageError`, including
+  `is_busy` for a lock held by another SceneDeck process.
 - `config.rs`: JSON config load, save, defaults, and migrations.
   `config/tests.rs` (tests only) holds its tests.
 - `lock.rs`: the inter-process store lock. Every store write holds it on a

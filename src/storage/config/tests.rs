@@ -140,7 +140,10 @@ fn a_newer_config_stays_byte_identical_after_startup_and_a_settings_change() {
     config.outputs.confirm_start_stream = true;
     let refused = write_config_to_path(&path, &config).unwrap_err();
 
-    assert_eq!(refused.kind(), io::ErrorKind::Unsupported);
+    assert!(
+        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+        "{refused}"
+    );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), NEWER_CONFIG);
 }
 
@@ -193,7 +196,10 @@ fn a_config_read_from_a_newer_file_is_never_written_anywhere() {
 
     let refused = write_config_to_path(&path, &config).unwrap_err();
 
-    assert_eq!(refused.kind(), io::ErrorKind::Unsupported);
+    assert!(
+        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+        "{refused}"
+    );
     assert!(!path.exists());
 }
 
@@ -273,7 +279,7 @@ fn a_config_write_while_another_process_holds_its_lock_is_busy_and_writes_nothin
 
     let refused = write_config_to_path(&path, &changed).unwrap_err();
 
-    assert!(crate::storage::lock::is_busy(&refused));
+    assert!(refused.is_busy());
     assert_eq!(std::fs::read(&path).unwrap(), before);
     drop(other_process);
     write_config_to_path(&path, &changed).unwrap();

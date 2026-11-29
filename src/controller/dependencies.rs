@@ -191,7 +191,7 @@ mod tests {
             let config = stored_config(loaded(Some(notice)));
 
             assert!(
-                matches!(&config, Err(AppError::Storage(found)) if found == detail),
+                matches!(&config, Err(AppError::Storage(found)) if found.to_string() == detail),
                 "got {config:?}"
             );
         }
@@ -205,7 +205,7 @@ mod tests {
             matches!(
                 &config,
                 Err(AppError::Storage(found))
-                    if *found == ConfigStartupNotice::Symlinked.user_message()
+                    if found.to_string() == ConfigStartupNotice::Symlinked.user_message()
             ),
             "got {config:?}"
         );

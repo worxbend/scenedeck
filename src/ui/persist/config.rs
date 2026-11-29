@@ -2,6 +2,7 @@
 //! then write it on the ordered config lane.
 
 use crate::storage::config::{write_config, AppConfig};
+use crate::storage::error::StorageError;
 use crate::ui::background_io::SerialLane;
 use crate::ui::navigation::NavigationContext;
 
@@ -38,7 +39,7 @@ pub(crate) fn persist_config_with<Update, Complete>(
     complete: Complete,
 ) where
     Update: FnOnce(&mut AppConfig),
-    Complete: FnOnce(std::io::Result<()>, AppConfig) + 'static,
+    Complete: FnOnce(Result<(), StorageError>, AppConfig) + 'static,
 {
     let config = {
         let mut state = nav.state.borrow_mut();

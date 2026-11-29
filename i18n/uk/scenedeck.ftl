@@ -11,8 +11,10 @@ i18n-loader-smoke-test = Локалізацію завантажено.
 ## infra/error.rs — user-facing renderings of AppError. `detail` is raw
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Помилка підключення до OBS: { $detail }
+error-auth = Помилка автентифікації OBS: { $detail }
 error-request = Помилка запиту до OBS: { $detail }
 error-storage = Помилка сховища: { $detail }
+error-credential = Помилка сховища облікових даних: { $detail }
 error-notification-title = Помилка SceneDeck: { $message }
 # ui/presenters/save_error.rs: shown in place of the detail when another process holds the store lock.
 storage-busy = інший запущений екземпляр SceneDeck зберігає той самий файл; нічого не записано, спробуйте ще раз

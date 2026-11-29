@@ -14,8 +14,10 @@ i18n-loader-smoke-test = Idioma carregado.
 ## `detail` é texto original vindo do OBS ou do sistema operativo e nunca é
 ## traduzido.
 error-connection = Falha na ligação ao OBS: { $detail }
+error-auth = Falha na autenticação no OBS: { $detail }
 error-request = Falha no pedido ao OBS: { $detail }
 error-storage = Erro de armazenamento: { $detail }
+error-credential = Erro no cofre de credenciais: { $detail }
 error-notification-title = Erro do SceneDeck: { $message }
 # ui/presenters/save_error.rs: shown in place of the detail when another process holds the store lock.
 storage-busy = outra instância do SceneDeck em execução está a guardar o mesmo ficheiro; nada foi escrito, tente novamente

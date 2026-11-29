@@ -20,6 +20,7 @@ use crate::domain::connection::id::ConnectionId;
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::storage::error::StorageError;
 use crate::storage::{schema_version, xdg};
 
 mod connections;
@@ -509,7 +510,7 @@ fn migrate(config: &mut AppConfig) -> bool {
     changed
 }
 
-pub fn write_config(config: &AppConfig) -> io::Result<()> {
+pub fn write_config(config: &AppConfig) -> Result<(), StorageError> {
     write_config_to_path(&xdg::config_path(), config)
 }
 
@@ -517,14 +518,10 @@ pub fn write_config(config: &AppConfig) -> io::Result<()> {
 ///
 /// Refused with `io::ErrorKind::Unsupported` when either side comes from a
 /// newer build: this build would write back only the fields it knows, and
-/// with `io::ErrorKind::ResourceBusy` while another process saves it.
-pub fn write_config_to_path(path: &Path, config: &AppConfig) -> io::Result<()> {
+/// as [`StorageError::is_busy`] while another process saves it.
+pub fn write_config_to_path(path: &Path, config: &AppConfig) -> Result<(), StorageError> {
     if config.version > CURRENT_VERSION {
-        return Err(schema_version::refuse_newer(
-            path,
-            config.version,
-            CURRENT_VERSION,
-        ));
+        return Err(schema_version::refuse_newer(path, config.version, CURRENT_VERSION).into());
     }
     let _lock = crate::storage::lock::lock_store(path)?;
     ensure_replaceable(path)?;
@@ -532,14 +529,14 @@ pub fn write_config_to_path(path: &Path, config: &AppConfig) -> io::Result<()> {
     // discover an empty list and trigger a migration write outside the UI lane.
     let mut persisted = config.clone();
     persisted.normalize_connections();
-    let raw = serde_json::to_string_pretty(&persisted).map_err(io::Error::other)?;
+    let raw = serde_json::to_string_pretty(&persisted)?;
     crate::storage::small_file::check_size(
         raw.len() as u64,
         crate::storage::small_file::CONFIG_LIMIT,
     )?;
     // Whole-file replacement: a half-written file would be unparsable, and the
     // loaders treat unparsable as absent.
-    crate::storage::atomic::write(path, raw.as_bytes())
+    Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
 }
 
 /// Fail unless the file at `path` is absent or a config this build can
@@ -547,18 +544,18 @@ pub fn write_config_to_path(path: &Path, config: &AppConfig) -> io::Result<()> {
 ///
 /// If preserving an invalid startup file failed (or reading was refused), a
 /// defaults-based save must not silently destroy the original either.
-fn ensure_replaceable(path: &Path) -> io::Result<()> {
+fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
     match crate::storage::small_file::read_to_string(path, crate::storage::small_file::CONFIG_LIMIT)
     {
         Ok(raw) => {
             if let Some(version) = schema_version::newer_version(&raw, CURRENT_VERSION) {
-                return Err(schema_version::refuse_newer(path, version, CURRENT_VERSION));
+                return Err(schema_version::refuse_newer(path, version, CURRENT_VERSION).into());
             }
-            serde_json::from_str::<AppConfig>(&raw).map_err(io::Error::other)?;
+            serde_json::from_str::<AppConfig>(&raw)?;
             Ok(())
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error),
+        Err(error) => Err(error.into()),
     }
 }
 

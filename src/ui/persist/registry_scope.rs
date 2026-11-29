@@ -81,7 +81,7 @@ pub(crate) fn select_registry_scope(
         failed_nav.state.borrow_mut().finish_registry_load(
             generation,
             &failed_target,
-            Err(std::io::Error::other("too many pending workspace changes")),
+            Err(std::io::Error::other("too many pending workspace changes").into()),
         );
         failed_refresh();
     }

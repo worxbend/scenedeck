@@ -7,12 +7,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::error::StorageError;
 use super::registry::{read_registry_from_path, write_registry_to_path, SceneRegistry};
 use crate::domain::connection::id::ConnectionId;
 use crate::infra::sync::lock_or_recover;
 
 /// Creating a workspace past this count drops the least recently used one.
 pub(crate) const MAX_WORKSPACES: usize = 64;
+
+/// What [`StorageError::Missing`] names when the store lacks the selected key.
+const MISSING_WORKSPACE: &str = "show workspace";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(crate) struct WorkspaceKey {
@@ -40,21 +44,19 @@ impl RegistryTarget {
         }
     }
 
-    pub(crate) fn read(&self) -> io::Result<SceneRegistry> {
+    pub(crate) fn read(&self) -> Result<SceneRegistry, StorageError> {
         match self {
-            Self::File(path) => read_registry_from_path(path).map_err(io::Error::other),
+            Self::File(path) => Ok(read_registry_from_path(path)?),
             Self::Workspace { path, key } => read_store(path)?
                 .entries
                 .into_iter()
                 .find(|entry| &entry.key == key)
                 .map(|entry| entry.registry)
-                .ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::NotFound, "show workspace is missing")
-                }),
+                .ok_or(StorageError::Missing(MISSING_WORKSPACE)),
         }
     }
 
-    pub(crate) fn write(&self, registry: &SceneRegistry) -> io::Result<()> {
+    pub(crate) fn write(&self, registry: &SceneRegistry) -> Result<(), StorageError> {
         match self {
             Self::File(path) => write_registry_to_path(path, registry),
             Self::Workspace { path, key } => {
@@ -64,9 +66,7 @@ impl RegistryTarget {
                     .entries
                     .iter_mut()
                     .find(|entry| &entry.key == key)
-                    .ok_or_else(|| {
-                        io::Error::new(io::ErrorKind::NotFound, "show workspace is missing")
-                    })?;
+                    .ok_or(StorageError::Missing(MISSING_WORKSPACE))?;
                 entry.registry = registry.clone();
                 entry.last_used_unix_ms = now_unix_ms();
                 commit(path, store, |_| ())
@@ -80,7 +80,10 @@ impl RegistryTarget {
     /// A hit writes nothing, so it takes no store lock; its use is recorded by
     /// the next store write. A miss checks again under the lock, so a creation
     /// never races another process.
-    pub(crate) fn load_or_create(&self, legacy: Option<&Path>) -> io::Result<LoadedWorkspace> {
+    pub(crate) fn load_or_create(
+        &self,
+        legacy: Option<&Path>,
+    ) -> Result<LoadedWorkspace, StorageError> {
         let Self::Workspace { path, key } = self else {
             return self.read().map(LoadedWorkspace::kept);
         };
@@ -94,7 +97,7 @@ impl RegistryTarget {
         }
         let registry = match legacy.filter(|_| store.legacy_owner.is_none()) {
             Some(source) => {
-                let registry = read_registry_from_path(source).map_err(io::Error::other)?;
+                let registry = read_registry_from_path(source)?;
                 store.legacy_owner = Some(key.clone());
                 registry
             }
@@ -223,7 +226,7 @@ fn commit<T>(
     path: &Path,
     mut store: WorkspaceStore,
     edit: impl FnOnce(&mut WorkspaceStore) -> T,
-) -> io::Result<T> {
+) -> Result<T, StorageError> {
     let reads: Vec<RecentRead> = lock_or_recover(&RECENT_READS)
         .iter()
         .filter(|read| read.path == path)
@@ -246,21 +249,21 @@ fn now_unix_ms() -> u64 {
         })
 }
 
-fn read_store(path: &Path) -> io::Result<WorkspaceStore> {
+fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {
     let raw =
         match super::small_file::read_to_string(path, super::small_file::WORKSPACE_STORE_LIMIT) {
             Ok(raw) => raw,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 return Ok(WorkspaceStore::default())
             }
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.into()),
         };
-    let store: WorkspaceStore = serde_json::from_str(&raw).map_err(io::Error::other)?;
+    let store: WorkspaceStore = serde_json::from_str(&raw)?;
     validate(&store)?;
     Ok(store)
 }
 
-fn validate(store: &WorkspaceStore) -> io::Result<()> {
+fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
     let mut keys = std::collections::HashSet::new();
     if store.version != 1
         || store.entries.iter().any(|entry| {
@@ -270,19 +273,18 @@ fn validate(store: &WorkspaceStore) -> io::Result<()> {
                 || !keys.insert(&entry.key)
         })
     {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
+        return Err(StorageError::Invalid(
             "unsupported or invalid show workspace store",
         ));
     }
     Ok(())
 }
 
-fn write_store(path: &Path, store: &WorkspaceStore) -> io::Result<()> {
+fn write_store(path: &Path, store: &WorkspaceStore) -> Result<(), StorageError> {
     validate(store)?;
-    let raw = serde_json::to_vec_pretty(store).map_err(io::Error::other)?;
+    let raw = serde_json::to_vec_pretty(store)?;
     super::small_file::check_size(raw.len() as u64, super::small_file::WORKSPACE_STORE_LIMIT)?;
-    super::atomic::write(path, &raw)
+    Ok(super::atomic::write(path, &raw)?)
 }
 
 #[cfg(test)]
@@ -450,8 +452,8 @@ mod tests {
         let create = workspace(&path, "Gaming").load_or_create(None).unwrap_err();
         let reopened = podcast.load_or_create(None).unwrap();
 
-        assert!(crate::storage::lock::is_busy(&write));
-        assert!(crate::storage::lock::is_busy(&create));
+        assert!(write.is_busy());
+        assert!(create.is_busy());
         assert!(reopened.evicted.is_empty());
         assert_eq!(std::fs::read(&path).unwrap(), before);
         drop(other_process);
@@ -597,10 +599,10 @@ mod tests {
 
         raw.push(b' ');
         std::fs::write(&path, &raw).unwrap();
-        assert_eq!(
-            target.read().unwrap_err().kind(),
-            io::ErrorKind::InvalidData
-        );
+        assert!(matches!(
+            target.read().unwrap_err(),
+            StorageError::Io(error) if error.kind() == io::ErrorKind::InvalidData
+        ));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

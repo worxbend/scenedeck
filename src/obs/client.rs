@@ -91,7 +91,7 @@ impl ObsClient {
         )
         .await
         .map_err(AppError::connection)?
-        .map_err(AppError::connection)?;
+        .map_err(super::connect::failure)?;
 
         let events = client.events().map_err(AppError::connection)?;
 

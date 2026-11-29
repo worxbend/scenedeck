@@ -479,7 +479,7 @@ async fn load_config_blocking(
 ) -> Result<crate::storage::config::AppConfig, AppError> {
     tokio::task::spawn_blocking(move || dependencies.load_config())
         .await
-        .map_err(AppError::storage)?
+        .map_err(|error| AppError::storage(error.to_string()))?
 }
 
 #[cfg(test)]

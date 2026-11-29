@@ -8,6 +8,8 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 use std::time::Instant;
 
+use crate::storage::error::StorageError;
+
 type Job = Box<dyn FnOnce() + Send + 'static>;
 
 /// A dedicated FIFO worker for writes that target the same persisted file.
@@ -137,7 +139,7 @@ where
     deliver_on_main_thread(receiver, complete);
 }
 
-type ConfigWork = Box<dyn FnOnce() -> std::io::Result<()> + Send>;
+type ConfigWork = Box<dyn FnOnce() -> Result<(), StorageError> + Send>;
 
 struct ConfigBatch {
     latest: Option<ConfigWork>,
@@ -192,7 +194,9 @@ fn run_config_batch(slot: Arc<ConfigSlot>) {
 
 /// Admit a replaceable whole Config snapshot now, never via a debounce timer.
 /// Explicit `run_serialized(Config, ..)` jobs remain non-coalescible FIFO barriers.
-pub(crate) fn run_config_snapshot(work: impl FnOnce() -> std::io::Result<()> + Send + 'static) {
+pub(crate) fn run_config_snapshot(
+    work: impl FnOnce() -> Result<(), StorageError> + Send + 'static,
+) {
     let slot = CONFIG_TAIL.with(|tail| tail.borrow().upgrade());
     if let Some(slot) = slot {
         let start_worker = {
@@ -248,7 +252,7 @@ pub(crate) fn run_config_snapshot(work: impl FnOnce() -> std::io::Result<()> + S
 /// failures recorded before it; other failures stay. Returns false, and
 /// admits nothing, when no snapshot failure is waiting for a retry.
 pub(crate) fn retry_config_snapshot(
-    work: impl FnOnce() -> std::io::Result<()> + Send + 'static,
+    work: impl FnOnce() -> Result<(), StorageError> + Send + 'static,
 ) -> bool {
     let retried = CONFIG_SNAPSHOT_FAILURES.with(|failures| failures.borrow().clone());
     if retried.is_empty() {

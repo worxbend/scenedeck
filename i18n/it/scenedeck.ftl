@@ -11,8 +11,10 @@ i18n-loader-smoke-test = Localizzazione caricata.
 ## infra/error.rs — user-facing renderings of AppError. `detail` is raw
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Connessione a OBS non riuscita: { $detail }
+error-auth = Autenticazione OBS non riuscita: { $detail }
 error-request = Richiesta a OBS non riuscita: { $detail }
 error-storage = Errore di archiviazione: { $detail }
+error-credential = Errore dell'archivio credenziali: { $detail }
 error-notification-title = Errore di SceneDeck: { $message }
 # ui/presenters/save_error.rs: shown in place of the detail when another process holds the store lock.
 storage-busy = un'altra istanza di SceneDeck in esecuzione sta salvando lo stesso file; non è stato scritto nulla, riprova

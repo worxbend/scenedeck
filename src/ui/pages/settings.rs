@@ -806,7 +806,7 @@ fn save_custom_css_path(
 ///
 /// Every setting on this page writes to the same config file, so they all fail
 /// the same way and say so in the same words.
-fn report_save_failure(row: &ActionRow, err: &std::io::Error) {
+fn report_save_failure(row: &ActionRow, err: &crate::storage::error::StorageError) {
     row.set_subtitle(&fl!(
         LANGUAGE_LOADER,
         "settings-failed-to-save",

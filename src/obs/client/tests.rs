@@ -2,12 +2,67 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use futures_util::SinkExt;
 use serde_json::json;
+use tokio_websockets::{CloseCode, Message};
 
 use super::{collect_bounded_ordered, ObsClient};
+use crate::domain::test_support::endpoint;
+use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::{self, Reply};
+
+/// Hello, then close the socket with an OBS close code once Identify arrives.
+async fn close_handshake(listener: tokio::net::TcpListener, code: u16, reason: &str) {
+    let (tcp, _) = listener.accept().await.unwrap();
+    let (_, mut socket) = tokio_websockets::ServerBuilder::new()
+        .accept(tcp)
+        .await
+        .unwrap();
+    wire::send_json(
+        &mut socket,
+        &json!({"op":0,"d":{"obsWebSocketVersion":"5.5.0","rpcVersion":1}}),
+    )
+    .await;
+    let _identify = wire::read_json(&mut socket).await;
+    socket
+        .send(Message::close(
+            Some(CloseCode::try_from(code).unwrap()),
+            reason,
+        ))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_rejected_password_is_an_authentication_failure() {
+    let (listener, port) = wire::listen().await;
+    let server = tokio::spawn(close_handshake(listener, 4009, "Authentication failed."));
+
+    let Err(error) = ObsClient::connect(&endpoint::loopback(port), None).await else {
+        panic!("authentication close connected");
+    };
+
+    assert!(
+        matches!(&error, AppError::Auth(detail) if detail == "Authentication failed."),
+        "{error}"
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn any_other_handshake_close_stays_a_connection_failure() {
+    let (listener, port) = wire::listen().await;
+    let server = tokio::spawn(close_handshake(listener, 4000, "Unknown"));
+
+    let Err(error) = ObsClient::connect(&endpoint::loopback(port), None).await else {
+        panic!("handshake close connected");
+    };
+
+    assert!(matches!(error, AppError::Connection(_)), "{error}");
+    server.await.unwrap();
+}
 
 #[tokio::test]
 async fn connect_negotiates_obs_websocket_and_requests_meter_events() {

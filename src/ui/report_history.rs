@@ -194,7 +194,7 @@ fn save(state: &State, force: bool, allow_disabled: bool) {
             std::panic::catch_unwind(|| {
                 crate::storage::report_history::write(&path, &expected, &replacement)
             })
-            .unwrap_or_else(|_| Err(std::io::Error::other("Session history writer failed")))
+            .unwrap_or_else(|_| Err(std::io::Error::other("Session history writer failed").into()))
         },
         move |result| {
             let force_again = {

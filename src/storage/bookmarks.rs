@@ -1,5 +1,6 @@
 //! Explicit operator bookmarks, independent of optional automatic session history.
 
+use super::error::StorageError;
 use crate::domain::reporting::bookmark::{Bookmark, BOOKMARK_LIMIT, NAME_POLICY};
 use serde::{Deserialize, Serialize};
 use std::{io, path::Path};
@@ -27,7 +28,7 @@ impl Default for BookmarkArchive {
 }
 
 impl BookmarkArchive {
-    fn validate(&self) -> io::Result<()> {
+    fn validate(&self) -> Result<(), StorageError> {
         let mut ids = std::collections::HashSet::new();
         if self.version != 1
             || self.next_id == 0
@@ -42,8 +43,7 @@ impl BookmarkArchive {
                     || NAME_POLICY.admit(&entry.name).is_none()
             })
         {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
+            return Err(StorageError::Invalid(
                 "Invalid or unsupported bookmark archive",
             ));
         }
@@ -51,32 +51,31 @@ impl BookmarkArchive {
     }
 }
 
-pub(crate) fn read(path: &Path) -> io::Result<BookmarkArchive> {
+pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {
     let raw = match super::small_file::read_to_string(path, FILE_LIMIT) {
         Ok(raw) => raw,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(BookmarkArchive::default())
         }
-        Err(error) => return Err(error),
+        Err(error) => return Err(error.into()),
     };
-    let archive: BookmarkArchive = serde_json::from_str(&raw).map_err(io::Error::other)?;
+    let archive: BookmarkArchive = serde_json::from_str(&raw)?;
     archive.validate()?;
     Ok(archive)
 }
 
-pub(crate) fn write(path: &Path, archive: &BookmarkArchive) -> io::Result<()> {
+pub(crate) fn write(path: &Path, archive: &BookmarkArchive) -> Result<(), StorageError> {
     archive.validate()?;
     let _lock = super::lock::lock_store(path)?;
     // Refuse a corrupt or newer-format file even if it changed after startup.
     read(path)?;
-    let raw = serde_json::to_vec_pretty(archive).map_err(io::Error::other)?;
+    let raw = serde_json::to_vec_pretty(archive)?;
     if raw.len() > FILE_LIMIT {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
+        return Err(StorageError::Invalid(
             "Bookmark archive exceeds file size limit",
         ));
     }
-    super::atomic::write(path, &raw)
+    Ok(super::atomic::write(path, &raw)?)
 }
 
 #[cfg(test)]
@@ -126,7 +125,7 @@ mod tests {
 
         let refused = write(&path, &changed).unwrap_err();
 
-        assert!(crate::storage::lock::is_busy(&refused));
+        assert!(refused.is_busy());
         assert_eq!(std::fs::read(&path).unwrap(), before);
         drop(other_process);
         write(&path, &changed).unwrap();

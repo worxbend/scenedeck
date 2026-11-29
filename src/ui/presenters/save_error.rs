@@ -7,10 +7,10 @@
 use i18n_embed_fl::fl;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::storage::lock::is_busy;
+use crate::storage::error::StorageError;
 
-pub(crate) fn save_error_text(error: &std::io::Error) -> String {
-    if is_busy(error) {
+pub(crate) fn save_error_text(error: &StorageError) -> String {
+    if error.is_busy() {
         fl!(LANGUAGE_LOADER, "storage-busy")
     } else {
         error.to_string()
@@ -28,7 +28,7 @@ mod tests {
         let dir = TempDir::new("save-error-busy");
         let data = dir.path().join("config.json");
         let _other_process = lock_store(&data).unwrap();
-        let refused = lock_store(&data).err().unwrap();
+        let refused = StorageError::from(lock_store(&data).err().unwrap());
 
         assert_eq!(
             save_error_text(&refused),
@@ -38,7 +38,7 @@ mod tests {
 
     #[test]
     fn any_other_save_failure_keeps_its_own_detail() {
-        let error = std::io::Error::other("disk full");
+        let error = StorageError::from(std::io::Error::other("disk full"));
 
         assert_eq!(save_error_text(&error), "disk full");
     }

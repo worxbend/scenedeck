@@ -269,7 +269,10 @@ the Doctor rules in `domain::diagnostics::doctor`, and edge classification on
 
 `src/storage/` owns local persistence: config JSON, collection-specific show
 workspaces, legacy registry JSON,
-XDG paths, and keyring integration. The scene registry storage type
+XDG paths, and keyring integration. Store failures are
+`infra::error::StorageError` (file) and `CredentialError` (keyring), wrapped
+by `AppError` so the controller can tell a locked keyring from a bad OBS
+password. `storage::error` only adds the conversions `infra` cannot name. The scene registry storage type
 `storage::registry::SceneRegistry` is the serde representation for JSON/YAML
 and also the in-memory show curation: `AppState`, `ui::persist` and the Live
 page hold and mutate it directly. Doctor and the graph page read the domain

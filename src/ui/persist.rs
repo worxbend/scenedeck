@@ -16,6 +16,7 @@ use std::rc::{Rc, Weak};
 
 use crate::controller::state::AppState;
 use crate::storage::config::write_config;
+use crate::storage::error::StorageError;
 use crate::storage::registry::SceneRegistry;
 use crate::storage::show_workspaces::RegistryTarget;
 use crate::ui::background_io::SerialLane;
@@ -27,7 +28,7 @@ mod registry_scope;
 pub(crate) use config::{persist_config, persist_config_snapshot, persist_config_with};
 pub(crate) use registry_scope::select_registry_scope;
 
-type RegistryWrite = std::sync::Arc<dyn Fn() -> std::io::Result<()> + Send + Sync>;
+type RegistryWrite = std::sync::Arc<dyn Fn() -> Result<(), StorageError> + Send + Sync>;
 
 struct RegistryOperation {
     target: RegistryTarget,
@@ -96,7 +97,7 @@ fn confirm_registry_target_through(
         .retain(|id, operation| *id > revision || &operation.target != target);
 }
 
-fn registry_write_finished(revision: u64, covers_snapshot: bool, result: std::io::Result<()>) {
+fn registry_write_finished(revision: u64, covers_snapshot: bool, result: Result<(), StorageError>) {
     REGISTRY_WRITES.with(|writes| {
         let mut writes = writes.borrow_mut();
         match result {
@@ -327,7 +328,7 @@ pub(crate) fn reconcile_registry(nav: &NavigationContext) {
 pub(crate) fn import_registry(
     nav: &NavigationContext,
     source: std::path::PathBuf,
-    complete: impl FnOnce(std::io::Result<()>) + 'static,
+    complete: impl FnOnce(Result<(), StorageError>) + 'static,
 ) -> bool {
     if !nav.registry_is_current() {
         return false;
@@ -351,7 +352,7 @@ fn import_registry_to_target(
     source: std::path::PathBuf,
     target: RegistryTarget,
     publish: impl FnOnce(SceneRegistry) + 'static,
-    complete: impl FnOnce(std::io::Result<()>) + 'static,
+    complete: impl FnOnce(Result<(), StorageError>) + 'static,
 ) -> bool {
     let Some(guard) = begin_registry_import() else {
         return false;
@@ -381,7 +382,7 @@ fn import_registry_to_target(
             }
             Err(error) => {
                 drop(guard);
-                complete(Err(error));
+                complete(Err(error.into()));
             }
         },
     );

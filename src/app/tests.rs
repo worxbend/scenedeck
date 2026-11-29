@@ -319,7 +319,8 @@ fn native_config_write_error_requires_an_explicit_close_decision() {
             Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "fixture Config write refused",
-            ))
+            )
+            .into())
         });
         let visible_dialog = || {
             gtk4::Window::list_toplevels()

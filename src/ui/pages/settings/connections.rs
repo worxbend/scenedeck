@@ -17,7 +17,10 @@ use crate::{
         id::ConnectionId,
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
-    storage::config::{AppConfig, ObsConfig, SavedConnection},
+    storage::{
+        config::{AppConfig, ObsConfig, SavedConnection},
+        error::StorageError,
+    },
     ui::{navigation::NavigationContext, persist::persist_config_with, string_list},
 };
 
@@ -162,7 +165,7 @@ impl Editor {
         );
     }
 
-    fn report_save(&self, result: std::io::Result<()>) {
+    fn report_save(&self, result: Result<(), StorageError>) {
         if let Some(status) = self.status.upgrade() {
             match result {
                 Ok(()) => status.set_subtitle(&fl!(LANGUAGE_LOADER, "settings-saved")),
