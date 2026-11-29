@@ -46,6 +46,13 @@ impl LinearGain {
     pub fn fader_level(self) -> VolumeDb {
         self.to_db().fader_level()
     }
+
+    /// Whether OBS holds both gains as the same value. OBS keeps gain at
+    /// single precision, so a gain read back matches the one sent only to
+    /// f32 precision, even when SceneDeck stored it as f64.
+    pub fn matches_at_obs_precision(self, other: Self) -> bool {
+        self.0 as f32 == other.0 as f32
+    }
 }
 
 impl From<LinearGain> for f64 {
@@ -190,6 +197,14 @@ mod tests {
         assert_eq!(fader(-120.0), -100.0);
         assert_eq!(slider(2.0), 0.0);
         assert_eq!(slider(0.0), -100.0);
+    }
+
+    #[test]
+    fn gains_match_when_obs_single_precision_cannot_tell_them_apart() {
+        let sent = LinearGain::new(0.1);
+        let read_back = LinearGain::new(f64::from(0.1_f32));
+        assert!(sent.matches_at_obs_precision(read_back));
+        assert!(!sent.matches_at_obs_precision(LinearGain::new(0.1001)));
     }
 
     #[test]

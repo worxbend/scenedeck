@@ -1,5 +1,6 @@
 //! A reviewed intent and factual per-input results, independent of the editor.
 use super::*;
+use crate::domain::audio::gain::LinearGain;
 use crate::domain::kernel::scope::ScopeBinding;
 use std::time::{Duration, Instant};
 
@@ -40,12 +41,13 @@ impl PresetPlan {
     }
 }
 impl PresetInput {
-    /// OBS and obws expose audio gain as f32, including values imported as f64.
+    /// Gains compare at OBS precision, including values imported as f64.
     pub fn same_values(&self, other: &Self) -> bool {
+        let gain = |input: &Self| LinearGain::new(f64::from(input.gain));
         self.target
             .matches(&other.target.name, other.target.uuid.as_deref())
             && self.muted == other.muted
-            && f64::from(self.gain) as f32 == f64::from(other.gain) as f32
+            && gain(self).matches_at_obs_precision(gain(other))
     }
 }
 

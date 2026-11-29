@@ -676,7 +676,9 @@ when the window closes.
 `domain::audio::preset::run` separates immutable reviewed intent from per-input
 results. The UI admits one fresh review through NavigationContext/AppCommand;
 `controller::workspace::audio_presets` owns one sequential session-scoped worker.
-It resolves current identities and checks previewed values before writing. Mute
+It resolves current identities and checks previewed values before writing; gains
+compare with `LinearGain::matches_at_obs_precision`, because OBS keeps gain at
+single precision. Mute
 precedes gain when muting; gain is acknowledged and read back before unmuting.
 The adapter writes the saved linear multiplier without routing it through the
 fader's narrower dB range. Each property has a lifecycle operation lease carrying
