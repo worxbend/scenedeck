@@ -114,7 +114,7 @@ pub(crate) fn format_finding(finding: DoctorFinding) -> Diagnostic {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::{BTreeMap, HashMap};
+    use std::collections::HashMap;
 
     use crate::domain::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};
     use crate::domain::diagnostics::doctor;
@@ -273,12 +273,10 @@ mod tests {
             .collect(),
             Default::default(),
         );
-        let graph = SceneGraph {
-            edges: BTreeMap::from([
-                ("P".into(), vec!["R".into(), "D".into()]),
-                ("M".into(), vec!["M".into()]),
-            ]),
-        };
+        let graph = SceneGraph::from_edges([
+            ("P".into(), vec!["R".into(), "D".into()]),
+            ("M".into(), vec!["M".into()]),
+        ]);
         let diagnostics = run(&inventory, &registry, &graph);
         use DiagnosticSeverity::{Error, Info, Warning};
         let expected = [
@@ -441,7 +439,7 @@ mod tests {
         let registry = registry([("Mod", SceneRole::Module), ("Main", SceneRole::Primary)]);
 
         let mut graph = SceneGraph::default();
-        graph.edges.insert("Mod".into(), vec!["Main".into()]);
+        graph.insert_edge("Mod".into(), "Main".into());
 
         let diags = run(&inventory, &registry, &graph);
         assert!(diags.iter().any(|d| d.severity == DiagnosticSeverity::Error
@@ -458,7 +456,7 @@ mod tests {
         let registry = registry([("Main", SceneRole::Primary), ("Camera", SceneRole::Raw)]);
 
         let mut graph = SceneGraph::default();
-        graph.edges.insert("Main".into(), vec!["Camera".into()]);
+        graph.insert_edge("Main".into(), "Camera".into());
 
         let diags = run(&inventory, &registry, &graph);
         assert!(diags
@@ -477,7 +475,7 @@ mod tests {
         let registry = registry([("Camera", SceneRole::Raw), ("Overlay", SceneRole::Module)]);
 
         let mut graph = SceneGraph::default();
-        graph.edges.insert("Camera".into(), vec!["Overlay".into()]);
+        graph.insert_edge("Camera".into(), "Overlay".into());
 
         let diags = run(&inventory, &registry, &graph);
         assert!(diags.iter().any(|d| d.severity == DiagnosticSeverity::Error
@@ -494,8 +492,8 @@ mod tests {
         let registry = registry([("A", SceneRole::Module), ("B", SceneRole::Module)]);
 
         let mut graph = SceneGraph::default();
-        graph.edges.insert("A".into(), vec!["B".into()]);
-        graph.edges.insert("B".into(), vec!["A".into()]);
+        graph.insert_edge("A".into(), "B".into());
+        graph.insert_edge("B".into(), "A".into());
 
         let diags = run(&inventory, &registry, &graph);
         assert!(diags

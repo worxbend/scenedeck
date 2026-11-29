@@ -51,22 +51,23 @@ fn program_change_moves_previous_and_invalidates_scene_audio() {
 fn topology_missing_is_distinct_from_a_successful_empty_observation() {
     let mut state = app_state();
     assert_eq!(state.topology_status, TopologyStatus::Missing);
-    assert!(state.scene_graph.edges.is_empty());
+    assert!(state.scene_graph.is_empty());
 
     state.set_topology_ready(SceneGraph::default());
     assert_eq!(state.topology_status, TopologyStatus::Ready);
-    assert!(state.scene_graph.edges.is_empty());
+    assert!(state.scene_graph.is_empty());
 }
 
 #[test]
 fn topology_failure_after_ready_retires_old_graph_evidence() {
     let mut state = app_state();
-    state.set_topology_ready(SceneGraph {
-        edges: std::collections::BTreeMap::from([("Main".into(), vec!["Child".into()])]),
-    });
+    state.set_topology_ready(SceneGraph::from_edges([(
+        "Main".into(),
+        vec!["Child".into()],
+    )]));
     state.set_topology_failed("Group could not be read".into());
 
-    assert!(state.scene_graph.edges.is_empty());
+    assert!(state.scene_graph.is_empty());
     assert_eq!(
         state.topology_status,
         TopologyStatus::Failed("Group could not be read".into())
@@ -102,17 +103,14 @@ fn topology_session_and_collection_resets_clear_every_observation_status() {
         ] {
             let mut state = app_state();
             state.topology_status = status;
-            state
-                .scene_graph
-                .edges
-                .insert("Main".into(), vec!["Child".into()]);
+            state.scene_graph.insert_edge("Main".into(), "Child".into());
             if retire_session {
                 state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
             } else {
                 state.invalidate_collection_runtime(Now::fixture(0));
             }
             assert_eq!(state.topology_status, TopologyStatus::Missing);
-            assert!(state.scene_graph.edges.is_empty());
+            assert!(state.scene_graph.is_empty());
         }
     }
 }

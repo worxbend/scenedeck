@@ -46,7 +46,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                     .iter()
                     .map(|s| s.id.clone())
                     .collect::<Vec<_>>(),
-                state.scene_graph.edges.clone(),
+                state.scene_graph.clone(),
                 state.registry.snapshot(),
                 state.show_registry.status.clone(),
                 state.topology_status.clone(),

@@ -170,7 +170,7 @@ async fn graph_flattens_groups_including_disabled_and_repeated_membership() {
         .await
         .unwrap();
     assert_eq!(graph.children("Program"), &["Debug"]);
-    assert!(!graph.edges.contains_key("Group"));
+    assert!(graph.edges().all(|(parent, _)| parent.as_str() != "Group"));
     assert_eq!(server.await.unwrap().len(), 4); // no visibility reads: topology includes disabled groups
 }
 

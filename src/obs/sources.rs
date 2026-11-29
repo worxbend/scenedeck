@@ -88,7 +88,7 @@ impl ObsClient {
     /// scene. Groups are containers, not scene-role endpoints. Any failed or
     /// over-budget read fails the graph rather than publishing a partial graph.
     pub async fn get_scene_graph(&self, scene_names: &[SceneName]) -> Result<SceneGraph, AppError> {
-        let mut graph = SceneGraph::default();
+        let mut edges = Vec::new();
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
         for scene in scene_names {
             let mut groups = HashSet::new();
@@ -114,10 +114,10 @@ impl ObsClient {
                 }
             }
             if !children.is_empty() {
-                graph.edges.insert(scene.clone(), children);
+                edges.push((scene.clone(), children));
             }
         }
-        Ok(graph)
+        Ok(SceneGraph::from_edges(edges))
     }
 
     pub(super) async fn scan_source_items(

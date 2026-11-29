@@ -220,7 +220,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `new()` admits the revision a controller event carries.
 - `program.rs`: the Program context. `program/scene.rs` holds the scene
   inventory, `program/role.rs` local scene roles, `program/graph.rs` the scene
-  dependency graph, `program/policy.rs` the `GraphDependencyPolicy` that says
+  dependency graph (built with `SceneGraph::from_edges` and read through
+  `edges()` and `children()`), `program/policy.rs` the `GraphDependencyPolicy` that says
   which roles may nest which and classifies each graph edge against it, and
   `program/hotkey.rs` Live scene-shortcut preferences, slot numbering, and the key symbols and modifier sets
   shortcuts are matched against. `program/studio.rs` holds `StudioState`

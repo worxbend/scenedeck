@@ -24,14 +24,34 @@ impl EdgeStatus {
 ///
 /// An edge `A → [B, C]` means scene A contains B and C as nested scene
 /// sources.  Used by the Graph page and the Doctor rule engine.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SceneGraph {
     /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
     /// order; each child list keeps the nesting order OBS reported.
-    pub edges: BTreeMap<SceneName, Vec<SceneName>>,
+    edges: BTreeMap<SceneName, Vec<SceneName>>,
 }
 
 impl SceneGraph {
+    /// A graph of each parent's children, in nesting order. A parent listed
+    /// twice keeps its last list.
+    pub fn from_edges(edges: impl IntoIterator<Item = (SceneName, Vec<SceneName>)>) -> Self {
+        Self {
+            edges: edges.into_iter().collect(),
+        }
+    }
+
+    /// Each parent with its children, parents in scene-id order.
+    pub fn edges(&self) -> impl Iterator<Item = (&SceneName, &[SceneName])> {
+        self.edges
+            .iter()
+            .map(|(parent, children)| (parent, children.as_slice()))
+    }
+
+    /// Whether no scene nests another.
+    pub fn is_empty(&self) -> bool {
+        self.edges.is_empty()
+    }
+
     /// Direct children of `scene`.
     pub fn children(&self, scene: &str) -> &[SceneName] {
         self.edges.get(scene).map(Vec::as_slice).unwrap_or(&[])
@@ -40,6 +60,25 @@ impl SceneGraph {
     /// One representative cyclic edge per scene, using a linear iterative SCC
     /// pass followed by deterministic report sorting. No scene depth uses call stack.
     pub fn cycle_edges(&self) -> Vec<(&str, &str)> {
+        let reverse = self.reverse_adjacency();
+        let order = self.finish_order(reverse.keys().copied());
+        let components = Components::new(order, &reverse);
+        let mut cycles: Vec<_> = self
+            .edges
+            .iter()
+            .filter_map(|(parent, children)| {
+                let child = children
+                    .iter()
+                    .find(|child| components.cyclic(parent, child))?;
+                Some((parent.as_str(), child.as_str()))
+            })
+            .collect();
+        cycles.sort_unstable();
+        cycles
+    }
+
+    /// The parents of every scene that appears in an edge, as either end.
+    fn reverse_adjacency(&self) -> HashMap<&str, Vec<&str>> {
         let mut reverse: HashMap<&str, Vec<&str>> = HashMap::new();
         for (parent, children) in &self.edges {
             reverse.entry(parent).or_default();
@@ -47,9 +86,14 @@ impl SceneGraph {
                 reverse.entry(child).or_default().push(parent);
             }
         }
+        reverse
+    }
+
+    /// Every scene reachable from `roots`, in depth-first finishing order.
+    fn finish_order<'a>(&'a self, roots: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
         let mut visited = HashSet::new();
         let mut order = Vec::new();
-        for &root in reverse.keys() {
+        for root in roots {
             let mut stack = vec![(root, false)];
             while let Some((node, finished)) = stack.pop() {
                 if finished {
@@ -68,36 +112,54 @@ impl SceneGraph {
                 );
             }
         }
-        let mut component = HashMap::new();
+        order
+    }
+}
+
+#[cfg(test)]
+impl SceneGraph {
+    /// Record that `parent` nests `child`, after the children it already has.
+    pub fn insert_edge(&mut self, parent: SceneName, child: SceneName) {
+        self.edges.entry(parent).or_default().push(child);
+    }
+}
+
+/// Strongly connected components: the component of each scene and the size
+/// of each component.
+struct Components<'a> {
+    of: HashMap<&'a str, usize>,
+    sizes: Vec<usize>,
+}
+
+impl<'a> Components<'a> {
+    /// Walk the reverse edges from each scene in reverse finishing order.
+    fn new(order: Vec<&'a str>, reverse: &HashMap<&'a str, Vec<&'a str>>) -> Self {
+        let mut of = HashMap::new();
         let mut sizes = Vec::new();
         for root in order.into_iter().rev() {
-            if component.contains_key(root) {
+            if of.contains_key(root) {
                 continue;
             }
             let id = sizes.len();
             let mut size = 0;
             let mut stack = vec![root];
             while let Some(node) = stack.pop() {
-                if component.contains_key(node) {
+                if of.contains_key(node) {
                     continue;
                 }
-                component.insert(node, id);
+                of.insert(node, id);
                 size += 1;
                 stack.extend(reverse[node].iter().copied());
             }
             sizes.push(size);
         }
-        let mut cycles = Vec::new();
-        for (parent, children) in &self.edges {
-            let id = component[parent.as_str()];
-            if let Some(child) = children.iter().find(|child| {
-                component[child.as_str()] == id && (sizes[id] > 1 || *child == parent)
-            }) {
-                cycles.push((parent.as_str(), child.as_str()));
-            }
-        }
-        cycles.sort_unstable();
-        cycles
+        Self { of, sizes }
+    }
+
+    /// Whether the edge `parent → child` lies on a cycle.
+    fn cyclic(&self, parent: &str, child: &str) -> bool {
+        let id = self.of[parent];
+        self.of[child] == id && (self.sizes[id] > 1 || child == parent)
     }
 }
 
@@ -117,16 +179,14 @@ mod tests {
     fn iterative_components_handle_long_chains_and_disconnected_cycles() {
         let mut graph = SceneGraph::default();
         for index in 0..20_000 {
-            graph.edges.insert(
-                index.to_string().into(),
-                vec![(index + 1).to_string().into()],
-            );
+            graph.insert_edge(index.to_string().into(), (index + 1).to_string().into());
         }
         assert!(graph.cycle_edges().is_empty());
-        graph.edges.insert("20000".into(), vec!["19999".into()]);
-        graph.edges.insert("Self".into(), vec!["Self".into()]);
-        graph.edges.insert("A".into(), vec!["B".into(), "B".into()]);
-        graph.edges.insert("B".into(), vec!["A".into()]);
+        graph.insert_edge("20000".into(), "19999".into());
+        graph.insert_edge("Self".into(), "Self".into());
+        graph.insert_edge("A".into(), "B".into());
+        graph.insert_edge("A".into(), "B".into());
+        graph.insert_edge("B".into(), "A".into());
         assert_eq!(
             graph.cycle_edges(),
             vec![
@@ -146,17 +206,12 @@ mod tests {
             for parent in 0..3 {
                 for child in 0..3 {
                     if mask & (1 << (parent * 3 + child)) != 0 {
-                        graph
-                            .edges
-                            .entry(parent.to_string().into())
-                            .or_default()
-                            .push(child.to_string().into());
+                        graph.insert_edge(parent.to_string().into(), child.to_string().into());
                     }
                 }
             }
             let expected: HashSet<&str> = graph
-                .edges
-                .iter()
+                .edges()
                 .filter_map(|(parent, children)| {
                     children
                         .iter()

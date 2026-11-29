@@ -86,7 +86,7 @@ fn check_edges(
     graph: &SceneGraph,
     findings: &mut Vec<DoctorFinding>,
 ) {
-    for (parent, children) in &graph.edges {
+    for (parent, children) in graph.edges() {
         let parent_role = registry.scene_role(parent);
         for child in children {
             let child_role = registry.scene_role(child);
@@ -401,10 +401,9 @@ mod tests {
             },
         );
         let mut graph = SceneGraph::default();
-        graph.edges.insert(
-            "P".into(),
-            vec!["D".into(), "R".into(), "M".into(), "Unknown".into()],
-        );
+        for child in ["D", "R", "M", "Unknown"] {
+            graph.insert_edge("P".into(), child.into());
+        }
         assert_eq!(
             evaluate(&inventory, &registry, &graph),
             vec![
@@ -425,11 +424,12 @@ mod tests {
     #[test]
     fn self_cycle_and_disconnected_cycles_keep_representative_order() {
         let mut graph = SceneGraph::default();
-        graph.edges.insert("Self".into(), vec!["Self".into()]);
-        graph.edges.insert("A".into(), vec!["B".into(), "B".into()]);
-        graph.edges.insert("B".into(), vec!["A".into()]);
-        graph.edges.insert("C".into(), vec!["D".into()]);
-        graph.edges.insert("D".into(), vec!["C".into()]);
+        graph.insert_edge("Self".into(), "Self".into());
+        graph.insert_edge("A".into(), "B".into());
+        graph.insert_edge("A".into(), "B".into());
+        graph.insert_edge("B".into(), "A".into());
+        graph.insert_edge("C".into(), "D".into());
+        graph.insert_edge("D".into(), "C".into());
         let registry = registry(["A", "B", "C", "D", "Self"].map(|name| (name, SceneRole::Module)));
         let inventory = SceneInventory {
             scenes: ["A", "B", "C", "D", "Self"].map(scene).into(),
@@ -583,9 +583,7 @@ mod tests {
         for _launch in 0..2 {
             let edges =
                 freshly_seeded(parents.map(|parent| (parent, vec!["D2".into(), "D1".into()])));
-            let graph = SceneGraph {
-                edges: edges.into_iter().collect(),
-            };
+            let graph = SceneGraph::from_edges(edges);
             assert_eq!(evaluate(&inventory, &registry, &graph), expected);
         }
     }
@@ -623,9 +621,7 @@ mod tests {
                 scenes: ["P", "C"].map(scene).into(),
                 ..Default::default()
             };
-            let graph = SceneGraph {
-                edges: BTreeMap::from([("P".into(), vec!["C".into()])]),
-            };
+            let graph = SceneGraph::from_edges([("P".into(), vec!["C".into()])]);
             assert_eq!(
                 evaluate(&inventory, &registry, &graph),
                 vec![finding(severity, "P", kind)]

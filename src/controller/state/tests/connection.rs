@@ -27,9 +27,10 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         });
     state.scene_inventory.current_id = Some("A".into());
     state.scene_inventory.previous_id = Some("Previous".into());
-    state.set_topology_ready(SceneGraph {
-        edges: std::collections::BTreeMap::from([("A".into(), vec!["Nested".into()])]),
-    });
+    state.set_topology_ready(SceneGraph::from_edges([(
+        "A".into(),
+        vec!["Nested".into()],
+    )]));
     state.audio_inputs = vec![input("Mic")];
     state.set_audio_levels_at(
         vec![input_levels_from_mul("Mic".into(), &[[0.5; 3]])],
@@ -98,7 +99,7 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     assert!(state.scene_inventory.scenes.is_empty());
     assert_eq!(state.scene_inventory.current_id, None);
     assert_eq!(state.scene_inventory.previous_id, None);
-    assert!(state.scene_graph.edges.is_empty());
+    assert!(state.scene_graph.is_empty());
     assert_eq!(state.topology_status, TopologyStatus::Missing);
     assert!(state.audio_inputs.is_empty() && state.audio_levels.is_empty());
     assert!(state.mixer_audio_refresh.loaded.is_none());

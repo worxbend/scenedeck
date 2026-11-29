@@ -136,8 +136,7 @@ fn native_external_row_names_remain_literal_without_markup_or_links() {
             state.scene_inventory.current_id = Some(name.into());
             state
                 .scene_graph
-                .edges
-                .insert(name.into(), vec!["Child <i>&</i>".into()]);
+                .insert_edge(name.into(), "Child <i>&</i>".into());
             let graph = state.scene_graph.clone();
             state.set_topology_ready(graph);
         }

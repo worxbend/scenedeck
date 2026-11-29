@@ -52,7 +52,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                     .iter()
                     .map(|s| s.id.clone())
                     .collect::<Vec<_>>(),
-                state.scene_graph.edges.clone(),
+                state.scene_graph.clone(),
                 state.registry.snapshot(),
                 state.show_registry.status.clone(),
                 state.topology_status.clone(),
@@ -82,7 +82,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
         return;
     }
 
-    if graph.edges.is_empty() && inventory.scenes.is_empty() {
+    if graph.is_empty() && inventory.scenes.is_empty() {
         container.append(&status_page(
             "view-grid-symbolic",
             &fl!(LANGUAGE_LOADER, "topology-empty-title"),
@@ -140,7 +140,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     list.add_css_class("boxed-list");
     let mut scenes = BTreeSet::new();
     scenes.extend(inventory.scenes.iter().map(|scene| scene.id.clone()));
-    for (parent, children) in &graph.edges {
+    for (parent, children) in graph.edges() {
         scenes.insert(parent.clone());
         scenes.extend(children.iter().cloned());
     }
@@ -296,7 +296,7 @@ impl GraphModel {
             .iter()
             .map(|scene| scene.id.clone())
             .collect();
-        for (parent, children) in &graph.edges {
+        for (parent, children) in graph.edges() {
             node_ids.insert(parent.clone());
             for child in children {
                 node_ids.insert(child.clone());
@@ -320,7 +320,7 @@ impl GraphModel {
             .collect();
 
         let mut edge_pairs = BTreeSet::new();
-        for (parent, children) in &graph.edges {
+        for (parent, children) in graph.edges() {
             for child in children {
                 if let (Some(&from), Some(&to)) = (index_by_id.get(parent), index_by_id.get(child))
                 {
@@ -785,7 +785,6 @@ impl Palette {
 mod tests {
     use super::*;
     use crate::infra::clock::Now;
-    use std::collections::BTreeMap;
 
     use crate::domain::connection::status::ObsStatus;
     use crate::domain::curation::snapshot::SceneMetadata;
@@ -889,9 +888,7 @@ mod tests {
 
     #[test]
     fn graph_model_counts_edge_statuses_from_registry_policy() {
-        let graph = SceneGraph {
-            edges: BTreeMap::from([("Main".into(), vec!["Module".into(), "Raw".into()])]),
-        };
+        let graph = SceneGraph::from_edges([("Main".into(), vec!["Module".into(), "Raw".into()])]);
         let inventory = inventory(["Main", "Module", "Raw"]);
         let registry = registry([
             ("Main", SceneRole::Primary),
