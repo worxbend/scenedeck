@@ -2,9 +2,11 @@
 
 use super::AppState;
 use crate::domain::{
-    diagnostics::health::{AlertKind, AlertPhase},
+    connection::status::ObsStatus,
     outputs::{output::OutputKind, output_result::OutputResult},
-    reporting::session_report::{ReportEvent, ReportSample, SessionReport},
+    reporting::session_report::{
+        HealthAlertKind, HealthPhase, ReportEndReason, ReportEvent, ReportSample, SessionReport,
+    },
     revision::Generation,
 };
 use crate::infra::clock::Now;
@@ -17,7 +19,7 @@ use std::{
 const MEMORY_LIMIT: usize = 8;
 #[cfg(test)]
 mod tests;
-type HealthKey = (String, Option<String>, Option<u64>);
+type HealthKey = (HealthAlertKind, Option<String>, Option<u64>);
 
 /// Identifies only the observation interval stopped for a pending app exit.
 #[derive(Debug, Clone)]
@@ -35,7 +37,7 @@ pub(crate) struct ReportsState {
     outputs: BTreeMap<u64, OutputResult>,
     scene: Option<(Option<String>, Option<String>)>,
     sample_at: Option<Instant>,
-    health: BTreeMap<HealthKey, AlertPhase>,
+    health: BTreeMap<HealthKey, HealthPhase>,
     generations: BTreeMap<u64, String>,
     next_run: Generation,
 }
@@ -62,8 +64,17 @@ impl ReportsState {
     }
 }
 
+/// Why resetting the session to `status` ends its open report.
+pub(super) fn end_reason(status: &ObsStatus) -> ReportEndReason {
+    match status {
+        ObsStatus::Disconnected => ReportEndReason::Disconnected,
+        ObsStatus::Error(_) => ReportEndReason::ConnectionError,
+        ObsStatus::Connecting | ObsStatus::Connected { .. } => ReportEndReason::Reconnected,
+    }
+}
+
 impl AppState {
-    pub(crate) fn prepare_report_exit(&mut self, reason: &str, now: Now) -> Option<ReportExit> {
+    pub(crate) fn prepare_report_exit(&mut self, now: Now) -> Option<ReportExit> {
         use crate::domain::outputs::output_result::OutputResultStatus;
         self.collect_report(now);
         let baseline = self.reports.output_baseline;
@@ -85,7 +96,7 @@ impl AppState {
         report.push(
             now.unix_ms,
             ReportEvent::Ended {
-                reason: reason.into(),
+                reason: ReportEndReason::ExitRequested,
             },
         );
         report.ended_unix_ms = Some(now.unix_ms);
@@ -205,15 +216,10 @@ impl AppState {
         });
     }
 
-    pub(crate) fn finish_report(&mut self, reason: &str, now: Now) {
+    pub(crate) fn finish_report(&mut self, reason: ReportEndReason, now: Now) {
         self.collect_report(now);
         if let Some(report) = self.reports.current() {
-            report.push(
-                now.unix_ms,
-                ReportEvent::Ended {
-                    reason: reason.into(),
-                },
-            );
+            report.push(now.unix_ms, ReportEvent::Ended { reason });
             report.ended_unix_ms = Some(now.unix_ms);
             self.reports.revision.advance();
             self.stage_report_history();
@@ -332,36 +338,23 @@ impl AppState {
         }
         let mut alerts = BTreeMap::new();
         for alert in self.health.alerts(instant) {
-            let (kind, input) = match alert.kind {
-                AlertKind::ConnectionLost => ("connection_lost", None),
-                AlertKind::StreamStopped => ("stream_stopped", None),
-                AlertKind::RecordStopped => ("record_stopped", None),
-                AlertKind::NetworkDrops => ("network_drops", None),
-                AlertKind::RenderOverload => ("render_overload", None),
-                AlertKind::EncoderOverload => ("encoder_overload", None),
-                AlertKind::LowDisk => ("low_disk", None),
-                AlertKind::AudioSilence(index) => {
-                    ("audio_silence", Some(self.health.audio.name(index)))
-                }
-                AlertKind::AudioClipping(index) => {
-                    ("audio_clipping", Some(self.health.audio.name(index)))
-                }
-            };
-            alerts.insert((kind.to_owned(), input, alert.event_id), alert.phase);
+            let input = alert
+                .kind
+                .audio_index()
+                .map(|index| self.health.audio.name(index));
+            alerts.insert(
+                (alert.kind.into(), input, alert.event_id),
+                alert.phase.into(),
+            );
         }
-        for ((kind, input, id), phase) in &alerts {
-            if reports.health.get(&(kind.clone(), input.clone(), *id)) != Some(phase) {
-                let phase = match phase {
-                    AlertPhase::Active => "active",
-                    AlertPhase::Recovering => "recovering",
-                    AlertPhase::Unobserved => "unobserved",
-                };
+        for (key @ (kind, input, _), phase) in &alerts {
+            if reports.health.get(key) != Some(phase) {
                 reports.push(
                     unix_ms,
                     ReportEvent::Health {
-                        kind: kind.clone(),
+                        kind: *kind,
                         input: input.clone(),
-                        phase: Some(phase.into()),
+                        phase: Some(*phase),
                     },
                 );
             }

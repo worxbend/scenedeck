@@ -6,6 +6,7 @@ use super::{
 };
 use crate::{
     controller::state::AppState,
+    domain::reporting::session_report::ReportEndReason,
     infra::{clock::Now, i18n::LANGUAGE_LOADER},
 };
 use adw::prelude::*;
@@ -54,15 +55,11 @@ impl ExitCheckpoint {
     }
 
     pub(crate) fn prepare(&mut self) {
-        let now = Now::capture();
-        if let Some(marker) = self
-            .state
-            .borrow_mut()
-            .prepare_report_exit(&fl!(LANGUAGE_LOADER, "history-exit-requested"), now)
-        {
+        let state = &self.state;
+        if let Some(marker) = state.borrow_mut().prepare_report_exit(Now::capture()) {
             self.report = Some(marker);
         }
-        save(&self.state, true, false);
+        save(state, true, false);
     }
 
     /// Reconcile a connection/terminal event received while the first write ran.
@@ -108,7 +105,7 @@ pub(crate) fn finish_for_shutdown() {
             .invalidate(now.unix_ms);
         state
             .borrow_mut()
-            .finish_report(&fl!(LANGUAGE_LOADER, "history-app-closed"), now);
+            .finish_report(ReportEndReason::AppClosed, now);
         save(&state, true, false);
     }
 }

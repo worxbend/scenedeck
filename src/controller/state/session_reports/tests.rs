@@ -3,6 +3,7 @@ use crate::{
     controller::event::AppEvent,
     domain::{
         connection::status::ObsStatus,
+        diagnostics::health::AlertKind,
         obs::ConnectionInfo,
         outputs::output_result::{OutputResultKind, OutputResultStatus},
         reporting::activity::{ActivityOrigin, ActivityRecord},
@@ -55,13 +56,9 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
         state.workflow_scope(),
         10,
     );
-    let marker = state
-        .prepare_report_exit("exit requested", Now::fixture(0))
-        .unwrap();
+    let marker = state.prepare_report_exit(Now::fixture(0)).unwrap();
     let report_id = state.reports.entries.back().unwrap().id.clone();
-    assert!(state
-        .prepare_report_exit("duplicate close", Now::fixture(0))
-        .is_none());
+    assert!(state.prepare_report_exit(Now::fixture(0)).is_none());
     assert!(state.reports.entries.back().unwrap().events.iter().any(|record|
         matches!(&record.event, ReportEvent::Output(result) if result.id == request && result.status == OutputResultStatus::Unconfirmed)));
     assert_eq!(
@@ -90,9 +87,7 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
 fn cancelled_exit_cannot_reopen_a_retired_connection_report() {
     let mut state = state();
     connect(&mut state, "first");
-    let marker = state
-        .prepare_report_exit("exit requested", Now::fixture(0))
-        .unwrap();
+    let marker = state.prepare_report_exit(Now::fixture(0)).unwrap();
     state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
     state.resume_report_exit(&marker, "cancel after disconnect", Now::fixture(0));
     assert!(state.reports.entries[0].ended_unix_ms.is_some());
@@ -352,13 +347,59 @@ fn health_disappearance_is_not_a_claim_of_recovery() {
         .events
         .iter()
         .filter_map(|record| match &record.event {
-            ReportEvent::Health { kind, phase, .. } => Some((kind.as_str(), phase.as_deref())),
+            ReportEvent::Health { kind, phase, .. } => Some((*kind, *phase)),
             _ => None,
         })
         .collect();
     assert_eq!(
         alerts,
-        [("network_drops", Some("active")), ("network_drops", None)]
+        [
+            (HealthAlertKind::NetworkDrops, Some(HealthPhase::Active)),
+            (HealthAlertKind::NetworkDrops, None)
+        ]
+    );
+}
+
+/// The reason recorded when `end` finishes a connected session's report.
+fn end_reason_after(end: impl FnOnce(&mut AppState)) -> Option<ReportEndReason> {
+    let mut state = state();
+    connect(&mut state, "podcast");
+    end(&mut state);
+    state.reports.entries[0]
+        .events
+        .iter()
+        .find_map(|record| match &record.event {
+            ReportEvent::Ended { reason } => Some(reason.clone()),
+            _ => None,
+        })
+}
+
+#[test]
+fn a_finished_report_stores_the_code_for_why_it_ended_not_a_label() {
+    let reset = |status: ObsStatus| {
+        end_reason_after(|state| state.reset_obs_session(status, Now::fixture(0)))
+    };
+    assert_eq!(
+        reset(ObsStatus::Disconnected),
+        Some(ReportEndReason::Disconnected)
+    );
+    assert_eq!(
+        reset(ObsStatus::Error("lost".into())),
+        Some(ReportEndReason::ConnectionError)
+    );
+    assert_eq!(
+        reset(ObsStatus::Connecting),
+        Some(ReportEndReason::Reconnected)
+    );
+    assert_eq!(
+        end_reason_after(|state| connect(state, "replacement")),
+        Some(ReportEndReason::Reconnected)
+    );
+    assert_eq!(
+        end_reason_after(|state| {
+            state.prepare_report_exit(Now::fixture(0));
+        }),
+        Some(ReportEndReason::ExitRequested)
     );
 }
 

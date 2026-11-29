@@ -6,7 +6,9 @@ use crate::{
         outputs::output_result::{OutputResultKind, OutputResultStatus},
         reporting::{
             activity::ActivityOrigin,
-            session_report::{ReportDocument, ReportEvent},
+            session_report::{
+                HealthAlertKind, HealthPhase, ReportDocument, ReportEndReason, ReportEvent,
+            },
         },
     },
     infra::i18n::LANGUAGE_LOADER,
@@ -139,6 +141,19 @@ fn origin(value: ActivityOrigin) -> String {
     }
 }
 
+/// Each code reads as the label reports stored before the codes existed;
+/// legacy text shows as it was stored.
+fn end_reason(reason: &ReportEndReason) -> String {
+    match reason {
+        ReportEndReason::Reconnected => fl!(LANGUAGE_LOADER, "obs-status-connecting"),
+        ReportEndReason::AppClosed => fl!(LANGUAGE_LOADER, "history-app-closed"),
+        ReportEndReason::ExitRequested => fl!(LANGUAGE_LOADER, "history-exit-requested"),
+        ReportEndReason::Disconnected => fl!(LANGUAGE_LOADER, "obs-status-disconnected"),
+        ReportEndReason::ConnectionError => fl!(LANGUAGE_LOADER, "obs-status-error"),
+        ReportEndReason::Other(text) => text.clone(),
+    }
+}
+
 fn event_text(event: &ReportEvent) -> String {
     let unknown = || fl!(LANGUAGE_LOADER, "media-time-unavailable");
     match event {
@@ -192,35 +207,33 @@ fn event_text(event: &ReportEvent) -> String {
             "reports-scene",
             scene = scene.clone().unwrap_or_else(unknown)
         ),
-        ReportEvent::Ended { reason } => {
-            fl!(LANGUAGE_LOADER, "reports-ended", reason = reason.as_str())
-        }
+        ReportEvent::Ended { reason } => fl!(
+            LANGUAGE_LOADER,
+            "reports-ended",
+            reason = end_reason(reason)
+        ),
         ReportEvent::Health { kind, input, phase } => {
-            let title = match kind.as_str() {
-                "connection_lost" => fl!(LANGUAGE_LOADER, "health-connection-lost"),
-                "stream_stopped" => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
-                "record_stopped" => fl!(LANGUAGE_LOADER, "health-record-stopped"),
-                "network_drops" => fl!(LANGUAGE_LOADER, "health-network"),
-                "render_overload" => fl!(LANGUAGE_LOADER, "health-render"),
-                "encoder_overload" => fl!(LANGUAGE_LOADER, "health-encoder"),
-                "low_disk" => fl!(LANGUAGE_LOADER, "health-disk"),
-                "audio_silence" => fl!(
-                    LANGUAGE_LOADER,
-                    "health-audio-silence",
-                    input = input.clone().unwrap_or_else(unknown)
-                ),
-                "audio_clipping" => fl!(
-                    LANGUAGE_LOADER,
-                    "health-audio-clipping",
-                    input = input.clone().unwrap_or_else(unknown)
-                ),
-                _ => unknown(),
+            let input = || input.clone().unwrap_or_else(unknown);
+            let title = match kind {
+                HealthAlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),
+                HealthAlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
+                HealthAlertKind::RecordStopped => fl!(LANGUAGE_LOADER, "health-record-stopped"),
+                HealthAlertKind::NetworkDrops => fl!(LANGUAGE_LOADER, "health-network"),
+                HealthAlertKind::RenderOverload => fl!(LANGUAGE_LOADER, "health-render"),
+                HealthAlertKind::EncoderOverload => fl!(LANGUAGE_LOADER, "health-encoder"),
+                HealthAlertKind::LowDisk => fl!(LANGUAGE_LOADER, "health-disk"),
+                HealthAlertKind::AudioSilence => {
+                    fl!(LANGUAGE_LOADER, "health-audio-silence", input = input())
+                }
+                HealthAlertKind::AudioClipping => {
+                    fl!(LANGUAGE_LOADER, "health-audio-clipping", input = input())
+                }
             };
-            let phase = match phase.as_deref() {
-                Some("active") => fl!(LANGUAGE_LOADER, "health-active"),
-                Some("recovering") => fl!(LANGUAGE_LOADER, "health-recovering"),
-                Some("unobserved") => fl!(LANGUAGE_LOADER, "health-unobserved"),
-                _ => fl!(LANGUAGE_LOADER, "reports-alert-cleared"),
+            let phase = match phase {
+                Some(HealthPhase::Active) => fl!(LANGUAGE_LOADER, "health-active"),
+                Some(HealthPhase::Recovering) => fl!(LANGUAGE_LOADER, "health-recovering"),
+                Some(HealthPhase::Unobserved) => fl!(LANGUAGE_LOADER, "health-unobserved"),
+                None => fl!(LANGUAGE_LOADER, "reports-alert-cleared"),
             };
             format!("{title} · {phase}")
         }

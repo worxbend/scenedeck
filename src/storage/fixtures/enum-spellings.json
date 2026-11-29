@@ -1,5 +1,7 @@
 {
   "ActivityOrigin": ["requested", "observed", "failed", "connection"],
+  "HealthAlertKind": ["audio_clipping", "audio_silence", "connection_lost", "encoder_overload", "low_disk", "network_drops", "record_stopped", "render_overload", "stream_stopped"],
+  "HealthPhase": ["active", "recovering", "unobserved"],
   "Language": ["system", "en", "en-gb", "de", "de-ch", "es", "it", "pl", "pt-pt", "uk"],
   "LeaderKey": ["space", "comma", "semicolon", "backslash", "grave"],
   "MixerGrouping": ["scope", "scene_path", "none"],
@@ -8,6 +10,7 @@
   "OutputKind": ["stream", "record"],
   "OutputResultKind": ["replay_save", "recording_stop", "recording_split", "recording_chapter"],
   "OutputResultStatus": ["requested", "acknowledged", "observed", "failed", "unconfirmed"],
+  "ReportEndReason": ["reconnected", "app_closed", "exit_requested", "disconnected", "connection_error"],
   "SceneHotkeyStyle": ["plain", "ctrl", "alt", "shift", "super", "ctrl-alt", "ctrl-shift", "leader"],
   "SceneRole": ["primary", "secondary", "module", "raw", "debug", "archive"],
   "ThemeMode": ["system", "light", "dark"],

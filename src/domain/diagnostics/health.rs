@@ -6,7 +6,10 @@ mod sustained;
 
 use crate::domain::{
     outputs::output::{OutputKind, OutputStatus},
-    reporting::stats::{ObsStats, StreamHealth},
+    reporting::{
+        session_report::{HealthAlertKind, HealthPhase},
+        stats::{ObsStats, StreamHealth},
+    },
 };
 use audio_alerts::AudioAlerts;
 use output_alerts::OutputAlerts;
@@ -25,12 +28,56 @@ pub(crate) enum AlertKind {
     AudioSilence(usize),
     AudioClipping(usize),
 }
+
+impl AlertKind {
+    /// The audio input an audio alert names, as an index into `AudioAlerts`.
+    pub const fn audio_index(self) -> Option<usize> {
+        match self {
+            Self::AudioSilence(index) | Self::AudioClipping(index) => Some(index),
+            Self::ConnectionLost
+            | Self::StreamStopped
+            | Self::RecordStopped
+            | Self::NetworkDrops
+            | Self::RenderOverload
+            | Self::EncoderOverload
+            | Self::LowDisk => None,
+        }
+    }
+}
+
+impl From<AlertKind> for HealthAlertKind {
+    fn from(kind: AlertKind) -> Self {
+        match kind {
+            AlertKind::ConnectionLost => Self::ConnectionLost,
+            AlertKind::StreamStopped => Self::StreamStopped,
+            AlertKind::RecordStopped => Self::RecordStopped,
+            AlertKind::NetworkDrops => Self::NetworkDrops,
+            AlertKind::RenderOverload => Self::RenderOverload,
+            AlertKind::EncoderOverload => Self::EncoderOverload,
+            AlertKind::LowDisk => Self::LowDisk,
+            AlertKind::AudioSilence(_) => Self::AudioSilence,
+            AlertKind::AudioClipping(_) => Self::AudioClipping,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AlertPhase {
     Active,
     Recovering,
     Unobserved,
 }
+
+impl From<AlertPhase> for HealthPhase {
+    fn from(phase: AlertPhase) -> Self {
+        match phase {
+            AlertPhase::Active => Self::Active,
+            AlertPhase::Recovering => Self::Recovering,
+            AlertPhase::Unobserved => Self::Unobserved,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Alert {
     pub event_id: Option<u64>,

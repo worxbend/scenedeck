@@ -132,12 +132,15 @@ fn csv(document: &ReportDocument) -> io::Result<String> {
                 values[3] = scene.clone().unwrap_or_default();
             }
             ReportEvent::Health { kind, phase, .. } => {
-                values[2] = phase.as_deref().unwrap_or("cleared").into();
-                values[3] = kind.clone();
+                values[2] = match phase {
+                    Some(phase) => json(phase)?.trim_matches('"').into(),
+                    None => "cleared".into(),
+                };
+                values[3] = json(kind)?.trim_matches('"').into();
             }
             ReportEvent::Ended { reason } => {
                 values[2] = "session_ended".into();
-                values[3] = reason.clone();
+                values[3] = reason.as_str().into();
             }
         }
         row(&mut output, &values);

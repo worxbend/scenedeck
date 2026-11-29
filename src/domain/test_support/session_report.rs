@@ -6,7 +6,7 @@ use crate::domain::{
     reporting::{
         activity::{ActivityOrigin, ActivityRecord},
         bookmark::{Bookmark, RecordingTime},
-        session_report::{ReportDocument, ReportEvent, SessionReport},
+        session_report::{ReportDocument, ReportEndReason, ReportEvent, SessionReport},
     },
 };
 
@@ -47,7 +47,7 @@ pub(crate) fn identifying_document() -> ReportDocument {
     report.push(
         22,
         ReportEvent::Ended {
-            reason: format!("{ENDPOINT} closed"),
+            reason: ReportEndReason::Other(format!("{ENDPOINT} closed")),
         },
     );
     let bookmark = Bookmark {

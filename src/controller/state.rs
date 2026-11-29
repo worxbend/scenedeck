@@ -669,7 +669,7 @@ impl AppState {
 
     /// A new session starts with unknown outputs until readback arrives.
     pub fn apply_connected(&mut self, info: ConnectionInfo, now: Now) -> ObsStatus {
-        self.finish_report(&ObsStatus::Connecting.label(), now);
+        self.finish_report(session_reports::end_reason(&ObsStatus::Connecting), now);
         self.health.connected();
         self.bookmarks.begin_session(now);
         self.invalidate_registry_selection();
@@ -771,7 +771,7 @@ impl AppState {
         self.invalidate_collection_runtime(now);
         self.workspace
             .log(ActivityOrigin::Connection, status.label(), now.unix_ms);
-        self.finish_report(&status.label(), now);
+        self.finish_report(session_reports::end_reason(&status), now);
         self.bookmarks.end_session();
         self.capabilities = ObsCapabilities::default();
         self.supported_image_formats.clear();

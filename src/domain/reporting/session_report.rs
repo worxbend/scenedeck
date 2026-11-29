@@ -48,13 +48,95 @@ pub(crate) enum ReportEvent {
         scene: Option<String>,
     },
     Health {
-        kind: String,
+        kind: HealthAlertKind,
         input: Option<String>,
-        phase: Option<String>,
+        /// `None` records that the alert disappeared, which does not imply recovery.
+        phase: Option<HealthPhase>,
     },
     Ended {
-        reason: String,
+        reason: ReportEndReason,
     },
+}
+
+/// The kind of health alert a report recorded. The audio input an alert
+/// names is stored beside it as text, so the kind keeps no input index.
+///
+/// Declared in wire-name order, so health records written in one pass keep
+/// the alphabetical order they had while the kind was stored as text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum HealthAlertKind {
+    AudioClipping,
+    AudioSilence,
+    ConnectionLost,
+    EncoderOverload,
+    LowDisk,
+    NetworkDrops,
+    RecordStopped,
+    RenderOverload,
+    StreamStopped,
+}
+
+/// The phase a recorded health alert was observed in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum HealthPhase {
+    Active,
+    Recovering,
+    Unobserved,
+}
+
+/// Why a report's observation session ended. Stored as a stable code and
+/// localized only when shown. Reports written before the codes existed hold
+/// a translated label instead; it loads as `Other` and is written back verbatim.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(from = "String")]
+pub(crate) enum ReportEndReason {
+    /// A new connection replaced the one the session observed.
+    Reconnected,
+    AppClosed,
+    ExitRequested,
+    Disconnected,
+    ConnectionError,
+    /// Free text from a report written before the codes existed.
+    Other(String),
+}
+
+impl ReportEndReason {
+    const CODED: [Self; 5] = [
+        Self::Reconnected,
+        Self::AppClosed,
+        Self::ExitRequested,
+        Self::Disconnected,
+        Self::ConnectionError,
+    ];
+
+    /// The stored text: a stable code, or legacy free text kept verbatim.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Reconnected => "reconnected",
+            Self::AppClosed => "app_closed",
+            Self::ExitRequested => "exit_requested",
+            Self::Disconnected => "disconnected",
+            Self::ConnectionError => "connection_error",
+            Self::Other(text) => text,
+        }
+    }
+}
+
+impl From<String> for ReportEndReason {
+    fn from(text: String) -> Self {
+        Self::CODED
+            .into_iter()
+            .find(|reason| reason.as_str() == text)
+            .unwrap_or(Self::Other(text))
+    }
+}
+
+impl Serialize for ReportEndReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -292,10 +374,13 @@ impl ReportDocument {
             match &mut record.event {
                 ReportEvent::Activity(activity) => scrub(&mut activity.description),
                 ReportEvent::Output(result) => result.detail.iter_mut().for_each(scrub),
-                ReportEvent::Ended { reason } => scrub(reason),
+                ReportEvent::Ended {
+                    reason: ReportEndReason::Other(text),
+                } => scrub(text),
                 ReportEvent::OutputAcknowledged { .. }
                 | ReportEvent::Scene { .. }
-                | ReportEvent::Health { .. } => {}
+                | ReportEvent::Health { .. }
+                | ReportEvent::Ended { .. } => {}
             }
         }
         for note in &mut self.bookmarks {
@@ -354,6 +439,16 @@ mod tests {
         document.redact_endpoint();
         document.redact_host_paths();
         assert_eq!(document.report.events[1], before);
+    }
+
+    #[test]
+    fn end_reason_text_without_a_code_loads_as_legacy_text_and_writes_back_verbatim() {
+        for legacy in ["Getrennt", "SceneDeck closed", "Connecting…", ""] {
+            let json = serde_json::to_string(legacy).unwrap();
+            let reason: ReportEndReason = serde_json::from_str(&json).unwrap();
+            assert_eq!(reason, ReportEndReason::Other(legacy.into()));
+            assert_eq!(serde_json::to_string(&reason).unwrap(), json);
+        }
     }
 
     #[test]

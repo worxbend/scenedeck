@@ -522,6 +522,15 @@ symlink and special-file inputs are preserved. Reload/retry keeps locally owned
 report changes while rereading disk. Explicit clear can be retried without
 resurrecting the removed reports.
 
+A session's `ended` event stores a stable `reason` code: `reconnected`,
+`app_closed`, `exit_requested`, `disconnected` or `connection_error`. The
+report viewer translates it when it shows the report, so saved history and JSON
+exports no longer change language with the locale. Reports saved by earlier
+versions hold the translated label itself; they load unchanged and show that
+text as saved. A `health` event stores the alert `kind` (for example
+`network_drops` or `audio_silence`) and its `phase` (`active`, `recovering`,
+`unobserved`, or `null` once the alert cleared, which does not imply recovery).
+
 History contains bookmark IDs, not copies of bookmark names/content. Startup
 marks reports lacking an end as interrupted with an unavailable end time. The
 original archive remains the expected disk snapshot until a write succeeds.

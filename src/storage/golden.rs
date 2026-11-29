@@ -22,6 +22,7 @@ use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus
 use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyStyle};
 use crate::domain::program::role::SceneRole;
 use crate::domain::reporting::activity::ActivityOrigin;
+use crate::domain::reporting::session_report::{HealthAlertKind, HealthPhase, ReportEndReason};
 
 /// Fail when `fixture` is not the JSON this type writes back.
 pub(super) fn json_round_trip<T>(fixture: &str)
@@ -88,6 +89,30 @@ fn persisted_enum_variants_keep_their_spelling() {
             ActivityOrigin::Connection,
         ],
     );
+    assert_spellings(
+        &mut spellings,
+        "HealthAlertKind",
+        &[
+            HealthAlertKind::AudioClipping,
+            HealthAlertKind::AudioSilence,
+            HealthAlertKind::ConnectionLost,
+            HealthAlertKind::EncoderOverload,
+            HealthAlertKind::LowDisk,
+            HealthAlertKind::NetworkDrops,
+            HealthAlertKind::RecordStopped,
+            HealthAlertKind::RenderOverload,
+            HealthAlertKind::StreamStopped,
+        ],
+    );
+    assert_spellings(
+        &mut spellings,
+        "HealthPhase",
+        &[
+            HealthPhase::Active,
+            HealthPhase::Recovering,
+            HealthPhase::Unobserved,
+        ],
+    );
     assert_spellings(&mut spellings, "Language", &Language::ALL);
     assert_spellings(&mut spellings, "LeaderKey", &LeaderKey::ALL);
     assert_spellings(&mut spellings, "MixerGrouping", &MixerGrouping::ALL);
@@ -117,6 +142,17 @@ fn persisted_enum_variants_keep_their_spelling() {
             OutputResultStatus::Observed,
             OutputResultStatus::Failed,
             OutputResultStatus::Unconfirmed,
+        ],
+    );
+    assert_spellings(
+        &mut spellings,
+        "ReportEndReason",
+        &[
+            ReportEndReason::Reconnected,
+            ReportEndReason::AppClosed,
+            ReportEndReason::ExitRequested,
+            ReportEndReason::Disconnected,
+            ReportEndReason::ConnectionError,
         ],
     );
     assert_spellings(&mut spellings, "SceneHotkeyStyle", &SceneHotkeyStyle::ALL);
