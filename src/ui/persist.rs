@@ -1,7 +1,7 @@
 //! Saving local state from GTK callbacks.
 //!
 //! Local persistence deliberately does not travel through the
-//! `AppCommand`/`AppEvent` stream (see CLAUDE.md): the config snapshot lives in
+//! `AppCommand`/`AppEvent` stream: the config snapshot lives in
 //! `AppState`, page callbacks edit it, and the blocking write goes out through
 //! `ui::background_io`. That protocol has three steps that are easy to get
 //! subtly wrong — take the borrow, edit the cached snapshot, clone it before it

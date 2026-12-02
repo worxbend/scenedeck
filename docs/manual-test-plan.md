@@ -537,8 +537,8 @@ shown after scene changes.
 ## Show workflow acceptance checks
 
 Run these on disposable setups; record actual results and unavailable prerequisites
-in `manual-test-runs.md`. Automated fixture results are recorded separately in
-`feature-program.md` and do not certify a real OBS/desktop combination.
+in `manual-test-runs.md`. Automated fixture results do not certify a real
+OBS/desktop combination.
 
 | Area | Exercise | Expected result |
 | --- | --- | --- |

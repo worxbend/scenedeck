@@ -71,10 +71,6 @@ Persistence (`storage/`), the OBS adapter (`obs/`), localization
 (`presentation/`, `infra/i18n`) and the GTK shell are technical layers, not
 contexts.
 
-Section 3 of the [review plan](../review/deep-review-2026-11-14.md) lists
-where each context lives today and its target module tree. Section 5 orders
-the moves.
-
 ### Context map today
 
 This is what the code has on 2026-11-28, before Phase 4 of the plan:

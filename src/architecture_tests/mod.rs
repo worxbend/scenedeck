@@ -1,4 +1,4 @@
-//! Fitness tests for the module boundaries described in `CLAUDE.md`.
+//! Fitness tests for the module boundaries described in `docs/architecture.md`.
 //!
 //! Each boundary here was written down before it was checked, and at least
 //! one of them had already been broken while the documentation still said
