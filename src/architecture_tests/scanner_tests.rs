@@ -1,6 +1,8 @@
+use std::path::Path;
+
 use super::scanner::{
-    line_budget, module_files, production_line_count, ratchet, source_violations, src_root,
-    Forbidden,
+    line_budget, module_files, production_line_count, ratchet, source_violations,
+    source_violations_in, src_root, violation_ratchet, Forbidden,
 };
 
 fn prefixes<'a>(names: &[&'a str]) -> Vec<Forbidden<'a>> {
@@ -189,6 +191,145 @@ mod nested {
             parent.join("production.rs"),
             parent.join("page/nested/worker.rs"),
         ]
+    );
+}
+
+#[test]
+fn scanner_resolves_self_and_super_against_the_file_module() {
+    let cases = [
+        (
+            "ui/pages/settings.rs",
+            "use super::super::window::apply_color_scheme;",
+            "crate::ui::window",
+        ),
+        (
+            "ui/pages/settings.rs",
+            "fn build(_: super::super::gtk::Widget) {}",
+            "crate::ui::gtk",
+        ),
+        (
+            "ui/pages/settings.rs",
+            "fn build() { self::rows::build(); }",
+            "crate::ui::pages::settings::rows",
+        ),
+        (
+            "ui/pages/mod.rs",
+            "use super::window::{self as shell};",
+            "crate::ui::window",
+        ),
+        (
+            "controller/state/audio_presets.rs",
+            "use super::*;",
+            "crate::controller::state",
+        ),
+        (
+            "controller/state.rs",
+            "mod audio { fn f() { super::super::lifecycle::retire(); } }",
+            "crate::controller::lifecycle",
+        ),
+        ("lib.rs", "use self::obs::client;", "crate::obs"),
+    ];
+    for (file, source, prefix) in cases {
+        assert_eq!(
+            source_violations_in(Path::new(file), source, &prefixes(&[prefix])).len(),
+            1,
+            "{file}: {source} should name {prefix}"
+        );
+    }
+}
+
+#[test]
+fn scanner_does_not_resolve_receivers_visibilities_or_other_modules() {
+    let file = Path::new("ui/pages/settings.rs");
+    let cases = [
+        ("impl Page { fn f(&self) { self.refresh(); } }", "crate"),
+        ("pub(super) fn build() {}", "crate"),
+        ("use super::super::window::x;", "crate::ui::pages"),
+        ("use rows::build;", "crate"),
+        (
+            "#[cfg(test)]\nmod tests { use super::super::window::x; }",
+            "crate",
+        ),
+    ];
+    for (source, prefix) in cases {
+        assert!(
+            source_violations_in(file, source, &prefixes(&[prefix])).is_empty(),
+            "{source} should not name {prefix}"
+        );
+    }
+}
+
+#[test]
+fn path_prefix_except_spares_only_the_allowed_subtree() {
+    let kernel_only = [Forbidden::PathPrefixExcept {
+        prefix: "crate::domain",
+        allowed: "crate::domain::kernel",
+    }];
+    let file = Path::new("domain/kernel/label.rs");
+    for source in [
+        "use super::super::audio::Level;",
+        "use crate::domain::audio::Level;",
+    ] {
+        assert_eq!(
+            source_violations_in(file, source, &kernel_only).len(),
+            1,
+            "{source}"
+        );
+    }
+    for source in [
+        "use super::identity::ObsName;",
+        "use crate::domain::kernel::identity::ObsName;",
+    ] {
+        assert!(
+            source_violations_in(file, source, &kernel_only).is_empty(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn scanner_matches_method_calls_by_name_only() {
+    let elapsed = [Forbidden::MethodCall("elapsed")];
+    for source in [
+        "fn f(at: Instant) -> bool { at.elapsed() < D }",
+        "fn f(at: Instant) -> bool {\n    at\n        .elapsed()\n        .is_zero()\n}",
+        "fn f(at: Instant) { assert!(at.elapsed() < D); }",
+        "fn f(s: &S) { s.items.iter().map(|at| at.elapsed()).count(); }",
+    ] {
+        assert_eq!(
+            source_violations(source, &elapsed).len(),
+            1,
+            "scanner missed {source}"
+        );
+    }
+    for source in [
+        "fn f(now: Instant, at: Instant) -> Duration { now.duration_since(at) }",
+        "fn f() -> Duration { elapsed() }",
+        "fn f(s: &S) -> Duration { s.elapsed }",
+        "use crate::clock::elapsed;",
+        "#[cfg(test)]\nmod tests { fn f(at: Instant) { at.elapsed(); } }",
+    ] {
+        assert!(
+            source_violations(source, &elapsed).is_empty(),
+            "scanner flagged {source}"
+        );
+    }
+}
+
+#[test]
+fn violation_ratchet_counts_production_lines_against_ceilings() {
+    let lock = [Forbidden::MethodCall("lock")];
+    let listed = violation_ratchet("infra/sync.rs", &lock, &[("infra/sync.rs", 1)]);
+    assert!(listed.is_empty(), "{listed:?}");
+    let raised = violation_ratchet("infra/sync.rs", &lock, &[("infra/sync.rs", 0)]);
+    assert!(
+        raised.iter().any(|hit| hit.contains("infra/sync.rs")),
+        "{raised:?}"
+    );
+    let unlisted = violation_ratchet("infra/sync.rs", &lock, &[]);
+    assert!(
+        unlisted.iter().any(|hit| hit.contains("infra/sync.rs")),
+        "{unlisted:?}"
     );
 }
 

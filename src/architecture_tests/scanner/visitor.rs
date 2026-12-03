@@ -1,21 +1,48 @@
-//! The syntax walk that finds forbidden paths and literals in production code.
+//! The syntax walk that finds forbidden paths, method calls and literals in
+//! production code.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use syn::parse::discouraged::Speculative;
 use syn::parse::{ParseStream, Parser};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
 use super::cfg::{test_only, visit_production};
-use super::files::{read_source, source_files};
+use super::files::{file_module, read_source, source_files};
 use super::forbidden::Forbidden;
 
 struct BoundaryVisitor<'a> {
     forbidden: &'a [Forbidden<'a>],
+    /// The module being walked, as the segments that follow `crate::`.
+    module: Vec<String>,
     lines: BTreeSet<usize>,
 }
 
 impl BoundaryVisitor<'_> {
+    /// Rewrite a leading `self::` or `super::` as the `crate::` path it names.
+    ///
+    /// Any other path is returned unchanged: it is already absolute, or it
+    /// starts at a name the scanner cannot resolve (an import or a crate).
+    fn resolve(&self, segments: &[String]) -> Vec<String> {
+        let relative = segments
+            .iter()
+            .take_while(|segment| *segment == "self" || *segment == "super")
+            .count();
+        if relative == 0 {
+            return segments.to_vec();
+        }
+        let parents = segments[..relative]
+            .iter()
+            .filter(|segment| *segment == "super")
+            .count();
+        let depth = self.module.len().saturating_sub(parents);
+        std::iter::once("crate".to_string())
+            .chain(self.module[..depth].iter().cloned())
+            .chain(segments[relative..].iter().cloned())
+            .collect()
+    }
+
     fn check_macro_tokens(&mut self, tokens: proc_macro2::TokenStream) {
         if let Ok(syntax) = syn::parse2::<syn::File>(tokens.clone()) {
             self.visit_file(&syntax);
@@ -55,6 +82,11 @@ impl BoundaryVisitor<'_> {
         }
     }
 
+    fn check_imported(&mut self, path: &[String], span: proc_macro2::Span) {
+        let resolved = self.resolve(path);
+        self.check_path(&resolved, span);
+    }
+
     fn check_import(&mut self, prefix: Vec<String>, tree: &syn::UseTree) {
         let mut prefix = prefix;
         match tree {
@@ -71,15 +103,15 @@ impl BoundaryVisitor<'_> {
                 if name.ident != "self" {
                     prefix.push(name.ident.to_string());
                 }
-                self.check_path(&prefix, name.ident.span());
+                self.check_imported(&prefix, name.ident.span());
             }
             syn::UseTree::Rename(rename) => {
                 if rename.ident != "self" {
                     prefix.push(rename.ident.to_string());
                 }
-                self.check_path(&prefix, rename.ident.span());
+                self.check_imported(&prefix, rename.ident.span());
             }
-            syn::UseTree::Glob(glob) => self.check_path(&prefix, glob.star_token.span),
+            syn::UseTree::Glob(glob) => self.check_imported(&prefix, glob.star_token.span),
         }
     }
 }
@@ -90,7 +122,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         visit_item_const(ItemConst), visit_item_enum(ItemEnum),
         visit_item_fn(ItemFn), visit_item_foreign_mod(ItemForeignMod),
         visit_item_impl(ItemImpl), visit_item_macro(ItemMacro),
-        visit_item_mod(ItemMod), visit_item_static(ItemStatic),
+        visit_item_static(ItemStatic),
         visit_item_struct(ItemStruct), visit_item_trait(ItemTrait),
         visit_item_trait_alias(ItemTraitAlias), visit_item_type(ItemType),
         visit_item_union(ItemUnion),
@@ -125,7 +157,6 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         visit_expr_loop(ExprLoop),
         visit_expr_macro(ExprMacro),
         visit_expr_match(ExprMatch),
-        visit_expr_method_call(ExprMethodCall),
         visit_expr_paren(ExprParen),
         visit_expr_path(ExprPath),
         visit_expr_range(ExprRange),
@@ -143,6 +174,29 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         visit_expr_yield(ExprYield),
     }
 
+    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
+        if !test_only(&node.attrs) {
+            self.module.push(node.ident.to_string());
+            visit::visit_item_mod(self, node);
+            self.module.pop();
+        }
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        if test_only(&node.attrs) {
+            return;
+        }
+        let method = node.method.to_string();
+        if self
+            .forbidden
+            .iter()
+            .any(|forbidden| forbidden.matches_method(&method))
+        {
+            self.lines.insert(node.method.span().start().line);
+        }
+        visit::visit_expr_method_call(self, node);
+    }
+
     fn visit_item_use(&mut self, node: &'ast syn::ItemUse) {
         if !test_only(&node.attrs) {
             self.check_import(Vec::new(), &node.tree);
@@ -157,6 +211,13 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
 
     fn visit_path(&mut self, path: &'ast syn::Path) {
         let segments: Vec<_> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+        // A lone `self` is a receiver and a lone `super` a visibility; only a
+        // longer path names an item through its module.
+        let segments = if segments.len() > 1 {
+            self.resolve(&segments)
+        } else {
+            segments
+        };
         self.check_path(&segments, path.span());
         visit::visit_path(self, path);
     }
@@ -178,13 +239,25 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
     }
 }
 
+/// Report the lines of a crate root's `source` that name a forbidden term.
 pub(in crate::architecture_tests) fn source_violations(
+    source: &str,
+    forbidden: &[Forbidden<'_>],
+) -> Vec<(usize, String)> {
+    source_violations_in(Path::new("lib.rs"), source, forbidden)
+}
+
+/// Report the lines of `source` that name a forbidden term, resolving its
+/// `self::` and `super::` paths against `file`, relative to `src/`.
+pub(in crate::architecture_tests) fn source_violations_in(
+    file: &Path,
     source: &str,
     forbidden: &[Forbidden<'_>],
 ) -> Vec<(usize, String)> {
     let syntax = syn::parse_file(source).expect("architecture scanner requires valid Rust");
     let mut visitor = BoundaryVisitor {
         forbidden,
+        module: file_module(file),
         lines: BTreeSet::new(),
     };
     visitor.visit_file(&syntax);
@@ -218,7 +291,7 @@ pub(in crate::architecture_tests) fn violations(
         })
         .flat_map(|path| {
             let source = read_source(&path);
-            source_violations(&source, forbidden)
+            source_violations_in(&path, &source, forbidden)
                 .into_iter()
                 .map(|(number, line)| format!("  {}:{}: {}", path.display(), number, line.trim()))
                 .collect::<Vec<_>>()

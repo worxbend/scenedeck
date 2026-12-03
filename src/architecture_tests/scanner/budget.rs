@@ -1,10 +1,13 @@
-//! Ceilings on what a file may hold: text matches and production lines.
+//! Ceilings on what a file may hold: text matches, forbidden lines and
+//! production lines.
 
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
 use super::cfg::test_only;
 use super::files::{read_source, source_files};
+use super::forbidden::Forbidden;
+use super::visitor::source_violations_in;
 
 /// Counts the lines that test-only items span, attributes and doc comments
 /// included. It does not descend into a test-only item, so nothing is
@@ -71,23 +74,48 @@ pub(in crate::architecture_tests) fn ratchet(
         .into_iter()
         .filter(|path| path.starts_with(scope))
         .filter_map(|path| {
-            let source = read_source(&path);
-            let count = source.matches(pattern).count();
-            if count == 0 {
-                return None;
-            }
+            let count = read_source(&path).matches(pattern).count();
             let key = path.to_str().expect("source path is utf-8");
-            match ceilings.iter().find(|(name, _)| *name == key) {
-                Some((_, ceiling)) if count <= *ceiling => None,
-                Some((_, ceiling)) => Some(format!(
-                    "  {key}: {count} occurrences of {pattern:?}, ceiling {ceiling}"
-                )),
-                None => Some(format!(
-                    "  {key}: {count} occurrences of {pattern:?}, no ceiling"
-                )),
-            }
+            ratchet_offence(key, count, &format!("occurrences of {pattern:?}"), ceilings)
         })
         .collect()
+}
+
+/// Count the production lines under `scope` that name a `forbidden` term.
+///
+/// The ceilings work as in [`ratchet`], but a line counts once however many
+/// terms it names, and test-only items never count.
+pub(in crate::architecture_tests) fn violation_ratchet(
+    scope: &str,
+    forbidden: &[Forbidden<'_>],
+    ceilings: &[(&str, usize)],
+) -> Vec<String> {
+    source_files()
+        .into_iter()
+        .filter(|path| path.starts_with(scope))
+        .filter_map(|path| {
+            let count = source_violations_in(&path, &read_source(&path), forbidden).len();
+            let key = path.to_str().expect("source path is utf-8");
+            ratchet_offence(key, count, "forbidden lines", ceilings)
+        })
+        .collect()
+}
+
+/// Judge one file's `count` of `counted` things against its ceiling row.
+fn ratchet_offence(
+    key: &str,
+    count: usize,
+    counted: &str,
+    ceilings: &[(&str, usize)],
+) -> Option<String> {
+    if count == 0 {
+        return None;
+    }
+    match ceilings.iter().find(|(name, _)| *name == key) {
+        Some((_, ceiling)) if count <= *ceiling => None,
+        Some((_, ceiling)) => Some(format!("  {key}: {count} {counted}, ceiling {ceiling}")),
+        None => Some(format!("  {key}: {count} {counted}, no ceiling")),
+    }
 }
 
 /// Check the production line count of every file under `scope`.

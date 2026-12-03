@@ -15,6 +15,23 @@ pub(super) fn read_source(path: &Path) -> String {
         .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
 }
 
+/// The module `file` defines, as the segments that follow `crate::`.
+///
+/// `ui/pages/settings.rs` and `ui/pages/settings/mod.rs` both define
+/// `ui::pages::settings`; the crate roots `lib.rs` and `main.rs` define none.
+pub(super) fn file_module(file: &Path) -> Vec<String> {
+    let mut module: Vec<String> = file
+        .with_extension("")
+        .iter()
+        .map(|component| component.to_string_lossy().into_owned())
+        .collect();
+    let root = module.len() == 1 && matches!(module[0].as_str(), "lib" | "main");
+    if root || module.last().is_some_and(|name| name == "mod") {
+        module.pop();
+    }
+    module
+}
+
 /// Production module files, including modules declared after test-only items.
 pub(super) fn source_files() -> Vec<PathBuf> {
     let root = src_root();

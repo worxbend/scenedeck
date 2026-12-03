@@ -1,6 +1,8 @@
 //! Application state takes the time it is given.
 
-use crate::architecture_tests::scanner::{source_violations, violations, Forbidden};
+use crate::architecture_tests::scanner::{
+    source_violations, violation_ratchet, violations, Forbidden,
+};
 
 const CLOCK_READS: &[Forbidden] = &[
     Forbidden::PathSuffix("Instant::now"),
@@ -9,23 +11,40 @@ const CLOCK_READS: &[Forbidden] = &[
     Forbidden::PathSuffix("Now::capture"),
 ];
 
+/// `elapsed()` reads the clock inside the call. The method is matched by
+/// name, whatever the receiver's type.
+const ELAPSED_READS: &[Forbidden] = &[
+    Forbidden::MethodCall("elapsed"),
+    Forbidden::PathSuffix("Instant::elapsed"),
+    Forbidden::PathSuffix("SystemTime::elapsed"),
+];
+
+/// Production lines that read the clock through `elapsed()` today, per file.
+/// Each one takes a `now` instead; then its row goes.
+const CLOCK_METHOD_CALLS: &[(&str, usize)] = &[("controller/state.rs", 3)];
+
 /// Application state takes the time; it never reads a clock.
 ///
 /// Reducers that read `Instant::now()` or `unix_ms()` themselves stamped
 /// one event with several times and left their tests nothing to fix. A GTK
-/// entry point captures `infra::clock::Now` once and passes it in. The two
+/// entry point captures `infra::clock::Now` once and passes it in.
+/// `elapsed()` reads already in the tree are held to
+/// [`CLOCK_METHOD_CALLS`]; a file without a row may hold none. The two
 /// scopes cover `state.rs` and the `state/` directory, because
 /// `Path::starts_with` matches whole components.
 #[test]
 fn app_state_never_reads_a_clock() {
-    let mut offenders = violations("controller/state", CLOCK_READS, &[]);
-    offenders.extend(violations("controller/state.rs", CLOCK_READS, &[]));
+    let mut offenders = Vec::new();
+    for scope in ["controller/state", "controller/state.rs"] {
+        offenders.extend(violations(scope, CLOCK_READS, &[]));
+        offenders.extend(violation_ratchet(scope, ELAPSED_READS, CLOCK_METHOD_CALLS));
+    }
 
     assert!(
         offenders.is_empty(),
         "Take an `infra::clock::Now` parameter instead of reading a clock \
-         under src/controller/state; capture it where the GTK callback \
-         starts:\n{}",
+         (`elapsed()` included) under src/controller/state; capture it where \
+         the GTK callback starts:\n{}",
         offenders.join("\n")
     );
 }
@@ -52,6 +71,29 @@ fn clock_read_ban_matches_qualified_and_imported_paths() {
     ] {
         assert!(
             source_violations(source, CLOCK_READS).is_empty(),
+            "scanner flagged {source}"
+        );
+    }
+}
+
+#[test]
+fn elapsed_read_ban_matches_method_calls_and_qualified_paths() {
+    for source in [
+        "fn f(at: Instant) -> bool { at.elapsed() < D }",
+        "fn f(at: Instant) -> Duration { Instant::elapsed(&at) }",
+        "fn f(at: SystemTime) { let _ = std::time::SystemTime::elapsed(&at); }",
+    ] {
+        assert!(
+            !source_violations(source, ELAPSED_READS).is_empty(),
+            "scanner missed {source}"
+        );
+    }
+    for source in [
+        "fn f(now: Instant, at: Instant) -> Duration { now.duration_since(at) }",
+        "fn f(now: Instant, at: Instant) -> Duration { now.saturating_duration_since(at) }",
+    ] {
+        assert!(
+            source_violations(source, ELAPSED_READS).is_empty(),
             "scanner flagged {source}"
         );
     }

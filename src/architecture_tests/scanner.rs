@@ -6,7 +6,7 @@ mod files;
 mod forbidden;
 mod visitor;
 
-pub(super) use budget::{line_budget, production_line_count, ratchet};
+pub(super) use budget::{line_budget, production_line_count, ratchet, violation_ratchet};
 pub(super) use files::{module_files, src_root};
 pub(super) use forbidden::Forbidden;
-pub(super) use visitor::{source_violations, violations};
+pub(super) use visitor::{source_violations, source_violations_in, violations};

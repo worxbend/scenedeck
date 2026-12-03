@@ -181,6 +181,8 @@ On disconnect or event-stream end, the client slot is cleared and a
 ## Boundaries
 
 `src/architecture_tests/` enforces these boundaries on every `cargo test`.
+Its scanner resolves `self::` and `super::` paths to the `crate::` path they
+name before it matches them, so a relative path meets the same rules.
 `rules.rs` and its topic files under `rules/` hold the dependency directions:
 the domain is innermost, services see only the domain, storage and the OBS
 adapter see only the domain and `infra`, and `infra` is a leaf that imports no
@@ -192,12 +194,15 @@ importing any other domain module. `rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer
-tests pass fixed times. `ratchets.rs` holds counts that may only fall:
-production lines per file, raw `AppState` borrows and `thread_local!` in the
-UI, and translated text in the domain. Lower a ceiling in the same change that
-lowers its count; never raise one. `fluent.rs` checks every `fl!` call against
-the catalogs under `i18n/`: the message exists in English, and the call passes
-exactly the variables the message reads in each locale that defines it.
+tests pass fixed times. An `elapsed()` call reads the clock too; the ones
+already in `controller/state.rs` are held to a per-file ceiling that may only
+fall, and any other file may hold none. `ratchets.rs` holds counts that may
+only fall: production lines per file, raw `AppState` borrows and
+`thread_local!` in the UI, and translated text in the domain. Lower a ceiling
+in the same change that lowers its count; never raise one. `fluent.rs` checks
+every `fl!` call against the catalogs under `i18n/`: the message exists in
+English, and the call passes exactly the variables the message reads in each
+locale that defines it.
 
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
 mapped to domain types before crossing into the controller or UI. The requests

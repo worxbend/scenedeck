@@ -1,14 +1,23 @@
 //! How a boundary names the dependencies it refuses.
 
 /// How a boundary names a dependency it refuses.
+///
+/// Path variants see a `self::` or `super::` path resolved to the `crate::`
+/// path it names, so a relative path matches the same rules.
 #[derive(Clone, Copy)]
 pub(in crate::architecture_tests) enum Forbidden<'a> {
     /// The path starts with this `::` prefix. A trailing `::` is ignored.
     PathPrefix(&'a str),
+    /// The path starts with `prefix` but not with `allowed`, which lies
+    /// inside it. A trailing `::` on either is ignored.
+    PathPrefixExcept { prefix: &'a str, allowed: &'a str },
     /// Any segment of the path is exactly this name.
     AnySegment(&'a str),
     /// The path ends with these `::` segments, however it is qualified.
     PathSuffix(&'a str),
+    /// A method call `receiver.name(..)` with exactly this method name,
+    /// whatever the receiver's type. Paths never match.
+    MethodCall(&'a str),
     /// A string literal whose value this predicate accepts. Paths never match.
     Literal(fn(&str) -> bool),
 }
@@ -16,13 +25,9 @@ pub(in crate::architecture_tests) enum Forbidden<'a> {
 impl Forbidden<'_> {
     pub(super) fn matches(self, segments: &[String]) -> bool {
         match self {
-            Self::PathPrefix(prefix) => {
-                let prefix: Vec<_> = prefix.trim_end_matches("::").split("::").collect();
-                segments
-                    .iter()
-                    .map(String::as_str)
-                    .take(prefix.len())
-                    .eq(prefix)
+            Self::PathPrefix(prefix) => starts_with(segments, prefix),
+            Self::PathPrefixExcept { prefix, allowed } => {
+                starts_with(segments, prefix) && !starts_with(segments, allowed)
             }
             Self::AnySegment(name) => segments.iter().any(|segment| segment == name),
             Self::PathSuffix(suffix) => {
@@ -33,11 +38,24 @@ impl Forbidden<'_> {
                         .map(String::as_str)
                         .eq(suffix)
             }
-            Self::Literal(_) => false,
+            Self::MethodCall(_) | Self::Literal(_) => false,
         }
+    }
+
+    pub(super) fn matches_method(self, method: &str) -> bool {
+        matches!(self, Self::MethodCall(name) if name == method)
     }
 
     pub(super) fn matches_literal(self, value: &str) -> bool {
         matches!(self, Self::Literal(accepts) if accepts(value))
     }
+}
+
+fn starts_with(segments: &[String], prefix: &str) -> bool {
+    let prefix: Vec<_> = prefix.trim_end_matches("::").split("::").collect();
+    segments
+        .iter()
+        .map(String::as_str)
+        .take(prefix.len())
+        .eq(prefix)
 }

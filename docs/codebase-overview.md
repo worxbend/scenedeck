@@ -34,8 +34,10 @@ Test-only fitness functions that run with `cargo test`.
 - `scanner.rs` (+ `scanner/`): `syn`-based scanner over production sources
   (test-only items excluded). `files.rs` follows `mod` declarations to the
   production files, `cfg.rs` decides which items are test-only,
-  `forbidden.rs` and `visitor.rs` find forbidden paths and string literals,
-  and `budget.rs` checks text ratchets and production line counts.
+  `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
+  `super::` resolved to `crate::` first), method calls and string literals,
+  and `budget.rs` checks text and forbidden-line ratchets and production line
+  counts.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
   `layers.rs` says which `crate::` paths each layer around the domain may

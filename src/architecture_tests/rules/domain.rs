@@ -84,19 +84,16 @@ fn domain_has_no_presentation() {
 /// other one that names an OBS object.
 ///
 /// Scopes match whole path components, so the module root `kernel.rs` is
-/// scanned on its own; there `super` already names the rest of the domain.
+/// scanned on its own. The scanner resolves `super::` to `crate::`, so a
+/// relative path to another domain module is caught like an absolute one.
 #[test]
 fn the_domain_kernel_depends_on_no_other_domain_module() {
-    let mut offenders = violations(
-        "domain/kernel.rs",
-        &crate_modules(&["crate::domain", "super"]),
-        &[],
-    );
-    offenders.extend(violations(
-        "domain/kernel",
-        &crate_modules(&["crate::domain", "super::super"]),
-        &[],
-    ));
+    let outside_the_kernel = [Forbidden::PathPrefixExcept {
+        prefix: "crate::domain",
+        allowed: "crate::domain::kernel",
+    }];
+    let mut offenders = violations("domain/kernel.rs", &outside_the_kernel, &[]);
+    offenders.extend(violations("domain/kernel", &outside_the_kernel, &[]));
 
     assert!(
         offenders.is_empty(),
