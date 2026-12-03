@@ -2149,6 +2149,7 @@ name = "scenedeck"
 version = "0.5.3"
 dependencies = [
  "cssparser",
+ "fluent-syntax",
  "futures-util",
  "gio",
  "glib",

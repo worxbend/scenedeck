@@ -195,7 +195,9 @@ reducers, so every record one event writes carries the same time and reducer
 tests pass fixed times. `ratchets.rs` holds counts that may only fall:
 production lines per file, raw `AppState` borrows and `thread_local!` in the
 UI, and translated text in the domain. Lower a ceiling in the same change that
-lowers its count; never raise one.
+lowers its count; never raise one. `fluent.rs` checks every `fl!` call against
+the catalogs under `i18n/`: the message exists in English, and the call passes
+exactly the variables the message reads in each locale that defines it.
 
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
 mapped to domain types before crossing into the controller or UI. The requests

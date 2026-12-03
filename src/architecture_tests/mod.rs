@@ -8,6 +8,7 @@
 
 #![cfg(test)]
 
+mod fluent;
 mod ratchets;
 mod rules;
 mod scanner;

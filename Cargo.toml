@@ -39,6 +39,9 @@ libc = "0.2"
 cssparser = { version = "0.38", default-features = false }
 
 [dev-dependencies]
+# Parses the shipped .ftl catalogs so architecture_tests can check every fl!
+# call against the messages it names. Same version i18n-embed already pulls in.
+fluent-syntax = "0.12"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }
 tokio-websockets = { version = "0.13", features = ["server"] }

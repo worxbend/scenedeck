@@ -38,6 +38,9 @@ Test-only fitness functions that run with `cargo test`.
 - `rules.rs`: module dependency rules (which `crate::` paths each layer may
   name), the ban on clock reads under `src/controller/state`, and the ban on
   OBS request-name string literals outside `src/obs/`.
+- `fluent.rs`: every `fl!` call names a message in the English catalog and
+  passes exactly the variables that message reads, in every locale that
+  defines it; every shipped `.ftl` file parses.
 - `ratchets.rs`: counts that may fall but never rise: production lines per
   file (800 for unlisted files), raw `AppState` borrows and `thread_local!`
   under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
