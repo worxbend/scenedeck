@@ -1,6 +1,6 @@
 //! Labels for the Program context: scene roles and graph edge statuses.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::program::graph::EdgeStatus;

@@ -284,8 +284,8 @@ pub(crate) fn registry_import_busy() -> bool {
 
 pub(crate) fn registry_availability_message(nav: &NavigationContext) -> Option<String> {
     use crate::controller::state::RegistryStatus;
+    use crate::fl;
     use crate::infra::i18n::LANGUAGE_LOADER;
-    use i18n_embed_fl::fl;
     match &nav.state.borrow().show_registry.status {
         RegistryStatus::Ready => None,
         RegistryStatus::Loading => Some(fl!(LANGUAGE_LOADER, "workspace-curation-loading")),

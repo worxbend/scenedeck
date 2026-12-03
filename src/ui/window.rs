@@ -12,9 +12,9 @@ use std::time::Duration;
 type RefreshFn = Rc<dyn Fn()>;
 type StreamingChromeRef = Rc<RefCell<Option<StreamingChrome>>>;
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Button, Image, Stack, StackTransitionType};
-use i18n_embed_fl::fl;
 
 use crate::app_info::APP_NAME;
 use crate::controller::app_controller::AppController;

@@ -11,10 +11,10 @@ use crate::domain::{
     reporting::activity::ActivityOrigin,
     workspace::{command::SourceCommand, request::WorkspaceRequest},
 };
+use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
-use i18n_embed_fl::fl;
 
 fn action_description(action: &ControlAction) -> String {
     match action {

@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use i18n_embed_fl::fl;
+use crate::fl;
 use thiserror::Error;
 
 use crate::infra::i18n::LANGUAGE_LOADER;

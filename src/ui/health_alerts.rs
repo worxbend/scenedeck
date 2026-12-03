@@ -1,6 +1,7 @@
 //! Persistent cross-page health summary with read-only incident details.
 mod audio_editor;
 use super::navigation::NavigationContext;
+use crate::fl;
 use crate::{
     controller::state::Page,
     domain::diagnostics::health::{Alert, AlertKind, AlertPhase},
@@ -8,7 +9,6 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::RefCell,
     rc::Rc,

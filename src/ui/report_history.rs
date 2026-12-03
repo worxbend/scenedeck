@@ -4,13 +4,13 @@ use super::{
     background_io::{self, SerialLane},
     navigation::NavigationContext,
 };
+use crate::fl;
 use crate::{
     controller::state::AppState,
     domain::reporting::session_report::ReportEndReason,
     infra::{clock::Now, i18n::LANGUAGE_LOADER},
 };
 use adw::prelude::*;
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},

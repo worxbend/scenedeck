@@ -1,8 +1,8 @@
 //! Observed media timing; polling updates values without rebuilding seek editors.
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Label, ProgressBar};
-use i18n_embed_fl::fl;
 
 use crate::domain::workspace::source::{MediaState, MediaStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;

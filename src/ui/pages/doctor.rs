@@ -6,9 +6,9 @@
 
 use std::rc::Rc;
 
+use crate::fl;
 use adw::{prelude::*, ActionRow, PreferencesGroup, PreferencesPage};
 use gtk4::{Box as GtkBox, Image};
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, TopologyStatus};

@@ -12,8 +12,8 @@ use std::{
 };
 
 use crate::domain::reporting::stats::severity::HealthSeverity;
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 
 use gtk4::cairo::{Context, FontSlant, FontWeight};
 use gtk4::prelude::*;

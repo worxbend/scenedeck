@@ -5,9 +5,9 @@ mod media_progress;
 
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
-use i18n_embed_fl::fl;
 
 use crate::domain::audio::settings::AudioMonitoring;
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};

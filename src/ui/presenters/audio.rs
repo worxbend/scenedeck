@@ -3,7 +3,7 @@
 //! The audio card readout and the Mixer page's inspection line report the
 //! same level, so they share one formatter.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::controller::state::ActiveAudioStatus;
 use crate::domain::audio::{gain::VolumeDb, input::AudioSourceScope};

@@ -1,8 +1,8 @@
 //! Workspace-scoped capture and review of selected input settings.
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, CheckButton, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,

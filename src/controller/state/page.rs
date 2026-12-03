@@ -1,7 +1,7 @@
 //! The content pages the main window can show.
 
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {

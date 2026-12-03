@@ -76,7 +76,7 @@ impl StartupReadError {
     fn detail(&self) -> String {
         match self {
             Self::Store(detail) => detail.clone(),
-            Self::ReaderPanicked => i18n_embed_fl::fl!(
+            Self::ReaderPanicked => crate::fl!(
                 crate::infra::i18n::LANGUAGE_LOADER,
                 "app-startup-reader-failed"
             ),
@@ -392,7 +392,7 @@ fn show_persistence_close_failure(
     guard: Rc<CloseGuard>,
 ) {
     let message = match error {
-        ui::background_io::FlushError::TimedOut => i18n_embed_fl::fl!(
+        ui::background_io::FlushError::TimedOut => crate::fl!(
             crate::infra::i18n::LANGUAGE_LOADER,
             "app-persistence-drain-timeout"
         ),
@@ -400,20 +400,20 @@ fn show_persistence_close_failure(
             if let ui::persist::RegistrySaveStatus::Failed(detail) =
                 ui::persist::registry_save_status()
             {
-                i18n_embed_fl::fl!(
+                crate::fl!(
                     crate::infra::i18n::LANGUAGE_LOADER,
                     "settings-failed-to-save",
                     err = detail
                 )
             } else {
-                i18n_embed_fl::fl!(
+                crate::fl!(
                     crate::infra::i18n::LANGUAGE_LOADER,
                     "app-persistence-drain-worker-failed"
                 )
             }
         }
     };
-    let heading = i18n_embed_fl::fl!(
+    let heading = crate::fl!(
         crate::infra::i18n::LANGUAGE_LOADER,
         "workflow-activity-failed"
     );
@@ -421,14 +421,14 @@ fn show_persistence_close_failure(
     dialog.set_widget_name("persistence-close-failure");
     dialog.add_response(
         "cancel",
-        &i18n_embed_fl::fl!(
+        &crate::fl!(
             crate::infra::i18n::LANGUAGE_LOADER,
             "inventory-dialog-cancel-label"
         ),
     );
     dialog.add_response(
         "retry",
-        &i18n_embed_fl::fl!(
+        &crate::fl!(
             crate::infra::i18n::LANGUAGE_LOADER,
             "window-connect-btn-retry"
         ),
@@ -437,7 +437,7 @@ fn show_persistence_close_failure(
     if error == ui::background_io::FlushError::WorkerFailed {
         dialog.add_response(
             "abandon",
-            &i18n_embed_fl::fl!(
+            &crate::fl!(
                 crate::infra::i18n::LANGUAGE_LOADER,
                 "app-persistence-close-anyway"
             ),
@@ -521,7 +521,7 @@ fn startup_registry(
         Err(error) => {
             let detail = error.detail();
             tracing::warn!(%detail, "failed to load registry, using defaults");
-            let notice = i18n_embed_fl::fl!(
+            let notice = crate::fl!(
                 crate::infra::i18n::LANGUAGE_LOADER,
                 "registry-startup-failed",
                 detail = detail

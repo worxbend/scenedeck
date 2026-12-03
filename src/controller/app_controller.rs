@@ -5,7 +5,7 @@
 //! command cancellation, and EventSender fences both session and collection
 //! identity before GTK applies a publication. No mutex guard crosses an await.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 use std::future::Future;
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};

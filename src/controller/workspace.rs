@@ -10,10 +10,10 @@ use crate::domain::{
     program::command::ProgramCommand,
     workspace::{command::SourceCommand, source::InventoryReadWarning},
 };
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use futures_util::FutureExt;
-use i18n_embed_fl::fl;
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;

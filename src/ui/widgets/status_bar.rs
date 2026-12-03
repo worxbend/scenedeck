@@ -2,9 +2,9 @@
 //! streaming/recording state, and performance counters pulled from
 //! `GetStats`. Lives across every page, unlike the per-page Live controls.
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Image, Label, Orientation, Separator};
-use i18n_embed_fl::fl;
 
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::reporting::stats::ObsStats;

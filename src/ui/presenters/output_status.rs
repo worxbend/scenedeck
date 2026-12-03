@@ -5,7 +5,7 @@
 
 use std::time::Instant;
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;

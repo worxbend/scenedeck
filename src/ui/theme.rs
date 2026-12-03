@@ -4,8 +4,8 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::fl;
 use gtk4::{gdk, CssProvider};
-use i18n_embed_fl::fl;
 
 use crate::domain::appearance::{
     motion::MotionLevel, preference::ThemePreference, theme::ThemeMode,

@@ -4,7 +4,7 @@
 //! "failed to save" message, so a save refused by another SceneDeck process
 //! reads the same everywhere instead of as a raw lock-file error.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::error::StorageError;

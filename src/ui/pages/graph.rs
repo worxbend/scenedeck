@@ -9,13 +9,13 @@ use std::collections::{BTreeSet, HashMap};
 use std::f64::consts::PI;
 use std::rc::Rc;
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::cairo::{Context, FontSlant, FontWeight};
 use gtk4::{
     Align, Box as GtkBox, Button, DrawingArea, GestureDrag, Image, Label, Orientation, PolicyType,
     ScrolledWindow,
 };
-use i18n_embed_fl::fl;
 
 use crate::domain::curation::snapshot::SceneRegistrySnapshot;
 use crate::domain::kernel::identity::SceneName;

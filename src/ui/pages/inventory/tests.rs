@@ -944,9 +944,9 @@ fn registry_writes_settle() -> bool {
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
 fn native_inventory_rows_name_identity_widgets_in_registry_order() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Intro", "Main", "Other"]);
@@ -1044,9 +1044,9 @@ fn native_inventory_rows_name_identity_widgets_in_registry_order() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_role_cell_lists_every_role_and_persists_the_selection() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Main"])
@@ -1102,9 +1102,9 @@ fn native_inventory_role_cell_lists_every_role_and_persists_the_selection() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_options_popover_names_curation_and_accent_controls() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Main", "Other"]);
@@ -1182,10 +1182,10 @@ fn native_inventory_options_popover_names_curation_and_accent_controls() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_move_buttons_follow_position_and_filter() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use crate::ui::test_support::pump;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         use std::time::Duration;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
@@ -1244,9 +1244,9 @@ fn native_inventory_move_buttons_follow_position_and_filter() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_stale_group_lists_missing_scenes_and_removes_them() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Main"]);
@@ -1312,9 +1312,9 @@ fn native_inventory_stale_group_lists_missing_scenes_and_removes_them() {
 #[ignore = "requires a disposable GTK display; no OBS or keyring access"]
 fn native_inventory_yaml_row_names_export_and_import_actions() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Main"])
@@ -1404,11 +1404,11 @@ fn dialog_cancellation_covers_dismissal_and_cancelled_io_only() {
 #[ignore = "requires a disposable GTK display and isolated registry storage"]
 fn native_inventory_save_status_reports_a_failed_write_until_retry_succeeds() {
     crate::ui::native_test!(|| {
+        use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
         use crate::ui::persist::{registry_save_status, RegistrySaveStatus};
         use crate::ui::test_support::{pump, pump_until};
         use adw::prelude::*;
-        use i18n_embed_fl::fl;
         use std::time::Duration;
         // A regular file where the registry directory belongs fails every
         // write until it is removed.

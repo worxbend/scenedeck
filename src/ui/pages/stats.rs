@@ -12,13 +12,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::prelude::IsA;
 use gtk4::{
     Align, Box as GtkBox, Button, FlowBox, FlowBoxChild, Label, Orientation, PolicyType,
     ScrolledWindow, SelectionMode,
 };
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::AppState;

@@ -1,7 +1,7 @@
 //! Labels for scene hotkeys (Program context): hotkey styles, leader keys,
 //! the shortcut on each scene card and the hint above the Live scene grid.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::program::hotkey::{

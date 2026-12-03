@@ -5,9 +5,9 @@ use crate::controller::state::AppState;
 use crate::domain::kernel::identity::InputName;
 use crate::domain::workspace::request::WorkspaceObservation;
 use crate::domain::workspace::source::SourceDetail;
+use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 
 pub(super) struct WorkspaceCompletion {
     pub epoch: u64,

@@ -15,12 +15,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::fl;
 use gtk4::cairo::Context;
 use gtk4::gdk;
 use gtk4::gdk::RGBA;
 use gtk4::prelude::*;
 use gtk4::DrawingArea;
-use i18n_embed_fl::fl;
 
 use crate::domain::audio::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
 use crate::infra::i18n::LANGUAGE_LOADER;

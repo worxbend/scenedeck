@@ -522,7 +522,7 @@ fn native_quit_timeout_preserves_role_edits_until_explicit_retry() {
                     };
                     assert_eq!(
                         dialog.body().as_str(),
-                        i18n_embed_fl::fl!(
+                        crate::fl!(
                             crate::infra::i18n::LANGUAGE_LOADER,
                             "app-persistence-drain-timeout"
                         )
@@ -636,7 +636,7 @@ fn native_same_value_registry_edits_retry_failed_disk_writes() {
                     .downcast::<gtk4::Label>()
                     .unwrap()
                     .text(),
-                i18n_embed_fl::fl!(
+                crate::fl!(
                     crate::infra::i18n::LANGUAGE_LOADER,
                     "settings-failed-to-save",
                     err = detail
@@ -993,7 +993,7 @@ fn a_panicked_startup_reader_names_the_reader_in_the_translated_registry_notice(
 
     assert_eq!(registry, SceneRegistry::default());
     let notice = notice.expect("a registry the reader never read must be reported");
-    let reader = i18n_embed_fl::fl!(
+    let reader = crate::fl!(
         crate::infra::i18n::LANGUAGE_LOADER,
         "app-startup-reader-failed"
     );

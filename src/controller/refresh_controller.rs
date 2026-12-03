@@ -3,9 +3,9 @@
 use crate::controller::event_sender::EventSender;
 use crate::controller::output_controller::refresh_output_statuses;
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::infra::perf::{self, Counter};
-use i18n_embed_fl::fl;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 

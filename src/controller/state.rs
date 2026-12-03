@@ -15,11 +15,11 @@ use crate::domain::reporting::stats::{ObsStats, StatsHistory, StreamHealth};
 use crate::domain::revision::{Generation, Revision};
 use crate::domain::{capabilities::ObsCapabilities, workspace::source::is_fresh};
 use crate::domain::{connection::status::ObsStatus, control::ControlAction};
+use crate::fl;
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
 use crate::storage::config::AppConfig;
 use crate::storage::registry::SceneRegistry;
-use i18n_embed_fl::fl;
 use std::time::Instant;
 
 mod action_context;

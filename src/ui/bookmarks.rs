@@ -4,6 +4,7 @@ use super::{
     background_io::{self, SerialLane},
     navigation::NavigationContext,
 };
+use crate::fl;
 use crate::{
     controller::state::{AppState, BookmarkError},
     domain::{
@@ -14,7 +15,6 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 thread_local! {

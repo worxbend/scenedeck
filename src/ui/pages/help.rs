@@ -10,9 +10,9 @@
 
 use std::rc::Rc;
 
+use crate::fl;
 use adw::{prelude::*, ExpanderRow, PreferencesGroup, PreferencesPage};
 use gtk4::{Align, Box as GtkBox, Button, Image, Label, ListBoxRow, Orientation};
-use i18n_embed_fl::fl;
 
 use crate::controller::state::Page;
 use crate::infra::i18n::LANGUAGE_LOADER;

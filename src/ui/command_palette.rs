@@ -2,9 +2,9 @@
 
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Label, ListBox, Orientation, SearchEntry};
-use i18n_embed_fl::fl;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{

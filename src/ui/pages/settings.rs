@@ -2,11 +2,11 @@
 
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
+use crate::fl;
 use crate::ui::{index_of, presenters::save_error::save_error_text, string_list};
 use adw::{
     prelude::*, ActionRow, ComboRow, EntryRow, PreferencesGroup, PreferencesPage, SwitchRow,
 };
-use i18n_embed_fl::fl;
 
 use crate::domain::appearance::theme::{ThemeId, ThemeMode};
 use crate::domain::appearance::{language::Language, motion::MotionLevel};

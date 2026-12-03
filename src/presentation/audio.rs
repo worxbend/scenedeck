@@ -1,7 +1,7 @@
 //! Labels for the Audio context: source scopes, mixer modes, mixer
 //! groupings, meter channels, and audio preset phases and outcomes.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::audio::input::AudioSourceScope;

@@ -11,6 +11,7 @@ use gtk4::{
 };
 
 use crate::domain::{kernel::identity::SceneName, program::role::SceneRole};
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
 use crate::storage::registry::{
@@ -21,7 +22,6 @@ use crate::ui::persist::persist_registry;
 use crate::ui::widgets::icon_picker;
 use crate::ui::widgets::status_page::status_page;
 use crate::ui::{index_of, string_list};
-use i18n_embed_fl::fl;
 
 // ── Role index helpers ────────────────────────────────────────────────────────
 

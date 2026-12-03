@@ -3,11 +3,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{
     Box as GtkBox, Button, DropDown, Image, Label, ListBox, Orientation, SelectionMode, StringList,
 };
-use i18n_embed_fl::fl;
 
 use crate::app_info::{APP_ID, APP_NAME};
 use crate::controller::command::AppCommand;

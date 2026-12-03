@@ -1,11 +1,11 @@
 //! Copyable OBS-host output evidence, separate from command acknowledgement.
 
 use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
-use i18n_embed_fl::fl;
 
 pub(crate) fn build(nav: &NavigationContext) -> gtk4::Widget {
     let root = GtkBox::new(Orientation::Vertical, 6);

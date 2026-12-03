@@ -1,6 +1,6 @@
 //! Doctor findings in words, and severity icons and classes.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::domain::diagnostics::diagnostic::{
     Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind,

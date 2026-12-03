@@ -4,10 +4,10 @@ use crate::controller::state::{AppState, Page};
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
 use crate::domain::workspace::resolution::{ResolutionContext, ResolvedAction};
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
-use i18n_embed_fl::fl;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum CatalogAction {

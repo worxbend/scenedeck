@@ -285,7 +285,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
     let sources = find(window.upcast_ref(), &|w| {
         w.is::<Button>()
             && w.tooltip_text().is_some_and(|t| {
-                t == i18n_embed_fl::fl!(crate::infra::i18n::LANGUAGE_LOADER, "sources-title")
+                t == crate::fl!(crate::infra::i18n::LANGUAGE_LOADER, "sources-title")
             })
     })
     .unwrap()

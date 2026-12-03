@@ -1,7 +1,7 @@
 //! Labels for the Operating workspace context: inventory read warnings, media
 //! playback states and the observed states of operator actions.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::workspace::resolution::ObservedActionState;

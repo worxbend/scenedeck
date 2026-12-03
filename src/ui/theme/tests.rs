@@ -393,7 +393,7 @@ fn relative_custom_css_path_is_refused_without_reading_it() {
             assert_eq!(path, relative);
             assert_eq!(
                 error,
-                i18n_embed_fl::fl!(
+                crate::fl!(
                     crate::infra::i18n::LANGUAGE_LOADER,
                     "theme-custom-css-path-not-absolute"
                 )

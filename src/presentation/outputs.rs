@@ -1,6 +1,6 @@
 //! Labels for the Outputs context: stream and record.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::outputs::output::{OutputKind, OutputRunState};

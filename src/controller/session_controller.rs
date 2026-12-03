@@ -1,8 +1,8 @@
 //! OBS connection-session lifecycle orchestration.
 
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use futures_util::future::BoxFuture;
-use i18n_embed_fl::fl;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::runtime::Handle;

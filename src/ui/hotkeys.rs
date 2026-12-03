@@ -4,10 +4,10 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::gdk;
 use gtk4::gdk::prelude::DisplayExtManual;
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;

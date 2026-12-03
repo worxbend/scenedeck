@@ -1,6 +1,6 @@
 //! Labels for the Show curation context: the scene and audio source icons.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::curation::icon::IconChoice;

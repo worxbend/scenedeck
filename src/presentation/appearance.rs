@@ -1,6 +1,6 @@
 //! Labels for the Appearance context: the interface language.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::domain::appearance::language::Language;
 use crate::infra::i18n::LANGUAGE_LOADER;

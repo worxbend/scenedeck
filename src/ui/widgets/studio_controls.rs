@@ -1,4 +1,5 @@
 //! Studio controls follow authoritative OBS state; refresh never emits a command.
+use crate::fl;
 use crate::{
     domain::connection::status::ObsStatus,
     domain::{
@@ -11,7 +12,6 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, DropDown, Label, Orientation, SpinButton, Switch};
-use i18n_embed_fl::fl;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 pub(crate) fn ready(nav: &NavigationContext) -> bool {

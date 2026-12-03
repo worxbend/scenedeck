@@ -3,13 +3,13 @@
 mod portal;
 
 use super::{action_catalog, action_shortcuts, navigation::NavigationContext};
+use crate::fl;
 use crate::{
     controller::state::AppState, domain::workspace::action_shortcut::ActionBinding,
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
 use futures_util::future::{AbortHandle, Abortable};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},

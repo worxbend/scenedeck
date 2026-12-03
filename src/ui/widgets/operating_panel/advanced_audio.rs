@@ -3,9 +3,9 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, CheckButton, SpinButton};
-use i18n_embed_fl::fl;
 
 use super::{
     add_numeric_apply, bind_numeric_draft, column, expand, mark_mutation, row, string_selector,

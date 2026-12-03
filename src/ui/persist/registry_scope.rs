@@ -103,8 +103,8 @@ fn announce_eviction(toast: Option<&adw::ToastOverlay>, evicted: &[WorkspaceKey]
 }
 
 fn eviction_notice(evicted: &[WorkspaceKey]) -> Option<String> {
+    use crate::fl;
     use crate::infra::i18n::LANGUAGE_LOADER;
-    use i18n_embed_fl::fl;
     (!evicted.is_empty()).then(|| {
         let collections: Vec<&str> = evicted.iter().map(|key| key.collection.as_str()).collect();
         fl!(

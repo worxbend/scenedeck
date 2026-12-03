@@ -1,6 +1,6 @@
 //! Labels for the Diagnostics context: Doctor severities.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;

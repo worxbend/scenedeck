@@ -6,8 +6,8 @@ use std::{
     sync::Arc,
 };
 
+use crate::fl;
 use adw::{prelude::*, ActionRow, ComboRow, EntryRow, PasswordEntryRow, PreferencesGroup};
-use i18n_embed_fl::fl;
 
 use crate::{
     controller::command::AppCommand,

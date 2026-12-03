@@ -4,10 +4,10 @@ use gtk4::prelude::*;
 #[cfg(test)]
 use std::cell::RefCell;
 
+use crate::fl;
 use gtk4::{
     Align, Box as GtkBox, Button, CssProvider, Image, Label, Orientation, Overlay, Picture,
 };
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::domain::kernel::identity::SceneName;

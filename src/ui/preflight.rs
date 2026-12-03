@@ -4,6 +4,7 @@ mod editor;
 pub(crate) mod tests;
 
 use super::navigation::NavigationContext;
+use crate::fl;
 use crate::{
     controller::{command::AppCommand, state::AppState},
     domain::{
@@ -15,7 +16,6 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, CheckButton, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::RefCell,
     rc::Rc,

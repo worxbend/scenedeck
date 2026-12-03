@@ -8,12 +8,12 @@ use crate::domain::{
     outputs::command::OutputCommand,
     outputs::output::{OutputKind, OutputRunState, OutputStatus},
 };
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::ui::{navigation::NavigationContext, workspace};
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, FlowBox, MenuButton, Orientation, Popover};
-use i18n_embed_fl::fl;
 use std::time::Duration;
 
 fn pause_action(record: &OutputStatus) -> Option<bool> {

@@ -1,9 +1,9 @@
 use super::AppState;
 use crate::domain::{audio::preset::*, reporting::activity::ActivityOrigin};
+use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::audio::preset_outcome_description;
-use i18n_embed_fl::fl;
 
 impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {

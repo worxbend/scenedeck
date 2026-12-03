@@ -4,13 +4,13 @@ use super::{
     action_catalog::{self, CatalogAction, Entry},
     navigation::NavigationContext,
 };
+use crate::fl;
 use crate::{
     domain::workspace::operator_action::{ActionTarget, OperatorAction},
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, DropDown, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,

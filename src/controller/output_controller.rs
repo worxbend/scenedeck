@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use crate::controller::event_sender::EventSender;
 use crate::controller::lifecycle::{AdmissionRefused, SessionScope};
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
+use crate::fl;
 use futures_util::{future::BoxFuture, FutureExt};
-use i18n_embed_fl::fl;
 use tokio::runtime::Handle;
 
 use crate::controller::event::{AppEvent, OutputCommandFailureRecovery};

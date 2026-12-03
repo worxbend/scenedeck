@@ -1,9 +1,9 @@
 //! Resolve scene clicks against authoritative Studio state, without replay.
 
 use super::client::ObsClient;
+use crate::fl;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 use obws::requests::scenes::SceneId;
 
 impl ObsClient {

@@ -3,12 +3,12 @@
 //! Returns a `LivePageHandle` so `ui::window` can push state updates into the
 //! widgets without rebuilding the page.
 
+use crate::fl;
 use adw::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, FlowBox, Label, Orientation, PolicyType, ScrolledWindow, Stack,
     StackTransitionType,
 };
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;

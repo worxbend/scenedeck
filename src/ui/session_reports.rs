@@ -1,6 +1,7 @@
 //! Reviewable report snapshots with explicit, off-main-thread exports.
 
 use super::{background_io, navigation::NavigationContext};
+use crate::fl;
 use crate::{
     domain::{
         outputs::output_result::{OutputResultKind, OutputResultStatus},
@@ -17,7 +18,6 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     path::{Path, PathBuf},

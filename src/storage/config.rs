@@ -8,7 +8,7 @@ use std::io;
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
 
-use i18n_embed_fl::fl;
+use crate::fl;
 use serde::{Deserialize, Serialize};
 
 use crate::domain::appearance::{

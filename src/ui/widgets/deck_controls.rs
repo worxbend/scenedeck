@@ -3,8 +3,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::fl;
 use adw::prelude::*;
-use i18n_embed_fl::fl;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::registry::SceneFilter;

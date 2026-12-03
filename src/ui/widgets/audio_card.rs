@@ -5,10 +5,10 @@ use std::{
     rc::Rc,
 };
 
+use crate::fl;
 use adw::prelude::*;
 use glib::{source::SourceId, timeout_add_local_once};
 use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, Scale, ToggleButton};
-use i18n_embed_fl::fl;
 
 use crate::controller::command::AppCommand;
 use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};

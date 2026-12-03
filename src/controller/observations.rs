@@ -1,7 +1,7 @@
 //! Merge transport echoes over reads started before them, including bootstrap.
 use crate::domain::outputs::output::OutputKind;
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use i18n_embed_fl::fl;
 use std::collections::BTreeMap;
 
 use super::event::AppEvent;

@@ -5,10 +5,10 @@ use super::{
     navigation::NavigationContext,
     persist::persist_registry,
 };
+use crate::fl;
 use crate::{domain::workspace::operator_action::OperatorPin, infra::i18n::LANGUAGE_LOADER};
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, MenuButton, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,

@@ -4,7 +4,7 @@
 //! same notice while it is not ready. The Graph page shows each edge's status
 //! on its row and in the summary chips, so both use the same icon and class.
 
-use i18n_embed_fl::fl;
+use crate::fl;
 
 use crate::controller::state::TopologyStatus;
 use crate::domain::program::graph::EdgeStatus;

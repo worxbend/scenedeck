@@ -5,12 +5,12 @@ use crate::domain::{
     program::hotkey::Modifiers,
     workspace::action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict},
 };
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::{action_catalog, navigation::NavigationContext, persist::persist_registry};
 use adw::prelude::*;
 use gdk::prelude::DisplayExtManual;
 use gtk4::{gdk, Box as GtkBox, Button, Label, Orientation};
-use i18n_embed_fl::fl;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,

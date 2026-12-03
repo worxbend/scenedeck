@@ -20,6 +20,7 @@ use crate::controller::state::{
 };
 use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
 use crate::domain::{audio::gain::Decibels, audio::input::AudioInput, kernel::identity::InputName};
+use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
 use crate::ui::navigation::NavigationContext;
@@ -27,7 +28,6 @@ use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::{audio_card, status_page::status_page};
 use crate::ui::{index_of, insert_compact_flow_child, string_list};
-use i18n_embed_fl::fl;
 
 type MixerBinding = (
     u64,
