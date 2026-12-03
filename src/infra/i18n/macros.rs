@@ -15,7 +15,7 @@ macro_rules! fl {
         ($loader).get($id)
     };
     ($loader:expr, $id:literal, $($name:ident = $value:expr),+ $(,)?) => {
-        ($loader).get_args_concrete($id, {
+        ($loader).get_fluent_args($id, {
             let mut args = ::std::collections::HashMap::new();
             $(args.insert(::core::stringify!($name), ($value).into());)+
             args

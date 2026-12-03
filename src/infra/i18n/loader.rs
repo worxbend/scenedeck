@@ -110,9 +110,10 @@ impl Loader {
         self.format(id, None)
     }
 
-    /// The message `id`, formatted with `args`. The value type is fixed, so
-    /// the arguments `fl!` builds convert with `.into()`.
-    pub(crate) fn get_args_concrete<'args>(
+    /// The message `id`, formatted with `args` already converted to Fluent
+    /// values. `fl!` expands to this: the fixed value type lets each
+    /// argument convert with `.into()`.
+    pub(crate) fn get_fluent_args<'args>(
         &self,
         id: &str,
         args: HashMap<&'args str, FluentValue<'args>>,
