@@ -31,9 +31,11 @@ Shared application ID, name, and version constants.
 
 Test-only fitness functions that run with `cargo test`.
 
-- `scanner.rs`: `syn`-based scanner over production sources (test-only items
-  excluded): forbidden paths and string literals, text ratchets, production
-  line counts.
+- `scanner.rs` (+ `scanner/`): `syn`-based scanner over production sources
+  (test-only items excluded). `files.rs` follows `mod` declarations to the
+  production files, `cfg.rs` decides which items are test-only,
+  `forbidden.rs` and `visitor.rs` find forbidden paths and string literals,
+  and `budget.rs` checks text ratchets and production line counts.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs`: module dependency rules (which `crate::` paths each layer may
   name), the ban on clock reads under `src/controller/state`, and the ban on
