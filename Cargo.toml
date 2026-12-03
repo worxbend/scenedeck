@@ -39,8 +39,10 @@ libc = "0.2"
 cssparser = { version = "0.38", default-features = false }
 
 [dev-dependencies]
-# Parses the shipped .ftl catalogs so architecture_tests can check every fl!
-# call against the messages it names. Same version i18n-embed already pulls in.
+# Parse the shipped .ftl catalogs in tests: architecture_tests checks every
+# fl! call against them, and the i18n tests fail on any error the loader
+# only logs. Same versions i18n-embed already pulls in.
+fluent-bundle = "0.16"
 fluent-syntax = "0.12"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }

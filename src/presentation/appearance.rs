@@ -23,3 +23,29 @@ pub(crate) fn language_display_name(language: Language) -> String {
         Language::Uk => "Українська".to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+    use crate::infra::i18n::Localizations;
+
+    /// The picker and the shipped bundles name the same locales. `en-GB` is
+    /// the one pinned language without a bundle of its own: it negotiates to
+    /// the `en` fallback.
+    #[test]
+    fn every_pinned_language_has_a_bundle_and_every_bundle_is_pickable() {
+        let shipped: BTreeSet<String> = Localizations::iter()
+            .filter_map(|path| path.split_once('/').map(|(locale, _)| locale.to_string()))
+            .collect();
+        let pinned: BTreeSet<String> = Language::ALL
+            .into_iter()
+            .filter(|language| *language != Language::EnGb)
+            .filter_map(Language::locale_tag)
+            .map(String::from)
+            .collect();
+
+        assert_eq!(pinned, shipped);
+    }
+}

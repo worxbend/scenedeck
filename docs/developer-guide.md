@@ -44,9 +44,11 @@ python3 tools/check-advisory-exceptions.py &&
   cargo deny --locked --all-features check advisories bans licenses sources
 ```
 
-Run the locale test by exact name because Fluent loader state is global. Native
-GTK checks have separate display, D-Bus, and XDG requirements; run each in an
-isolated process with:
+Run the locale test by exact name because Fluent loader state is global. It
+fails when an embedded bundle has a Fluent parse or load error, which the
+loader itself only logs, or when selecting a locale does not make that bundle
+current. Native GTK checks have separate display, D-Bus, and XDG
+requirements; run each in an isolated process with:
 
 ```sh
 python3 tools/test-native.py

@@ -1,7 +1,62 @@
 use super::*;
-use crate::domain::appearance::language::Language;
+use fluent_bundle::concurrent::FluentBundle;
+use fluent_bundle::FluentResource;
+use i18n_embed::unic_langid::LanguageIdentifier;
 use i18n_embed_fl::fl;
 use std::collections::{BTreeMap, BTreeSet};
+
+const SMOKE_MESSAGE: &str = "i18n-loader-smoke-test";
+
+/// `(locale, .ftl text)` for every bundle embedded in the binary, read from
+/// the same assets the loader reads, so a new locale directory is covered
+/// without a hand-written list.
+fn embedded_bundles() -> Vec<(String, String)> {
+    let mut bundles: Vec<_> = Localizations::iter()
+        .map(|path| {
+            let (locale, _) = path
+                .split_once('/')
+                .unwrap_or_else(|| panic!("embedded {path} is not <locale>/<file>"));
+            let file = Localizations::get(&path)
+                .unwrap_or_else(|| panic!("embedded {path} is listed but not readable"));
+            let text = String::from_utf8(file.data.into_owned())
+                .unwrap_or_else(|error| panic!("embedded {path} is not utf-8: {error}"));
+            (locale.to_string(), text)
+        })
+        .collect();
+    bundles.sort();
+    bundles
+}
+
+/// Build `locale`'s Fluent bundle as the loader does and fail on any parse
+/// or add-resource error. The loader only logs those and keeps the entries
+/// that parsed, so a broken translation would ship as partial English.
+fn bundle_without_errors(locale: &str, text: &str) -> FluentBundle<FluentResource> {
+    let language: LanguageIdentifier = locale
+        .parse()
+        .unwrap_or_else(|error| panic!("bundle directory {locale} is not a locale tag: {error}"));
+    // i18n-embed strips CRLF before parsing; do the same so this sees what it sees.
+    let resource = FluentResource::try_new(text.replace("\r\n", "\n"))
+        .unwrap_or_else(|(_, errors)| panic!("locale {locale} does not parse: {errors:?}"));
+    let mut bundle = FluentBundle::new_concurrent(vec![language]);
+    bundle.set_use_isolating(false);
+    bundle
+        .add_resource(resource)
+        .unwrap_or_else(|errors| panic!("locale {locale} does not load: {errors:?}"));
+    bundle
+}
+
+fn smoke_text(locale: &str, bundle: &FluentBundle<FluentResource>) -> String {
+    let pattern = bundle
+        .get_message(SMOKE_MESSAGE)
+        .and_then(|message| message.value())
+        .unwrap_or_else(|| panic!("locale {locale} has no {SMOKE_MESSAGE} value"));
+    let mut errors = Vec::new();
+    let text = bundle
+        .format_pattern(pattern, None, &mut errors)
+        .into_owned();
+    assert!(errors.is_empty(), "locale {locale}: {errors:?}");
+    text
+}
 
 fn message_ids(resource: &str) -> BTreeSet<&str> {
     resource
@@ -85,15 +140,11 @@ fn every_translation_has_the_same_messages_as_english() {
     let english_resource = include_str!("../../../i18n/en/scenedeck.ftl");
     let english = message_ids(english_resource);
     let english_variables = message_variables(english_resource);
-    let translations = [
-        ("de-CH", include_str!("../../../i18n/de-CH/scenedeck.ftl")),
-        ("de", include_str!("../../../i18n/de/scenedeck.ftl")),
-        ("es", include_str!("../../../i18n/es/scenedeck.ftl")),
-        ("it", include_str!("../../../i18n/it/scenedeck.ftl")),
-        ("pl", include_str!("../../../i18n/pl/scenedeck.ftl")),
-        ("pt-PT", include_str!("../../../i18n/pt-PT/scenedeck.ftl")),
-        ("uk", include_str!("../../../i18n/uk/scenedeck.ftl")),
-    ];
+    let bundles = embedded_bundles();
+    let translations = bundles
+        .iter()
+        .filter(|(locale, _)| locale != "en")
+        .map(|(locale, resource)| (locale.as_str(), resource.as_str()));
 
     for (locale, resource) in translations {
         let translated = message_ids(resource);
@@ -111,23 +162,88 @@ fn every_translation_has_the_same_messages_as_english() {
     }
 }
 
+/// The bundles each requested locale list loads today, in fallback order;
+/// the first is the current language.
+///
+/// `init(Some(tag))` requests one tag and `None` requests the desktop list,
+/// so these lists stand for both. A replacement loader must keep every row,
+/// or users silently get another translation.
+const NEGOTIATION: &[(&[&str], &[&str])] = &[
+    (&["de-CH"], &["de-CH", "de", "en"]),
+    (&["de-AT"], &["de", "de-CH", "en"]),
+    (&["de"], &["de", "de-CH", "en"]),
+    (&["pt-BR"], &["pt-PT", "en"]),
+    (&["pt"], &["pt-PT", "en"]),
+    (&["uk-UA"], &["uk", "en"]),
+    (&["es-MX"], &["es", "en"]),
+    (&["it-CH"], &["it", "en"]),
+    (&["pl-PL"], &["pl", "en"]),
+    (&["en-GB"], &["en"]),
+    (&["en-US"], &["en"]),
+    (&["fr"], &["en"]),
+    (&["sr-Latn-RS"], &["en"]),
+    (&["fr", "de"], &["de", "de-CH", "en"]),
+    (&["de-CH", "es"], &["de-CH", "de", "es", "en"]),
+    (&[], &["en"]),
+];
+
+#[test]
+fn requested_locales_negotiate_to_the_bundles_they_load_today() {
+    let mismatches: Vec<_> = NEGOTIATION
+        .iter()
+        .filter_map(|(requested, expected)| {
+            // A fresh loader, so the shared LANGUAGE_LOADER other tests read
+            // is never switched away from English.
+            let loader = fluent_language_loader!();
+            let requested_ids: Vec<LanguageIdentifier> = requested
+                .iter()
+                .map(|tag| tag.parse().expect("table tags are valid"))
+                .collect();
+            let loaded: Vec<String> = i18n_embed::select(&loader, &Localizations, &requested_ids)
+                .unwrap_or_else(|error| panic!("{requested:?}: {error}"))
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            (loaded != *expected)
+                .then(|| format!("{requested:?} loads {loaded:?}, pinned {expected:?}"))
+        })
+        .collect();
+    assert!(mismatches.is_empty(), "{mismatches:#?}");
+}
+
+#[test]
+fn every_embedded_bundle_loads_without_errors() {
+    let bundles = embedded_bundles();
+    assert!(
+        bundles.iter().any(|(locale, _)| locale == "en"),
+        "the en fallback bundle is not embedded"
+    );
+    for (locale, text) in &bundles {
+        bundle_without_errors(locale, text);
+    }
+}
+
+/// The IV gate: every embedded bundle parses and loads without an error, and
+/// selecting its locale makes it the shared loader's current language and
+/// renders that bundle's own smoke text. The current-language check catches
+/// `de-CH` resolving to `de`, whose smoke text is the same; the text check
+/// catches a locale that is selected but renders the English fallback.
 #[test]
 #[ignore = "mutates the shared global LANGUAGE_LOADER; run alone via \
             `cargo test -- --ignored --test-threads=1`, not part of the default suite"]
 fn every_shipped_locale_parses_and_loads() {
-    for language in Language::ALL {
-        let Some(tag) = language.locale_tag() else {
-            continue;
-        };
-        init(Some(tag));
-        let resolved = fl!(LANGUAGE_LOADER, "i18n-loader-smoke-test");
-        assert_ne!(
-            resolved, "i18n-loader-smoke-test",
-            "locale {tag} failed to load (fl! fell back to the raw message id)"
+    for (locale, text) in embedded_bundles() {
+        let expected = smoke_text(&locale, &bundle_without_errors(&locale, &text));
+        init(Some(&locale));
+        assert_eq!(
+            LANGUAGE_LOADER.current_language().to_string(),
+            locale,
+            "locale {locale} was not selected"
         );
-        assert!(
-            !resolved.is_empty(),
-            "locale {tag} resolved to an empty string"
+        assert_eq!(
+            fl!(LANGUAGE_LOADER, "i18n-loader-smoke-test"),
+            expected,
+            "locale {locale} did not render its own bundle"
         );
     }
 }
