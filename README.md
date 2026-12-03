@@ -127,15 +127,10 @@ cargo test --workspace --all-features --locked
 cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_shipped_locale_parses_and_loads -- --exact --ignored --test-threads=1
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo build --locked
-python3 tools/check-advisory-exceptions.py &&
-  cargo audit &&
+cargo audit &&
   cargo deny --locked --all-features check advisories bans licenses sources
 python3 tools/test-native.py
 ```
-
-The dependency gate includes a single user-approved, expiring maintenance
-exception; see the [advisory policy](docs/advisory-exceptions.md). Run its checker
-before the scanners so the UTC expiry is enforced locally as well as in CI.
 
 The native runner requires Xvfb, xauth, a session D-Bus launcher and GNU timeout;
 it gives each GTK test a separate process/display and disposable XDG paths.

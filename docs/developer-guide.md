@@ -39,8 +39,7 @@ cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_s
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo clippy --workspace --all-targets --locked -- -D warnings   # default (shipped) features
 cargo build --locked
-python3 tools/check-advisory-exceptions.py &&
-  cargo audit &&
+cargo audit &&
   cargo deny --locked --all-features check advisories bans licenses sources
 ```
 
@@ -62,9 +61,9 @@ without running them, and rejects any other ignored test. Its body goes in
 derives the test's own path, so moving or renaming the test needs no other edit,
 and the parent fails unless its child process reports exactly one pass.
 
-The dependency gate includes a single user-approved, expiring maintenance
-exception; see the [advisory policy](advisory-exceptions.md). Run its checker
-before the scanners so the UTC expiry is enforced locally as well as in CI.
+The dependency gate ignores no advisory: `deny.toml` has no `ignore` list and
+`cargo audit` gets no ignore flags. `tools/test_workflows.py` fails if
+`deny.toml` gains an ignore, because cargo-deny cannot enforce an expiry date.
 
 The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout`
 (or private equivalents on `PATH`). Run the publication/CI contract fixtures with

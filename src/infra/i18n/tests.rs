@@ -311,8 +311,8 @@ fn desktop_locale_environment_negotiates_to_the_bundles_it_loads_today() {
 }
 
 /// A locale tag the config cannot have produced still gets a translation:
-/// it requests the desktop list as i18n-embed's desktop requester read it,
-/// which skips the C-locale check `None` makes.
+/// it requests the desktop locales directly, which skips the C-locale check
+/// `None` makes.
 #[test]
 fn an_unparsable_locale_tag_requests_the_desktop_locales() {
     let environment = [("LANGUAGE", "de_DE:uk"), ("LANG", "C.UTF-8")];

@@ -138,9 +138,6 @@ jobs:
           EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
 
-      - name: Enforce the approved advisory exception and UTC expiry
-        run: python3 tools/check-advisory-exceptions.py
-
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # reviewed 2026-10-19
         with:

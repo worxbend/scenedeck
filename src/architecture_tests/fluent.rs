@@ -1,11 +1,10 @@
 //! `fl!` calls agree with the Fluent catalogs they read.
 //!
-//! i18n-embed-fl checks a call's message id and argument names against the
-//! English catalog at compile time, but only when the call passes arguments,
-//! and never against a translation. A call that passes nothing to a message
-//! with variables, or a translation whose variables drifted from the call,
-//! renders a Fluent error at runtime instead of failing the build. This rule
-//! checks both, and it keeps holding if the loader crate is replaced.
+//! The crate's `fl!` macro does not check its message id or argument names at
+//! compile time. An unknown id, a call that passes nothing to a message with
+//! variables, or a translation whose variables drifted from the call renders
+//! broken text at runtime instead of failing the build. This rule is the check
+//! for all three, against every catalog.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

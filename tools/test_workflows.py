@@ -60,25 +60,27 @@ class WorkflowContracts(unittest.TestCase):
         self.assertIn("github.event_name == 'push'", workflow("release.yml")["jobs"]["publish-release"]["if"])
         self.assertIn("github.event_name != 'pull_request'", workflow("snap.yml")["jobs"]["publish"]["if"])
 
-    def test_dependency_exception_check_cannot_be_skipped_before_scanners(self):
+    def test_dependency_scanners_cannot_be_skipped(self):
         ci = workflow("ci.yml")
         dependencies = ci["jobs"]["dependencies"]
         self.assertNotIn("if", dependencies)
         self.assertNotIn("continue-on-error", dependencies)
-        steps = dependencies["steps"]
-        runs = [step.get("run", "") for step in steps]
-        command = "python3 tools/check-advisory-exceptions.py"
-        self.assertEqual(runs.count(command), 1, "dependency CI must enforce UTC exception expiry")
-        checked = runs.index(command)
-        for key in ["if", "continue-on-error", "env", "working-directory"]:
-            self.assertNotIn(key, steps[checked])
+        runs = [step.get("run", "") for step in dependencies["steps"]]
         for scanner in ["cargo audit", "cargo deny --locked --all-features check advisories bans licenses sources"]:
-            scanned = runs.index(scanner)
-            self.assertLess(checked, scanned)
-            self.assertNotIn("continue-on-error", steps[scanned])
-            self.assertNotIn("if", steps[scanned])
+            self.assertEqual(runs.count(scanner), 1, scanner)
+            scanned = dependencies["steps"][runs.index(scanner)]
+            self.assertNotIn("continue-on-error", scanned)
+            self.assertNotIn("if", scanned)
         for filename in ["release.yml", "snap.yml"]:
             self.assertEqual(workflow(filename)["jobs"]["validate"]["uses"], "./.github/workflows/ci.yml")
+
+    def test_dependency_policy_ignores_no_advisory(self):
+        # An accepted advisory needs a reviewed record with an owner and a
+        # deadline; cargo-deny cannot enforce a deadline, so none is allowed here.
+        advisories = tomllib.loads((ROOT / "deny.toml").read_text())["advisories"]
+        self.assertNotIn("ignore", advisories)
+        self.assertEqual(advisories["unused-ignored-advisory"], "deny")
+        self.assertEqual(advisories["yanked"], "deny")
 
     def test_site_validation_gates_ci_and_pages_before_upload(self):
         ci = workflow("ci.yml")
