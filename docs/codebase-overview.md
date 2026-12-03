@@ -286,9 +286,14 @@ module, and `architecture_tests` enforces that.
 - `error.rs`: `AppError`, plus `StorageError`, `CredentialError` and
   `RegistryLoadError`. File and keyring failures stay distinct, and an OBS
   handshake closed with code 4009 is `AppError::Auth`.
-- `i18n.rs`: the embedded Fluent bundles and the shared `LANGUAGE_LOADER`.
-  `init` takes a locale tag (`None` for the desktop locale); callers pass
-  `Language::locale_tag()`.
+- `i18n.rs`: the shared `LANGUAGE_LOADER` and `init`, which takes a locale
+  tag (`None` for the desktop locale); callers pass `Language::locale_tag()`.
+  `i18n/loader.rs` compiles every `.ftl` catalog into the binary, parses
+  each on first use and formats messages, falling back to `en`.
+  `i18n/negotiate.rs` reads the desktop locale (`LANGUAGE`, `LC_ALL`,
+  `LC_MESSAGES`, `LANG`; C and POSIX mean English) and matches requested
+  locales to catalogs with fluent-langneg. `i18n/macros.rs` defines
+  `crate::fl!`.
 - `logging.rs`: tracing subscriber setup.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,
   dropped meter frames, `collect_report` calls) and their 10 s rate log.

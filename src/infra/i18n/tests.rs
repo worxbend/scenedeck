@@ -1,27 +1,18 @@
 use super::*;
+use crate::fl;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::FluentResource;
-use i18n_embed::unic_langid::LanguageIdentifier;
-use i18n_embed_fl::fl;
 use std::collections::{BTreeMap, BTreeSet};
+use unic_langid::LanguageIdentifier;
 
 const SMOKE_MESSAGE: &str = "i18n-loader-smoke-test";
 
 /// `(locale, .ftl text)` for every bundle embedded in the binary, read from
-/// the same assets the loader reads, so a new locale directory is covered
-/// without a hand-written list.
+/// the same table the loader reads. `every_catalog_directory_is_embedded`
+/// keeps that table equal to the `i18n/` directories.
 fn embedded_bundles() -> Vec<(String, String)> {
-    let mut bundles: Vec<_> = Localizations::iter()
-        .map(|path| {
-            let (locale, _) = path
-                .split_once('/')
-                .unwrap_or_else(|| panic!("embedded {path} is not <locale>/<file>"));
-            let file = Localizations::get(&path)
-                .unwrap_or_else(|| panic!("embedded {path} is listed but not readable"));
-            let text = String::from_utf8(file.data.into_owned())
-                .unwrap_or_else(|error| panic!("embedded {path} is not utf-8: {error}"));
-            (locale.to_string(), text)
-        })
+    let mut bundles: Vec<_> = shipped_catalogs()
+        .map(|(locale, text)| (locale.to_string(), text.to_string()))
         .collect();
     bundles.sort();
     bundles
@@ -34,7 +25,7 @@ fn bundle_without_errors(locale: &str, text: &str) -> FluentBundle<FluentResourc
     let language: LanguageIdentifier = locale
         .parse()
         .unwrap_or_else(|error| panic!("bundle directory {locale} is not a locale tag: {error}"));
-    // i18n-embed strips CRLF before parsing; do the same so this sees what it sees.
+    // The loader strips CRLF before parsing; do the same so this sees what it sees.
     let resource = FluentResource::try_new(text.replace("\r\n", "\n"))
         .unwrap_or_else(|(_, errors)| panic!("locale {locale} does not parse: {errors:?}"));
     let mut bundle = FluentBundle::new_concurrent(vec![language]);
@@ -114,11 +105,9 @@ fn message_variables(resource: &str) -> BTreeMap<String, BTreeSet<String>> {
 
 #[test]
 fn resolves_english_fallback_message() {
-    // Deliberately does not call `init()`: LANGUAGE_LOADER eagerly loads
-    // `en` on first access, and `init()` briefly re-enables Fluent's
-    // isolating marks while it reloads bundles before disabling them
-    // again — calling it here would race with every other test in this
-    // binary that resolves a message via the same shared static.
+    // Deliberately does not call `init()`: LANGUAGE_LOADER starts on the
+    // `en` fallback, and switching it here would change the text every
+    // other test in this binary reads from the same shared static.
     assert_eq!(
         fl!(LANGUAGE_LOADER, "i18n-loader-smoke-test"),
         "Localization loaded."
@@ -158,10 +147,10 @@ fn arguments_interpolate_as_plain_text_and_select_plural_variants() {
 #[test]
 fn c_and_posix_locales_are_not_treated_as_language_tags() {
     for locale in ["C", "C.UTF-8", "C.utf8", "POSIX", "POSIX@variant"] {
-        assert!(is_c_locale(locale), "{locale}");
+        assert!(negotiate::is_c_locale(locale), "{locale}");
     }
     for locale in ["en_US.UTF-8", "uk_UA.UTF-8", "ca"] {
-        assert!(!is_c_locale(locale), "{locale}");
+        assert!(!negotiate::is_c_locale(locale), "{locale}");
     }
 }
 
@@ -224,13 +213,14 @@ fn requested_locales_negotiate_to_the_bundles_they_load_today() {
         .filter_map(|(requested, expected)| {
             // A fresh loader, so the shared LANGUAGE_LOADER other tests read
             // is never switched away from English.
-            let loader = fluent_language_loader!();
+            let loader = Loader::new();
             let requested_ids: Vec<LanguageIdentifier> = requested
                 .iter()
                 .map(|tag| tag.parse().expect("table tags are valid"))
                 .collect();
-            let loaded: Vec<String> = i18n_embed::select(&loader, &Localizations, &requested_ids)
-                .unwrap_or_else(|error| panic!("{requested:?}: {error}"))
+            loader.select(&requested_ids);
+            let loaded: Vec<String> = loader
+                .current_languages()
                 .iter()
                 .map(ToString::to_string)
                 .collect();
@@ -318,6 +308,50 @@ fn desktop_locale_environment_negotiates_to_the_bundles_it_loads_today() {
         })
         .collect();
     assert!(mismatches.is_empty(), "{mismatches:#?}");
+}
+
+/// A locale tag the config cannot have produced still gets a translation:
+/// it requests the desktop list as i18n-embed's desktop requester read it,
+/// which skips the C-locale check `None` makes.
+#[test]
+fn an_unparsable_locale_tag_requests_the_desktop_locales() {
+    let environment = [("LANGUAGE", "de_DE:uk"), ("LANG", "C.UTF-8")];
+    let variable = |name: &str| {
+        environment
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.to_string())
+    };
+    let requested = |tag| -> Vec<String> {
+        negotiate::requested_locales(tag, variable)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+
+    assert_eq!(requested(Some("not a tag")), ["de-DE", "uk"]);
+    assert_eq!(requested(None), Vec::<String>::new());
+    assert_eq!(requested(Some("pt-PT")), ["pt-PT"]);
+}
+
+#[test]
+fn every_catalog_directory_is_embedded() {
+    let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");
+    let on_disk: BTreeSet<String> = std::fs::read_dir(&directory)
+        .unwrap_or_else(|error| panic!("read {}: {error}", directory.display()))
+        .map(|entry| entry.expect("i18n directory entry"))
+        .filter(|entry| entry.path().join("scenedeck.ftl").is_file())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    let embedded: BTreeSet<String> = shipped_catalogs()
+        .map(|(locale, _)| locale.to_string())
+        .collect();
+
+    assert_eq!(embedded, on_disk);
+    assert_eq!(
+        shipped_catalogs().next().map(|(locale, _)| locale),
+        Some("en")
+    );
 }
 
 #[test]

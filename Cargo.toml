@@ -31,18 +31,20 @@ futures-util = "0.3"
 # A pure-Rust zbus backend exists but is async-only; adopting it means making
 # secret.rs await and is a deliberate migration, not a cleanup.
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Fluent localization: infra::i18n embeds the catalogs, negotiates the
+# locale and formats messages.
+fluent-bundle  = "0.16"
+fluent-langneg = "0.13"
+unic-langid    = "0.9"
 i18n-embed = { version = "0.16.0", features = ["fluent-system", "desktop-requester"] }
 i18n-embed-fl = "0.10.1"
-rust-embed = { version = "8.12.0", features = ["debug-embed"] }
 nerd_gtk_icons = "0.1"
 libc = "0.2"
 cssparser = { version = "0.38", default-features = false }
 
 [dev-dependencies]
 # Parse the shipped .ftl catalogs in tests: architecture_tests checks every
-# fl! call against them, and the i18n tests fail on any error the loader
-# only logs. Same versions i18n-embed already pulls in.
-fluent-bundle = "0.16"
+# fl! call against them. Same version fluent-bundle already pulls in.
 fluent-syntax = "0.12"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }

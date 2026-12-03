@@ -29,15 +29,15 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::infra::i18n::Localizations;
+    use crate::infra::i18n::shipped_catalogs;
 
     /// The picker and the shipped bundles name the same locales. `en-GB` is
     /// the one pinned language without a bundle of its own: it negotiates to
     /// the `en` fallback.
     #[test]
     fn every_pinned_language_has_a_bundle_and_every_bundle_is_pickable() {
-        let shipped: BTreeSet<String> = Localizations::iter()
-            .filter_map(|path| path.split_once('/').map(|(locale, _)| locale.to_string()))
+        let shipped: BTreeSet<String> = shipped_catalogs()
+            .map(|(locale, _)| locale.to_string())
             .collect();
         let pinned: BTreeSet<String> = Language::ALL
             .into_iter()

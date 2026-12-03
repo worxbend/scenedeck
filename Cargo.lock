@@ -2150,6 +2150,7 @@ version = "0.5.3"
 dependencies = [
  "cssparser",
  "fluent-bundle",
+ "fluent-langneg",
  "fluent-syntax",
  "futures-util",
  "gio",
@@ -2163,7 +2164,6 @@ dependencies = [
  "nerd_gtk_icons",
  "obws",
  "proc-macro2",
- "rust-embed",
  "serde",
  "serde-saphyr",
  "serde_json",
@@ -2174,6 +2174,7 @@ dependencies = [
  "tokio-websockets",
  "tracing",
  "tracing-subscriber",
+ "unic-langid",
 ]
 
 [[package]]
