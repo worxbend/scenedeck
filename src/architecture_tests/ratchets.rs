@@ -1,8 +1,9 @@
 //! Ratchets: counts that may fall but never rise.
 //!
-//! Each ceiling is the count measured when the ratchet landed. A change
-//! that lowers a count lowers its ceiling in the same commit; a ceiling
-//! never goes up. A file missing from a table may not gain a match.
+//! Each ceiling equals today's count, exactly. A change that lowers a
+//! count lowers its ceiling in the same commit, or the ratchet fails; a
+//! ceiling never goes up. A file missing from a table may not gain a match,
+//! and a row whose file is gone, renamed or emptied fails until it goes.
 
 use super::scanner::{line_budget, ratchet};
 
@@ -12,7 +13,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("controller/state.rs", 1079),
-    ("obs/client.rs", 866),
+    ("obs/client.rs", 865),
     ("ui/pages/inventory.rs", 1505),
     ("ui/pages/live.rs", 861),
     ("ui/pages/mixer.rs", 1216),
@@ -34,14 +35,15 @@ fn production_files_stay_within_budget() {
 
     assert!(
         offenders.is_empty(),
-        "Split the file instead of raising its ceiling. Unlisted files are \
-         capped at {PRODUCTION_LINE_CAP} production lines:\n{}",
+        "Split the file instead of raising its ceiling, and lower a ceiling \
+         to the count it reports. Unlisted files are capped at \
+         {PRODUCTION_LINE_CAP} production lines:\n{}",
         offenders.join("\n")
     );
 }
 
 /// The `AppState` borrow patterns counted under `src/ui/`, in the column
-/// order of [`APP_STATE_BORROWS`].
+/// order of [`APP_STATE_BORROWS`]. A zero column means none are left.
 const APP_STATE_BORROW_PATTERNS: [&str; 3] =
     [".state.borrow_mut()", ".state.borrow()", "nav.state"];
 
@@ -94,22 +96,30 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
 /// to them.
 #[test]
 fn app_state_borrows_ratchet() {
-    let offenders: Vec<_> = APP_STATE_BORROW_PATTERNS
+    let mut offenders: Vec<_> = APP_STATE_BORROWS
         .iter()
-        .enumerate()
-        .flat_map(|(column, pattern)| {
-            let ceilings: Vec<_> = APP_STATE_BORROWS
-                .iter()
-                .map(|(file, counts)| (*file, counts[column]))
-                .collect();
-            ratchet("ui", pattern, &ceilings)
-        })
+        .filter(|(_, counts)| counts.iter().all(|count| *count == 0))
+        .map(|(file, _)| format!("  {file}: no borrows left, remove its row"))
         .collect();
+    offenders.extend(
+        APP_STATE_BORROW_PATTERNS
+            .iter()
+            .enumerate()
+            .flat_map(|(column, pattern)| {
+                let ceilings: Vec<_> = APP_STATE_BORROWS
+                    .iter()
+                    .map(|(file, counts)| (*file, counts[column]))
+                    .filter(|(_, ceiling)| *ceiling > 0)
+                    .collect();
+                ratchet("ui", pattern, &ceilings)
+            }),
+    );
 
     assert!(
         offenders.is_empty(),
         "Use `NavigationContext::read` or `update` instead of borrowing \
-         `AppState` directly:\n{}",
+         `AppState` directly, and lower a ceiling to the count it reports \
+         (0 when it says remove it):\n{}",
         offenders.join("\n")
     );
 }
@@ -135,7 +145,7 @@ fn thread_local_ratchet() {
     assert!(
         offenders.is_empty(),
         "Pass the state in through its owner instead of adding a \
-         `thread_local!`:\n{}",
+         `thread_local!`, and lower a ceiling to the count it reports:\n{}",
         offenders.join("\n")
     );
 }

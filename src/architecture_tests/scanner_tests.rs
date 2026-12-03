@@ -351,6 +351,64 @@ fn ratchet_rejects_a_raised_count_and_an_unlisted_file() {
 }
 
 #[test]
+fn ratchet_rejects_a_count_below_its_ceiling() {
+    let pattern = "fn lock_or_recover";
+    let lowered = ratchet("infra", pattern, &[("infra/sync.rs", 2)]);
+    assert!(
+        lowered.iter().any(|hit| hit.contains("lower it to 1")),
+        "{lowered:?}"
+    );
+    let absent = "pattern that infra/sync.rs never holds";
+    let emptied = ratchet("infra/sync.rs", absent, &[("infra/sync.rs", 1)]);
+    assert!(
+        emptied.iter().any(|hit| hit.contains("remove it")),
+        "{emptied:?}"
+    );
+    let zero = ratchet("infra/sync.rs", absent, &[("infra/sync.rs", 0)]);
+    assert!(zero.iter().any(|hit| hit.contains("remove it")), "{zero:?}");
+}
+
+#[test]
+fn ratchets_reject_a_ceiling_for_a_missing_file() {
+    let ceilings = [("infra/sync.rs", 1), ("infra/missing.rs", 1)];
+    let lock = [Forbidden::MethodCall("lock")];
+    let text = ratchet("infra", "fn lock_or_recover", &ceilings);
+    let forbidden = violation_ratchet("infra/sync.rs", &lock, &ceilings);
+    let budget = line_budget("infra/sync.rs", &[("infra/missing.rs", 1)], usize::MAX);
+    for offenders in [text, forbidden, budget] {
+        assert!(
+            offenders.iter().any(|hit| hit.contains("infra/missing.rs")),
+            "{offenders:?}"
+        );
+    }
+}
+
+#[test]
+fn ratchets_reject_a_repeated_row() {
+    let ceilings = [("infra/sync.rs", 1), ("infra/sync.rs", 9)];
+    let text = ratchet("infra", "fn lock_or_recover", &ceilings);
+    let budget = line_budget("infra/sync.rs", &ceilings, usize::MAX);
+    for offenders in [text, budget] {
+        assert!(
+            offenders
+                .iter()
+                .any(|hit| hit.contains("repeats an earlier row")),
+            "{offenders:?}"
+        );
+    }
+}
+
+#[test]
+fn violation_ratchet_rejects_a_count_below_its_ceiling() {
+    let lock = [Forbidden::MethodCall("lock")];
+    let lowered = violation_ratchet("infra/sync.rs", &lock, &[("infra/sync.rs", 2)]);
+    assert!(
+        lowered.iter().any(|hit| hit.contains("lower it to 1")),
+        "{lowered:?}"
+    );
+}
+
+#[test]
 fn production_lines_skip_interleaved_test_only_items() {
     let source = [
         "use std::fmt;",
@@ -391,6 +449,24 @@ fn line_budget_rejects_a_listed_file_over_its_ceiling_and_any_file_over_the_cap(
     assert!(
         raised.iter().any(|hit| hit.contains("infra/sync.rs")),
         "{raised:?}"
+    );
+}
+
+#[test]
+fn line_budget_rejects_a_ceiling_above_the_count_or_within_the_cap() {
+    let sync =
+        production_line_count(&std::fs::read_to_string(src_root().join("infra/sync.rs")).unwrap());
+    let lowered = line_budget("infra/sync.rs", &[("infra/sync.rs", sync + 1)], 0);
+    assert!(
+        lowered
+            .iter()
+            .any(|hit| hit.contains(&format!("lower it to {sync}"))),
+        "{lowered:?}"
+    );
+    let within_cap = line_budget("infra/sync.rs", &[("infra/sync.rs", sync)], sync);
+    assert!(
+        within_cap.iter().any(|hit| hit.contains("remove it")),
+        "{within_cap:?}"
     );
 }
 

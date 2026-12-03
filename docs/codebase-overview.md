@@ -37,7 +37,7 @@ Test-only fitness functions that run with `cargo test`.
   `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
   `super::` resolved to `crate::` first), method calls and string literals,
   and `budget.rs` checks text and forbidden-line ratchets and production line
-  counts.
+  counts against exact ceilings.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
   `layers.rs` says which `crate::` paths each layer around the domain may
@@ -52,8 +52,9 @@ Test-only fitness functions that run with `cargo test`.
 - `fluent.rs`: every `fl!` call names a message in the English catalog and
   passes exactly the variables that message reads, in every locale that
   defines it; every shipped `.ftl` file parses.
-- `ratchets.rs`: counts that may fall but never rise: production lines per
-  file (800 for unlisted files), raw `AppState` borrows and `thread_local!`
+- `ratchets.rs`: counts that may fall but never rise, with ceilings equal to
+  today's counts and stale rows rejected: production lines per file (800 for
+  unlisted files), raw `AppState` borrows and `thread_local!`
   under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
   zero).
 

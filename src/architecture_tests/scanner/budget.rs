@@ -1,6 +1,8 @@
 //! Ceilings on what a file may hold: text matches, forbidden lines and
 //! production lines.
 
+use std::path::{Path, PathBuf};
+
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
@@ -60,25 +62,21 @@ pub(in crate::architecture_tests) fn production_line_count(source: &str) -> usiz
 
 /// Count literal `pattern` matches under `scope`.
 ///
-/// A file over its ceiling fails. A file with matches and no ceiling fails
-/// too: a new file must be added to the list on purpose. Zero matches are
-/// not a new file, so a count that falls to zero is allowed. This counts
-/// source text, not lines and not syntax.
+/// Every ceiling is exact. A file over its ceiling fails, and so does a file
+/// under it, until the ceiling is lowered to the count. A file with matches
+/// and no ceiling fails: a new file joins the list on purpose. A ceiling of
+/// zero, or one whose key names no production file, fails as stale. This
+/// counts source text, not lines and not syntax, so tests and comments count.
 pub(in crate::architecture_tests) fn ratchet(
     scope: &str,
     pattern: &str,
     ceilings: &[(&str, usize)],
 ) -> Vec<String> {
     assert!(!pattern.is_empty(), "ratchet pattern must not be empty");
-    source_files()
-        .into_iter()
-        .filter(|path| path.starts_with(scope))
-        .filter_map(|path| {
-            let count = read_source(&path).matches(pattern).count();
-            let key = path.to_str().expect("source path is utf-8");
-            ratchet_offence(key, count, &format!("occurrences of {pattern:?}"), ceilings)
-        })
-        .collect()
+    let counted = format!("occurrences of {pattern:?} (tests and comments count)");
+    exact_ratchet(scope, ceilings, &counted, |_, source| {
+        source.matches(pattern).count()
+    })
 }
 
 /// Count the production lines under `scope` that name a `forbidden` term.
@@ -90,55 +88,135 @@ pub(in crate::architecture_tests) fn violation_ratchet(
     forbidden: &[Forbidden<'_>],
     ceilings: &[(&str, usize)],
 ) -> Vec<String> {
-    source_files()
-        .into_iter()
-        .filter(|path| path.starts_with(scope))
-        .filter_map(|path| {
-            let count = source_violations_in(&path, &read_source(&path), forbidden).len();
-            let key = path.to_str().expect("source path is utf-8");
-            ratchet_offence(key, count, "forbidden lines", ceilings)
-        })
-        .collect()
+    exact_ratchet(scope, ceilings, "forbidden lines", |path, source| {
+        source_violations_in(path, source, forbidden).len()
+    })
 }
 
-/// Judge one file's `count` of `counted` things against its ceiling row.
+/// Judge every file under `scope` by `count` against its exact ceiling.
+fn exact_ratchet(
+    scope: &str,
+    ceilings: &[(&str, usize)],
+    counted: &str,
+    count: impl Fn(&Path, &str) -> usize,
+) -> Vec<String> {
+    judge_scope(scope, ceilings, count, |key, found, ceiling| {
+        ratchet_offence(key, found, counted, ceiling)
+    })
+}
+
+/// Measure every file under `scope` and judge the measure against the
+/// file's row in `ceilings`. Rows that name no production file, or repeat
+/// a key, are reported first.
+fn judge_scope(
+    scope: &str,
+    ceilings: &[(&str, usize)],
+    measure: impl Fn(&Path, &str) -> usize,
+    judge: impl Fn(&str, usize, Option<usize>) -> Option<String>,
+) -> Vec<String> {
+    let files = source_files();
+    let mut offences = stale_rows(&files, ceilings);
+    offences.extend(
+        files
+            .iter()
+            .filter(|path| path.starts_with(scope))
+            .filter_map(|path| {
+                let key = source_key(path);
+                let found = measure(path, &read_source(path));
+                judge(key, found, ceiling_of(key, ceilings))
+            }),
+    );
+    offences
+}
+
+/// Judge one file's `count` of `counted` things against its ceiling.
 fn ratchet_offence(
     key: &str,
     count: usize,
     counted: &str,
-    ceilings: &[(&str, usize)],
+    ceiling: Option<usize>,
 ) -> Option<String> {
-    if count == 0 {
-        return None;
-    }
-    match ceilings.iter().find(|(name, _)| *name == key) {
-        Some((_, ceiling)) if count <= *ceiling => None,
-        Some((_, ceiling)) => Some(format!("  {key}: {count} {counted}, ceiling {ceiling}")),
-        None => Some(format!("  {key}: {count} {counted}, no ceiling")),
-    }
+    let verdict = match ceiling {
+        None if count == 0 => return None,
+        None => "no ceiling".to_owned(),
+        Some(ceiling) if count > ceiling => format!("ceiling {ceiling}"),
+        Some(ceiling) if count == 0 => format!("ceiling {ceiling}: remove it"),
+        Some(ceiling) if count < ceiling => format!("ceiling {ceiling}: lower it to {count}"),
+        Some(_) => return None,
+    };
+    Some(format!("  {key}: {count} {counted}, {verdict}"))
 }
 
 /// Check the production line count of every file under `scope`.
 ///
-/// A listed file fails above its own ceiling. Any other file fails above
-/// `default_ceiling`, so a file cannot grow past the cap unnoticed.
+/// A listed file fails above its own ceiling and below it, until the ceiling
+/// is lowered to the count; once the count is within `default_ceiling` the
+/// row goes. Any other file fails above `default_ceiling`, so a file cannot
+/// grow past the cap unnoticed. A key that names no production file fails.
 pub(in crate::architecture_tests) fn line_budget(
     scope: &str,
     ceilings: &[(&str, usize)],
     default_ceiling: usize,
 ) -> Vec<String> {
-    source_files()
-        .into_iter()
-        .filter(|path| path.starts_with(scope))
-        .filter_map(|path| {
-            let count = production_line_count(&read_source(&path));
-            let key = path.to_str().expect("source path is utf-8");
-            let ceiling = ceilings
-                .iter()
-                .find(|(name, _)| *name == key)
-                .map_or(default_ceiling, |(_, ceiling)| *ceiling);
-            (count > ceiling)
-                .then(|| format!("  {key}: {count} production lines, ceiling {ceiling}"))
+    judge_scope(
+        scope,
+        ceilings,
+        |_, source| production_line_count(source),
+        |key, count, ceiling| budget_offence(key, count, ceiling, default_ceiling),
+    )
+}
+
+/// Judge one file's production line `count` against its own ceiling, or
+/// against `default_ceiling` when it has none.
+fn budget_offence(
+    key: &str,
+    count: usize,
+    ceiling: Option<usize>,
+    default_ceiling: usize,
+) -> Option<String> {
+    let verdict = match ceiling {
+        None if count > default_ceiling => format!("ceiling {default_ceiling}"),
+        None => return None,
+        Some(ceiling) if count > ceiling => format!("ceiling {ceiling}"),
+        Some(ceiling) if count <= default_ceiling => {
+            format!("ceiling {ceiling} but within the cap of {default_ceiling}: remove it")
+        }
+        Some(ceiling) if count < ceiling => format!("ceiling {ceiling}: lower it to {count}"),
+        Some(_) => return None,
+    };
+    Some(format!("  {key}: {count} production lines, {verdict}"))
+}
+
+/// The ceiling row for `key`, if the table has one.
+fn ceiling_of(key: &str, ceilings: &[(&str, usize)]) -> Option<usize> {
+    ceilings
+        .iter()
+        .find(|(name, _)| *name == key)
+        .map(|(_, ceiling)| *ceiling)
+}
+
+/// Ceiling rows that can never be judged: a key that names no production
+/// source file, such as a file that was renamed, moved into a directory or
+/// deleted, and a key that an earlier row already holds.
+fn stale_rows(files: &[PathBuf], ceilings: &[(&str, usize)]) -> Vec<String> {
+    ceilings
+        .iter()
+        .enumerate()
+        .filter_map(|(row, (key, _))| {
+            if ceilings[..row].iter().any(|(earlier, _)| earlier == key) {
+                Some(format!("  {key}: repeats an earlier row, remove it"))
+            } else if !files.iter().any(|path| path == Path::new(key)) {
+                Some(format!(
+                    "  {key}: names no production source file, remove its ceiling"
+                ))
+            } else {
+                None
+            }
         })
         .collect()
+}
+
+/// The table key for a source path: its path under `src/`.
+fn source_key(path: &Path) -> &str {
+    path.to_str().expect("source path is utf-8")
 }
