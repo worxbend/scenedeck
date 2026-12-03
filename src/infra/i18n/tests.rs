@@ -126,6 +126,36 @@ fn resolves_english_fallback_message() {
 }
 
 #[test]
+fn a_missing_message_renders_a_marker_that_names_its_id() {
+    assert_eq!(
+        LANGUAGE_LOADER.get("i18n-no-such-message"),
+        "No localization for id: \"i18n-no-such-message\""
+    );
+}
+
+#[test]
+fn arguments_interpolate_as_plain_text_and_select_plural_variants() {
+    assert_eq!(
+        fl!(
+            LANGUAGE_LOADER,
+            "hotkey-shortcut-leader",
+            leader = "Ctrl+K",
+            digit = 3
+        ),
+        "Ctrl+K then 3"
+    );
+    assert_eq!(
+        fl!(LANGUAGE_LOADER, "diag-count-info", count = 1),
+        "1 info item"
+    );
+    let count = String::from("2");
+    assert_eq!(
+        fl!(LANGUAGE_LOADER, "diag-count-info", count = count.as_str(),),
+        "2 info items"
+    );
+}
+
+#[test]
 fn c_and_posix_locales_are_not_treated_as_language_tags() {
     for locale in ["C", "C.UTF-8", "C.utf8", "POSIX", "POSIX@variant"] {
         assert!(is_c_locale(locale), "{locale}");
@@ -206,6 +236,85 @@ fn requested_locales_negotiate_to_the_bundles_they_load_today() {
                 .collect();
             (loaded != *expected)
                 .then(|| format!("{requested:?} loads {loaded:?}, pinned {expected:?}"))
+        })
+        .collect();
+    assert!(mismatches.is_empty(), "{mismatches:#?}");
+}
+
+const DESKTOP_VARIABLES: [&str; 4] = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"];
+
+/// What `init(None)` loads for a desktop environment today, in fallback
+/// order. Each row sets the [`DESKTOP_VARIABLES`] in order; an empty value
+/// unsets the variable. The C and POSIX rows request untranslated messages
+/// even when `LANGUAGE` names a locale.
+const DESKTOP_NEGOTIATION: &[([&str; 4], &[&str])] = &[
+    (["", "", "", ""], &["en"]),
+    (["", "", "", "de_CH.UTF-8"], &["de-CH", "de", "en"]),
+    (["", "", "", "pt_BR.UTF-8"], &["pt-PT", "en"]),
+    (
+        ["", "", "uk_UA.UTF-8", "de_DE.UTF-8"],
+        &["uk", "de", "de-CH", "en"],
+    ),
+    (
+        ["", "es_MX.UTF-8", "uk_UA.UTF-8", "de_DE.UTF-8"],
+        &["es", "uk", "de", "de-CH", "en"],
+    ),
+    (
+        ["fr_FR@euro:pl_PL::it", "", "", "de_DE"],
+        &["pl", "it", "de", "de-CH", "en"],
+    ),
+    (
+        ["de_DE:de_DE.UTF-8", "", "", "de_DE@euro"],
+        &["de", "de-CH", "en"],
+    ),
+    (["de", "", "", "C.UTF-8"], &["en"]),
+    (["", "POSIX", "", "de_DE.UTF-8"], &["en"]),
+    (["", "", "", "C"], &["en"]),
+    (["", "", "", "en_US.UTF-8"], &["en"]),
+    (["", "", "", "sr_RS@latin"], &["en"]),
+    (["", "", "", "not a locale"], &["en"]),
+];
+
+/// Runs in a child process, because it rewrites the locale environment and
+/// switches the shared loader.
+#[test]
+fn desktop_locale_environment_negotiates_to_the_bundles_it_loads_today() {
+    const CHILD: &str = "SCENEDECK_I18N_DESKTOP_TEST_CHILD";
+    const NAME: &str =
+        "infra::i18n::tests::desktop_locale_environment_negotiates_to_the_bundles_it_loads_today";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
+            .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
+            .env(CHILD, "1")
+            .output()
+            .expect("run the isolated desktop locale test");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+
+    let mismatches: Vec<_> = DESKTOP_NEGOTIATION
+        .iter()
+        .filter_map(|(environment, expected)| {
+            for (name, value) in DESKTOP_VARIABLES.iter().zip(environment) {
+                if value.is_empty() {
+                    std::env::remove_var(name);
+                } else {
+                    std::env::set_var(name, value);
+                }
+            }
+            init(None);
+            let loaded: Vec<String> = LANGUAGE_LOADER
+                .current_languages()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            (loaded != *expected)
+                .then(|| format!("{environment:?} loads {loaded:?}, pinned {expected:?}"))
         })
         .collect();
     assert!(mismatches.is_empty(), "{mismatches:#?}");
