@@ -3,8 +3,9 @@
 use crate::domain::kernel::string_enum::string_enum_serde;
 
 /// UI language preference. `System` follows the desktop locale; every other
-/// variant pins the UI to a specific shipped translation regardless of the
-/// desktop locale.
+/// variant pins the UI to a locale regardless of the desktop locale. Each
+/// pinned locale has its own shipped translation, except `EnGb`, which has
+/// no catalog of its own and reads the English one.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Language {
     #[default]

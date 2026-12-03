@@ -4,7 +4,9 @@
 //! compile time. An unknown id, a call that passes nothing to a message with
 //! variables, or a translation whose variables drifted from the call renders
 //! broken text at runtime instead of failing the build. This rule is the check
-//! for all three, against every catalog.
+//! for all three: the id against the English catalog, and the argument names
+//! against every catalog that defines the message. Key parity between the
+//! translations and English is checked in `infra::i18n::tests`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
