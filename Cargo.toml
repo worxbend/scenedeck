@@ -33,9 +33,9 @@ futures-util = "0.3"
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 # Fluent localization: infra::i18n embeds the catalogs, negotiates the
 # locale and formats messages.
-fluent-bundle  = "0.16"
+fluent-bundle = "0.16"
 fluent-langneg = "0.13"
-unic-langid    = "0.9"
+unic-langid = "0.9"
 nerd_gtk_icons = "0.1"
 libc = "0.2"
 cssparser = { version = "0.38", default-features = false }
