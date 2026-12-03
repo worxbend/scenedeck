@@ -181,14 +181,14 @@ On disconnect or event-stream end, the client slot is cleared and a
 ## Boundaries
 
 `src/architecture_tests/` enforces these boundaries on every `cargo test`.
-`rules.rs` holds the dependency directions: the domain is innermost, services
-see only the domain, storage and the OBS adapter see only the domain and
-`infra`, and `infra` is a leaf that imports no application module (so
-`i18n::init` takes a locale tag, not a domain `Language`). `src/presentation/`
-sees only the domain and `infra`, and no layer under it (domain, services,
-storage, the OBS adapter) imports it. Inside the domain, `rules.rs` keeps the
-shared kernel (`domain::kernel`) from importing any other domain module. It
-also keeps
+`rules.rs` and its topic files under `rules/` hold the dependency directions:
+the domain is innermost, services see only the domain, storage and the OBS
+adapter see only the domain and `infra`, and `infra` is a leaf that imports no
+application module (so `i18n::init` takes a locale tag, not a domain
+`Language`). `src/presentation/` sees only the domain and `infra`, and no layer
+under it (domain, services, storage, the OBS adapter) imports it. Inside the
+domain, `rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
+importing any other domain module. `rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer
@@ -203,8 +203,8 @@ exactly the variables the message reads in each locale that defines it.
 mapped to domain types before crossing into the controller or UI. The requests
 OBS advertises cross as `domain::capabilities::ObsCapabilities`, built once per
 session by `obs/mapper/capabilities.rs`; controls ask it whether OBS accepts
-the request they send. `rules.rs` keeps OBS request names out of every string
-literal outside `src/obs/`.
+the request they send. `rules/obs_boundary.rs` keeps OBS request names out of
+every string literal outside `src/obs/`.
 
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and
@@ -354,7 +354,7 @@ each curated icon key. Presenters take domain values or the status enums
 Scene names and error messages come from OBS or the network, so the UI shows
 them as typed. Toasts come from `ui::markup::plain_toast`, which turns markup
 off, and full-page states from `ui::widgets::status_page::status_page`, which
-escapes the description. `rules.rs` keeps every other module from building
+escapes the description. `rules/ui.rs` keeps every other module from building
 either widget. Rows and labels that show such text set `use_markup(false)`.
 
 Theme loading is handled by `src/ui/theme.rs`. `ThemeManager` applies the base

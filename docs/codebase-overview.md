@@ -37,9 +37,16 @@ Test-only fitness functions that run with `cargo test`.
   `forbidden.rs` and `visitor.rs` find forbidden paths and string literals,
   and `budget.rs` checks text ratchets and production line counts.
 - `scanner_tests.rs`: self-tests for the scanner.
-- `rules.rs`: module dependency rules (which `crate::` paths each layer may
-  name), the ban on clock reads under `src/controller/state`, and the ban on
-  OBS request-name string literals outside `src/obs/`.
+- `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
+  `layers.rs` says which `crate::` paths each layer around the domain may
+  name; `domain.rs` keeps the domain innermost, free of presentation, with a
+  kernel that imports no other domain module; `obs_boundary.rs` keeps `obws`
+  and OBS request-name string literals inside `src/obs/`, keeps the UI off the
+  adapter, and limits the adapter to the domain and `infra`; `ui.rs` keeps
+  pages off `AppController`, toasts and status pages on their literal helpers,
+  and the inventory page off `ColumnView`;
+  `state.rs` bans clock reads under `src/controller/state`; `security.rs`
+  keeps the keyring behind the credential store.
 - `fluent.rs`: every `fl!` call names a message in the English catalog and
   passes exactly the variables that message reads, in every locale that
   defines it; every shipped `.ftl` file parses.
