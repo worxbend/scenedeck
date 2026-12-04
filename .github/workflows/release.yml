@@ -82,90 +82,46 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - artifact_arch: amd64
-            runner: ubuntu-24.04
-            appimage_arch: x86_64
-          - artifact_arch: arm64
-            runner: ubuntu-24.04-arm
-            appimage_arch: aarch64
-
+          - {artifact_arch: amd64, runner: ubuntu-24.04, appimage_arch: x86_64}
+          - {artifact_arch: arm64, runner: ubuntu-24.04-arm, appimage_arch: aarch64}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-
       - name: Install Linux packaging dependencies
         run: |
           # Distro packages only, not an unverified PPA. The Flatpak runtime
           # and SDK come from Flathub inside packaging/flatpak/build-bundle.sh.
           sudo apt-get update
-          sudo apt-get install -y \
-            appstream \
-            build-essential \
-            desktop-file-utils \
-            file \
-            flatpak \
-            flatpak-builder \
-            jq \
-            libadwaita-1-dev \
-            libdbus-1-dev \
-            libfuse2t64 \
-            libglib2.0-dev \
-            libgtk-4-dev \
-            librsvg2-bin \
-            libxml2-utils \
-            ostree \
-            patchelf \
-            pkg-config \
-            wget \
-            zsync
-
+          sudo apt-get install -y appstream build-essential desktop-file-utils file \
+            flatpak flatpak-builder jq libadwaita-1-dev libdbus-1-dev libfuse2t64 \
+            libglib2.0-dev libgtk-4-dev librsvg2-bin libxml2-utils ostree patchelf \
+            pkg-config wget zsync
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
-
       - name: Verify build source identity
-        run: |
-          python3 tools/verify-source.py --commit "$COMMIT"
-
+        run: python3 tools/verify-source.py --commit "$COMMIT"
       - name: Validate desktop metadata
         run: |
           desktop-file-validate "data/${APP_ID}.desktop"
           appstreamcli validate --no-net "data/${APP_ID}.metainfo.xml"
-
       - name: Build release binary
         run: cargo build --release --locked
-
       - name: Stage standalone executable and release tarball
         run: |
           package="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
           install -Dm755 "target/release/${BIN_NAME}" "${package}"
           packaging/linux/stage-tree.sh "dist/${package}"
           tar -czf "${package}.tar.gz" -C dist "${package}"
-
       - name: Build AppImage
         run: packaging/appimage/build-appimage.sh
-
       - name: Build Flatpak bundle
         timeout-minutes: 20
         run: packaging/flatpak/build-bundle.sh
-
       - name: Verify and checksum the exact artifact set before upload
-        run: |
-          base="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
-          mkdir release-assets
-          args=()
-          mv "$base" "$base.tar.gz" "$base.AppImage" "$base.flatpak" release-assets/
-          if [[ -e "$base.AppImage.zsync" ]]; then
-            mv "$base.AppImage.zsync" release-assets/
-            args+=(--zsync)
-          fi
-          python3 tools/verify-release.py create --directory release-assets \
-            --version "$VERSION" --commit "$COMMIT" --arch "$ARTIFACT_ARCH" --flatpak "${args[@]}"
-          # GitHub artifact ZIPs reset file modes. Transfer a tar to retain them.
-          (cd release-assets && tar -cf "../release-${ARTIFACT_ARCH}.tar" -- *)
-
+        run: packaging/release/collect-assets.sh
       - name: Upload Linux ${{ matrix.artifact_arch }} artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -192,16 +148,12 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - name: Download amd64 transfer
+      # check-transfers.sh fails unless both release-amd64.tar and release-arm64.tar arrive.
+      - name: Download both architecture transfers
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: scenedeck-linux-amd64-release
-          path: transfers
-          digest-mismatch: error
-      - name: Download arm64 transfer
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: scenedeck-linux-arm64-release
+          pattern: scenedeck-linux-*-release
+          merge-multiple: true
           path: transfers
           digest-mismatch: error
       - name: Download release notes
@@ -215,42 +167,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak ostree
       - name: Revalidate tag, architectures, exact filenames and all checksums
-        run: |
-          python3 tools/verify-source.py --commit "$COMMIT" --tag "$GITHUB_REF_NAME" --remote
-          for arch in amd64 arm64; do
-            python3 tools/verify-release.py extract --archive "transfers/release-$arch.tar" \
-              --directory release-artifacts --version "$VERSION" --commit "$COMMIT" --arch "$arch"
-          done
-          python3 tools/verify-release.py verify --directory release-artifacts \
-            --version "$VERSION" --commit "$COMMIT" --arch amd64 --arch arm64
-          test -s notes/release-notes.md
-          printf '\n### Artifact availability\n' >> notes/release-notes.md
-          for arch in amd64 arm64; do
-            base="${BIN_NAME}-${VERSION}-linux-${arch}"
-            flatpak=unavailable
-            zsync=unavailable
-            if [[ -f "release-artifacts/$base.flatpak" ]]; then flatpak=included; fi
-            if [[ -f "release-artifacts/$base.AppImage.zsync" ]]; then zsync=included; fi
-            printf -- '- %s: executable, tarball and AppImage; Flatpak: %s; zsync: %s.\n' \
-              "$arch" "$flatpak" "$zsync" >> notes/release-notes.md
-          done
+        run: packaging/release/check-transfers.sh
       - name: Stage a new draft, read back every asset byte, then publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # No clobber/reuse: an existing draft or published release must fail.
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --target "$COMMIT" --draft --prerelease=false --latest=false --title "$GITHUB_REF_NAME" \
-            --notes-file notes/release-notes.md release-artifacts/*
-          readback="$(mktemp -d "$RUNNER_TEMP/release-readback.XXXXXX")"
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$readback"
-          python3 tools/verify-release.py verify --downloaded --directory "$readback" \
-            --version "$VERSION" --commit "$COMMIT" --arch amd64 --arch arm64
-          diff -qr release-artifacts "$readback"
-          python3 tools/verify-source.py --commit "$COMMIT" --tag "$GITHUB_REF_NAME" --remote
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
-            | python3 -c 'import json,os,sys; r=json.load(sys.stdin); assert r["tagName"] == os.environ["GITHUB_REF_NAME"] and r["isDraft"] is False'
+        run: packaging/release/publish-draft.sh
 
   promote-latest:
     name: Promote highest published stable version without regressing latest

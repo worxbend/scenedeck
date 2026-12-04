@@ -29,6 +29,14 @@ def local_action(uses):
     return load_actions_yaml(ROOT / uses / "action.yml")
 
 
+def job_commands(filename, job):
+    """A job's run: blocks plus the text of every repository script they call."""
+    runs = [step.get("run", "") for step in workflow(filename)["jobs"][job]["steps"]]
+    scripts = [(ROOT / word).read_text() for run in runs for word in run.split()
+               if word.endswith(".sh") and (ROOT / word).is_file()]
+    return "\n".join(runs + scripts)
+
+
 def actions_files():
     return sorted((ROOT / ".github/workflows").glob("*.yml")) + sorted((ROOT / ".github/actions").glob("*/action.yml"))
 
@@ -224,21 +232,42 @@ class WorkflowContracts(unittest.TestCase):
             self.assertNotIn("continue-on-error", step)
             self.assertNotIn("if", step)
 
-    def test_release_packaging_runs_tracked_executable_scripts_that_shellcheck_lints(self):
+    def test_release_runs_tracked_executable_scripts_that_shellcheck_lints(self):
         # actionlint lints only inline run: blocks, so the scripts the release calls get their own step.
-        runs = [step.get("run", "") for step in workflow("release.yml")["jobs"]["build-linux"]["steps"]]
-        scripts = ["packaging/appimage/build-appimage.sh", "packaging/flatpak/build-bundle.sh"]
-        for script in scripts:
-            self.assertEqual(runs.count(script), 1, script)
-        self.assertIn('packaging/linux/stage-tree.sh "dist/${package}"', "\n".join(runs))
-        modes = subprocess.run(["git", "ls-files", "-s", "--", *scripts, "packaging/linux/stage-tree.sh"], cwd=ROOT,
+        jobs = workflow("release.yml")["jobs"]
+        steps = {name: [step.get("run", "") for step in jobs[name]["steps"]] for name in ["build-linux", "publish-release"]}
+        called = {"build-linux": ["packaging/appimage/build-appimage.sh", "packaging/flatpak/build-bundle.sh",
+                                  "packaging/release/collect-assets.sh"],
+                  "publish-release": ["packaging/release/check-transfers.sh", "packaging/release/publish-draft.sh"]}
+        for job, scripts in called.items():
+            for script in scripts:
+                self.assertEqual(steps[job].count(script), 1, f"{job}:{script}")
+        self.assertIn('packaging/linux/stage-tree.sh "dist/${package}"', "\n".join(steps["build-linux"]))
+        scripts = sorted(sum(called.values(), ["packaging/linux/stage-tree.sh"]))
+        modes = subprocess.run(["git", "ls-files", "-s", "--", *scripts], cwd=ROOT,
                                capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual([line.split()[0] for line in modes], ["100755"] * 3)
-        for script in scripts + ["packaging/linux/stage-tree.sh"]:
-            self.assertEqual((ROOT / script).read_text().splitlines()[:1], ["#!/usr/bin/env bash"], script)
-            self.assertIn("\nset -euo pipefail\n", (ROOT / script).read_text(), script)
+        self.assertEqual([line.split()[0] for line in modes], ["100755"] * len(scripts))
+        for script in scripts:
+            text = (ROOT / script).read_text()
+            self.assertEqual(text.splitlines()[:1], ["#!/usr/bin/env bash"], script)
+            self.assertIn("\nset -euo pipefail\n", text, script)
+            self.assertNotIn("${{", text, script)
         lint = workflow("ci.yml")["jobs"]["workflow-lint"]["steps"]
         self.assertIn("git ls-files -z -- '*.sh' | xargs -0 shellcheck", [step.get("run", "") for step in lint])
+
+    def test_release_workflow_keeps_its_shell_in_scripts(self):
+        # Shell in run: blocks escapes shellcheck's script step and cannot run outside Actions.
+        self.assertLess(len((ROOT / ".github/workflows/release.yml").read_text().splitlines()), 200)
+
+    def test_release_scripts_refuse_to_run_without_their_inputs(self):
+        scripts = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "packaging").glob("*/*.sh"))
+        self.assertEqual(len(scripts), 6)
+        for script in scripts:
+            process = subprocess.run(["bash", str(ROOT / script), *(["root"] if "stage-tree" in script else [])],
+                                     cwd=tempfile.gettempdir(), env={"PATH": os.environ["PATH"]},
+                                     capture_output=True, text=True)
+            self.assertNotEqual(process.returncode, 0, script)
+            self.assertRegex(process.stderr, r"\b[A-Z_]+: [A-Z_]+ must ", script)
 
     def test_zizmor_disables_only_the_audit_actionlint_contradicts(self):
         config = yaml.safe_load((ROOT / ".github/zizmor.yml").read_text())
@@ -348,8 +377,7 @@ class WorkflowContracts(unittest.TestCase):
 
     def test_latest_promotion_is_serialized_across_tags_and_never_implicit(self):
         jobs = workflow("release.yml")["jobs"]
-        publish = jobs["publish-release"]
-        commands = "\n".join(step.get("run", "") for step in publish["steps"])
+        commands = job_commands("release.yml", "publish-release")
         self.assertNotIn("--latest=true", commands)
         self.assertIn("--draft --prerelease=false --latest=false", commands)
         self.assertIn("--draft=false --latest=false", commands)
@@ -376,9 +404,9 @@ class WorkflowContracts(unittest.TestCase):
             self.assertNotIn("steps.flatpak", str(step), step.get("name"))
         build = next(step for step in steps if step.get("run") == "packaging/flatpak/build-bundle.sh")
         self.assertNotIn("if", build)
-        create = next(step["run"] for step in steps if "verify-release.py create" in step.get("run", ""))
-        self.assertIn('mv "$base" "$base.tar.gz" "$base.AppImage" "$base.flatpak" release-assets/', create)
-        self.assertIn('--arch "$ARTIFACT_ARCH" --flatpak', create)
+        create = (ROOT / "packaging/release/collect-assets.sh").read_text()
+        self.assertIn('mv "${base}" "${base}.tar.gz" "${base}.AppImage" "${base}.flatpak" release-assets/', create)
+        self.assertIn('--arch "${ARTIFACT_ARCH}" --flatpak', create)
 
     def test_shipped_builds_leave_development_features_off(self):
         # Opt-in features such as perf-trace exist for local measurement only.

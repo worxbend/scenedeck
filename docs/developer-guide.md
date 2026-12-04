@@ -326,9 +326,9 @@ Flatpak packaging lives in `packaging/flatpak/`. See
 [../packaging/flatpak/README.md](../packaging/flatpak/README.md).
 
 The release workflow builds each package with a script, so the steps can be
-read, linted and run outside Actions. Run them from any directory after
-`cargo build --release --locked`; each one reads its inputs from the
-environment variables its header lists:
+read, linted and run outside Actions. Each script changes to the repository
+root itself and reads its inputs from the environment variables its header
+lists; the package builds expect `cargo build --release --locked` first:
 
 - `packaging/linux/stage-tree.sh ROOT` installs the executable, desktop entry,
   metainfo and both icon sizes under `ROOT/usr`. The tarball and the AppImage
@@ -337,8 +337,16 @@ environment variables its header lists:
   sha256-pinned linuxdeploy and appimagetool releases and writes the AppImage.
 - `packaging/flatpak/build-bundle.sh` vendors the crates and builds the
   Flatpak bundle with `flatpak-builder`.
+- `packaging/release/collect-assets.sh` writes one architecture's manifest and
+  checksums with `tools/verify-release.py` and packs the transfer tar.
+- `packaging/release/check-transfers.sh` and
+  `packaging/release/publish-draft.sh` run in the publish job: they recheck
+  the tag and every checksum, upload a draft, read every asset back and only
+  then publish it.
 
-The workflow-lint job runs shellcheck over every tracked `*.sh` file.
+The workflow-lint job runs shellcheck over every tracked `*.sh` file, and a
+contract test keeps `release.yml` under 200 lines, so new release shell goes
+into a script.
 
 ## Release Notes
 
