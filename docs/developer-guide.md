@@ -375,16 +375,23 @@ Pushing a semantic version tag such as `v0.2.0` runs the Linux release workflow.
 After the packages build, `git-cliff` generates the GitHub release body from
 commits since the previous version tag using `cliff.toml`.
 
-Use Conventional Commit subjects so changes land in the intended section:
+Use Conventional Commit subjects so changes land in the intended section.
+Sections appear in this order:
 
-- `feat: add a user-visible capability`
-- `fix: correct broken behavior`
-- `perf: reduce runtime overhead`
-- `refactor: reorganize internals`
-- `docs: update documentation`
-- `test: expand automated coverage`
-- `build:`, `ci:`, or `chore:` for maintenance
+- `feat: add a user-visible capability` (Features)
+- `fix: correct broken behavior` (Fixes)
+- `perf: reduce runtime overhead` (Performance)
+- `docs: update documentation` (Documentation)
+- `refactor: reorganize internals` (Refactoring)
+- `test: expand automated coverage` (Testing)
+- `build:` for packaging and dependency changes (Maintenance)
 
-Older imperative subjects are also categorized. Version-only subjects such as
-`Bump version to 0.2.0` and `Release v0.2.0` are excluded automatically. The
-release job fails before publication if note generation produces an empty file.
+`ci:` and `chore:` commits change nothing a user installs, so the notes leave
+them out, along with merge commits and version-only subjects such as
+`Bump version to 0.2.0` and `Release v0.2.0`. A breaking change, marked with
+`!` after the type or a `BREAKING CHANGE:` footer, is never left out: it is
+listed first under Breaking changes and marked **BREAKING:** in its section,
+if its type has one. Older
+imperative subjects are also categorized; anything else lands in Other
+Changes. The release job fails before publication if note generation produces
+an empty file.

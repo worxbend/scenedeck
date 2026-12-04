@@ -396,6 +396,38 @@ class WorkflowContracts(unittest.TestCase):
         self.assertIn('python3 tools/promote-latest.py --repository "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME"',
                       "\n".join(step.get("run", "") for step in promote["steps"]))
 
+    def test_release_notes_keep_breaking_changes_order_sections_and_skip_noise(self):
+        config = tomllib.loads((ROOT / "cliff.toml").read_text())
+        git, body = config["git"], config["changelog"]["body"]
+        # A preprocessor that cuts the body also cuts the BREAKING CHANGE footer before parsing.
+        self.assertNotIn("commit_preprocessors", git)
+        self.assertTrue(git["protect_breaking_commits"])
+        self.assertIn('filter(attribute="breaking", value=true)', body)
+        self.assertIn("{% if commit.breaking %}**BREAKING:** {% endif %}", body)
+        self.assertIn("{{ group | striptags | trim }}", body)
+
+        def section(message, breaking=False):
+            # protect_breaking_commits keeps a breaking commit that a skip rule matches, in that rule's group.
+            parser = next(rule for rule in git["commit_parsers"] if re.search(rule["message"], message))
+            return None if parser.get("skip") and not breaking else parser.get("group")
+
+        order = {}
+        for message, title in [("feat(ui): add a page", "Features"), ("Add a page", "Features"),
+                               ("fix: stop a crash", "Fixes"), ("perf: skip a copy", "Performance"),
+                               ("docs: explain", "Documentation"), ("refactor(obs): split", "Refactoring"),
+                               ("test: cover", "Testing"), ("build(flatpak): pin", "Maintenance"),
+                               ("Rename a thing", "Other Changes")]:
+            group = section(message)
+            self.assertRegex(group, r"^<!-- \d+ -->" + title + "$", message)
+            order[title] = int(re.match(r"<!-- (\d+) -->", group).group(1))
+        self.assertLess(order["Features"], order["Fixes"])
+        self.assertLess(order["Fixes"], order["Documentation"])
+        for message in ["ci(release): sign assets", "chore: tidy", "Merge origin/main into topic", "Release v1.2.3"]:
+            self.assertIsNone(section(message), message)
+        # Without a group, git-cliff would render a kept breaking ci!/chore! commit under its raw type.
+        for message in ["ci(release)!: drop arm64", "chore!: drop a setting"]:
+            self.assertEqual(section(message, breaking=True), "<!-- 6 -->Maintenance", message)
+
     def test_flatpak_native_inspection_dependencies_are_available_for_release_readback(self):
         jobs = workflow("release.yml")["jobs"]
         for name in ["build-linux", "publish-release"]:

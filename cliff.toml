@@ -7,14 +7,24 @@ repo = "scenedeck"
 
 [changelog]
 header = ""
+# Breaking changes come first. Each group carries a hidden <!-- N --> prefix
+# because git-cliff sorts groups by name; striptags drops it when rendering.
+# Unconventional commits keep their body in `message`, so render its first line.
 body = """
 ## What's Changed
+{% set breaking = commits | filter(attribute="breaking", value=true) %}\
+{% if breaking | length > 0 %}
+### Breaking changes
 
+{% for commit in breaking %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.breaking_description | split(pat="\n") | first | upper_first | trim }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/worxbend/scenedeck/commit/{{ commit.id }}))
+{% endfor %}\
+{% endif %}
 {% for group, commits in commits | group_by(attribute="group") %}\
-### {{ group }}
+### {{ group | striptags | trim }}
 
 {% for commit in commits %}\
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/worxbend/scenedeck/commit/{{ commit.id }}))
+- {% if commit.breaking %}**BREAKING:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | upper_first | trim }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/worxbend/scenedeck/commit/{{ commit.id }}))
 {% endfor %}\
 {% endfor %}\
 {% if previous.version and version %}\
@@ -28,26 +38,27 @@ trim = true
 conventional_commits = true
 filter_unconventional = false
 split_commits = false
-commit_preprocessors = [
-  # Release notes use the subject; implementation details and trailers stay in Git.
-  { pattern = '(?s)\n.*', replace = '' },
-]
+# No commit preprocessor: one that cut the body would also cut the
+# BREAKING CHANGE footer before the conventional parser reads it.
 commit_parsers = [
   { message = '^Release v|^Bump version', skip = true },
-  { message = '^feat', group = 'Features' },
-  { message = '(?i)^(add|introduce|implement|support|enable)', group = 'Features' },
-  { message = '^fix', group = 'Fixes' },
-  { message = '(?i)^(fix|correct|prevent|restore|resolve)', group = 'Fixes' },
-  { message = '^perf', group = 'Performance' },
-  { message = '^refactor', group = 'Refactoring' },
-  { message = '(?i)^(refactor|split|extract)', group = 'Refactoring' },
-  { message = '^docs?', group = 'Documentation' },
-  { message = '(?i)^(document|update (the )?(readme|documentation))', group = 'Documentation' },
-  { message = '^test', group = 'Testing' },
-  { message = '^build|^ci|^chore', group = 'Maintenance' },
-  { message = '(?i)^(update|bump|remove|clean|polish)', group = 'Maintenance' },
-  { message = '.*', group = 'Other Changes' },
+  { message = '^Merge ', skip = true },
+  # CI and chore commits change nothing a user installs. A breaking one is kept
+  # and needs a group, or git-cliff would title its section with the raw type.
+  { message = '^(ci|chore)(\(.+\))?!?:', skip = true, group = '<!-- 6 -->Maintenance' },
+  { message = '^feat', group = '<!-- 0 -->Features' },
+  { message = '(?i)^(add|introduce|implement|support|enable)', group = '<!-- 0 -->Features' },
+  { message = '(?i)^(fix|correct|prevent|restore|resolve)', group = '<!-- 1 -->Fixes' },
+  { message = '^perf', group = '<!-- 2 -->Performance' },
+  { message = '^docs?', group = '<!-- 3 -->Documentation' },
+  { message = '(?i)^(document|update (the )?(readme|documentation))', group = '<!-- 3 -->Documentation' },
+  { message = '(?i)^(refactor|split|extract)', group = '<!-- 4 -->Refactoring' },
+  { message = '^test', group = '<!-- 5 -->Testing' },
+  { message = '^build', group = '<!-- 6 -->Maintenance' },
+  { message = '(?i)^(update|bump|remove|clean|polish)', group = '<!-- 6 -->Maintenance' },
+  { message = '.*', group = '<!-- 7 -->Other Changes' },
 ]
+# A breaking commit stays even when a skip rule above matches it.
 protect_breaking_commits = true
 filter_commits = false
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
