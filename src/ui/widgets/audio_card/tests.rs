@@ -257,3 +257,212 @@ fn obs_fader_marks_start_at_unity_and_descend() {
 fn obs_fader_is_inverted_so_unity_is_at_the_top() {
     const { assert!(OBS_FADER_INVERTED) };
 }
+
+/// Classes GTK adds from a widget's own content rather than from this card.
+const GTK_CONTENT_CLASSES: [&str; 4] = ["image-button", "text-button", "toggle", "popup"];
+
+/// The card's top three levels, one line per widget, indented by depth:
+/// type, `#name` when set, then the card's CSS classes.
+fn card_outline(root: &gtk4::Widget) -> Vec<String> {
+    fn visit(widget: &gtk4::Widget, depth: usize, lines: &mut Vec<String>) {
+        use gtk4::prelude::*;
+        let kind = widget.type_().name();
+        let mut line = format!("{}{kind}", "  ".repeat(depth));
+        if widget.widget_name() != kind {
+            line.push_str(&format!("#{}", widget.widget_name()));
+        }
+        for class in widget.css_classes() {
+            if !GTK_CONTENT_CLASSES.contains(&class.as_str()) {
+                line.push_str(&format!(".{class}"));
+            }
+        }
+        lines.push(line);
+        if depth == 2 {
+            return;
+        }
+        let mut child = widget.first_child();
+        while let Some(current) = child {
+            visit(&current, depth + 1, lines);
+            child = current.next_sibling();
+        }
+    }
+    let mut lines = Vec::new();
+    visit(root, 0, &mut lines);
+    lines
+}
+
+/// Tooltips of the `+`, reset and `-` buttons under `root`, in order.
+fn fine_control_tooltips(root: &gtk4::Widget) -> Vec<String> {
+    use gtk4::prelude::*;
+    let controls = crate::ui::test_support::find_where(root, |widget| {
+        widget.has_css_class("audio-fine-controls")
+    })
+    .expect("fine controls");
+    let mut tooltips = Vec::new();
+    let mut child = controls.first_child();
+    while let Some(button) = child {
+        tooltips.push(button.tooltip_text().unwrap_or_default().to_string());
+        child = button.next_sibling();
+    }
+    tooltips
+}
+
+fn expected_fine_control_tooltips() -> Vec<String> {
+    use crate::{fl, infra::i18n::LANGUAGE_LOADER};
+    vec![
+        fl!(LANGUAGE_LOADER, "audio-card-fine-plus-tooltip"),
+        fl!(LANGUAGE_LOADER, "audio-card-fine-reset-tooltip"),
+        fl!(LANGUAGE_LOADER, "audio-card-fine-minus-tooltip"),
+    ]
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_mixer_card_keeps_scope_name_level_fader_buttons_and_overflow_in_order() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::ui::test_support::{expect_named, navigation};
+        let (nav, _stack, _runtime, _events) = navigation();
+        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let card = build(&input, nav);
+        let root: &gtk4::Widget = card.root.upcast_ref();
+
+        assert_eq!(
+            card_outline(root),
+            [
+                "GtkBox.vertical.card.audio-card",
+                "  GtkBox.horizontal.audio-card-scope-bar.audio-scope-active",
+                "    GtkBox.horizontal",
+                "    GtkLabel.audio-card-scope-label",
+                "  GtkLabel.audio-card-title",
+                "  GtkLabel.numeric.audio-card-db",
+                "  GtkBox.horizontal.audio-fader-row",
+                "    GtkScale#audio-fader-Mic.vertical.audio-volume-fader",
+                "    GtkDrawingArea.audio-meter",
+                "    GtkBox.vertical.audio-meter-labels",
+                "  GtkBox.horizontal.audio-card-controls",
+                "    GtkToggleButton#audio-mute-Mic.flat.circular",
+                "    GtkToggleButton.flat.circular",
+                "  GtkBox.horizontal.audio-card-overflow",
+                "    GtkMenuButton.flat.icon-picker-button",
+                "    GtkBox.horizontal.audio-fine-controls",
+            ]
+        );
+        let title = root
+            .first_child()
+            .unwrap()
+            .next_sibling()
+            .and_downcast::<Label>();
+        assert_eq!(title.unwrap().text(), "Mic");
+        assert_eq!(card.db_label.text(), "0.0 dB");
+
+        let fader = expect_named::<Scale>(root, "audio-fader-Mic");
+        let mute = expect_named::<ToggleButton>(root, "audio-mute-Mic");
+        let lock = mute.next_sibling().and_downcast::<ToggleButton>().unwrap();
+        let picker = root.last_child().unwrap().first_child().unwrap();
+        for (control, tooltip) in [
+            (
+                fader.upcast_ref::<gtk4::Widget>(),
+                fl!(LANGUAGE_LOADER, "audio-card-fader-tooltip"),
+            ),
+            (
+                mute.upcast_ref(),
+                fl!(LANGUAGE_LOADER, "audio-card-mute-tooltip"),
+            ),
+            (
+                lock.upcast_ref(),
+                fl!(LANGUAGE_LOADER, "audio-card-lock-tooltip"),
+            ),
+        ] {
+            assert_eq!(control.tooltip_text().as_deref(), Some(tooltip.as_str()));
+            assert!(
+                gtk4::test_accessible_has_property(control, gtk4::AccessibleProperty::Label),
+                "{tooltip} control has no accessible name"
+            );
+        }
+        assert_eq!(
+            picker.tooltip_text().as_deref(),
+            Some(fl!(LANGUAGE_LOADER, "mixer-input-icon-tooltip").as_str())
+        );
+        assert_eq!(
+            fine_control_tooltips(root),
+            expected_fine_control_tooltips()
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_compact_card_shows_fine_controls_only_while_expanded() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::ui::test_support::{expect_named, navigation};
+        let (nav, _stack, _runtime, _events) = navigation();
+        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let outline = [
+            "GtkBox.vertical.live-audio-card",
+            "  GtkBox.horizontal",
+            "    GtkLabel.audio-card-title",
+            "    GtkDrawingArea.audio-meter",
+            "    GtkToggleButton#audio-mute-Mic.flat.circular",
+            "  GtkBox.horizontal",
+            "    GtkScale#audio-fader-Mic.horizontal.audio-volume-fader",
+            "    GtkLabel.numeric.audio-card-db",
+            "  GtkBox#live-audio-detail.horizontal",
+            "    GtkBox.horizontal.audio-fine-controls",
+        ];
+        for expanded in [false, true] {
+            let card = build_compact(&input, nav.clone(), expanded);
+            let root: &gtk4::Widget = card.root.upcast_ref();
+            assert_eq!(card_outline(root), outline, "expanded: {expanded}");
+            let detail = expect_named::<GtkBox>(root, "live-audio-detail");
+            assert_eq!(detail.is_visible(), expanded);
+            assert_eq!(
+                fine_control_tooltips(root),
+                expected_fine_control_tooltips()
+            );
+            for name in ["audio-fader-Mic", "audio-mute-Mic"] {
+                assert!(gtk4::test_accessible_has_property(
+                    &expect_named::<gtk4::Widget>(root, name),
+                    gtk4::AccessibleProperty::Label
+                ));
+            }
+
+            set_compact_expanded(root, !expanded);
+            assert_eq!(detail.is_visible(), !expanded);
+        }
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_muted_card_paints_its_mute_button_destructive() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::ui::test_support::{expect_named, navigation};
+        let (nav, _stack, _runtime, _events) = navigation();
+        let input = AudioInput::new("Mic".into(), true, 1.0, 0.0);
+        for card in [
+            build(&input, nav.clone()),
+            build_compact(&input, nav.clone(), false),
+        ] {
+            let mute = expect_named::<ToggleButton>(card.root.upcast_ref(), "audio-mute-Mic");
+            assert!(mute.is_active());
+            assert!(mute.has_css_class("destructive-action"));
+            assert!(mute.has_css_class("circular"));
+            assert!(!mute.has_css_class("flat"));
+            assert_eq!(
+                mute.icon_name().as_deref(),
+                Some("audio-volume-muted-symbolic")
+            );
+
+            card.update_mute(false);
+            assert!(!mute.has_css_class("destructive-action"));
+            assert!(mute.has_css_class("flat"));
+            assert_eq!(
+                mute.icon_name().as_deref(),
+                Some("audio-volume-high-symbolic")
+            );
+        }
+    });
+}
