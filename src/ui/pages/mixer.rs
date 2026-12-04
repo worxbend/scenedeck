@@ -103,7 +103,7 @@ impl MixerPageHandle {
             ));
         }
         if let Some(controls) = self.controls.upgrade() {
-            controls.set_description(Some(&mixer_mode_description(state.mixer.mode)));
+            markup::set_literal_description(&controls, &mixer_mode_description(state.mixer.mode));
         }
     }
 
@@ -414,10 +414,10 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
             .build();
         page.add_css_class("app-preferences-page");
 
-        let controls = PreferencesGroup::builder()
-            .title(fl!(LANGUAGE_LOADER, "mixer-controls-title"))
-            .description(mixer_mode_description(mixer.mode))
-            .build();
+        let controls = markup::literal_described_group(
+            &fl!(LANGUAGE_LOADER, "mixer-controls-title"),
+            &mixer_mode_description(mixer.mode),
+        );
 
         let mode_row = build_mode_row(nav, mixer.mode, refresh_tracker);
         let scene_row = build_scene_row(
@@ -432,8 +432,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
         refresh_tracker.controls.set(Some(&controls));
         controls.add(&mode_row);
         controls.add(&scene_row);
-        let presets = adw::ActionRow::builder()
-            .use_markup(false)
+        let presets = markup::plain_action_row()
             .title(fl!(LANGUAGE_LOADER, "preset-title"))
             .build();
         let open = Button::with_label(&fl!(LANGUAGE_LOADER, "preset-open"));
@@ -450,9 +449,8 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
         presets.add_suffix(&open);
         controls.add(&presets);
         page.add(&controls);
-        let options = PreferencesGroup::new();
-        let options_row = adw::ExpanderRow::builder()
-            .use_markup(false)
+        let options = markup::untitled_group();
+        let options_row = markup::plain_expander_row()
             .title(fl!(LANGUAGE_LOADER, "mixer-secondary-options"))
             .build();
         options_row.add_row(&grouping_row);
@@ -460,9 +458,8 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
         options.add(&options_row);
         page.add(&options);
 
-        let summary_group = PreferencesGroup::new();
-        let summary = adw::ActionRow::builder()
-            .use_markup(false)
+        let summary_group = markup::untitled_group();
+        let summary = markup::plain_action_row()
             .title(fl!(LANGUAGE_LOADER, "mixer-summary-title"))
             .build();
         summary.set_subtitle(&source_summary(
@@ -566,8 +563,7 @@ fn build_mode_row(
 ) -> ComboRow {
     let labels: Vec<String> = MixerMode::ALL.iter().map(|mode| mode.label()).collect();
     let model = string_list(&labels);
-    let row = ComboRow::builder()
-        .use_markup(false)
+    let row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "mixer-mode-row-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "mixer-mode-row-subtitle"))
         .model(&model)
@@ -610,8 +606,7 @@ fn build_grouping_row(
         .map(|grouping| grouping.label())
         .collect();
     let model = string_list(&labels);
-    let row = ComboRow::builder()
-        .use_markup(false)
+    let row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "mixer-grouping-row-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "mixer-grouping-row-subtitle"))
         .model(&model)
@@ -640,8 +635,7 @@ fn build_search_row(
     search: &str,
     refresh_tracker: &MixerRefreshTracker,
 ) -> EntryRow {
-    let row = EntryRow::builder()
-        .use_markup(false)
+    let row = markup::plain_entry_row()
         .name("mixer-search-entry")
         .title(fl!(LANGUAGE_LOADER, "mixer-search-row-title"))
         .text(search)

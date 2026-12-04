@@ -16,6 +16,7 @@ use gtk4::{Align, Box as GtkBox, Button, Image, Label, ListBoxRow, Orientation};
 
 use crate::controller::state::Page;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 
 /// One "jump to that page" button under a topic body.
@@ -81,7 +82,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
 // ── Groups ────────────────────────────────────────────────────────────────────
 
 fn hero_group() -> PreferencesGroup {
-    let group = PreferencesGroup::new();
+    let group = markup::untitled_group();
 
     let hero = GtkBox::builder()
         .orientation(Orientation::Vertical)
@@ -126,9 +127,9 @@ fn hero_group() -> PreferencesGroup {
 }
 
 fn getting_started_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-start-title"),
-        fl!(LANGUAGE_LOADER, "help-group-start-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-start-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-start-description"),
     );
 
     group.add(&topic(
@@ -154,9 +155,9 @@ fn getting_started_group(nav: &NavigationContext) -> PreferencesGroup {
 }
 
 fn connecting_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-connect-title"),
-        fl!(LANGUAGE_LOADER, "help-group-connect-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-connect-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-connect-description"),
     );
 
     group.add(&topic(
@@ -200,9 +201,9 @@ fn connecting_group(nav: &NavigationContext) -> PreferencesGroup {
 }
 
 fn scenes_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-scenes-title"),
-        fl!(LANGUAGE_LOADER, "help-group-scenes-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-scenes-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-scenes-description"),
     );
 
     group.add(&topic(
@@ -237,9 +238,9 @@ fn scenes_group(nav: &NavigationContext) -> PreferencesGroup {
 }
 
 fn operating_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-operate-title"),
-        fl!(LANGUAGE_LOADER, "help-group-operate-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-operate-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-operate-description"),
     );
 
     group.add(&topic(
@@ -311,9 +312,9 @@ fn operating_group(nav: &NavigationContext) -> PreferencesGroup {
 }
 
 fn inspecting_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-inspect-title"),
-        fl!(LANGUAGE_LOADER, "help-group-inspect-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-inspect-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-inspect-description"),
     );
 
     group.add(&topic(
@@ -348,9 +349,9 @@ fn inspecting_group(nav: &NavigationContext) -> PreferencesGroup {
 }
 
 fn personalising_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = titled_group(
-        fl!(LANGUAGE_LOADER, "help-group-personalise-title"),
-        fl!(LANGUAGE_LOADER, "help-group-personalise-description"),
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "help-group-personalise-title"),
+        &fl!(LANGUAGE_LOADER, "help-group-personalise-description"),
     );
 
     group.add(&topic(
@@ -386,13 +387,6 @@ fn personalising_group(nav: &NavigationContext) -> PreferencesGroup {
 
 // ── Building blocks ───────────────────────────────────────────────────────────
 
-fn titled_group(title: String, description: String) -> PreferencesGroup {
-    PreferencesGroup::builder()
-        .title(title)
-        .description(description)
-        .build()
-}
-
 /// One expandable topic: an icon, a title, a one-line summary, and a body that
 /// only appears once the row is opened.
 ///
@@ -405,8 +399,7 @@ fn topic(
     links: Vec<TopicLink>,
     state: TopicState,
 ) -> ExpanderRow {
-    let row = ExpanderRow::builder()
-        .use_markup(false)
+    let row = markup::plain_expander_row()
         .title(title)
         .subtitle(subtitle)
         .expanded(state == TopicState::Expanded)

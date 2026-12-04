@@ -17,6 +17,7 @@ use crate::presentation::{program, LocalizedLabel};
 use crate::storage::registry::{
     parse_scene_accent, scene_accent_hex, write_registry_yaml_to_path, SceneEntry, SceneRegistry,
 };
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_registry;
 use crate::ui::widgets::icon_picker;
@@ -1046,15 +1047,14 @@ fn build_stale_group(
     }
     stale.sort_by(|(a, _, _), (b, _, _)| a.cmp(b));
 
-    let stale_group = PreferencesGroup::builder()
-        .name("inventory-stale")
-        .title(fl!(LANGUAGE_LOADER, "inventory-stale-group-title"))
-        .description(fl!(LANGUAGE_LOADER, "inventory-stale-group-description"))
-        .build();
+    let stale_group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "inventory-stale-group-title"),
+        &fl!(LANGUAGE_LOADER, "inventory-stale-group-description"),
+    );
+    stale_group.set_widget_name("inventory-stale");
 
     for (entry_name, entry, retained) in stale {
-        let stale_row = adw::ActionRow::builder()
-            .use_markup(false)
+        let stale_row = markup::plain_action_row()
             .subtitle(if retained.is_some() {
                 fl!(
                     LANGUAGE_LOADER,
@@ -1218,8 +1218,7 @@ fn build_yaml_actions_row(
 ) -> GtkBox {
     let card = GtkBox::new(Orientation::Vertical, 0);
     card.add_css_class("inventory-yaml-card");
-    let row = ActionRow::builder()
-        .use_markup(false)
+    let row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "inventory-yaml-row-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "inventory-yaml-row-subtitle"))
         .title_lines(0)

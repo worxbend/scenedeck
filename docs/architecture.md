@@ -400,10 +400,17 @@ each curated icon key. Presenters take domain values or the status enums
 `AppState` holds, build no widgets and read no `AppState`.
 
 Scene names and error messages come from OBS or the network, so the UI shows
-them as typed. Toasts come from `ui::markup::plain_toast`, which turns markup
-off, and full-page states from `ui::widgets::status_page::status_page`, which
-escapes the description. `rules/ui.rs` keeps every other module from building
-either widget. Rows and labels that show such text set `use_markup(false)`.
+them as typed. Every libadwaita widget that parses Pango markup by default is
+built in one place. `ui::markup` builds toasts (`plain_toast`), preferences
+rows (the `plain_*_row` builders, with markup already off, so callers keep
+chaining) and preferences groups (`literal_group`, `literal_described_group`
+and `untitled_group`, which escape their text because a group cannot turn
+markup off; `set_literal_description` escapes a later description).
+Full-page states come from `ui::widgets::status_page::status_page`,
+which escapes the description. `rules/ui.rs` keeps every other module from
+calling a toast, status page, row or group constructor. A plain `gtk4::Label`
+does not parse markup unless told to; a label that sets markup escapes the
+OBS text it embeds, as the transport bar does.
 
 Theme loading is handled by `src/ui/theme.rs`. `ThemeManager` applies the base
 SceneDeck CSS, the selected built-in theme family's effective light or dark

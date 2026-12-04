@@ -13,6 +13,7 @@ use crate::domain::audio::mixer::MixerMode;
 use crate::domain::program::scene::Scene;
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 
 /// Row 0 of the scene dropdown stands for "no selected scene". A GTK dropdown
@@ -40,8 +41,7 @@ pub(super) fn build_scene_row(
         .collect();
     let model = StringList::new(&labels);
 
-    let row = ComboRow::builder()
-        .use_markup(false)
+    let row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "mixer-scene-row-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "mixer-scene-row-subtitle"))
         .model(&model)

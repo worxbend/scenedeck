@@ -18,6 +18,7 @@ use crate::domain::outputs::output::OutputStatus;
 use crate::domain::outputs::policy::disconnect_stops_outputs;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::pages::live;
 use crate::ui::presenters::connection::{connection_css_class, CONNECTION_CSS_CLASSES};
@@ -304,7 +305,7 @@ pub(super) fn build(nav: &NavigationContext) -> (adw::NavigationPage, ListBox, S
         } else {
             Image::from_icon_name(page_icon_name(page))
         };
-        let row = adw::ActionRow::builder()
+        let row = markup::plain_action_row()
             .title(page.title())
             .activatable(true)
             .build();

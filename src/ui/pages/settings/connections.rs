@@ -21,7 +21,7 @@ use crate::{
         config::{AppConfig, ObsConfig, SavedConnection},
         error::StorageError,
     },
-    ui::{navigation::NavigationContext, persist::persist_config_with, string_list},
+    ui::{markup, navigation::NavigationContext, persist::persist_config_with, string_list},
 };
 
 mod password_writes;
@@ -299,18 +299,16 @@ pub(super) fn build(
     nav: &NavigationContext,
     credentials: Arc<dyn CredentialStore>,
 ) -> (PreferencesGroup, ActionRow) {
-    let group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "settings-obs-connection-title"))
-        .description(fl!(LANGUAGE_LOADER, "settings-connections-description"))
-        .build();
-    let picker = ComboRow::builder()
-        .use_markup(false)
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "settings-obs-connection-title"),
+        &fl!(LANGUAGE_LOADER, "settings-connections-description"),
+    );
+    let picker = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-connections-picker"))
         .build();
     picker.set_widget_name("settings-connection-picker");
     let row = |title: &str, widget: &str| {
-        let row = EntryRow::builder()
-            .use_markup(false)
+        let row = markup::plain_entry_row()
             .title(title)
             .show_apply_button(true)
             .build();
@@ -330,23 +328,20 @@ pub(super) fn build(
         "settings-obs-port",
     );
     let unencrypted_warning = unencrypted_remote_warning();
-    let password = PasswordEntryRow::builder()
-        .use_markup(false)
+    let password = markup::plain_password_entry_row()
         .title(fl!(LANGUAGE_LOADER, "settings-password-title"))
         .show_apply_button(true)
         .build();
     password.set_widget_name("settings-obs-password");
-    let password_status = ActionRow::builder()
-        .use_markup(false)
+    let password_status = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-password-title"))
         .build();
-    let status = ActionRow::builder()
-        .use_markup(false)
+    let status = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-obs-status-title"))
         .build();
     status.set_subtitle(&nav.read(super::obs_status_text));
     let action_row = |title: String, icon: &str, widget: &str| {
-        let row = ActionRow::builder().use_markup(false).title(&title).build();
+        let row = markup::plain_action_row().title(&title).build();
         let button = gtk4::Button::from_icon_name(icon);
         button.set_widget_name(widget);
         button.set_tooltip_text(Some(&title));
@@ -483,10 +478,7 @@ fn endpoint_error_message(error: EndpointError) -> String {
 /// network unencrypted.
 fn unencrypted_remote_warning() -> ActionRow {
     // GObject builder property order may set title before use-markup.
-    let row = ActionRow::builder()
-        .use_markup(false)
-        .visible(false)
-        .build();
+    let row = markup::plain_action_row().visible(false).build();
     row.set_title(&fl!(
         LANGUAGE_LOADER,
         "settings-connection-unencrypted-remote"

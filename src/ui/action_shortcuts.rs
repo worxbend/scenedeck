@@ -7,6 +7,7 @@ use crate::domain::{
 };
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::markup;
 use crate::ui::{action_catalog, navigation::NavigationContext, persist::persist_registry};
 use adw::prelude::*;
 use gdk::prelude::DisplayExtManual;
@@ -141,10 +142,10 @@ fn conflict_text(conflict: ShortcutConflict) -> String {
 }
 
 pub(crate) fn settings_group(nav: &NavigationContext) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "binding-title"))
-        .description(fl!(LANGUAGE_LOADER, "binding-description"))
-        .build();
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "binding-title"),
+        &fl!(LANGUAGE_LOADER, "binding-description"),
+    );
     let button = Button::with_label(&fl!(LANGUAGE_LOADER, "binding-manage"));
     button.set_widget_name("binding-manage");
     button.connect_clicked({

@@ -21,7 +21,7 @@ use crate::presentation::LocalizedLabel;
 use crate::presentation::{appearance::language_display_name, hotkey::shortcut_label};
 use crate::storage::config::{AppConfig, OutputConfig};
 use crate::ui::persist::{persist_config, persist_config_with};
-use crate::ui::{navigation::NavigationContext, theme::ThemeManager};
+use crate::ui::{markup, navigation::NavigationContext, theme::ThemeManager};
 
 use super::super::window::apply_color_scheme;
 
@@ -45,7 +45,7 @@ pub(crate) fn build(
     let output_group = build_output_group(nav, &cfg);
     let hotkey_group = build_hotkey_group(nav);
 
-    let status_group = PreferencesGroup::new();
+    let status_group = markup::untitled_group();
     with_icon(&status_row, "nf-md-lan-connect-symbolic");
     status_group.add(&status_row);
 
@@ -55,8 +55,7 @@ pub(crate) fn build(
     }
 
     page.add(&appearance_group);
-    let previews = SwitchRow::builder()
-        .use_markup(false)
+    let previews = markup::plain_switch_row()
         .title(fl!(LANGUAGE_LOADER, "settings-scene-previews"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-scene-previews-description"))
         .active(cfg.live.scene_previews)
@@ -110,8 +109,7 @@ fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
         ThemeMode::Light => 1,
         ThemeMode::Dark => 2,
     };
-    let theme_row = ComboRow::builder()
-        .use_markup(false)
+    let theme_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-color-scheme-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-color-scheme-subtitle"))
         .model(&theme_options)
@@ -154,8 +152,7 @@ fn build_motion_row(nav: &NavigationContext, cfg: &AppConfig) -> ComboRow {
         .iter()
         .position(|level| *level == cfg.appearance.motion)
         .unwrap_or(0) as u32;
-    let motion_row = ComboRow::builder()
-        .use_markup(false)
+    let motion_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-motion-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-motion-subtitle"))
         .model(&motion_options)
@@ -199,22 +196,19 @@ fn build_custom_css_rows(
     cfg: &AppConfig,
     theme_status_row: &ActionRow,
 ) -> CustomCssRows {
-    let custom_css_row = SwitchRow::builder()
-        .use_markup(false)
+    let custom_css_row = markup::plain_switch_row()
         .title(fl!(LANGUAGE_LOADER, "settings-custom-css-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-custom-css-subtitle"))
         .active(cfg.appearance.custom_css.enabled)
         .build();
 
-    let light_css_row = EntryRow::builder()
-        .use_markup(false)
+    let light_css_row = markup::plain_entry_row()
         .title(fl!(LANGUAGE_LOADER, "settings-custom-light-css-title"))
         .text(path_text(cfg.appearance.custom_css.light_path.as_ref()))
         .show_apply_button(true)
         .build();
 
-    let dark_css_row = EntryRow::builder()
-        .use_markup(false)
+    let dark_css_row = markup::plain_entry_row()
         .title(fl!(LANGUAGE_LOADER, "settings-custom-dark-css-title"))
         .text(path_text(cfg.appearance.custom_css.dark_path.as_ref()))
         .show_apply_button(true)
@@ -255,8 +249,7 @@ fn build_custom_css_rows(
         move |row| save_custom_css_path(row, CssPathKind::Dark, &theme_status_row, &nav)
     });
 
-    let reload_css_row = ActionRow::builder()
-        .use_markup(false)
+    let reload_css_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-reload-css-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-reload-css-subtitle"))
         .build();
@@ -286,10 +279,10 @@ fn build_custom_css_rows(
 }
 
 fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> PreferencesGroup {
-    let appearance_group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "settings-appearance-title"))
-        .description(fl!(LANGUAGE_LOADER, "settings-appearance-description"))
-        .build();
+    let appearance_group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "settings-appearance-title"),
+        &fl!(LANGUAGE_LOADER, "settings-appearance-description"),
+    );
 
     let theme_row = build_color_scheme_row(nav);
     with_icon(&theme_row, "nf-md-theme-light-dark-symbolic");
@@ -311,8 +304,7 @@ fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferenc
         .get(selected_theme_index as usize)
         .copied()
         .unwrap_or(themes[0]);
-    let family_row = ComboRow::builder()
-        .use_markup(false)
+    let family_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-theme-title"))
         .subtitle(selected_theme.localized_description())
         .subtitle_lines(2)
@@ -322,8 +314,7 @@ fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferenc
         .build();
     family_row.add_css_class("scenedeck-combo-row");
 
-    let theme_status_row = ActionRow::builder()
-        .use_markup(false)
+    let theme_status_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-theme-status-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-theme-status-initial"))
         .build();
@@ -383,10 +374,10 @@ fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferenc
 
 /// Interface language, plus the note about restarting for a full change.
 fn build_language_group(nav: &NavigationContext, cfg: &AppConfig) -> PreferencesGroup {
-    let language_group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "settings-language-title"))
-        .description(fl!(LANGUAGE_LOADER, "settings-language-description"))
-        .build();
+    let language_group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "settings-language-title"),
+        &fl!(LANGUAGE_LOADER, "settings-language-description"),
+    );
 
     let language_names = Language::ALL.map(language_display_name);
     let language_refs: Vec<&str> = language_names.iter().map(String::as_str).collect();
@@ -395,8 +386,7 @@ fn build_language_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferences
         .iter()
         .position(|l| *l == cfg.language)
         .unwrap_or(0) as u32;
-    let language_row = ComboRow::builder()
-        .use_markup(false)
+    let language_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-display-language-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-display-language-subtitle"))
         .model(&language_model)
@@ -404,8 +394,7 @@ fn build_language_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferences
         .build();
     language_row.add_css_class("scenedeck-combo-row");
 
-    let language_status_row = ActionRow::builder()
-        .use_markup(false)
+    let language_status_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-language-status-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-language-status-initial"))
         .build();
@@ -447,10 +436,10 @@ mod startup_notices;
 
 /// Which output actions ask for confirmation first.
 fn build_output_group(nav: &NavigationContext, cfg: &AppConfig) -> PreferencesGroup {
-    let output_group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "settings-output-safety-title"))
-        .description(fl!(LANGUAGE_LOADER, "settings-output-safety-description"))
-        .build();
+    let output_group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "settings-output-safety-title"),
+        &fl!(LANGUAGE_LOADER, "settings-output-safety-description"),
+    );
 
     let confirm_start_stream = output_switch_row(
         &fl!(LANGUAGE_LOADER, "settings-confirm-start-stream-title"),
@@ -504,15 +493,14 @@ fn build_output_group(nav: &NavigationContext, cfg: &AppConfig) -> PreferencesGr
 /// re-reads that on every key press, so edits here take effect immediately and
 /// the Live page picks up new badges the next time its cards are rebuilt.
 fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
-    let group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "settings-hotkeys-title"))
-        .description(fl!(LANGUAGE_LOADER, "settings-hotkeys-description"))
-        .build();
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "settings-hotkeys-title"),
+        &fl!(LANGUAGE_LOADER, "settings-hotkeys-description"),
+    );
 
     let hotkeys = nav.state.borrow().config.hotkeys;
 
-    let enabled_row = SwitchRow::builder()
-        .use_markup(false)
+    let enabled_row = markup::plain_switch_row()
         .title(fl!(LANGUAGE_LOADER, "settings-hotkeys-enabled-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-hotkeys-enabled-subtitle"))
         .active(hotkeys.enabled)
@@ -522,8 +510,7 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
         .iter()
         .map(|style| style.label())
         .collect();
-    let style_row = ComboRow::builder()
-        .use_markup(false)
+    let style_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-hotkeys-style-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-hotkeys-style-subtitle"))
         .model(&string_list(&style_strings))
@@ -532,8 +519,7 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
     style_row.add_css_class("scenedeck-combo-row");
 
     let leader_strings: Vec<String> = LeaderKey::ALL.iter().map(|key| key.label()).collect();
-    let leader_row = ComboRow::builder()
-        .use_markup(false)
+    let leader_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-hotkeys-leader-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-hotkeys-leader-subtitle"))
         .model(&string_list(&leader_strings))
@@ -541,18 +527,16 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
         .build();
     leader_row.add_css_class("scenedeck-combo-row");
 
-    let timeout_row = adw::SpinRow::with_range(
+    let timeout_row = markup::plain_spin_row(
         MIN_LEADER_TIMEOUT_MS as f64,
         MAX_LEADER_TIMEOUT_MS as f64,
         50.0,
     );
-    timeout_row.set_use_markup(false);
     timeout_row.set_title(&fl!(LANGUAGE_LOADER, "settings-hotkeys-timeout-title"));
     timeout_row.set_subtitle(&fl!(LANGUAGE_LOADER, "settings-hotkeys-timeout-subtitle"));
     timeout_row.set_value(hotkeys.leader_timeout().as_millis() as f64);
 
-    let preview_row = ActionRow::builder()
-        .use_markup(false)
+    let preview_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "settings-hotkeys-preview-title"))
         .build();
 
@@ -709,8 +693,7 @@ fn obs_status_text(state: &AppState) -> String {
 }
 
 fn output_switch_row(title: &str, subtitle: &str, active: bool) -> SwitchRow {
-    SwitchRow::builder()
-        .use_markup(false)
+    markup::plain_switch_row()
         .title(title)
         .subtitle(subtitle)
         .active(active)

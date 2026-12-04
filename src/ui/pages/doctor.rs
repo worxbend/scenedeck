@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use crate::fl;
-use adw::{prelude::*, ActionRow, PreferencesGroup, PreferencesPage};
+use adw::{prelude::*, PreferencesPage};
 use gtk4::{Box as GtkBox, Image};
 
 use crate::controller::command::AppCommand;
@@ -17,6 +17,7 @@ use crate::domain::diagnostics::diagnostic::{Diagnostic, DiagnosticSeverity};
 use crate::domain::diagnostics::doctor;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::diagnostics::{format_finding, severity_css_class, severity_icon_name};
 use crate::ui::presenters::graph::topology_notice;
@@ -85,11 +86,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     page.add_css_class("app-preferences-page");
 
     // ── Summary / re-run ──────────────────────────────────────────────────────
-    let summary_group = PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "doctor-structural-title"))
-        .build();
-    let summary_row = ActionRow::builder()
-        .use_markup(false)
+    let summary_group = markup::literal_group(&fl!(LANGUAGE_LOADER, "doctor-structural-title"));
+    let summary_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "doctor-summary-row-title"))
         .build();
 
@@ -149,9 +147,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
 
     // ── All clear ─────────────────────────────────────────────────────────────
     if diagnostics.is_empty() {
-        let ok_group = PreferencesGroup::new();
-        let ok_row = ActionRow::builder()
-            .use_markup(false)
+        let ok_group = markup::untitled_group();
+        let ok_row = markup::plain_action_row()
             .title(no_diagnostics_summary())
             .subtitle(no_diagnostics_detail())
             .build();
@@ -174,10 +171,10 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
             continue;
         }
 
-        let group = PreferencesGroup::builder().title(severity.label()).build();
+        let group = markup::literal_group(&severity.label());
         for diag in group_diags {
             let title = diag.title();
-            let row = ActionRow::builder().use_markup(false).build();
+            let row = markup::plain_action_row().build();
             row.set_title(&title);
             if let Some(suggestion) = &diag.suggestion {
                 row.set_subtitle(suggestion);

@@ -55,7 +55,8 @@ Test-only fitness functions that run with `cargo test`.
   presentation, with a kernel that imports no other domain module;
   `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
   `src/obs/`; `ui.rs` keeps
-  pages off `AppController`, toasts and status pages on their literal helpers,
+  pages off `AppController`, toasts, status pages, preferences rows and
+  preferences groups on their literal helpers,
   and the inventory page off `ColumnView`;
   `state.rs` bans clock reads under `src/controller/state`;
   `test_layout.rs` keeps tests modules private, bans `#[path]` mounts,
@@ -485,9 +486,10 @@ GTK and libadwaita UI.
   (tests only) holds its tests.
 - `hotkeys.rs`: window-level Live scene shortcut handling.
 - `navigation.rs`: page switching and command dispatch helper.
-- `markup.rs`: the Pango markup boundary: `escape`, `plain_toast` (the
-  only toast constructor) and `literal_group`, so OBS and network text
-  shows as typed.
+- `markup.rs`: the Pango markup boundary: `escape` and the only
+  constructors for toasts (`plain_toast`), preferences rows (`plain_*_row`)
+  and preferences groups (`literal_group` and its siblings), so OBS and
+  network text shows as typed.
 - `actions.rs`: app-level actions; each accelerator is derived from its
   domain `AppShortcut`.
 - `background_io.rs`: runs blocking work off the GTK thread, with FIFO lanes

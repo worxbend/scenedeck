@@ -5,6 +5,7 @@ use super::{
     navigation::NavigationContext,
 };
 use crate::fl;
+use crate::ui::markup;
 use crate::{
     controller::state::AppState,
     domain::reporting::session_report::ReportEndReason,
@@ -363,10 +364,10 @@ pub(super) fn open_button(nav: NavigationContext) -> gtk4::Button {
 }
 
 pub(super) fn settings_group(nav: &NavigationContext) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder()
-        .title(fl!(LANGUAGE_LOADER, "history-title"))
-        .description(fl!(LANGUAGE_LOADER, "history-settings-description"))
-        .build();
+    let group = markup::literal_described_group(
+        &fl!(LANGUAGE_LOADER, "history-title"),
+        &fl!(LANGUAGE_LOADER, "history-settings-description"),
+    );
     group.add(&open_button(nav.clone()));
     group
 }

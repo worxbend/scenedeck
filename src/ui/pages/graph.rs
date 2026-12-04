@@ -24,6 +24,7 @@ use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{program, LocalizedLabel};
+use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::graph::{edge_status_css_class, edge_status_icon_name, topology_notice};
 use crate::ui::widgets::status_page::status_page;
@@ -146,7 +147,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     }
     for parent in scenes {
         let children = graph.children(&parent);
-        let row = adw::ExpanderRow::builder().use_markup(false).build();
+        let row = markup::plain_expander_row().build();
         row.set_title(&parent);
         if children.is_empty() {
             row.set_subtitle(&fl!(LANGUAGE_LOADER, "graph-no-dependencies"));
@@ -156,10 +157,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
             let status = registry
                 .graph_policy()
                 .classify(registry.scene_role(&parent), registry.scene_role(child));
-            let edge = adw::ActionRow::builder()
-                .use_markup(false)
-                .focusable(true)
-                .build();
+            let edge = markup::plain_action_row().focusable(true).build();
             edge.set_title(child);
             edge.set_subtitle(&status.label());
             let icon = Image::from_icon_name(edge_status_icon_name(status));
