@@ -27,21 +27,23 @@ Example:
 
 ```json
 {
+  "session_history": {
+    "enabled": false,
+    "retain_sessions": 8
+  },
   "version": 5,
+  "obs": {
+    "host": "127.0.0.1",
+    "port": 4455
+  },
   "connection_id": "default",
   "connections": [
     { "id": "default", "name": "OBS", "obs": { "host": "127.0.0.1", "port": 4455 } }
   ],
   "legacy_registry_endpoint": "127.0.0.1:4455",
-  "obs": {
-    "host": "127.0.0.1",
-    "port": 4455
-  },
   "live": {
     "scene_previews": false,
-    "show_roles": ["primary"],
-    "audio_inputs": [],
-    "allow_switching_only": ["primary"]
+    "audio_inputs": []
   },
   "outputs": {
     "confirm_start_stream": false,
@@ -60,15 +62,12 @@ Example:
       "dark_path": null
     }
   },
+  "language": "system",
   "mixer": {
     "mode": "active",
     "selected_scene": null,
     "pinned_scene": null,
     "grouping": "scope"
-  },
-  "inventory": {
-    "name_width": 360,
-    "role_width": 240
   },
   "hotkeys": {
     "enabled": true,
@@ -82,8 +81,22 @@ Example:
 }
 ```
 
+A saved file also carries the legacy `live.show_roles` and
+`live.allow_switching_only` keys described below, and a `preflight_plans` array
+once a plan exists.
+
 Fields:
 
+- `version`: the schema version. See [Config Migration](#config-migration).
+- `connection_id`, `connections`: the saved connections. See
+  [Saved connections](#saved-connections).
+- `legacy_registry_endpoint`: the endpoint whose first confirmed scene
+  collection adopts the legacy `registry.json`. See
+  [Show workspaces and curation data](#show-workspaces-and-curation-data).
+- `session_history`: optional automatic session history. See
+  [Session report exports](#session-report-exports).
+- `preflight_plans`: saved preflight plans, left out while there are none. See
+  [Preflight plans](#preflight-plans).
 - `obs.host`: OBS WebSocket host: an IP address or a DNS name. Write an IPv6
   address with or without brackets (`::1` or `[::1]`); Settings stores it in
   brackets. A DNS name is kept exactly as written, so `Studio.Local` and
@@ -94,20 +107,19 @@ Fields:
 - `obs.port`: OBS WebSocket port, from 1 to 65535.
 - `live.scene_previews`: scene thumbnails on Live. Defaults to `false`; change it
   in Settings. Disabling previews returns compact scene tiles.
-- `live.show_roles`: roles intended for Live display. Current Live filtering is
-  driven by the local registry role semantics.
 - `live.audio_inputs`: optional allow-list of OBS input names for scene audio.
   Empty means discover all active scene audio inputs.
-- `live.allow_switching_only`: roles intended for scene switching. Current Live
-  switching uses scenes whose role is `Primary`.
-- `outputs.confirm_start_stream`: whether the sidebar asks before starting
-  the stream. Defaults to `false`.
-- `outputs.confirm_stop_stream`: whether the sidebar asks before stopping the
-  stream. Defaults to `true`.
-- `outputs.confirm_start_recording`: whether the sidebar asks before starting
-  a recording. Defaults to `false`.
-- `outputs.confirm_stop_recording`: whether the sidebar asks before stopping a
-  recording. Defaults to `true`.
+- `live.show_roles`, `live.allow_switching_only`: legacy keys. SceneDeck reads
+  them and writes them back on save, but they have no effect. Live shows and
+  switches the scenes whose role is `primary` in the current show workspace.
+- `outputs.confirm_start_stream`: whether the Live output bar asks before
+  starting the stream. Defaults to `false`.
+- `outputs.confirm_stop_stream`: whether the Live output bar asks before
+  stopping the stream. Defaults to `true`.
+- `outputs.confirm_start_recording`: whether the Live output bar asks before
+  starting a recording. Defaults to `false`.
+- `outputs.confirm_stop_recording`: whether the Live output bar asks before
+  stopping a recording. Defaults to `true`.
 - `appearance.mode`: `system`, `light`, or `dark`.
 - `appearance.theme`: selected built-in theme id. `adwaita-default` is the
   fallback. Choose a built-in theme family in Settings under Appearance.
@@ -134,7 +146,12 @@ Fields:
   file used when the effective color scheme is light.
 - `appearance.custom_css.dark_path`: optional absolute path to a user CSS file
   used when the effective color scheme is dark. A relative path in either key
-  is refused with a warning, not resolved against the launch directory.
+  is refused with a warning, not resolved against the launch directory. The
+  Snap and Flatpak builds can read only some folders; see
+  [Custom Themes](custom-themes.md#snap-and-flatpak).
+- `language`: the interface language. `system` (the default) follows the
+  desktop locale; `en`, `en-gb`, `de`, `de-ch`, `es`, `it`, `pl`, `pt-pt` and
+  `uk` pin one. Unknown values fall back to `system`.
 - `mixer.mode`: `active`, `selected`, or `pinned`.
 - `mixer.selected_scene`: optional scene name used by Selected mode.
 - `mixer.pinned_scene`: optional scene name remembered by Pinned mode.
@@ -226,10 +243,31 @@ Version `3` added the `onboarding` section. Migrating a version `2` config sets
 `onboarding.welcome_shown` to `true`, because a config file that already exists
 belongs to someone who has been using SceneDeck and does not need the first-run
 welcome dialog. Only a machine with no config file at all is treated as a first
-run. Migrations are applied in one pass, so a version `1` config lands directly
-on the current version.
+run.
 
-## Show workspaces and registry data
+Version `4` added `legacy_registry_endpoint`. Migrating a version `3` config
+records its `obs` endpoint there, so only that endpoint can adopt the legacy
+`registry.json`. A host that is not a valid endpoint records nothing.
+
+Version `5` changes no field. It marks configs written since saved connections
+(`connection_id` and `connections`) were added.
+
+Migrations are applied in one pass, so a version `1` config lands directly on
+the current version. These repairs also run on every load of a config at or
+below the current version:
+
+- An empty `connections` list is filled with one connection named OBS that
+  takes its ID from `connection_id` and its endpoint from the top-level `obs`.
+- An unset `legacy_registry_endpoint` records the `default` connection's
+  endpoint, when that endpoint is valid.
+- The top-level `obs` is set to the endpoint of the connection that
+  `connection_id` names, when that connection exists.
+- A legacy `appearance.custom_css.path` key fills `light_path` and `dark_path`
+  where they are unset.
+
+A config from a newer SceneDeck gets none of these repairs.
+
+## Show workspaces and curation data
 
 Current curation is stored in `$XDG_CONFIG_HOME/scenedeck/show-workspaces.json`
 (or `$HOME/.config/scenedeck/show-workspaces.json`). Its versioned entries are
@@ -247,10 +285,11 @@ removes the least recently used one, but never the workspace being opened or
 the legacy owner. A notification names the collections whose curation was
 removed.
 
-The old `registry.json` is adopted once for the original default connection’s
-first confirmed collection. Version 3 configuration migration records that
-connection’s endpoint in `legacy_registry_endpoint`; fresh installations have
-no legacy owner. The original file remains untouched. Other workspaces start
+The legacy `registry.json` is adopted once, by the first confirmed collection of
+the `default` connection at the endpoint in `legacy_registry_endpoint` (or at
+the selected endpoint, when that key is unset). On a
+fresh installation there is no `registry.json`, so that first show workspace
+starts empty. The original file remains untouched. Other workspaces start
 empty. Corrupt or unsupported workspace data produces an error with Retry in
 Inventory; it is never overwritten with an empty fallback. Manage named connections in Settings.
 
@@ -338,7 +377,7 @@ Roles:
 - `module`: reusable nested scene.
 - `raw`: hardware or source wrapper scene.
 - `debug`: temporary test scene.
-- `archive`: preserved but excluded from workflows.
+- `archive`: preserved scene, kept off Live and out of scene switching.
 
 The UI edits scene roles, optional scene accent colors, scene and source icons,
 scene ordering, and stale entries. Accent colors use `#RRGGBB`; Live renders a small accent chip that stays separate
@@ -390,9 +429,13 @@ observations never imply an off state, and refreshing never queues a future writ
 
 ## YAML Import and Export
 
-Inventory can export the scene registry to YAML and import it back from YAML.
-The YAML structure contains only the selected workspace’s registry, preserving scenes, roles, tags,
-accent colors, scene order, protected flags, and rule fields.
+The **Scene Registry YAML** row in Inventory exports the selected show
+workspace's curation to a YAML file and imports one back. The file holds the
+same keys as the curation payload above: scenes with their roles, accents,
+icons, tags, favorites and protected flags, `scene_order`, retained scenes,
+source icons, the current filter and decks, action bindings, quick actions,
+audio health rules, audio presets and graph rules. It never holds settings,
+saved connections or passwords.
 
 Example:
 
@@ -413,7 +456,24 @@ rules:
     - [primary, debug]
 ```
 
-Import replaces the local registry file with the parsed YAML content.
+Import replaces the selected show workspace's curation with the file's content.
+Other show workspaces and `config.json` are left alone. Before anything is
+written, SceneDeck applies these rules:
+
+- The file must be at most 8 MiB of valid YAML. Malformed YAML is reported and
+  nothing is replaced.
+- It is refused if it holds more than 2,000 scenes, `scene_order` entries or
+  retained scenes; 200 decks, action bindings or quick actions; 500 source
+  icons or audio health rules; 64 tags on one scene; 64 entries in one graph
+  rule list; or any name or value longer than 512 bytes.
+- `scene_uuids` and retained-scene UUIDs are cleared. Scenes bind again by name
+  to this collection's inventory, and a retained entry cannot attach itself to
+  a scene here.
+- Every action binding, quick action and audio health rule is disabled, so you
+  review them before they act on this production.
+
+The import is written on the same ordered lane as other curation saves, and the
+new curation appears only after that write succeeds.
 
 ## Saved connections
 

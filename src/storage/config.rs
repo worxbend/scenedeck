@@ -191,13 +191,13 @@ pub struct LiveConfig {
     /// Opt-in scene thumbnails; disabled until the local performance budget passes.
     #[serde(default)]
     pub scene_previews: bool,
-    /// Roles whose scenes appear on the Live page.
+    /// Legacy, kept on save but ignored: Live shows `SceneRole::Primary` scenes.
     #[serde(default = "default_show_roles")]
     pub show_roles: Vec<String>,
     /// OBS input names shown in the audio mixer.
     #[serde(default)]
     pub audio_inputs: Vec<String>,
-    /// Roles whose scenes can be switched from Live.
+    /// Legacy, kept on save but ignored: Live switches `SceneRole::Primary` scenes.
     #[serde(default = "default_allow_switching")]
     pub allow_switching_only: Vec<String>,
 }
