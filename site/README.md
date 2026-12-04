@@ -78,8 +78,11 @@ uploading the artifact. Validation never executes in the write-capable deploy jo
 ## Background and demos
 
 three.js draws a jittered triangular lattice using instanced edges and nodes;
-pixi.js draws travelling packets/trails on the same `mesh.js` geometry. There
-is no cylinder, GOP ring or `wire.js`. Viewport/device tiers bound node/packet
+pixi.js draws travelling packets/trails on the same `mesh.js` geometry. The
+network's instance buffers hold the unmoved pixel layout and upload only on
+first build and resize; pointer and scroll parallax reach its vertex shader as
+one `parallaxShift()` uniform per frame. There is no cylinder, GOP ring or
+`wire.js`. Viewport/device tiers bound node/packet
 counts; small screens omit the three.js network. WebGL failure leaves the CSS
 fallback visible. Renderers and CSS composition retain the current design.
 

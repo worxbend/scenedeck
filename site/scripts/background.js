@@ -16,8 +16,9 @@
 
    Everything is laid out in CSS pixels by mesh.js, so the line weight, node
    size and packet speed are the numbers they claim to be at any DPR. Both
-   renderers convert through the same `toClip()`, so a packet is always exactly
-   on the edge three.js drew.
+   renderers move nodes by the same `parallaxShift()`, so a packet is always
+   exactly on the edge three.js drew: pixi through `nodeAt()`, three.js in its
+   vertex shader from the same shift passed as a uniform.
 
    Motion is Material 3 Expressive: springs for anything physical, strictly
    linear for anything representing data in transit.
@@ -26,7 +27,7 @@
 import { frameState } from "./ui.js";
 import { reducedMotion, watchActivity } from "./activity.js";
 import { SPRING, Spring } from "./spring.js";
-import { mesh, layout, nodeAt, toClip } from "./mesh.js";
+import { mesh, layout, nodeAt, parallaxShift } from "./mesh.js";
 
 const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
 
@@ -223,26 +224,48 @@ const PRESENT = /* glsl */ `
   }
 `;
 
+// The layout sits in the instance buffers unmoved, in CSS pixels; parallax and
+// scroll arrive as one uniform per frame. That keeps the per-frame cost at a
+// uniform write instead of re-uploading every instance from the CPU.
+const PROJECT = /* glsl */ `
+  uniform vec2 uShift;     // mesh.js parallaxShift(): px moved at parallax rate 1
+  uniform vec2 uViewport;  // CSS px
+
+  float aspect() {
+    return uViewport.x / uViewport.y;
+  }
+
+  // Pixels to clip space, as mesh.js nodeAt() would place the point.
+  vec2 project(vec2 px, float rate) {
+    vec2 moved = px + uShift * rate;
+    return vec2(moved.x / uViewport.x * 2.0 - 1.0, 1.0 - moved.y / uViewport.y * 2.0);
+  }
+
+  float pxToClipY(float px) {
+    return px * 2.0 / uViewport.y;
+  }
+`;
+
 const EDGE_VERT = /* glsl */ `
-  attribute vec4 aSeg;    // clip-space x0, y0, x1, y1
-  attribute vec2 aMeta;   // half-thickness in clip Y, dim
+  attribute vec4 aSeg;    // CSS px x0, y0, x1, y1
+  attribute vec2 aMeta;   // parallax rate, dim
   varying vec2 vUv;
   varying float vDim;
-  uniform float uAspect;
+  uniform float uEdgePx;
 
   void main() {
     vUv = uv;
     vDim = aMeta.y;
 
-    vec2 a = aSeg.xy;
-    vec2 b = aSeg.zw;
+    vec2 a = project(aSeg.xy, aMeta.x);
+    vec2 b = project(aSeg.zw, aMeta.x);
     // Normalise in pixel proportions, then convert back, so a diagonal edge is
     // the same visual weight as a horizontal one.
-    vec2 d = vec2((b.x - a.x) * uAspect, b.y - a.y);
+    vec2 d = vec2((b.x - a.x) * aspect(), b.y - a.y);
     float len = max(length(d), 1e-6);
     vec2 n = vec2(-d.y, d.x) / len;
 
-    vec2 p = mix(a, b, uv.x) + vec2(n.x / uAspect, n.y) * (uv.y - 0.5) * aMeta.x;
+    vec2 p = mix(a, b, uv.x) + vec2(n.x / aspect(), n.y) * (uv.y - 0.5) * pxToClipY(uEdgePx);
     gl_Position = vec4(p, 0.0, 1.0);
   }
 `;
@@ -261,18 +284,17 @@ const EDGE_FRAG = /* glsl */ `
 `;
 
 const NODE_VERT = /* glsl */ `
-  attribute vec3 aPos;    // clip x, clip y, half-size in clip Y
+  attribute vec4 aNode;   // CSS px x, y, half-size; parallax rate
   attribute vec2 aMeta;   // dim, hub
   varying vec2 vUv;
   varying float vDim;
   varying float vHub;
-  uniform float uAspect;
 
   void main() {
     vUv = uv;
     vDim = aMeta.x;
     vHub = aMeta.y;
-    vec2 p = aPos.xy + vec2(position.x / uAspect, position.y) * aPos.z * 2.0;
+    vec2 p = project(aNode.xy, aNode.w) + vec2(position.x / aspect(), position.y) * pxToClipY(aNode.z) * 2.0;
     gl_Position = vec4(p, 0.0, 1.0);
   }
 `;
@@ -314,8 +336,17 @@ async function buildNetwork(config, shared) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+  // 1.5px lines and 2.2px dots; the shader converts them to clip space and
+  // corrects for aspect so dots stay circular.
+  const EDGE_PX = 1.5;
+  const NODE_PX = 2.2;
+
+  // Plain {x, y} objects: three's vec2 uniform setter reads .x and .y, and the
+  // vendored bundle does not export Vector2.
   const uniforms = {
-    uAspect: { value: 1 },
+    uShift: { value: { x: 0, y: 0 } },
+    uViewport: { value: { x: 1, y: 1 } },
+    uEdgePx: { value: EDGE_PX },
     uCeil: { value: 0.08 },
     uStrength: { value: 0.72 },
     uInk: { value: shared.dark ? 0 : 1 },
@@ -343,7 +374,7 @@ async function buildNetwork(config, shared) {
   const edgeMesh = new THREE.Mesh(
     edgeGeo,
     new THREE.ShaderMaterial({
-      vertexShader: PRESENT + EDGE_VERT,
+      vertexShader: PRESENT + PROJECT + EDGE_VERT,
       fragmentShader: PRESENT + EDGE_FRAG,
       uniforms,
       transparent: true,
@@ -355,15 +386,15 @@ async function buildNetwork(config, shared) {
   scene.add(edgeMesh);
 
   const nodeGeo = clone();
-  const aPos = new THREE.InstancedBufferAttribute(new Float32Array(config.nodes * 3), 3);
+  const aNode = new THREE.InstancedBufferAttribute(new Float32Array(config.nodes * 4), 4);
   const aNodeMeta = new THREE.InstancedBufferAttribute(new Float32Array(config.nodes * 2), 2);
-  nodeGeo.setAttribute("aPos", aPos);
+  nodeGeo.setAttribute("aNode", aNode);
   nodeGeo.setAttribute("aMeta", aNodeMeta);
 
   const nodeMesh = new THREE.Mesh(
     nodeGeo,
     new THREE.ShaderMaterial({
-      vertexShader: PRESENT + NODE_VERT,
+      vertexShader: PRESENT + PROJECT + NODE_VERT,
       fragmentShader: PRESENT + NODE_FRAG,
       uniforms,
       transparent: true,
@@ -374,48 +405,34 @@ async function buildNetwork(config, shared) {
   nodeMesh.frustumCulled = false;
   scene.add(nodeMesh);
 
-  const pa = { x: 0, y: 0 };
-  const pb = { x: 0, y: 0 };
-  const ca = { x: 0, y: 0 };
-  const cb = { x: 0, y: 0 };
-
-  // 1.5px lines and 2.2px dots, expressed as clip-space Y so the shader can
-  // correct for aspect and keep them circular.
-  const EDGE_PX = 1.5;
-  const NODE_PX = 2.2;
-
-  const writeInstances = () => {
-    const toClipY = 2 / Math.max(1, mesh.height);
-
+  // Runs only when the layout changes: first build and resize.
+  const writeLayout = () => {
     mesh.nodes.forEach((node, i) => {
-      nodeAt(node, pa);
-      toClip(pa.x, pa.y, ca);
-      aPos.array[i * 3] = ca.x;
-      aPos.array[i * 3 + 1] = ca.y;
-      aPos.array[i * 3 + 2] = (NODE_PX * (node.hub ? 1.7 : 1) * 0.5) * toClipY;
+      aNode.array[i * 4] = node.x;
+      aNode.array[i * 4 + 1] = node.y;
+      aNode.array[i * 4 + 2] = NODE_PX * (node.hub ? 1.7 : 1) * 0.5;
+      aNode.array[i * 4 + 3] = mesh.layers[node.layer].parallax;
       aNodeMeta.array[i * 2] = mesh.layers[node.layer].dim;
       aNodeMeta.array[i * 2 + 1] = node.hub ? 1 : 0;
     });
     nodeGeo.instanceCount = mesh.nodes.length;
-    aPos.needsUpdate = true;
+    aNode.needsUpdate = true;
     aNodeMeta.needsUpdate = true;
 
-    let e = 0;
-    for (const edge of mesh.edges) {
-      if (e >= MAX_EDGES) break;
-      nodeAt(mesh.nodes[edge.a], pa);
-      nodeAt(mesh.nodes[edge.b], pb);
-      toClip(pa.x, pa.y, ca);
-      toClip(pb.x, pb.y, cb);
-      aSeg.array[e * 4] = ca.x;
-      aSeg.array[e * 4 + 1] = ca.y;
-      aSeg.array[e * 4 + 2] = cb.x;
-      aSeg.array[e * 4 + 3] = cb.y;
-      aEdgeMeta.array[e * 2] = EDGE_PX * toClipY;
+    // Both ends of an edge sit on the edge's own layer, so one rate moves both.
+    const edges = Math.min(mesh.edges.length, MAX_EDGES);
+    for (let e = 0; e < edges; e++) {
+      const edge = mesh.edges[e];
+      const a = mesh.nodes[edge.a];
+      const b = mesh.nodes[edge.b];
+      aSeg.array[e * 4] = a.x;
+      aSeg.array[e * 4 + 1] = a.y;
+      aSeg.array[e * 4 + 2] = b.x;
+      aSeg.array[e * 4 + 3] = b.y;
+      aEdgeMeta.array[e * 2] = mesh.layers[edge.layer].parallax;
       aEdgeMeta.array[e * 2 + 1] = mesh.layers[edge.layer].dim;
-      e++;
     }
-    edgeGeo.instanceCount = e;
+    edgeGeo.instanceCount = edges;
     aSeg.needsUpdate = true;
     aEdgeMeta.needsUpdate = true;
   };
@@ -433,7 +450,9 @@ async function buildNetwork(config, shared) {
   const resize = () => {
     renderer.setPixelRatio(DPR() * config.threeScale);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    uniforms.uAspect.value = mesh.width / Math.max(1, mesh.height);
+    uniforms.uViewport.value.x = Math.max(1, mesh.width);
+    uniforms.uViewport.value.y = Math.max(1, mesh.height);
+    writeLayout();
   };
   resize();
 
@@ -445,8 +464,7 @@ async function buildNetwork(config, shared) {
       uniforms.uLine.value.set(hex);
     },
     render() {
-      uniforms.uAspect.value = mesh.width / Math.max(1, mesh.height);
-      writeInstances();
+      parallaxShift(uniforms.uShift.value);
       renderer.render(scene, camera);
     },
   };

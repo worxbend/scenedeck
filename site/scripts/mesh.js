@@ -115,17 +115,20 @@ export function layout(width, height, budget) {
   });
 }
 
-/** A node's position after parallax and scroll, in pixels. */
-export function nodeAt(node, out) {
-  const l = mesh.layers[node.layer];
-  out.x = node.x + mesh.pointerX * l.parallax;
-  out.y = node.y - mesh.pointerY * l.parallax * 0.6 - mesh.scroll * l.parallax * 8;
+/** How far, in pixels, a layer with parallax rate 1 has moved for the current
+ *  pointer and scroll. Every layer moves by this times its own rate, which is
+ *  what lets the network's vertex shader apply parallax from one uniform. */
+export function parallaxShift(out) {
+  out.x = mesh.pointerX;
+  out.y = -mesh.pointerY * 0.6 - mesh.scroll * 8;
   return out;
 }
 
-/** Pixels -> clip space. The only projection either renderer uses. */
-export function toClip(x, y, out) {
-  out.x = (x / mesh.width) * 2 - 1;
-  out.y = 1 - (y / mesh.height) * 2;
+/** A node's position after parallax and scroll, in pixels. */
+export function nodeAt(node, out) {
+  const rate = mesh.layers[node.layer].parallax;
+  parallaxShift(out);
+  out.x = node.x + out.x * rate;
+  out.y = node.y + out.y * rate;
   return out;
 }
