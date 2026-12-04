@@ -23,7 +23,23 @@ export function normalizeRelease(raw) {
   return { tag, version, url: `${RELEASES}/tag/${tag}`, assets };
 }
 
-export function commands(release) {
+// The state each data-release-* marker takes for a release. The deploy stamp
+// and the browser refresh both read this one table, so they cannot drift.
+export function releaseMarkers(release) {
+  const command = commands(release);
+  const asset = (key) => release.assets[key] ?? null;
+  return {
+    version: release.tag,
+    page: release.url,
+    metadata: { softwareVersion: release.version, downloadUrl: release.url },
+    asset: (key) => ({ href: asset(key), hidden: !asset(key) }),
+    requires: (key) => ({ hidden: !asset(key) }),
+    unavailable: (format) => ({ hidden: !unavailable(release, format) }),
+    command: (key) => command[key],
+  };
+}
+
+function commands(release) {
   const file = (key) => release.assets[key]?.split("/").pop();
   const appimage = file("appimage-amd64");
   const binary = file("binary-amd64");
@@ -36,6 +52,6 @@ export function commands(release) {
   };
 }
 
-export function unavailable(release, format) {
+function unavailable(release, format) {
   return !Object.keys(release.assets).some((key) => key.startsWith(`${format}-`));
 }

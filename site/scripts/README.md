@@ -15,7 +15,7 @@ only entry point that `index.html` loads.
 | `demos/` | App-screen recreations. `fixtures.js` holds the shared scene, channel and accent data. `meter.js` is the segmented meter. `live`, `mixer`, `stats`, `graph` and `deck` are the panels. `graph.js` owns the graph geometry the deck reuses. |
 | `background/` | WebGL background. `index.js` (`initBackground`, theme/accent wiring), `capabilities.js` (WebGL probe, tiers, pixel-ratio cap), `driver.js` (frame loop, resize, context loss), `network.js` and `network-shaders.js` (three.js), `traffic.js` (pixi.js). |
 | `mesh.js`, `spring.js` | Lattice geometry and spring physics shared by the background layers. |
-| `release/` | `model.js` validates a release and derives commands; `html.js` rewrites authored HTML at deploy; `dom.js` updates the live page; `refresh.js` is the optional browser lookup. `model.js` and `html.js` touch no DOM, so the Node tools import them too. |
+| `release/` | `model.js` validates a release and owns the marker rules (`releaseMarkers`) that both renderers apply; `html.js` rewrites authored HTML at deploy; `dom.js` updates the live page; `refresh.js` is the optional browser lookup. `model.js` and `html.js` touch no DOM, so the Node tools import them too. |
 
 Dependencies point one way: `main.js` imports the features; `demos/`
 imports `theme/`, `chrome/toast.js` and `activity.js`; `chrome/` and
