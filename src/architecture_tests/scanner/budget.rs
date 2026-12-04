@@ -1,5 +1,6 @@
 //! Ceilings on what a file may hold: text matches, forbidden lines,
-//! production lines and lines of test code.
+//! production lines and lines of test code; and on the lines of each
+//! production function.
 
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,7 @@ use syn::visit::{self, Visit};
 use super::cfg::test_only;
 use super::files::{read_source, source_files};
 use super::forbidden::Forbidden;
+use super::functions::function_lines;
 use super::visitor::source_violations_in;
 
 /// Counts the lines that test-only items span, attributes and doc comments
@@ -149,7 +151,9 @@ fn judge_files(
     ceilings: &[(&str, usize)],
     verdict: impl Fn(&Path, &str, Option<usize>) -> Option<String>,
 ) -> Vec<String> {
-    let mut offences = stale_rows(files, ceilings);
+    let mut offences = stale_rows(ceilings, "file", |key| {
+        files.iter().filter(|path| *path == Path::new(key)).count()
+    });
     offences.extend(
         files
             .iter()
@@ -235,18 +239,66 @@ fn budget_offence(
     ceiling: Option<usize>,
     budget: &Budget,
 ) -> Option<String> {
-    let cap = budget.cap;
-    let verdict = match ceiling {
-        None if count > cap => format!("ceiling {cap}"),
-        None => return None,
-        Some(ceiling) if count > ceiling => format!("ceiling {ceiling}"),
-        Some(ceiling) if count <= cap => {
-            format!("ceiling {ceiling} but within the cap of {cap}: remove it")
-        }
-        Some(ceiling) if count < ceiling => format!("ceiling {ceiling}: lower it to {count}"),
-        Some(_) => return None,
-    };
-    Some(format!("  {key}: {count} {}, {verdict}", budget.unit))
+    capped_verdict(count, ceiling, budget.cap)
+        .map(|verdict| format!("  {key}: {count} {}, {verdict}", budget.unit))
+}
+
+/// What is wrong with `count` against its own exact ceiling, or against
+/// `cap` when it has none. A listed count within the cap no longer needs
+/// its row.
+fn capped_verdict(count: usize, ceiling: Option<usize>, cap: usize) -> Option<String> {
+    match ceiling {
+        None if count > cap => Some(format!("ceiling {cap}")),
+        None => None,
+        Some(ceiling) if count > ceiling => Some(format!("ceiling {ceiling}")),
+        Some(ceiling) if count <= cap => Some(format!(
+            "ceiling {ceiling} but within the cap of {cap}: remove it"
+        )),
+        Some(ceiling) if count < ceiling => Some(format!("ceiling {ceiling}: lower it to {count}")),
+        Some(_) => None,
+    }
+}
+
+/// Check every production function against `cap` lines, as
+/// [`line_budget`] checks files: a function with a row in `ceilings`, keyed
+/// `file::name`, against its exact ceiling until it fits the cap, any other
+/// function against the cap.
+pub(in crate::architecture_tests) fn function_budget(
+    ceilings: &[(&str, usize)],
+    cap: usize,
+) -> Vec<String> {
+    let functions: Vec<(String, usize)> = source_files()
+        .iter()
+        .flat_map(|path| {
+            function_lines(&read_source(path))
+                .into_iter()
+                .map(move |function| {
+                    (
+                        format!("{}::{}", source_key(path), function.name),
+                        function.lines,
+                    )
+                })
+        })
+        .collect();
+    judge_functions(&functions, ceilings, cap)
+}
+
+/// Judge each of `functions`, given as `(key, lines)`, as
+/// [`function_budget`] does. A row must name exactly one of them: two
+/// functions behind one key could not share an exact ceiling.
+pub(in crate::architecture_tests) fn judge_functions(
+    functions: &[(String, usize)],
+    ceilings: &[(&str, usize)],
+    cap: usize,
+) -> Vec<String> {
+    let mut offences = stale_rows(ceilings, "function", |key| {
+        functions.iter().filter(|(name, _)| name == key).count()
+    });
+    offences.extend(functions.iter().filter_map(|(key, lines)| {
+        capped_verdict(*lines, ceiling_of(key, ceilings), cap)
+            .map(|verdict| format!("  {key}: {lines} lines, {verdict}"))
+    }));
+    offences
 }
 
 /// Every line of `source`.
@@ -289,21 +341,30 @@ fn ceiling_of(key: &str, ceilings: &[(&str, usize)]) -> Option<usize> {
 }
 
 /// Ceiling rows that can never be judged: a key that names none of the
-/// checked files, such as a file that was renamed, moved into a directory
-/// or deleted, and a key that an earlier row already holds.
-fn stale_rows(files: &[PathBuf], ceilings: &[(&str, usize)]) -> Vec<String> {
+/// checked things, such as a file or function that was renamed, moved or
+/// deleted, a key that names more than one, and a key that an earlier row
+/// already holds. `named` counts the checked things a key names, and
+/// `thing` is what they are, as the report calls them.
+fn stale_rows(
+    ceilings: &[(&str, usize)],
+    thing: &str,
+    named: impl Fn(&str) -> usize,
+) -> Vec<String> {
     ceilings
         .iter()
         .enumerate()
         .filter_map(|(row, (key, _))| {
             if ceilings[..row].iter().any(|(earlier, _)| earlier == key) {
-                Some(format!("  {key}: repeats an earlier row, remove it"))
-            } else if !files.iter().any(|path| path == Path::new(key)) {
-                Some(format!(
-                    "  {key}: names no file this check reads, remove its ceiling"
-                ))
-            } else {
-                None
+                return Some(format!("  {key}: repeats an earlier row, remove it"));
+            }
+            match named(key) {
+                0 => Some(format!(
+                    "  {key}: names no {thing} this check reads, remove its ceiling"
+                )),
+                1 => None,
+                many => Some(format!(
+                    "  {key}: names {many} of them, rename one so the row names one {thing}"
+                )),
             }
         })
         .collect()

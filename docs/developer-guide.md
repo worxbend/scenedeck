@@ -125,6 +125,12 @@ every embedded path; grep for the old one. A relative `include_str!` gains one
    possible.
 7. Validate with the commands above.
 
+A production function spans at most 80 lines, from its signature to its
+closing brace; a file at most 800 production lines. `ratchets.rs` fails past
+either cap. The functions and files already over them are listed with exact
+counts: extract a function or split the file, then lower its row in the same
+change.
+
 Avoid holding `std::sync::Mutex` guards across `.await`. The shared OBS client
 slot is intentionally locked briefly, cloned, and released before async work is
 spawned.

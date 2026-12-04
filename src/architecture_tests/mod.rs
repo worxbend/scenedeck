@@ -9,6 +9,7 @@
 #![cfg(test)]
 
 mod fluent;
+mod function_budget_tests;
 mod ratchets;
 mod rules;
 mod scanner;

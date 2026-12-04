@@ -3,13 +3,14 @@
 //! Each ceiling equals today's count, exactly. A change that lowers a
 //! count lowers its ceiling in the same commit, or the ratchet fails; a
 //! ceiling never goes up. A file missing from a table may not gain a match,
-//! and a row whose file is gone, renamed or emptied fails until it goes.
+//! and a row whose file or function is gone, renamed or emptied fails until
+//! it goes.
 
 use std::path::PathBuf;
 
 use super::scanner::{
-    inline_test_module_lines, line_budget, line_count, ratchet, size_budget, source_files,
-    src_root, test_source_files, violation_ratchet, Budget, Forbidden,
+    function_budget, inline_test_module_lines, line_budget, line_count, ratchet, size_budget,
+    source_files, src_root, test_source_files, violation_ratchet, Budget, Forbidden,
 };
 
 /// A new or unlisted file may hold at most this many production lines.
@@ -43,6 +44,133 @@ fn production_files_stay_within_budget() {
         "Split the file instead of raising its ceiling, and lower a ceiling \
          to the count it reports. Unlisted files are capped at \
          {PRODUCTION_LINE_CAP} production lines:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// A new or unlisted production function may span at most this many lines.
+const FUNCTION_LINE_CAP: usize = 80;
+
+/// Production functions already over the cap, keyed `file::name` as
+/// `function_lines` names them. Each extraction lowers its entry or removes
+/// it.
+const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
+    ("app.rs::run", 96),
+    ("app.rs::show_persistence_close_failure", 86),
+    ("controller/app_controller.rs::AppController::handle", 99),
+    (
+        "controller/output_controller.rs::OutputController::set_output",
+        116,
+    ),
+    ("controller/refresh_controller.rs::run_event_loop", 182),
+    (
+        "controller/session_controller.rs::SessionController::disconnect",
+        87,
+    ),
+    ("controller/state.rs::AppState::apply_output_event", 114),
+    (
+        "controller/state/session_reports.rs::AppState::collect_report",
+        129,
+    ),
+    ("controller/workspace.rs::WorkspaceController::request", 179),
+    ("controller/workspace.rs::read_observation", 120),
+    ("controller/workspace/audio_presets.rs::apply_input", 151),
+    ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 88),
+    (
+        "obs/client.rs::ObsClient::execute_control_with_identity_if",
+        283,
+    ),
+    ("obs/client.rs::ObsClient::get_source_detail", 126),
+    ("obs/mapper.rs::map_event", 95),
+    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 92),
+    ("obs/sources.rs::ObsClient::scan_source_paths", 94),
+    (
+        "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",
+        92,
+    ),
+    ("storage/report_export.rs::csv", 117),
+    ("ui/action_shortcuts.rs::editor", 179),
+    ("ui/action_shortcuts.rs::show", 205),
+    ("ui/audio_presets.rs::Editor::render", 186),
+    ("ui/audio_presets.rs::show", 188),
+    ("ui/bookmarks.rs::show", 213),
+    ("ui/command_palette.rs::build", 254),
+    ("ui/event_reconciliation.rs::complete_workspace", 132),
+    ("ui/global_shortcuts.rs::controls", 87),
+    ("ui/global_shortcuts.rs::start", 144),
+    ("ui/health_alerts.rs::show", 129),
+    ("ui/health_alerts/audio_editor.rs::show", 178),
+    ("ui/hotkeys.rs::install", 87),
+    ("ui/operator_picker.rs::ActionPicker::new", 106),
+    (
+        "ui/operator_picker.rs::ActionPicker::refresh_with_selection",
+        105,
+    ),
+    ("ui/pages/doctor.rs::populate", 124),
+    ("ui/pages/graph.rs::GraphModel::build", 86),
+    ("ui/pages/graph.rs::populate", 159),
+    ("ui/pages/inventory.rs::build_scene_options", 142),
+    ("ui/pages/inventory.rs::build_scene_row", 98),
+    ("ui/pages/inventory.rs::build_stale_group", 86),
+    ("ui/pages/inventory.rs::populate", 127),
+    ("ui/pages/inventory.rs::update_rows", 114),
+    ("ui/pages/live.rs::build", 191),
+    ("ui/pages/live.rs::rebuild_audio_cards", 138),
+    ("ui/pages/live.rs::rebuild_scene_cards", 147),
+    ("ui/pages/mixer.rs::populate", 202),
+    ("ui/pages/settings.rs::build_appearance_group", 95),
+    ("ui/pages/settings.rs::build_custom_css_rows", 90),
+    ("ui/pages/settings.rs::build_hotkey_group", 136),
+    ("ui/pages/settings/connections.rs::build", 164),
+    ("ui/pages/stats.rs::build_activity", 121),
+    ("ui/pages/stats.rs::build_gauges", 98),
+    ("ui/pages/stats.rs::open_popout", 85),
+    ("ui/preflight.rs::show", 298),
+    ("ui/preflight/editor.rs::show", 361),
+    ("ui/presenters/diagnostics.rs::format_finding", 83),
+    ("ui/previews.rs::tick", 87),
+    ("ui/quick_actions.rs::build", 160),
+    ("ui/quick_actions.rs::card", 160),
+    ("ui/quick_actions.rs::picker", 85),
+    ("ui/report_history.rs::save", 103),
+    ("ui/report_history.rs::show", 172),
+    ("ui/session_reports.rs::event_text", 85),
+    ("ui/session_reports.rs::show", 174),
+    ("ui/sidebar.rs::build", 111),
+    ("ui/widgets/audio_card.rs::build", 112),
+    ("ui/widgets/audio_card.rs::build_volume_controls", 82),
+    ("ui/widgets/deck_controls.rs::build", 82),
+    ("ui/widgets/operating_panel.rs::build", 176),
+    ("ui/widgets/operating_panel.rs::build_source_detail", 246),
+    ("ui/widgets/operating_panel.rs::populate", 416),
+    ("ui/widgets/operating_panel.rs::update_detail_values", 90),
+    ("ui/widgets/operating_panel.rs::update_status", 104),
+    ("ui/widgets/operating_panel/advanced_audio.rs::build", 171),
+    ("ui/widgets/output_results_tray.rs::populate", 86),
+    ("ui/widgets/scene_card.rs::build", 149),
+    ("ui/widgets/status_bar.rs::build", 112),
+    ("ui/widgets/studio_controls.rs::transition_row", 119),
+    ("ui/widgets/transport_bar.rs::build", 165),
+    ("ui/widgets/transport_bar.rs::update", 149),
+    ("ui/window.rs::add_pages", 128),
+    ("ui/window.rs::apply_event", 566),
+    ("ui/window.rs::build_main_window", 211),
+];
+
+/// Production functions stay short enough to hold in one's head.
+///
+/// The file budget alone lets one function fill a whole file. A function
+/// spans its signature to its closing brace; attributes, doc comments and
+/// test-only functions do not count.
+#[test]
+fn production_functions_stay_within_budget() {
+    let offenders = function_budget(OVERSIZED_FUNCTIONS, FUNCTION_LINE_CAP);
+
+    assert!(
+        offenders.is_empty(),
+        "Extract a function instead of raising its ceiling, and lower a \
+         ceiling to the count it reports. Unlisted functions are capped at \
+         {FUNCTION_LINE_CAP} lines:\n{}",
         offenders.join("\n")
     );
 }

@@ -206,17 +206,19 @@ reducers, so every record one event writes carries the same time and reducer
 tests pass fixed times. An `elapsed()` call reads the clock too; the ones
 already in `controller/state.rs` are held to a per-file ceiling that may only
 fall, and any other file may hold none. `ratchets.rs` holds counts that may
-only fall: production lines per file, lines per test file (600 for an
-unlisted one), lines of inline test modules per production file (200 for an
-unlisted one), raw `AppState` borrows and `thread_local!` in the UI,
-translated text in the domain, and
-`PANIC_SITES`, the production lines per file that call `unwrap`/`expect` or
-a raw `lock()` (a file without a row may hold none). Text ratchets
-ignore whitespace, so a borrow that rustfmt splits over lines still counts.
-Every ceiling equals its count: a count below its ceiling fails until the
-ceiling is lowered in the same change, and a row whose file is gone or
-renamed, or whose key an earlier row holds, fails until it is removed. Never
-raise a ceiling. `fluent.rs` checks every `fl!` call against the catalogs under
+only fall: production lines per file, lines per production function (80
+for an unlisted one, from the signature to the closing brace, keyed
+`file::name` such as `ui/window.rs::apply_event`), lines per test file (600
+for an unlisted one), lines of inline test modules per production file (200
+for an unlisted one), raw `AppState` borrows and `thread_local!` in the UI,
+translated text in the domain, and `PANIC_SITES`, the production lines per
+file that call `unwrap`/`expect` or a raw `lock()` (a file without a row may
+hold none). Text ratchets ignore whitespace, so a borrow that rustfmt splits
+over lines still counts. Every ceiling equals its count: a count below its
+ceiling fails until the ceiling is lowered in the same change. A row fails
+until it is removed when its file or function is gone or renamed, when an
+earlier row holds its key, or when its key names two functions. Never raise
+a ceiling. `fluent.rs` checks every `fl!` call against the catalogs under
 `i18n/`: the message exists in English, and the call passes exactly the
 variables the message reads in each locale that defines it.
 

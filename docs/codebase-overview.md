@@ -40,10 +40,12 @@ Test-only fitness functions that run with `cargo test`.
   arguments too) and string literals, optionally only inside named macros,
   `test_layout.rs` reads every file, test-only items included, for tests
   modules that are not private, `#[path]` mounts and paths into another
-  module's tests, and `budget.rs` checks text and forbidden-line ratchets
-  and production, test-file and inline test-module line counts against
-  exact ceilings.
-- `scanner_tests.rs`: self-tests for the scanner.
+  module's tests, `functions.rs` names every production function and
+  counts its lines, and `budget.rs` checks text and forbidden-line ratchets,
+  production, test-file and inline test-module line counts, and lines per
+  production function against exact ceilings.
+- `scanner_tests.rs`: self-tests for the scanner; `function_budget_tests.rs`:
+  self-tests for the function-size budget.
 - `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
   `layers.rs` holds `LAYER_RULES`, one row per top-level module listing the
   layers (or modules inside one, such as `infra::i18n`) it may import and
@@ -66,8 +68,8 @@ Test-only fitness functions that run with `cargo test`.
   defines it; every shipped `.ftl` file parses.
 - `ratchets.rs`: counts that may fall but never rise, with ceilings equal to
   today's counts and stale rows rejected: production lines per file (800 for
-  unlisted files), lines per test file (600) and lines of inline test
-  modules per production file (200), raw `AppState` borrows and
+  unlisted files), lines per production function (80), lines per test file
+  (600) and lines of inline test modules per production file (200), raw `AppState` borrows and
   `thread_local!` under `src/ui/`, `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
   zero), and `PANIC_SITES`: production lines per file that call
   `unwrap`/`expect` or a raw `lock()`.
