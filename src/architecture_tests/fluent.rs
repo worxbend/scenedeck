@@ -5,8 +5,13 @@
 //! variables, or a translation whose variables drifted from the call renders
 //! broken text at runtime instead of failing the build. This rule is the check
 //! for all three: the id against the English catalog, and the argument names
-//! against every catalog that defines the message. Key parity between the
-//! translations and English is checked in `infra::i18n::tests`.
+//! against every catalog that defines the message. It also checks the reverse:
+//! every English message is named by a call or reached through the references
+//! of a message a call names, so translators never maintain text nothing
+//! renders. `fl!` takes only
+//! literal ids, so the calls are the complete list of rendered messages. Key
+//! parity between the translations and English is checked in
+//! `infra::i18n::tests`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -21,8 +26,13 @@ use super::scanner::src_root;
 const SOURCE_LOCALE: &str = "en";
 const CATALOG_FILE: &str = "scenedeck.ftl";
 
-/// The variables each message's value reads, keyed by message id.
-type Catalog = BTreeMap<String, BTreeSet<String>>;
+/// One locale's messages, keyed by message id: the variables each message's
+/// value reads, and the other messages it reaches through references.
+#[derive(Default)]
+struct Catalog {
+    variables: BTreeMap<String, BTreeSet<String>>,
+    references: BTreeMap<String, BTreeSet<String>>,
+}
 
 /// The English catalog every call must name, and the translations that
 /// must read the same variables wherever they define the message.
@@ -77,30 +87,49 @@ fn catalog(source: &str) -> Result<Catalog, Vec<String>> {
             _ => None,
         })
         .collect();
-    Ok(messages
-        .keys()
-        .map(|id| (id.to_string(), message_variables(id, &messages)))
-        .collect())
+    let mut catalog = Catalog::default();
+    for id in messages.keys() {
+        let reads = message_reads(id, &messages);
+        catalog.references.insert(id.to_string(), reads.messages);
+        catalog.variables.insert(id.to_string(), reads.variables);
+    }
+    Ok(catalog)
 }
 
 fn line_of(source: &str, byte_offset: usize) -> usize {
     source[..byte_offset].matches('\n').count() + 1
 }
 
-/// The variables a message's value reads, through selectors, function
-/// arguments and the messages it references. A referenced message is
-/// resolved with the caller's arguments, so its variables count too.
-fn message_variables<'a>(
+/// What one message's value reads.
+struct MessageReads {
+    /// Variables read through selectors, function arguments and the messages
+    /// it references. A referenced message is resolved with the caller's
+    /// arguments, so its variables count too.
+    variables: BTreeSet<String>,
+    /// Every other message it reaches through references.
+    messages: BTreeSet<String>,
+}
+
+fn message_reads<'a>(
     id: &'a str,
     messages: &'a BTreeMap<&'a str, &'a ast::Message<&'a str>>,
-) -> BTreeSet<String> {
-    let mut variables = Variables {
+) -> MessageReads {
+    let mut walker = Variables {
         messages,
         entered: BTreeSet::new(),
         names: BTreeSet::new(),
     };
-    variables.message(id, None);
-    variables.names
+    walker.message(id, None);
+    MessageReads {
+        messages: walker
+            .entered
+            .into_iter()
+            .map(|(entered, _)| entered)
+            .filter(|entered| *entered != id)
+            .map(String::from)
+            .collect(),
+        variables: walker.names,
+    }
 }
 
 struct Variables<'a> {
@@ -265,7 +294,7 @@ fn names_fl_macro(name: &TokenTree, bang: &TokenTree) -> bool {
 
 /// Each problem with one call, English first.
 fn call_mismatches(call: &FlCall, catalogs: &Catalogs) -> Vec<String> {
-    let Some(english) = catalogs.english.get(&call.id) else {
+    let Some(english) = catalogs.english.variables.get(&call.id) else {
         return vec![format!(
             "message `{}` is not in the {SOURCE_LOCALE} catalog",
             call.id
@@ -276,7 +305,9 @@ fn call_mismatches(call: &FlCall, catalogs: &Catalogs) -> Vec<String> {
             catalogs
                 .translations
                 .iter()
-                .filter_map(|(locale, catalog)| Some((locale.as_str(), catalog.get(&call.id)?))),
+                .filter_map(|(locale, catalog)| {
+                    Some((locale.as_str(), catalog.variables.get(&call.id)?))
+                }),
         )
         .filter(|(_, variables)| **variables != call.arguments)
         .map(|(locale, variables)| {
@@ -285,6 +316,24 @@ fn call_mismatches(call: &FlCall, catalogs: &Catalogs) -> Vec<String> {
                 call.id, call.arguments
             )
         })
+        .collect()
+}
+
+/// English messages that no call names and no named message reaches. Only
+/// the references of rendered messages count, so a dead message, or a cycle
+/// of them, keeps nothing alive.
+fn unreferenced_messages<'a>(english: &'a Catalog, call_ids: &BTreeSet<String>) -> Vec<&'a str> {
+    let reached: BTreeSet<&str> = call_ids
+        .iter()
+        .filter_map(|id| english.references.get(id))
+        .flatten()
+        .map(String::as_str)
+        .collect();
+    english
+        .variables
+        .keys()
+        .map(String::as_str)
+        .filter(|id| !call_ids.contains(*id) && !reached.contains(id))
         .collect()
 }
 
@@ -349,6 +398,34 @@ fn shipped_catalog_sources() -> Vec<(String, String)> {
     sources
 }
 
+fn shipped_catalogs() -> Catalogs {
+    let sources = shipped_catalog_sources();
+    Catalogs::parse(
+        sources
+            .iter()
+            .map(|(locale, text)| (locale.as_str(), text.as_str())),
+    )
+    .unwrap_or_else(|errors| panic!("Fluent catalogs do not parse:\n{}", errors.join("\n")))
+}
+
+/// `(path under src/, text)` for every Rust file under `src/`.
+fn shipped_rust_sources() -> Vec<(String, String)> {
+    let root = src_root();
+    rust_sources(&root)
+        .into_iter()
+        .map(|path| {
+            let source = std::fs::read_to_string(&path)
+                .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+            let label = path
+                .strip_prefix(&root)
+                .unwrap_or(&path)
+                .display()
+                .to_string();
+            (label, source)
+        })
+        .collect()
+}
+
 /// Every message a `fl!` call names exists in English, and the call passes
 /// exactly the variables that message reads, in every locale that has it.
 ///
@@ -358,25 +435,10 @@ fn shipped_catalog_sources() -> Vec<(String, String)> {
 /// drops or adds a variable is caught even when English is right.
 #[test]
 fn every_fl_call_passes_exactly_the_variables_its_message_reads() {
-    let sources = shipped_catalog_sources();
-    let catalogs = Catalogs::parse(
-        sources
-            .iter()
-            .map(|(locale, text)| (locale.as_str(), text.as_str())),
-    )
-    .unwrap_or_else(|errors| panic!("Fluent catalogs do not parse:\n{}", errors.join("\n")));
-
-    let root = src_root();
+    let catalogs = shipped_catalogs();
     let mut call_count = 0;
     let mut offenders = Vec::new();
-    for path in rust_sources(&root) {
-        let source = std::fs::read_to_string(&path)
-            .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-        let label = path
-            .strip_prefix(&root)
-            .unwrap_or(&path)
-            .display()
-            .to_string();
+    for (label, source) in shipped_rust_sources() {
         let (calls, problems) = file_offenders(&label, &source, &catalogs);
         call_count += calls;
         offenders.extend(problems);
@@ -388,6 +450,29 @@ fn every_fl_call_passes_exactly_the_variables_its_message_reads() {
         "fl! calls disagree with the Fluent catalogs. Fix the call or the \
          message so the argument names match the variables it reads:\n{}",
         offenders.join("\n")
+    );
+}
+
+/// Every English message is named by a `fl!` call under `src/`, tests
+/// included, or reached through the references of a message a call names.
+/// A message nothing renders still costs a translation in every locale, and
+/// its stale wording invites reuse.
+#[test]
+fn every_english_message_is_named_by_a_call_or_another_message() {
+    let catalogs = shipped_catalogs();
+    let mut call_ids = BTreeSet::new();
+    for (label, source) in shipped_rust_sources() {
+        let calls = fl_calls(&source).unwrap_or_else(|error| panic!("{label}:{error}"));
+        call_ids.extend(calls.into_iter().map(|call| call.id));
+    }
+
+    let unused = unreferenced_messages(&catalogs.english, &call_ids);
+    assert!(
+        unused.is_empty(),
+        "these {SOURCE_LOCALE} messages are named by no fl! call and reached by \
+         no message a call names. Delete each one from every catalog under \
+         i18n/, or render it with fl!:\n  {}",
+        unused.join("\n  ")
     );
 }
 

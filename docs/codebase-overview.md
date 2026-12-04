@@ -83,7 +83,9 @@ Test-only fitness functions that run with `cargo test`.
   modules under `controller/<name>/`.
 - `fluent.rs`: every `fl!` call names a message in the English catalog and
   passes exactly the variables that message reads, in every locale that
-  defines it; every shipped `.ftl` file parses.
+  defines it; every English message is named by a `fl!` call or reached
+  through the references of a message a call names; every shipped `.ftl`
+  file parses.
 - `ratchets.rs`: counts that may fall but never rise, with ceilings equal to
   today's counts and stale rows rejected: production lines per file (800 for
   unlisted files), lines per production function (80), lines per test file

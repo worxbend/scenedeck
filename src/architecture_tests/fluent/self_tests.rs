@@ -87,7 +87,7 @@ base-titled = x
         .into_iter()
         .map(String::from)
         .collect();
-    assert_eq!(catalogs.english["count"], expected);
+    assert_eq!(catalogs.english.variables["count"], expected);
 }
 
 #[test]
@@ -101,6 +101,58 @@ fn a_call_of_another_shape_is_reported_instead_of_skipped() {
         assert_eq!(problems.len(), 1, "{source}: {problems:?}");
         assert!(problems[0].contains("fl! call is not"), "{problems:?}");
     }
+}
+
+fn unused(source: &str, english: &str) -> Vec<String> {
+    let catalogs = Catalogs::parse([(SOURCE_LOCALE, english)]).expect("fixture catalogs parse");
+    let call_ids = fl_calls(source)
+        .expect("fixture calls parse")
+        .into_iter()
+        .map(|call| call.id)
+        .collect();
+    unreferenced_messages(&catalogs.english, &call_ids)
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
+#[test]
+fn a_message_no_call_names_is_reported() {
+    let source = r#"fn f() { fl!(LANGUAGE_LOADER, "greeting"); }"#;
+    assert_eq!(
+        unused(source, "greeting = Hello\nfarewell = Bye\n"),
+        ["farewell"]
+    );
+}
+
+#[test]
+fn a_message_reached_through_another_message_is_kept() {
+    let source = r#"fn f() { fl!(LANGUAGE_LOADER, "outer"); }"#;
+    let english = "outer = { middle }\nmiddle = { inner.title }\ninner = x\n    .title = y\n";
+    assert!(unused(source, english).is_empty());
+}
+
+#[test]
+fn a_message_reached_only_from_an_unused_message_is_reported() {
+    let source = r#"fn f() { fl!(LANGUAGE_LOADER, "greeting"); }"#;
+    let english = "greeting = Hello\nstale = { fragment }\nfragment = x\n";
+    assert_eq!(unused(source, english), ["fragment", "stale"]);
+}
+
+#[test]
+fn a_reference_cycle_no_call_names_is_reported() {
+    let source = r#"fn f() { fl!(LANGUAGE_LOADER, "greeting"); }"#;
+    let english = "greeting = Hello\nping = { pong }\npong = { ping }\n";
+    assert_eq!(unused(source, english), ["ping", "pong"]);
+}
+
+#[test]
+fn a_message_that_only_references_itself_is_reported() {
+    let source = r#"fn f() { fl!(LANGUAGE_LOADER, "greeting"); }"#;
+    assert_eq!(
+        unused(source, "greeting = Hello\nloop = { loop }\n"),
+        ["loop"]
+    );
 }
 
 #[test]

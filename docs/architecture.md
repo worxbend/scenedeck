@@ -263,7 +263,9 @@ until it is removed when its file or function is gone or renamed, when an
 earlier row holds its key, or when its key names two functions. Never raise
 a ceiling. `fluent.rs` checks every `fl!` call against the catalogs under
 `i18n/`: the message exists in English, and the call passes exactly the
-variables the message reads in each locale that defines it.
+variables the message reads in each locale that defines it. In reverse, every
+English message is named by a `fl!` call or reached through the references of
+a message a call names.
 
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
 mapped to domain types before crossing into the controller or UI. The requests

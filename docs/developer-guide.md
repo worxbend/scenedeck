@@ -57,10 +57,13 @@ cargo audit &&
   cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
 ```
 
-Every message goes into all eight catalogs, translated. The default suite
-fails when a translation repeats an English phrase byte for byte
-(`no_translation_repeats_english_prose` in `src/infra/i18n/tests.rs`). Only
-key names and units go on its `KEPT_IN_ENGLISH` list.
+Every message goes into all eight catalogs, translated, and is removed from
+all eight when the last `fl!` call that names it goes: the default suite fails
+on an English message that no call names and no named message references
+(`architecture_tests::fluent`). It also fails when a translation repeats an
+English phrase byte for byte (`no_translation_repeats_english_prose` in
+`src/infra/i18n/tests.rs`). Only key names and units go on its
+`KEPT_IN_ENGLISH` list.
 
 A count goes to `fl!` as a number, never as a string: Fluent picks a plural
 category only for a number, so `count = n.to_string()` always renders the
