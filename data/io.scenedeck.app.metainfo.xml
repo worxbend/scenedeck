@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>SceneDeck</name>
-  <summary>Role-aware OBS scene and audio controller</summary>
+  <summary>Remote control for OBS Studio</summary>
 
   <developer id="io.github.worxbend">
     <name>Oleksandr Balyshyn</name>
@@ -12,19 +12,33 @@
 
   <description>
     <p>
-      SceneDeck is a native Linux controller for structured OBS Studio setups.
-      It replaces the flat OBS scene list with a role-aware surface: primary scenes
-      for live switching, module scenes for composition, and an integrated audio
-      mixer for daily operation.
+      SceneDeck is a native Linux remote control for OBS Studio. Run OBS on your
+      streaming computer, then switch scenes, ride audio and start outputs from
+      another machine, without alt-tabbing or walking over.
+    </p>
+    <p>
+      Mark the scenes you cut to as Primary, and the Live page shows only those.
+      Camera-only scenes, overlays and other building blocks stay out of the way.
+      Roles, order and colors stay in SceneDeck: your OBS scene collection is never
+      renamed or restructured.
     </p>
     <p>Features:</p>
     <ul>
-      <li>Live page with primary-scene switching and audio mixer</li>
-      <li>Scene role system: Primary, Secondary, Module, Raw, Debug, Archive</li>
-      <li>Dependency graph viewer</li>
-      <li>Architecture diagnostics (Doctor)</li>
-      <li>Local scene registry with tags and protection flags</li>
+      <li>Switch scenes from a scene wall or the keyboard, with Studio mode, transitions and Take</li>
+      <li>Start and stop streaming, recording, the replay buffer and the virtual camera, with optional confirmations</li>
+      <li>Mix audio from the current scene, including inputs nested in other scenes and groups, and lock faders you must not nudge on air</li>
+      <li>Inspect any scene's sources, filters and audio settings without changing Program</li>
+      <li>Watch bitrate, dropped frames and CPU live, and detach Stats onto a second monitor</li>
+      <li>Run preflight checks before you go live, and keep a session history with timestamp bookmarks</li>
+      <li>Save several OBS connections, each with its own password in the system keyring</li>
+      <li>Find nested-scene problems with Doctor, and see how scenes depend on each other in Graph</li>
+      <li>Choose from 12 built-in themes or load your own CSS, in any of 8 languages</li>
     </ul>
+    <p>
+      Requires OBS Studio 30.2 or newer with its WebSocket server enabled. The
+      WebSocket password gives full control of OBS: for a remote OBS, use a VPN or
+      an SSH tunnel rather than exposing the port to the internet.
+    </p>
   </description>
 
   <launchable type="desktop-id">io.scenedeck.app.desktop</launchable>
