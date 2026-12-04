@@ -161,6 +161,7 @@ mixer-mode-row-title = Tryb
 mixer-mode-row-subtitle = Aktywny podąża za OBS; Wybrany i Przypięty utrzymują wybraną scenę bez zmian.
 mixer-scene-row-title = Scena
 mixer-scene-row-subtitle = Używane przez tryby Wybrany i Przypięty.
+mixer-scene-row-unset = Aktywna scena OBS
 mixer-grouping-row-title = Grupuj według
 mixer-grouping-row-subtitle = Określa sposób układu źródeł audio poniżej.
 mixer-search-row-title = Szukaj

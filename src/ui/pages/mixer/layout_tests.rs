@@ -226,6 +226,131 @@ fn native_inspected_scene_without_snapshot_issues_one_request_without_borrowing_
     });
 }
 
+fn mixer_scene_row(page: &gtk4::Widget) -> ComboRow {
+    let title = fl!(LANGUAGE_LOADER, "mixer-scene-row-title");
+    crate::ui::test_support::find_where(page, |widget| {
+        widget
+            .downcast_ref::<ComboRow>()
+            .is_some_and(|row| row.title() == title)
+    })
+    .and_downcast::<ComboRow>()
+    .expect("the Mixer shows a scene row")
+}
+
+fn shown_text(row: &ComboRow) -> Option<String> {
+    row.selected_item()
+        .and_downcast::<gtk4::StringObject>()
+        .map(|item| item.string().to_string())
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_scene_row_shows_the_unset_entry_until_a_scene_is_picked_so_the_first_scene_can_be_chosen()
+{
+    crate::ui::native_test!(|| {
+        for unlisted_selection in [None, Some("Removed")] {
+            let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+            nav.update(|state| {
+                state.scene_inventory = SceneInventory {
+                    scenes: vec![
+                        Scene {
+                            uuid: None,
+                            id: "Program".into(),
+                        },
+                        Scene {
+                            uuid: None,
+                            id: "Inspected".into(),
+                        },
+                    ],
+                    current_id: Some("Inspected".into()),
+                    previous_id: None,
+                };
+                state.mixer.mode = MixerMode::SelectedScene;
+                state.mixer.selected_scene = unlisted_selection.map(Into::into);
+            })
+            .expect("no other AppState borrow is live");
+            let (page, _refresh, _handle) = build(nav.clone());
+            let scene_row = mixer_scene_row(&page);
+
+            assert_eq!(
+                shown_text(&scene_row),
+                Some(fl!(LANGUAGE_LOADER, "mixer-scene-row-unset")),
+                "{unlisted_selection:?} must not show the first OBS scene as selected"
+            );
+            scene_row.set_selected(1);
+            assert_eq!(shown_text(&scene_row).as_deref(), Some("Program"));
+            assert_eq!(
+                nav.state.borrow().mixer.selected_scene.as_deref(),
+                Some("Program"),
+                "picking the first OBS scene must make it the selected scene"
+            );
+            scene_row.set_selected(0);
+            assert_eq!(
+                nav.state.borrow().mixer.selected_scene,
+                None,
+                "picking the unset entry must clear the selected scene it shows as cleared"
+            );
+        }
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_pinned_scene_row_pins_a_picked_scene_and_keeps_the_pin_when_the_selection_is_cleared() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        nav.update(|state| {
+            state.scene_inventory.scenes = vec![Scene {
+                uuid: None,
+                id: "Program".into(),
+            }];
+            state.mixer.mode = MixerMode::PinnedScene;
+            state.mixer.selected_scene = None;
+            state.mixer.pinned_scene = None;
+        })
+        .expect("no other AppState borrow is live");
+        let (page, _refresh, _handle) = build(nav.clone());
+        let scene_row = mixer_scene_row(&page);
+
+        scene_row.set_selected(1);
+        scene_row.set_selected(0);
+
+        let state = nav.state.borrow();
+        assert_eq!(state.mixer.selected_scene, None);
+        assert_eq!(state.mixer.pinned_scene.as_deref(), Some("Program"));
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_scene_row_shows_the_saved_selected_scene() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        nav.update(|state| {
+            state.scene_inventory.scenes = vec![
+                Scene {
+                    uuid: None,
+                    id: "Program".into(),
+                },
+                Scene {
+                    uuid: None,
+                    id: "Inspected".into(),
+                },
+            ];
+            state.mixer.mode = MixerMode::SelectedScene;
+            state.mixer.selected_scene = Some("Inspected".into());
+        })
+        .expect("no other AppState borrow is live");
+
+        let (page, _refresh, _handle) = build(nav);
+
+        assert_eq!(
+            shown_text(&mixer_scene_row(&page)).as_deref(),
+            Some("Inspected")
+        );
+    });
+}
+
 #[test]
 #[ignore = "requires a native GTK display"]
 fn native_mixer_error_status_shows_obs_scene_and_message_literally() {

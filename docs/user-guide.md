@@ -168,6 +168,11 @@ Modes:
   scene changes.
 - Pinned: keeps the selected scene as the stable mixer target.
 
+The scene list starts with Active OBS scene, which means no scene is selected.
+Choosing it clears the selected scene but keeps a pinned scene. With no selected
+scene, Selected mode uses the OBS program scene, and Pinned mode uses the pinned
+scene or, without one, the OBS program scene.
+
 Source badges identify global, active scene, nested scene, and group-derived
 audio.
 

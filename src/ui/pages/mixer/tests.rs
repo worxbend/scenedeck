@@ -1,5 +1,6 @@
 use super::{
     format_mixer_inspection_line, prepare_mixer_scene_audio_request,
+    scene_row::{scene_row_position, UNSET_SCENE_ROW},
     should_request_mixer_scene_audio, source_summary, MixerRefreshRequestIntent,
     MixerRetryInspection,
 };
@@ -11,6 +12,7 @@ use crate::controller::test_support::state::app_state;
 use crate::domain::audio::gain::Decibels;
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::mixer::MixerMode;
+use crate::domain::program::scene::Scene;
 use crate::ui::presenters::audio::fader_level_text;
 
 #[test]
@@ -550,4 +552,26 @@ fn adapter_dedupes_explicit_retry_while_tracked() {
 
     assert_eq!(command, None);
     assert_eq!(tracked_scene.as_deref(), Some("scene-a"));
+}
+
+#[test]
+fn scene_row_puts_obs_scenes_after_the_unset_row_and_shows_unlisted_selections_as_unset() {
+    let scenes = [
+        Scene {
+            uuid: None,
+            id: "Program".into(),
+        },
+        Scene {
+            uuid: None,
+            id: "Inspected".into(),
+        },
+    ];
+
+    assert_eq!(scene_row_position(&scenes, None), UNSET_SCENE_ROW);
+    assert_eq!(
+        scene_row_position(&scenes, Some("Removed")),
+        UNSET_SCENE_ROW
+    );
+    assert_eq!(scene_row_position(&scenes, Some("Program")), 1);
+    assert_eq!(scene_row_position(&scenes, Some("Inspected")), 2);
 }

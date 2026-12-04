@@ -161,6 +161,7 @@ mixer-mode-row-title = Mode
 mixer-mode-row-subtitle = Active follows OBS; Selected and Pinned keep the chosen scene stable.
 mixer-scene-row-title = Scene
 mixer-scene-row-subtitle = Used by Selected and Pinned modes.
+mixer-scene-row-unset = Active OBS scene
 mixer-grouping-row-title = Group By
 mixer-grouping-row-subtitle = Controls how audio sources are arranged below.
 mixer-search-row-title = Search

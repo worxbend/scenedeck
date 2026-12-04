@@ -158,6 +158,7 @@ mixer-mode-row-title = Modo
 mixer-mode-row-subtitle = Activo sigue a OBS; Seleccionado y Fijado mantienen estable la escena elegida.
 mixer-scene-row-title = Escena
 mixer-scene-row-subtitle = Usado por los modos Seleccionado y Fijado.
+mixer-scene-row-unset = Escena activa de OBS
 mixer-grouping-row-title = Agrupar por
 mixer-grouping-row-subtitle = Controla cómo se organizan a continuación las fuentes de audio.
 mixer-search-row-title = Buscar
