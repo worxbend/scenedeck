@@ -497,7 +497,8 @@ Studio's own default look, for a control surface that matches the app it drives.
 Custom CSS supports separate light and dark file paths, which must be
 absolute. In System mode, SceneDeck loads the custom file matching the current
 libadwaita/system side. Use Reload Custom CSS after editing a file. See
-[custom-themes.md](custom-themes.md) for examples and reset instructions.
+[custom-themes.md](custom-themes.md) for examples, reset instructions, and the
+folders the Snap and Flatpak builds can read.
 
 OBS host and port are stored in:
 

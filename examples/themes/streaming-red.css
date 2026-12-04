@@ -1,8 +1,7 @@
-/* Broadcast accent; Program and Preview keep their independent tallies. */
-@define-color scenedeck_accent #b51e35;
+/* Broadcast red as a tint, not as the accent. The Program tally is already
+   red in every theme, so a red accent would make a focused or selected
+   control look on air. Pairs best with the adwaita-default family. */
+@define-color scenedeck_header mix(@headerbar_bg_color, #b51e35, 0.12);
+@define-color scenedeck_sidebar mix(@view_bg_color, #b51e35, 0.08);
+@define-color scenedeck_accent #36597a;
 @define-color scenedeck_accent_fg #ffffff;
-
-.output-toolbar .output-active {
-  background-color: #b51e35;
-  color: #ffffff;
-}

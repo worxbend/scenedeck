@@ -40,13 +40,16 @@ rings or readable text contrast.
 
 ## User CSS
 
-Custom CSS can be stored anywhere readable by your user account. Suggested
-locations:
+A source build, tarball or AppImage can read custom CSS from anywhere your user
+account can read. Suggested locations:
 
 ```text
 $XDG_CONFIG_HOME/scenedeck/themes/my-theme-light.css
 $XDG_CONFIG_HOME/scenedeck/themes/my-theme-dark.css
 ```
+
+The Snap and Flatpak builds can read fewer folders; see
+[Snap and Flatpak](#snap-and-flatpak).
 
 In Settings:
 
@@ -61,11 +64,23 @@ Both paths must be absolute, starting with `/`; `~` and `$XDG_CONFIG_HOME` are
 not expanded. SceneDeck refuses a relative path with a warning instead of
 resolving it against the directory it was started from.
 
-A custom stylesheet must be a regular UTF-8 file no larger than 1 MiB. It must
-be self-contained: `@import` and image `url(...)` dependencies are rejected,
-including CSS-escaped forms. GTK otherwise opens those files synchronously,
-including when a widget first maps. Inline the rules; use CSS colors, gradients,
-and built-in icon names rather than external images.
+A custom stylesheet must be a regular UTF-8 file no larger than 1 MiB. The path
+must name the file itself: a symbolic link is refused even when it points to a
+valid file, and Settings then reports "Too many levels of symbolic links".
+
+It must also be self-contained. SceneDeck rejects the whole file when it finds:
+
+- `@import`, in any spelling, including CSS escapes such as `@\69mport`;
+- `url(...)`, quoted or not, also inside another function such as
+  `cross-fade()`;
+- an `@` that does not start an at-rule or a color name;
+- a malformed token, such as a string broken across lines or a stray closing
+  bracket, or blocks nested too deeply.
+
+GTK would otherwise open imported files and images synchronously, including
+when a widget first maps. Inline the rules; use CSS colors, gradients, and
+built-in icon names rather than external images. `@define-color`, references
+such as `@scenedeck_accent`, and `@keyframes` are allowed.
 
 If a custom file cannot be read or contains CSS parse errors, SceneDeck keeps the
 base and built-in theme providers loaded and reports the problem in Settings and
@@ -89,15 +104,38 @@ Set:
 }
 ```
 
-Then restart SceneDeck.
+Then restart SceneDeck. The Flatpak keeps this file in
+`~/.var/app/io.scenedeck.app/config/scenedeck/config.json`, the Snap in
+`~/snap/scenedeck/current/.config/scenedeck/config.json`.
+
+## Snap and Flatpak
+
+The Snap and Flatpak builds run in a sandbox that cannot read the rest of your
+home folder. Settings still accepts any absolute path, but a file outside the
+sandbox fails to load with a read error. Keep custom CSS in a folder the app
+owns, and type the full path, because `~` is not expanded:
+
+- Snap: `~/snap/scenedeck/common/themes/`, for example
+  `/home/you/snap/scenedeck/common/themes/my-theme-light.css`. The snap is
+  strictly confined and has no `home` plug.
+- Flatpak: `~/.var/app/io.scenedeck.app/config/scenedeck/themes/`, for example
+  `/home/you/.var/app/io.scenedeck.app/config/scenedeck/themes/my-theme-light.css`.
+  The Flatpak is granted no host file system access.
+
+Create the folder first, then copy your files into it from outside the app.
 
 ## Examples
 
 Starter files live in `examples/themes/`:
 
-- `my-custom-theme.css`
-- `high-contrast-custom.css`
-- `streaming-red.css`
+- `my-custom-theme.css`: a blue interaction accent and rounder cards.
+- `high-contrast-custom.css`: heavier borders, a wider focus ring and a solid
+  backing behind image titles.
+- `streaming-red.css`: a red tint on the header and sidebar, with a slate
+  accent that stays clear of the red Program tally.
+
+Each example passes the checks above and changes only named colors and
+geometry, so Program, Preview and focus keep the built-in theme's colors.
 
 For a complete theme, copy an example into separate light and dark files and
 adjust colors for each side.
