@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{mpsc, Arc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 type RefreshFn = Rc<dyn Fn()>;
 type StreamingChromeRef = Rc<RefCell<Option<StreamingChrome>>>;
@@ -1288,7 +1288,7 @@ fn render_output_slot(state: &RefCell<AppState>, status_bar: &StatusBarHandle, k
             OutputKind::Stream => (&state.stream_status, state.stream_active_since),
             OutputKind::Record => (&state.record_status, state.record_active_since),
         };
-        let label = output_status_line(kind, status, active_since);
+        let label = output_status_line(kind, status, active_since, Instant::now());
         (label, status.active)
     };
     match kind {

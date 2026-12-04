@@ -3,7 +3,7 @@
 //! The transport bar and the window status bar describe an output the same
 //! way, so they share these formatters.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::fl;
 
@@ -35,7 +35,7 @@ pub(crate) fn output_label(
     }
 }
 
-/// The status-bar text for one output.
+/// The status-bar text for one output, with the time active up to `now`.
 ///
 /// Every writer of the slot goes through here, so the once-a-second clock and
 /// the output events cannot render the same state two different ways.
@@ -43,13 +43,14 @@ pub(crate) fn output_status_line(
     kind: OutputKind,
     status: &OutputStatus,
     active_since: Option<Instant>,
+    now: Instant,
 ) -> String {
-    let elapsed = active_since.map(format_elapsed);
+    let elapsed = active_since.map(|since| format_elapsed(now.saturating_duration_since(since)));
     output_label(kind, status, elapsed.as_deref())
 }
 
-fn format_elapsed(since: Instant) -> String {
-    let elapsed = since.elapsed().as_secs();
+fn format_elapsed(elapsed: Duration) -> String {
+    let elapsed = elapsed.as_secs();
     let hours = elapsed / 3600;
     let minutes = (elapsed % 3600) / 60;
     let seconds = elapsed % 60;
@@ -104,14 +105,17 @@ mod tests {
 
     #[test]
     fn status_line_counts_elapsed_time_while_active() {
-        assert_eq!(
-            output_status_line(
-                OutputKind::Stream,
-                &output_status(true, OutputRunState::Active),
-                Some(Instant::now())
-            ),
-            "Stream: Active · 0:00"
-        );
+        let since = Instant::now();
+        let active = output_status(true, OutputRunState::Active);
+        for (elapsed, text) in [
+            (Duration::ZERO, "Stream: Active · 0:00"),
+            (Duration::from_millis(65_999), "Stream: Active · 1:05"),
+            (Duration::from_secs(3_723), "Stream: Active · 1:02:03"),
+        ] {
+            let line =
+                output_status_line(OutputKind::Stream, &active, Some(since), since + elapsed);
+            assert_eq!(line, text);
+        }
     }
 
     #[test]
@@ -120,7 +124,8 @@ mod tests {
             output_status_line(
                 OutputKind::Record,
                 &output_status(false, OutputRunState::Unknown),
-                Some(Instant::now())
+                Some(Instant::now()),
+                Instant::now()
             ),
             "Record: Unknown"
         );
@@ -132,7 +137,8 @@ mod tests {
             output_status_line(
                 OutputKind::Record,
                 &output_status(false, OutputRunState::Inactive),
-                None
+                None,
+                Instant::now()
             ),
             "Record: Inactive"
         );
