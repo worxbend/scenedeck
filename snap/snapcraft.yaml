@@ -156,11 +156,14 @@ parts:
       - libgtk-4-dev
       - libxml2-utils
       - pkg-config
+      - python3
     stage-packages:
       - libdbus-1-3
     override-pull: |
       craftctl default
-      version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+      # Same reader as tools/verify-source.py: [package].version, not the
+      # first `version =` line.
+      version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"].get("version", ""))')"
       if [ -z "${version}" ]; then
         echo "failed to read package version from Cargo.toml" >&2
         exit 1

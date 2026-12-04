@@ -573,6 +573,34 @@ class WorkflowContracts(unittest.TestCase):
                 if key.startswith("override-"):
                     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
+    def test_snap_version_comes_from_the_cargo_package_table(self):
+        part = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())["parts"]["scenedeck"]
+        # The core24 build instance gets only declared packages; the version reader needs python3.
+        self.assertIn("python3", part["build-packages"])
+        # sed would take the first `version =` line; tomllib reads [package].version.
+        manifests = {"workspace-first": ('[workspace.package]\nversion = "9.9.9"\n\n'
+                                         '[package]\nname = "scenedeck"\nversion = "1.2.3"\n', "1.2.3"),
+                     "no-version": ('[package]\nname = "scenedeck"\n', None)}
+        for case, (manifest, expected) in manifests.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as checkout:
+                root = Path(checkout)
+                (root / "Cargo.toml").write_text(manifest)
+                calls = root / "craftctl-calls"
+                craftctl = root / "bin/craftctl"
+                craftctl.parent.mkdir()
+                craftctl.write_text(f'#!/bin/sh\necho "$*" >> "{calls}"\n')
+                craftctl.chmod(0o755)
+                process = subprocess.run(["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", part["override-pull"]],
+                                         cwd=root, env={**os.environ, "PATH": f"{craftctl.parent}:{os.environ['PATH']}"},
+                                         capture_output=True, text=True)
+                recorded = calls.read_text().splitlines()
+                if expected:
+                    self.assertEqual(process.returncode, 0, process.stderr)
+                    self.assertEqual(recorded, ["default", f"set version={expected}"])
+                else:
+                    self.assertNotEqual(process.returncode, 0)
+                    self.assertEqual(recorded, ["default"])
+
 
 if __name__ == "__main__":
     unittest.main()
