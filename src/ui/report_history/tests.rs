@@ -237,7 +237,7 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
             state.workspace.output_results.request(
                 crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
                 scope,
-                21,
+                Now::fixture(21),
             );
         }
         finish_for_shutdown();

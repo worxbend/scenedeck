@@ -359,11 +359,7 @@ fn act_expected(
             let mut state = nav.state.borrow_mut();
             if let Some(kind) = kind {
                 let scope = request.scope.clone();
-                request.result_id = Some(state.workspace.output_results.request(
-                    kind,
-                    scope,
-                    now.unix_ms,
-                ));
+                request.result_id = Some(state.workspace.output_results.request(kind, scope, now));
             }
             let description = action_description(&action);
             state

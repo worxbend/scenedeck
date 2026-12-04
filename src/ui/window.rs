@@ -333,11 +333,7 @@ fn add_pages(
             }
             let (revision, refresh) = {
                 let mut state = nav.state.borrow_mut();
-                if state
-                    .workspace
-                    .output_results
-                    .expire(crate::infra::clock::unix_ms())
-                {
+                if state.workspace.output_results.expire(Now::capture()) {
                     state.workspace.touch();
                 }
                 (

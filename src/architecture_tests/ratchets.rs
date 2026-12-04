@@ -26,7 +26,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/settings.rs", 821),
     ("ui/pages/stats.rs", 842),
     ("ui/widgets/operating_panel.rs", 1464),
-    ("ui/window.rs", 1492),
+    ("ui/window.rs", 1488),
 ];
 
 /// Production files stay small enough to read in one sitting.
@@ -151,7 +151,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/widgets/studio_controls.rs::transition_row", 119),
     ("ui/widgets/transport_bar.rs::build", 165),
     ("ui/widgets/transport_bar.rs::update", 149),
-    ("ui/window.rs::add_pages", 128),
+    ("ui/window.rs::add_pages", 124),
     ("ui/window.rs::apply_event", 558),
     ("ui/window.rs::build_main_window", 211),
 ];

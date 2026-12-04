@@ -410,11 +410,11 @@ mod tests {
             (false, true, OutputResultStatus::Unconfirmed),
         ] {
             let mut state = app_state();
-            let scope = state.workflow_scope();
-            let id = state
-                .workspace
-                .output_results
-                .request(OutputResultKind::ReplaySave, scope, 1);
+            let id = state.workspace.output_results.request(
+                OutputResultKind::ReplaySave,
+                state.workflow_scope(),
+                Now::fixture(1),
+            );
             let mut event = completion(&state);
             event.result_id = Some(id);
             event.acknowledged = acknowledged;
@@ -433,11 +433,11 @@ mod tests {
     fn acknowledgement_is_scope_fenced_and_replay_file_remains_independent() {
         let mut state = app_state();
         state.workspace.pending = true;
-        let scope = state.workflow_scope();
-        let id = state
-            .workspace
-            .output_results
-            .request(OutputResultKind::ReplaySave, scope, 1);
+        let id = state.workspace.output_results.request(
+            OutputResultKind::ReplaySave,
+            state.workflow_scope(),
+            Now::fixture(1),
+        );
         let epoch = state.workspace.epoch.get();
         let sequence = state.workspace.sequence.get();
         acknowledge(

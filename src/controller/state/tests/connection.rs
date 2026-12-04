@@ -79,7 +79,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
     state.workspace.output_results.request(
         crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
         scope.clone(),
-        1,
+        Now::fixture(1),
     );
     state.workspace.output_results.observe(
         crate::domain::outputs::output_result::OutputResultKind::ReplaySave,

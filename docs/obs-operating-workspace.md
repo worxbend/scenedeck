@@ -77,7 +77,9 @@ OBS scene mutations.
 
 The contextual output-results list distinguishes requested, acknowledged,
 observed, failed and unconfirmed results. It holds at most 24 entries; pending
-acknowledgements age into unconfirmed after 30 seconds or scope loss.
+acknowledgements age into unconfirmed after 30 seconds or scope loss. The 30
+seconds run on the monotonic clock, so a wall-clock change neither shortens nor
+extends them.
 Acknowledgement does not prove a file was saved. OBS file events remain separate
 evidence because OBS does not identify the requesting operator. Paths belong to
 the **OBS host**; Copy copies text without assuming a local filesystem mapping.

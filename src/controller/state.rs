@@ -475,7 +475,7 @@ impl AppState {
             let id = self.workspace.output_results.request(
                 crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
                 scope,
-                now.unix_ms,
+                now,
             );
             self.workspace.recording_stop_result = Some(id);
         }

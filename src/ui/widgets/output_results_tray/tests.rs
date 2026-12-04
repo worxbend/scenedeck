@@ -4,6 +4,7 @@
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::outputs::output_result::{OutputResultKind, OutputResults};
 use crate::fl;
+use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::test_support;
 use gtk4::prelude::*;
@@ -88,7 +89,7 @@ fn note() -> String {
 fn native_requested_result_renders_title_and_scope_without_path() {
     crate::ui::native_test!(|| {
         let tray = tray(|results| {
-            results.request(OutputResultKind::ReplaySave, scope(), NOW_MS);
+            results.request(OutputResultKind::ReplaySave, scope(), Now::fixture(NOW_MS));
         });
         assert_eq!(
             outline(&tray),
@@ -154,7 +155,11 @@ fn native_failed_result_renders_literal_obs_detail() {
     crate::ui::native_test!(|| {
         let detail = "<span foreground=\"red\">Unsupported</span> & <b>format</b>";
         let tray = tray(|results| {
-            let id = results.request(OutputResultKind::RecordingSplit, scope(), NOW_MS);
+            let id = results.request(
+                OutputResultKind::RecordingSplit,
+                scope(),
+                Now::fixture(NOW_MS),
+            );
             results.fail(id, detail.into(), NOW_MS + 1);
         });
         assert_eq!(
@@ -178,9 +183,13 @@ fn native_failed_result_renders_literal_obs_detail() {
 fn native_expired_request_renders_unconfirmed_without_path() {
     crate::ui::native_test!(|| {
         let tray = tray(|results| {
-            let id = results.request(OutputResultKind::RecordingChapter, scope(), NOW_MS);
+            let id = results.request(
+                OutputResultKind::RecordingChapter,
+                scope(),
+                Now::fixture(NOW_MS),
+            );
             results.acknowledge(id, NOW_MS + 1);
-            assert!(results.expire(NOW_MS + AN_HOUR_MS));
+            assert!(results.expire(Now::fixture(NOW_MS + AN_HOUR_MS)));
         });
         assert_eq!(
             outline(&tray),

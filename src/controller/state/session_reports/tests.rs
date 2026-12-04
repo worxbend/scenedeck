@@ -54,7 +54,7 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
     let request = state.workspace.output_results.request(
         OutputResultKind::ReplaySave,
         state.workflow_scope(),
-        10,
+        Now::fixture(10),
     );
     let marker = state.prepare_report_exit(Now::fixture(0)).unwrap();
     let report_id = state.reports.entries.back().unwrap().id.clone();
@@ -160,7 +160,7 @@ fn collector_preserves_transitions_and_noops_do_not_duplicate_evidence() {
     let id = state.workspace.output_results.request(
         OutputResultKind::ReplaySave,
         state.workflow_scope(),
-        10,
+        Now::fixture(10),
     );
     state
         .workspace
@@ -209,7 +209,7 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
     let request = state.workspace.output_results.request(
         OutputResultKind::RecordingStop,
         state.workflow_scope(),
-        10,
+        Now::fixture(10),
     );
     state.apply_output_event(
         &AppEvent::OutputCommandSucceeded(OutputKind::Record),

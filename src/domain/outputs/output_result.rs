@@ -1,11 +1,13 @@
 //! Bounded output evidence. An OBS observation is never assigned to a requester.
 
 use crate::domain::kernel::scope::ScopeBinding;
+use crate::infra::clock::Now;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 const LIMIT: usize = 24;
-const CONFIRMATION_TIMEOUT_MS: u64 = 30_000;
+const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -35,20 +37,32 @@ pub struct OutputResult {
     pub path: Option<String>,
     pub detail: Option<String>,
 }
+/// One result plus the monotonic deadline OBS has to confirm it by.
+///
+/// The deadline stays out of `OutputResult`, which session reports persist:
+/// an `Instant` means nothing outside this process.
+#[derive(Debug, Clone)]
+struct TrackedResult {
+    result: OutputResult,
+    confirm_by: Option<Instant>,
+}
 #[derive(Debug, Clone, Default)]
 pub struct OutputResults {
     next_id: u64,
-    entries: VecDeque<OutputResult>,
+    entries: VecDeque<TrackedResult>,
 }
 impl OutputResults {
     pub fn entries(&self) -> impl DoubleEndedIterator<Item = &OutputResult> {
-        self.entries.iter()
+        self.entries.iter().map(|tracked| &tracked.result)
     }
-    pub fn request(&mut self, kind: OutputResultKind, scope: ScopeBinding, now_ms: u64) -> u64 {
-        self.push(kind, scope, OutputResultStatus::Requested, None, now_ms)
+    /// Records a request that turns Unconfirmed when OBS has not confirmed
+    /// it `CONFIRMATION_TIMEOUT` later on the monotonic clock.
+    pub fn request(&mut self, kind: OutputResultKind, scope: ScopeBinding, now: Now) -> u64 {
+        let result = self.next_result(kind, scope, OutputResultStatus::Requested, now.unix_ms);
+        self.push(result, Some(now.instant + CONFIRMATION_TIMEOUT))
     }
     pub fn acknowledge(&mut self, id: u64, now_ms: u64) {
-        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.id == id) {
+        if let Some(entry) = self.result_mut(id) {
             if entry.status == OutputResultStatus::Requested {
                 entry.status = OutputResultStatus::Acknowledged;
                 entry.updated_unix_ms = now_ms;
@@ -56,7 +70,7 @@ impl OutputResults {
         }
     }
     pub fn fail(&mut self, id: u64, detail: String, now_ms: u64) {
-        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.id == id) {
+        if let Some(entry) = self.result_mut(id) {
             if matches!(
                 entry.status,
                 OutputResultStatus::Requested | OutputResultStatus::Acknowledged
@@ -74,25 +88,32 @@ impl OutputResults {
         path: Option<String>,
         now_ms: u64,
     ) -> u64 {
-        self.push(kind, scope, OutputResultStatus::Observed, path, now_ms)
+        let mut result = self.next_result(kind, scope, OutputResultStatus::Observed, now_ms);
+        result.path = path;
+        self.push(result, None)
     }
-    pub fn expire(&mut self, now_ms: u64) -> bool {
+    /// Marks every pending request past its deadline Unconfirmed and reports
+    /// whether any changed. Wall-clock steps move neither deadline nor age.
+    pub fn expire(&mut self, now: Now) -> bool {
         let mut changed = false;
-        for entry in &mut self.entries {
+        for tracked in &mut self.entries {
+            let entry = &mut tracked.result;
             if matches!(
                 entry.status,
                 OutputResultStatus::Requested | OutputResultStatus::Acknowledged
-            ) && now_ms.saturating_sub(entry.requested_unix_ms) >= CONFIRMATION_TIMEOUT_MS
+            ) && tracked
+                .confirm_by
+                .is_some_and(|deadline| deadline <= now.instant)
             {
                 changed = true;
                 entry.status = OutputResultStatus::Unconfirmed;
-                entry.updated_unix_ms = now_ms;
+                entry.updated_unix_ms = now.unix_ms;
             }
         }
         changed
     }
     pub fn invalidate(&mut self, now_ms: u64) {
-        for entry in &mut self.entries {
+        for TrackedResult { result: entry, .. } in &mut self.entries {
             if matches!(
                 entry.status,
                 OutputResultStatus::Requested | OutputResultStatus::Acknowledged
@@ -102,26 +123,34 @@ impl OutputResults {
             }
         }
     }
-    fn push(
+    fn result_mut(&mut self, id: u64) -> Option<&mut OutputResult> {
+        self.entries
+            .iter_mut()
+            .map(|tracked| &mut tracked.result)
+            .find(|entry| entry.id == id)
+    }
+    fn next_result(
         &mut self,
         kind: OutputResultKind,
         scope: ScopeBinding,
         status: OutputResultStatus,
-        path: Option<String>,
         now_ms: u64,
-    ) -> u64 {
+    ) -> OutputResult {
         self.next_id = self.next_id.wrapping_add(1);
-        let id = self.next_id;
-        self.entries.push_back(OutputResult {
-            id,
+        OutputResult {
+            id: self.next_id,
             kind,
             scope,
             status,
             requested_unix_ms: now_ms,
             updated_unix_ms: now_ms,
-            path,
+            path: None,
             detail: None,
-        });
+        }
+    }
+    fn push(&mut self, result: OutputResult, confirm_by: Option<Instant>) -> u64 {
+        let id = result.id;
+        self.entries.push_back(TrackedResult { result, confirm_by });
         while self.entries.len() > LIMIT {
             self.entries.pop_front();
         }
@@ -135,7 +164,11 @@ mod tests {
     #[test]
     fn observation_before_ack_is_preserved_without_false_request_correlation() {
         let mut results = OutputResults::default();
-        let request = results.request(OutputResultKind::ReplaySave, ScopeBinding::default(), 1);
+        let request = results.request(
+            OutputResultKind::ReplaySave,
+            ScopeBinding::default(),
+            Now::fixture(1),
+        );
         let observed = results.observe(
             OutputResultKind::ReplaySave,
             ScopeBinding::default(),
@@ -166,13 +199,17 @@ mod tests {
     #[test]
     fn timeout_and_scope_loss_never_invent_saved_results() {
         let mut results = OutputResults::default();
-        let first = results.request(OutputResultKind::ReplaySave, ScopeBinding::default(), 10);
+        let first = results.request(
+            OutputResultKind::ReplaySave,
+            ScopeBinding::default(),
+            Now::fixture(10),
+        );
         results.acknowledge(first, 20);
-        results.expire(30_010);
+        results.expire(Now::fixture(30_010));
         let second = results.request(
             OutputResultKind::RecordingChapter,
             ScopeBinding::default(),
-            30_011,
+            Now::fixture(30_011),
         );
         results.invalidate(30_012);
         results.acknowledge(second, 30_013);
@@ -183,7 +220,11 @@ mod tests {
     #[test]
     fn failed_request_retains_error_and_history_is_bounded() {
         let mut results = OutputResults::default();
-        let id = results.request(OutputResultKind::RecordingSplit, ScopeBinding::default(), 1);
+        let id = results.request(
+            OutputResultKind::RecordingSplit,
+            ScopeBinding::default(),
+            Now::fixture(1),
+        );
         results.fail(id, "Unsupported format".into(), 2);
         assert_eq!(
             results.entries().next().unwrap().detail.as_deref(),
@@ -198,5 +239,98 @@ mod tests {
             );
         }
         assert_eq!(results.entries().count(), LIMIT);
+    }
+
+    fn status_of(results: &OutputResults, id: u64) -> OutputResultStatus {
+        results
+            .entries()
+            .find(|entry| entry.id == id)
+            .map(|entry| entry.status)
+            .expect("result is retained")
+    }
+
+    #[test]
+    fn confirmation_expires_on_monotonic_time_when_the_wall_clock_steps_back() {
+        let requested = Now::fixture(3_600_000);
+        let mut results = OutputResults::default();
+        let id = results.request(
+            OutputResultKind::ReplaySave,
+            ScopeBinding::default(),
+            requested,
+        );
+        results.acknowledge(id, requested.unix_ms);
+        let stepped_back = Now {
+            instant: requested.instant + CONFIRMATION_TIMEOUT,
+            unix_ms: 0,
+        };
+
+        assert!(results.expire(stepped_back));
+
+        let entry = results.entries().next().expect("result is retained");
+        assert_eq!(entry.status, OutputResultStatus::Unconfirmed);
+        assert_eq!(entry.updated_unix_ms, 0);
+    }
+
+    #[test]
+    fn confirmation_stays_pending_when_the_wall_clock_jumps_forward() {
+        let requested = Now::fixture(0);
+        let mut results = OutputResults::default();
+        let id = results.request(
+            OutputResultKind::RecordingChapter,
+            ScopeBinding::default(),
+            requested,
+        );
+        let jumped_forward = Now {
+            instant: requested.instant + Duration::from_secs(1),
+            unix_ms: 60 * 60 * 1000,
+        };
+
+        assert!(!results.expire(jumped_forward));
+
+        assert_eq!(status_of(&results, id), OutputResultStatus::Requested);
+    }
+
+    #[test]
+    fn confirmation_deadline_is_exactly_the_timeout_after_the_request() {
+        let requested = Now::fixture(0);
+        let mut results = OutputResults::default();
+        let id = results.request(
+            OutputResultKind::RecordingSplit,
+            ScopeBinding::default(),
+            requested,
+        );
+        let just_before = Now {
+            instant: requested.instant + CONFIRMATION_TIMEOUT - Duration::from_millis(1),
+            unix_ms: requested.unix_ms,
+        };
+        let at_deadline = Now {
+            instant: requested.instant + CONFIRMATION_TIMEOUT,
+            unix_ms: requested.unix_ms,
+        };
+
+        assert!(!results.expire(just_before));
+        assert_eq!(status_of(&results, id), OutputResultStatus::Requested);
+        assert!(results.expire(at_deadline));
+        assert_eq!(status_of(&results, id), OutputResultStatus::Unconfirmed);
+    }
+
+    #[test]
+    fn observed_results_never_expire() {
+        let observed_at = Now::fixture(0);
+        let mut results = OutputResults::default();
+        let id = results.observe(
+            OutputResultKind::ReplaySave,
+            ScopeBinding::default(),
+            Some("replay.mkv".into()),
+            observed_at.unix_ms,
+        );
+        let much_later = Now {
+            instant: observed_at.instant + CONFIRMATION_TIMEOUT * 10,
+            unix_ms: observed_at.unix_ms,
+        };
+
+        assert!(!results.expire(much_later));
+
+        assert_eq!(status_of(&results, id), OutputResultStatus::Observed);
     }
 }
