@@ -1,7 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The second entry covers composite actions such as setup-rust.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday

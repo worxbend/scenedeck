@@ -1,6 +1,8 @@
 """Static workflow contracts; these checks never build, upload or publish anything."""
+import os
 import re
 import subprocess
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -10,11 +12,37 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 STRICT_BASH = "bash --noprofile --norc -euo pipefail {0}"
 DOCS_ONLY = ["docs/**", "README.md"]
+SETUP_RUST = "./.github/actions/setup-rust"
+PINNED_USES = re.compile(r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+
+
+def load_actions_yaml(path):
+    # YAML 1.1's SafeLoader treats `on` as a bool; BaseLoader keeps Actions keys.
+    return yaml.load(path.read_text(), Loader=yaml.BaseLoader)
 
 
 def workflow(name):
-    # YAML 1.1's SafeLoader treats `on` as a bool; BaseLoader keeps Actions keys.
-    return yaml.load((ROOT / ".github/workflows" / name).read_text(), Loader=yaml.BaseLoader)
+    return load_actions_yaml(ROOT / ".github/workflows" / name)
+
+
+def local_action(uses):
+    return load_actions_yaml(ROOT / uses / "action.yml")
+
+
+def actions_files():
+    return sorted((ROOT / ".github/workflows").glob("*.yml")) + sorted((ROOT / ".github/actions").glob("*/action.yml"))
+
+
+def run_toolchain_reader(toolchain_file):
+    """Runs the setup-rust pin reader in a scratch checkout; returns (process, outputs)."""
+    reader = local_action(SETUP_RUST)["runs"]["steps"][0]["run"]
+    with tempfile.TemporaryDirectory() as checkout:
+        Path(checkout, "rust-toolchain.toml").write_text(toolchain_file)
+        outputs = Path(checkout, "github-output")
+        outputs.touch()
+        process = subprocess.run(["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", reader], cwd=checkout,
+                                 env={**os.environ, "GITHUB_OUTPUT": str(outputs)}, capture_output=True, text=True)
+        return process, outputs.read_text()
 
 
 class WorkflowContracts(unittest.TestCase):
@@ -28,13 +56,23 @@ class WorkflowContracts(unittest.TestCase):
                     continue
                 self.assertIn("timeout-minutes", job, f"{path.name}:{name}")
                 for step in job["steps"]:
-                    if "uses" in step:
-                        self.assertRegex(step["uses"], r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+                    if step.get("uses", "").startswith("./"):
+                        self.assertTrue((ROOT / step["uses"] / "action.yml").is_file(), step["uses"])
+                    elif "uses" in step:
+                        self.assertRegex(step["uses"], PINNED_USES)
                         if step["uses"].startswith("actions/checkout@"):
                             self.assertEqual(step["with"]["persist-credentials"], "false")
                     if "run" in step:
                         self.assertNotIn("${{", step["run"], f"shell interpolation in {path.name}:{name}")
                         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+    def test_every_commit_pin_names_the_release_it_reviewed(self):
+        # Dependabot reads the trailing `# vX` comment to propose the next release.
+        for path in actions_files():
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                pinned = re.search(r"uses: \S+@[0-9a-f]{40}(.*)$", line)
+                if pinned:
+                    self.assertRegex(pinned.group(1), r"^ # v\d+(\.\d+)*$", f"{path.name}:{number}")
 
     def test_every_run_step_uses_strict_bash(self):
         # The implicit `bash -e {0}` has no pipefail or nounset, so pipelines fail open.
@@ -106,6 +144,32 @@ class WorkflowContracts(unittest.TestCase):
         for filename in ["release.yml", "snap.yml"]:
             self.assertEqual(workflow(filename)["jobs"]["validate"]["uses"], "./.github/workflows/ci.yml")
 
+    def test_dependency_scanners_are_built_once_per_version_and_toolchain(self):
+        dependencies = workflow("ci.yml")["jobs"]["dependencies"]
+        versions = dependencies["env"]
+        # docs/developer-guide.md tells contributors to run this exact cargo-deny.
+        self.assertEqual(versions["CARGO_DENY_VERSION"], "0.20.2")
+        self.assertRegex(versions["CARGO_AUDIT_VERSION"], r"^\d+\.\d+\.\d+$")
+        steps = dependencies["steps"]
+        index_of = {name: i for i, step in enumerate(steps) for name in [step.get("id"), step.get("uses"), step.get("run")] if name}
+        rust = steps[index_of[SETUP_RUST]]
+        cache = next(step for step in steps if step.get("uses", "").startswith("actions/cache@"))
+        self.assertEqual(cache["with"]["path"], "~/.cargo-tools")
+        for part in ["${{ runner.os }}", "${{ runner.arch }}", "${{ steps.%s.outputs.channel }}" % rust["id"],
+                     "${{ env.CARGO_AUDIT_VERSION }}", "${{ env.CARGO_DENY_VERSION }}"]:
+            self.assertIn(part, cache["with"]["key"])
+        self.assertNotIn("restore-keys", cache["with"])
+        install = next(step for step in steps if "cargo install" in step.get("run", ""))
+        self.assertEqual(install["if"], "steps.%s.outputs.cache-hit != 'true'" % cache["id"])
+        for tool, version in [("cargo-audit", "CARGO_AUDIT_VERSION"), ("cargo-deny", "CARGO_DENY_VERSION")]:
+            self.assertIn('cargo install %s --version "$%s" --locked --root "$HOME/.cargo-tools"' % (tool, version), install["run"])
+        on_path = index_of['echo "$HOME/.cargo-tools/bin" >> "$GITHUB_PATH"']
+        self.assertNotIn("if", steps[on_path])
+        self.assertLess(index_of[SETUP_RUST], index_of[cache["id"]])
+        self.assertLess(index_of[cache["id"]], steps.index(install))
+        self.assertLess(steps.index(install), on_path)
+        self.assertLess(on_path, index_of["cargo audit"])
+
     def test_dependency_policy_ignores_no_advisory(self):
         # An accepted advisory needs a reviewed record with an owner and a
         # deadline; cargo-deny cannot enforce a deadline, so none is allowed here.
@@ -162,8 +226,10 @@ class WorkflowContracts(unittest.TestCase):
         self.assertLess(strip, upload)
         self.assertNotIn("continue-on-error", steps[checked])
 
-    def test_dependabot_monitors_locked_site_tools(self):
+    def test_dependabot_monitors_site_tools_and_composite_actions(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
+        actions = next(entry for entry in config["updates"] if entry["package-ecosystem"] == "github-actions")
+        self.assertEqual(actions["directories"], ["/", "/.github/actions/*"])
         npm = [entry for entry in config["updates"] if entry["package-ecosystem"] == "npm"]
         self.assertEqual(len(npm), 1)
         self.assertEqual(npm[0]["directory"], "/site/tools")
@@ -200,14 +266,47 @@ class WorkflowContracts(unittest.TestCase):
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
         self.assertNotIn("--all-features", recipe["parts"]["scenedeck"]["rust-cargo-parameters"])
 
-    def test_toolchain_and_snap_bootstrap_pin_consistency(self):
+    def test_setup_rust_installs_the_channel_rust_toolchain_toml_pins(self):
+        action = local_action(SETUP_RUST)
+        self.assertEqual(action["runs"]["using"], "composite")
+        reader, installer = action["runs"]["steps"]
+        self.assertEqual(reader["shell"], STRICT_BASH)
+        self.assertNotIn("${{", reader["run"])
+        self.assertRegex(installer["uses"], PINNED_USES)
+        self.assertTrue(installer["uses"].startswith("dtolnay/rust-toolchain@"))
+        channel_output = "${{ steps.%s.outputs.channel }}" % reader["id"]
+        self.assertEqual(installer["with"], {"toolchain": channel_output, "components": "${{ inputs.components }}"})
+        self.assertEqual(action["outputs"]["channel"]["value"], channel_output)
+
+    def test_setup_rust_reads_the_checked_in_channel(self):
+        toolchain_file = (ROOT / "rust-toolchain.toml").read_text()
+        channel = tomllib.loads(toolchain_file)["toolchain"]["channel"]
+        process, outputs = run_toolchain_reader(toolchain_file)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(outputs, f"channel={channel}\n")
+
+    def test_setup_rust_refuses_a_channel_that_is_not_a_release_number(self):
+        for channel in ["stable", "1.99", "1.99.1\nchannel=nightly", "1.99.1-beta"]:
+            toolchain_file = '[toolchain]\nchannel = "%s"\n' % channel.replace("\n", "\\n")
+            process, outputs = run_toolchain_reader(toolchain_file)
+            self.assertNotEqual(process.returncode, 0, channel)
+            self.assertEqual(outputs, "", channel)
+
+    def test_rust_jobs_take_the_toolchain_only_from_rust_toolchain_toml(self):
         channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
-        self.assertEqual(channel, "1.99.1")
-        for filename in ("ci.yml", "release.yml"):
-            for job in workflow(filename)["jobs"].values():
-                for step in job.get("steps", []):
-                    if step.get("uses", "").startswith("dtolnay/rust-toolchain@"):
-                        self.assertEqual(step["with"]["toolchain"], channel)
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            self.assertFalse(channel in path.read_text(), f"{path.name} repeats the toolchain pin")
+            for name, job in workflow(path.name)["jobs"].items():
+                steps = job.get("steps", [])
+                uses = [step.get("uses", "") for step in steps]
+                self.assertFalse(any(use.startswith("dtolnay/") for use in uses), f"{path.name}:{name}")
+                cargo = [i for i, step in enumerate(steps) if re.search(r"\bcargo\s", step.get("run", ""))]
+                if cargo:
+                    self.assertIn(SETUP_RUST, uses, f"{path.name}:{name}")
+                    self.assertLess(uses.index(SETUP_RUST), cargo[0], f"{path.name}:{name}")
+
+    def test_snap_bootstrap_pin_consistency(self):
+        channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
         bootstrap = recipe["parts"]["rust-deps"]["override-pull"]
         self.assertIn("--default-toolchain " + channel, bootstrap)

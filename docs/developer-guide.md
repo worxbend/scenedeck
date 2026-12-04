@@ -106,6 +106,13 @@ for a version tag call `ci.yml` before they publish. Every `run:` step uses
 `bash --noprofile --norc -euo pipefail`, so an unset variable or a failed
 command inside a pipeline fails the step.
 
+Every job that runs Cargo installs Rust through `.github/actions/setup-rust`,
+which reads the release from `rust-toolchain.toml`. To bump Rust, edit that
+file and the rustup bootstrap in `snap/snapcraft.yaml`; a contract test fails
+if the two differ or a workflow names a version itself. The dependency job
+builds cargo-audit and cargo-deny once per runner, toolchain and scanner
+version, then restores them from the Actions cache.
+
 Native visual verification is a separate gate: inspect actual screenshots and
 record gaps, rather than treating a passing build as layout evidence. See the
 [manual test plan](manual-test-plan.md).

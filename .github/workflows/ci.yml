@@ -95,9 +95,8 @@ jobs:
             fonts-dejavu-core libegl1 libgl1 python3-yaml
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # reviewed 2026-10-19
+        uses: ./.github/actions/setup-rust
         with:
-          toolchain: '1.99.1'
           components: clippy, rustfmt
 
       - name: Cache Cargo build artifacts
@@ -133,6 +132,9 @@ jobs:
     name: Dependency checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      CARGO_AUDIT_VERSION: 0.22.2
+      CARGO_DENY_VERSION: 0.20.2
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,15 +148,27 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # reviewed 2026-10-19
+        id: rust
+        uses: ./.github/actions/setup-rust
+
+      # The key names every input of the build, so a hit holds exactly these
+      # binaries and a version or toolchain bump misses and rebuilds.
+      - name: Restore dependency scanners built for these versions
+        id: scanners
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          toolchain: '1.99.1'
+          path: ~/.cargo-tools
+          key: dependency-scanners-${{ runner.os }}-${{ runner.arch }}-rust-${{ steps.rust.outputs.channel }}-audit-${{ env.CARGO_AUDIT_VERSION }}-deny-${{ env.CARGO_DENY_VERSION }}
 
       # CLI tools do not create issues/checks or require a write-capable token.
       - name: Install reviewed dependency scanners from locked crates.io packages
+        if: steps.scanners.outputs.cache-hit != 'true'
         run: |
-          cargo install cargo-audit --version 0.22.2 --locked
-          cargo install cargo-deny --version 0.20.2 --locked
+          cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked --root "$HOME/.cargo-tools"
+          cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked --root "$HOME/.cargo-tools"
+
+      - name: Put the dependency scanners on PATH
+        run: echo "$HOME/.cargo-tools/bin" >> "$GITHUB_PATH"
 
       - name: Audit RustSec vulnerabilities in the full lockfile
         run: cargo audit
