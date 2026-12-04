@@ -99,6 +99,13 @@ need goes in its layer's tests-only `test_support` module:
 `controller/test_support/`, `domain/test_support.rs`,
 `storage/test_support.rs` or `ui/test_support.rs`.
 
+`architecture_tests/rules/test_layout.rs` enforces these rules: a tests
+module (`tests` or `<topic>_tests`) is declared without a visibility, no
+module carries `#[path]`, and only a tests module and the module that
+declares it name it. The suites that still share fixtures through a tests
+module are listed with exact counts; the counts only fall as the fixtures
+move to `test_support`.
+
 A move that keeps the module path needs no other edit: native test names and
 `isolated_test_child` names stay valid. A move that changes it must update
 every embedded path; grep for the old one. A relative `include_str!` gains one

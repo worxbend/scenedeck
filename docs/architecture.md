@@ -195,7 +195,11 @@ no layer under it imports it. The controller may not name the UI, the UI may
 not name the OBS adapter or `app`, and only `app` and `ui` use GTK. A new
 top-level module fails until it has a row. Inside the domain,
 `rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
-importing any other domain module. `rules/state.rs` keeps
+importing any other domain module. `rules/test_layout.rs` reads test files
+too: tests modules stay private, no module is mounted with `#[path]`, and a
+suite takes shared fixtures from its layer's `test_support` module, not from
+another module's tests (the suites that still do are held to a ratchet).
+`rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer

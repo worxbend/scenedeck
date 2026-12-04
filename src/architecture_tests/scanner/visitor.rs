@@ -30,27 +30,8 @@ impl<'a> BoundaryVisitor<'a> {
             .filter_map(|forbidden| forbidden.at_site(&self.macros))
     }
 
-    /// Rewrite a leading `self::` or `super::` as the `crate::` path it names.
-    ///
-    /// Any other path is returned unchanged: it is already absolute, or it
-    /// starts at a name the scanner cannot resolve (an import or a crate).
     fn resolve(&self, segments: &[String]) -> Vec<String> {
-        let relative = segments
-            .iter()
-            .take_while(|segment| *segment == "self" || *segment == "super")
-            .count();
-        if relative == 0 {
-            return segments.to_vec();
-        }
-        let parents = segments[..relative]
-            .iter()
-            .filter(|segment| *segment == "super")
-            .count();
-        let depth = self.module.len().saturating_sub(parents);
-        std::iter::once("crate".to_string())
-            .chain(self.module[..depth].iter().cloned())
-            .chain(segments[relative..].iter().cloned())
-            .collect()
+        resolve_relative(&self.module, segments)
     }
 
     fn check_macro_tokens(&mut self, tokens: proc_macro2::TokenStream) {
@@ -115,36 +96,10 @@ impl<'a> BoundaryVisitor<'a> {
         }
     }
 
-    fn check_imported(&mut self, path: &[String], span: proc_macro2::Span) {
-        let resolved = self.resolve(path);
-        self.check_path(&resolved, span);
-    }
-
-    fn check_import(&mut self, prefix: Vec<String>, tree: &syn::UseTree) {
-        let mut prefix = prefix;
-        match tree {
-            syn::UseTree::Path(path) => {
-                prefix.push(path.ident.to_string());
-                self.check_import(prefix, &path.tree);
-            }
-            syn::UseTree::Group(group) => {
-                for branch in &group.items {
-                    self.check_import(prefix.clone(), branch);
-                }
-            }
-            syn::UseTree::Name(name) => {
-                if name.ident != "self" {
-                    prefix.push(name.ident.to_string());
-                }
-                self.check_imported(&prefix, name.ident.span());
-            }
-            syn::UseTree::Rename(rename) => {
-                if rename.ident != "self" {
-                    prefix.push(rename.ident.to_string());
-                }
-                self.check_imported(&prefix, rename.ident.span());
-            }
-            syn::UseTree::Glob(glob) => self.check_imported(&prefix, glob.star_token.span),
+    fn check_import(&mut self, tree: &syn::UseTree) {
+        for (path, span) in imported_paths(tree) {
+            let resolved = self.resolve(&path);
+            self.check_path(&resolved, span);
         }
     }
 }
@@ -225,7 +180,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
 
     fn visit_item_use(&mut self, node: &'ast syn::ItemUse) {
         if !test_only(&node.attrs) {
-            self.check_import(Vec::new(), &node.tree);
+            self.check_import(&node.tree);
         }
     }
 
@@ -270,6 +225,70 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         self.check_macro_tokens(node.tokens.clone());
         self.macros.pop();
     }
+}
+
+/// Every path a `use` tree imports, with the span of its last name, as
+/// written: groups expanded, a trailing `self` folded into its parent, a
+/// rename kept under its original name and a glob ending at its parent.
+pub(super) fn imported_paths(tree: &syn::UseTree) -> Vec<(Vec<String>, proc_macro2::Span)> {
+    let mut paths = Vec::new();
+    collect_imports(Vec::new(), tree, &mut paths);
+    paths
+}
+
+fn collect_imports(
+    mut prefix: Vec<String>,
+    tree: &syn::UseTree,
+    paths: &mut Vec<(Vec<String>, proc_macro2::Span)>,
+) {
+    match tree {
+        syn::UseTree::Path(path) => {
+            prefix.push(path.ident.to_string());
+            collect_imports(prefix, &path.tree, paths);
+        }
+        syn::UseTree::Group(group) => {
+            for branch in &group.items {
+                collect_imports(prefix.clone(), branch, paths);
+            }
+        }
+        syn::UseTree::Name(name) => {
+            if name.ident != "self" {
+                prefix.push(name.ident.to_string());
+            }
+            paths.push((prefix, name.ident.span()));
+        }
+        syn::UseTree::Rename(rename) => {
+            if rename.ident != "self" {
+                prefix.push(rename.ident.to_string());
+            }
+            paths.push((prefix, rename.ident.span()));
+        }
+        syn::UseTree::Glob(glob) => paths.push((prefix, glob.star_token.span)),
+    }
+}
+
+/// Rewrite a leading `self::` or `super::` in a path written inside
+/// `module` as the `crate::` path it names.
+///
+/// Any other path is returned unchanged: it is already absolute, or it
+/// starts at a name the scanner cannot resolve (an import or a crate).
+pub(super) fn resolve_relative(module: &[String], segments: &[String]) -> Vec<String> {
+    let relative = segments
+        .iter()
+        .take_while(|segment| *segment == "self" || *segment == "super")
+        .count();
+    if relative == 0 {
+        return segments.to_vec();
+    }
+    let parents = segments[..relative]
+        .iter()
+        .filter(|segment| *segment == "super")
+        .count();
+    let depth = module.len().saturating_sub(parents);
+    std::iter::once("crate".to_string())
+        .chain(module[..depth].iter().cloned())
+        .chain(segments[relative..].iter().cloned())
+        .collect()
 }
 
 /// Whether `token` is the `.` before a method name. The second dot of `..`

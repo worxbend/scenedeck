@@ -38,8 +38,10 @@ Test-only fitness functions that run with `cargo test`.
   `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
   `super::` resolved to `crate::` first), method calls (inside macro
   arguments too) and string literals, optionally only inside named macros,
-  and `budget.rs` checks text and forbidden-line ratchets and production line
-  counts against exact ceilings.
+  `test_layout.rs` reads every file, test-only items included, for tests
+  modules that are not private, `#[path]` mounts and paths into another
+  module's tests, and `budget.rs` checks text and forbidden-line ratchets
+  and production line counts against exact ceilings.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
   `layers.rs` holds `LAYER_RULES`, one row per top-level module listing the
@@ -52,8 +54,9 @@ Test-only fitness functions that run with `cargo test`.
   pages off `AppController`, toasts and status pages on their literal helpers,
   and the inventory page off `ColumnView`;
   `state.rs` bans clock reads under `src/controller/state`;
-  `test_layout.rs` checks where tests live; `security.rs`
-  keeps the keyring behind the credential store, limits `ObsPassword::expose`
+  `test_layout.rs` keeps tests modules private, bans `#[path]` mounts and
+  holds the suites that borrow another module's test fixtures to a ratchet;
+  `security.rs` keeps the keyring behind the credential store, limits `ObsPassword::expose`
   to the keyring adapter, the OBS handshake and the Settings password field,
   keeps it out of every formatting and logging macro, lets only `src/storage/`
   write files and reads file contents only through `storage::small_file`.

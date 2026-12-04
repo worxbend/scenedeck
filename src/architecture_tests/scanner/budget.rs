@@ -113,37 +113,53 @@ pub(in crate::architecture_tests) fn violation_ratchet(
     })
 }
 
-/// Judge every file under `scope` by `count` against its exact ceiling.
+/// Judge every production file under `scope` by `count` against its exact
+/// ceiling.
 fn exact_ratchet(
     scope: &str,
     ceilings: &[(&str, usize)],
     counted: &str,
     count: impl Fn(&Path, &str) -> usize,
 ) -> Vec<String> {
-    judge_scope(scope, ceilings, count, |key, found, ceiling| {
-        ratchet_offence(key, found, counted, ceiling)
+    judge_files(&source_files(), scope, ceilings, |path, source, ceiling| {
+        ratchet_offence(source_key(path), count(path, source), counted, ceiling)
     })
 }
 
-/// Measure every file under `scope` and judge the measure against the
-/// file's row in `ceilings`. Rows that name no production file, or repeat
-/// a key, are reported first.
-fn judge_scope(
+/// Judge each of `files` by `count` against its exact ceiling, as
+/// [`ratchet`] does, for checks that read test sources too. A row must name
+/// one of `files`.
+pub(in crate::architecture_tests) fn count_ratchet(
+    files: &[PathBuf],
+    ceilings: &[(&str, usize)],
+    counted: &str,
+    count: impl Fn(&Path, &str) -> usize,
+) -> Vec<String> {
+    judge_files(files, "", ceilings, |path, source, ceiling| {
+        ratchet_offence(source_key(path), count(path, source), counted, ceiling)
+    })
+}
+
+/// Judge every file of `files` under `scope` with `verdict`, given its
+/// source and the ceiling its row in `ceilings` holds. Rows that name none
+/// of `files`, or repeat a key, are reported first.
+fn judge_files(
+    files: &[PathBuf],
     scope: &str,
     ceilings: &[(&str, usize)],
-    measure: impl Fn(&Path, &str) -> usize,
-    judge: impl Fn(&str, usize, Option<usize>) -> Option<String>,
+    verdict: impl Fn(&Path, &str, Option<usize>) -> Option<String>,
 ) -> Vec<String> {
-    let files = source_files();
-    let mut offences = stale_rows(&files, ceilings);
+    let mut offences = stale_rows(files, ceilings);
     offences.extend(
         files
             .iter()
             .filter(|path| path.starts_with(scope))
             .filter_map(|path| {
-                let key = source_key(path);
-                let found = measure(path, &read_source(path));
-                judge(key, found, ceiling_of(key, ceilings))
+                verdict(
+                    path,
+                    &read_source(path),
+                    ceiling_of(source_key(path), ceilings),
+                )
             }),
     );
     offences
@@ -178,12 +194,10 @@ pub(in crate::architecture_tests) fn line_budget(
     ceilings: &[(&str, usize)],
     default_ceiling: usize,
 ) -> Vec<String> {
-    judge_scope(
-        scope,
-        ceilings,
-        |_, source| production_line_count(source),
-        |key, count, ceiling| budget_offence(key, count, ceiling, default_ceiling),
-    )
+    judge_files(&source_files(), scope, ceilings, |path, source, ceiling| {
+        let count = production_line_count(source);
+        budget_offence(source_key(path), count, ceiling, default_ceiling)
+    })
 }
 
 /// Judge one file's production line `count` against its own ceiling, or
@@ -215,9 +229,9 @@ fn ceiling_of(key: &str, ceilings: &[(&str, usize)]) -> Option<usize> {
         .map(|(_, ceiling)| *ceiling)
 }
 
-/// Ceiling rows that can never be judged: a key that names no production
-/// source file, such as a file that was renamed, moved into a directory or
-/// deleted, and a key that an earlier row already holds.
+/// Ceiling rows that can never be judged: a key that names none of the
+/// checked files, such as a file that was renamed, moved into a directory
+/// or deleted, and a key that an earlier row already holds.
 fn stale_rows(files: &[PathBuf], ceilings: &[(&str, usize)]) -> Vec<String> {
     ceilings
         .iter()
@@ -227,7 +241,7 @@ fn stale_rows(files: &[PathBuf], ceilings: &[(&str, usize)]) -> Vec<String> {
                 Some(format!("  {key}: repeats an earlier row, remove it"))
             } else if !files.iter().any(|path| path == Path::new(key)) {
                 Some(format!(
-                    "  {key}: names no production source file, remove its ceiling"
+                    "  {key}: names no file this check reads, remove its ceiling"
                 ))
             } else {
                 None
