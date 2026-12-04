@@ -159,7 +159,7 @@ class WorkflowContracts(unittest.TestCase):
         self.assertNotIn("strategy", tools)
         self.assertNotIn("if", tools)
         commands = "\n".join(step.get("run", "") for step in tools["steps"])
-        for package in ["python3-yaml", "flatpak", "ostree"]:
+        for package in ["python3-yaml", "flatpak", "ostree", "squashfs-tools"]:
             self.assertRegex(commands, r"apt-get install -y .*\b%s\b" % re.escape(package))
         step = runs[0][1]
         self.assertEqual(step["env"], {"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "1"})
@@ -428,12 +428,13 @@ class WorkflowContracts(unittest.TestCase):
         for message in ["ci(release)!: drop arm64", "chore!: drop a setting"]:
             self.assertEqual(section(message, breaking=True), "<!-- 6 -->Maintenance", message)
 
-    def test_flatpak_native_inspection_dependencies_are_available_for_release_readback(self):
+    def test_native_inspection_dependencies_are_available_for_release_readback(self):
+        # verify-release.py opens Flatpak bundles and AppImage payloads in both jobs that run it.
         jobs = workflow("release.yml")["jobs"]
         for name in ["build-linux", "publish-release"]:
             commands = "\n".join(step.get("run", "") for step in jobs[name]["steps"])
-            self.assertIn("flatpak", commands)
-            self.assertIn("ostree", commands)
+            for package in ["flatpak", "ostree", "squashfs-tools"]:
+                self.assertIn(package, commands, name)
 
     def test_a_failed_flatpak_build_fails_the_release(self):
         # The bundle is built with the pinned toolchain and verified like every other asset; none ships without it.

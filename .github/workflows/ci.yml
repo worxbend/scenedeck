@@ -143,12 +143,12 @@ jobs:
           EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
 
-      - name: Install PyYAML and the native Flatpak inspection tools
+      - name: Install PyYAML and the native Flatpak and squashfs inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-yaml flatpak ostree
+          sudo apt-get install -y python3-yaml flatpak ostree squashfs-tools
 
-      # The release verifier inspects real Flatpak bundles; a missing tool fails here, not at a tag.
+      # The release verifier inspects real Flatpak bundles and AppImage payloads; a missing tool fails here, not at a tag.
       - name: Test verification scripts (fixtures, no Cargo builds)
         env:
           SCENEDECK_REQUIRE_NATIVE_FLATPAK: '1'

@@ -1,4 +1,5 @@
 """Offline fixtures shared by the release tooling tests (never presented as built release artifacts)."""
+import hashlib
 import importlib.util
 import io
 import json
@@ -20,6 +21,9 @@ from scenedeck_release.payloads import SBOM_TARGET_PROPERTY, TARGET_TRIPLES
 
 VERSION = "1.2.3"
 COMMIT = "a" * 40
+DESKTOP_ENTRY = b"[Desktop Entry]\nExec=scenedeck\n"
+# Where the fixture runtime's section header table starts; the squashfs payload follows it.
+RUNTIME_SECTION_HEADERS = 64
 
 
 def load(name):
@@ -47,12 +51,51 @@ def payloads(base, arch):
     app = APP_ID
     return {
         f"{base}/usr/bin/scenedeck": (elf(arch), 0o755),
-        f"{base}/usr/share/applications/{app}.desktop": (b"[Desktop Entry]\nExec=scenedeck\n", 0o644),
+        f"{base}/usr/share/applications/{app}.desktop": (DESKTOP_ENTRY, 0o644),
         f"{base}/usr/share/metainfo/{app}.metainfo.xml": (
             f'<component><releases><release version="{VERSION}"/></releases></component>'.encode(), 0o644),
         f"{base}/usr/share/icons/hicolor/scalable/apps/{app}.svg": (b"<svg/>", 0o644),
         f"{base}/usr/share/icons/hicolor/256x256/apps/{app}.png": (b"fixture-png", 0o644),
     }
+
+
+def appimage_runtime(arch, section_headers=RUNTIME_SECTION_HEADERS, entry_size=64, entries=1):
+    """A type-2 runtime stub: an ELF64 header whose section header table ends where the payload starts."""
+    header = bytearray(elf(arch, appimage=True))
+    header[0x28:0x30] = section_headers.to_bytes(8, "little")
+    header[0x3A:0x3C] = entry_size.to_bytes(2, "little")
+    header[0x3C:0x3E] = entries.to_bytes(2, "little")
+    return bytes(header) + bytes(section_headers + entry_size * entries - len(header))
+
+
+def appimage_files(arch):
+    """The AppDir files the verifier reads back, keyed by their path inside the payload."""
+    return {"usr/bin/scenedeck": elf(arch), f"usr/share/applications/{APP_ID}.desktop": DESKTOP_ENTRY}
+
+
+def appimage(path, arch, files=None):
+    """Build an AppImage-shaped file with REAL squashfs bytes from mksquashfs; it never runs."""
+    files = appimage_files(arch) if files is None else files
+    with tempfile.TemporaryDirectory(prefix="scenedeck-appimage-fixture-") as tmp:
+        root = Path(tmp) / "AppDir"
+        root.mkdir()
+        for name, data in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(data)
+        squashfs = Path(tmp) / "payload.squashfs"
+        subprocess.run(["mksquashfs", str(root), str(squashfs), "-quiet", "-no-progress", "-all-root"],
+                       check=True, capture_output=True, timeout=30)
+        path.write_bytes(appimage_runtime(arch) + squashfs.read_bytes())
+
+
+def zsync_control(appimage_path, name=None, sha1=None, length=None):
+    """The header of a zsync control file for `appimage_path`; each argument overrides one field."""
+    data = appimage_path.read_bytes()
+    name = appimage_path.name if name is None else name
+    sha1 = hashlib.sha1(data).hexdigest() if sha1 is None else sha1
+    length = len(data) if length is None else length
+    return (f"zsync: 0.6.2\nFilename: {name}\nBlocksize: 2048\nLength: {length}\n"
+            f"SHA-1: {sha1}\n\nfixture-checksums").encode()
 
 
 def sbom(arch, version=VERSION, name="scenedeck"):
@@ -116,12 +159,12 @@ def fixture(directory, arch="amd64", optional=None):
     base = release.prefix(VERSION, arch)
     (directory / base).write_bytes(elf(arch))
     (directory / base).chmod(0o755)
-    (directory / (base + ".AppImage")).write_bytes(elf(arch, True))
+    appimage(directory / (base + ".AppImage"), arch)
     (directory / (base + ".AppImage")).chmod(0o755)
     tarball(directory / (base + ".tar.gz"), payloads(base, arch))
     (directory / (base + ".cdx.json")).write_text(json.dumps(sbom(arch)))
     if optional["flatpak"]:
         native_flatpak(directory / (base + ".flatpak"), arch)
     if optional["zsync"]:
-        (directory / (base + ".AppImage.zsync")).write_bytes(f"zsync: 0.6.2\nFilename: {base}.AppImage\n\nfixture".encode())
+        (directory / (base + ".AppImage.zsync")).write_bytes(zsync_control(directory / (base + ".AppImage")))
     return base

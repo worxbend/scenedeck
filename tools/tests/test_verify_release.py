@@ -10,9 +10,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fixtures import (APP_ID, COMMIT, ELF_MACHINES, NATIVE_FLATPAK, TOOLS, VERSION, elf, fixture, flatpak_metadata,
-                      native_flatpak, native_flatpak_tests_enabled, payloads, release, sbom, tarball)
+from fixtures import (APP_ID, COMMIT, DESKTOP_ENTRY, ELF_MACHINES, NATIVE_FLATPAK, RUNTIME_SECTION_HEADERS, TOOLS,
+                      VERSION, appimage, appimage_files, appimage_runtime, elf, fixture, flatpak_metadata,
+                      native_flatpak, native_flatpak_tests_enabled, payloads, release, sbom, tarball, zsync_control)
+from scenedeck_release import appimage as appimage_payload
 from scenedeck_release import flatpak
+
+NO_OPTIONAL = {"flatpak": False, "zsync": False}
 
 
 class ReleaseVerification(unittest.TestCase):
@@ -208,6 +212,97 @@ class ReleaseVerification(unittest.TestCase):
             (directory / (base + ".AppImage.zsync")).write_text("Filename: wrong.AppImage\n\n")
             with self.assertRaises(ValueError):
                 release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": True}, True)
+
+    def test_zsync_must_describe_the_appimage_bytes(self):
+        # Update clients trust SHA-1 and Length, not the name, so a zsync made for other bytes must fail.
+        cases = {
+            "other-name": {"name": "wrong.AppImage"},
+            "other-digest": {"sha1": "0" * 40},
+            "other-length": {"length": 1},
+        }
+        for case, override in cases.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                base = fixture(directory)
+                image = directory / (base + ".AppImage")
+                (directory / (base + ".AppImage.zsync")).write_bytes(zsync_control(image, **override))
+                with self.assertRaisesRegex(ValueError, "zsync"):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": True}, True)
+                self.assertFalse((directory / (base + ".manifest.json")).exists(), case)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            base = fixture(directory)
+            image = directory / (base + ".AppImage")
+            header = zsync_control(image).replace(b"SHA-1: ", b"MD4: ")
+            (directory / (base + ".AppImage.zsync")).write_bytes(header)
+            with self.assertRaisesRegex(ValueError, "zsync digest"):
+                release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": True}, True)
+
+    def test_appimage_payload_offset_ends_the_runtime_section_header_table(self):
+        header = appimage_runtime("amd64", section_headers=1000, entry_size=64, entries=30)[:64]
+        self.assertEqual(appimage_payload.payload_offset(header, 1000 + 64 * 30 + 1), 1000 + 64 * 30)
+        self.assertEqual(appimage_payload.payload_offset(appimage_runtime("arm64")[:64], 4096),
+                         RUNTIME_SECTION_HEADERS + 64)
+        for size in (1000 + 64 * 30, 10):
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, "payload offset"):
+                appimage_payload.payload_offset(header, size)
+        with self.assertRaisesRegex(ValueError, "payload offset"):
+            appimage_payload.payload_offset(elf("amd64", True), 4096)
+
+    def test_corrupted_appimage_fails_before_inventory_creation(self):
+        def foreign_binary(files):
+            files["usr/bin/scenedeck"] = elf("arm64")
+            return files
+
+        def other_desktop_entry(files):
+            files[f"usr/share/applications/{APP_ID}.desktop"] = DESKTOP_ENTRY + b"Exec=sh\n"
+            return files
+
+        def no_desktop_entry(files):
+            files.pop(f"usr/share/applications/{APP_ID}.desktop")
+            return files
+
+        def rebuild(change):
+            return lambda image: appimage(image, "amd64", change(appimage_files("amd64")))
+
+        def truncate(image):
+            image.write_bytes(image.read_bytes()[:RUNTIME_SECTION_HEADERS + 64 + 200])
+
+        def not_squashfs(image):
+            data = bytearray(image.read_bytes())
+            data[RUNTIME_SECTION_HEADERS + 64:RUNTIME_SECTION_HEADERS + 68] = b"junk"
+            image.write_bytes(data)
+
+        def offset_past_end(image):
+            data = image.read_bytes()
+            runtime = appimage_runtime("amd64", section_headers=len(data))[:64]
+            image.write_bytes(runtime + data[64:])
+
+        cases = {
+            "foreign-binary": (rebuild(foreign_binary), "AppImage binary ELF architecture mismatch"),
+            "other-desktop-entry": (rebuild(other_desktop_entry), "desktop entries differ"),
+            "no-desktop-entry": (rebuild(no_desktop_entry), "cannot read"),
+            "truncated": (truncate, "cannot read"),
+            "not-squashfs": (not_squashfs, "not a squashfs"),
+            "offset-past-end": (offset_past_end, "payload offset"),
+        }
+        for case, (corrupt, message) in cases.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                base = fixture(directory)
+                corrupt(directory / (base + ".AppImage"))
+                with self.assertRaisesRegex(ValueError, message):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, NO_OPTIONAL, True)
+                self.assertFalse((directory / (base + ".manifest.json")).exists(), case)
+
+    def test_appimage_without_unsquashfs_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            base = fixture(directory)
+            with patch.object(appimage_payload.shutil, "which", return_value=None):
+                with self.assertRaisesRegex(ValueError, "requires unsquashfs"):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, NO_OPTIONAL, True)
+            self.assertFalse((directory / (base + ".manifest.json")).exists())
 
     def test_transfer_preserves_modes_and_rejects_traversal_links_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:

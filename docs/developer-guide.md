@@ -100,11 +100,13 @@ not allowed or an allowed license no crate uses. Run the CI-pinned cargo-deny
 The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout`
 (or private equivalents on `PATH`). Run the publication/CI contract fixtures with
 `/usr/bin/python3 -m unittest discover -s tools/tests -p 'test_*.py' -v` (PyYAML is
-required for workflow/Snap parsing). `tools/tests/` holds one test module per
-tool and the shared offline fixtures in `fixtures.py`. The tests that build
-and inspect real Flatpak bundles need `flatpak` and `ostree`; without them they
-skip, unless `SCENEDECK_REQUIRE_NATIVE_FLATPAK=1` is set, as the CI `tools`
-job does, which makes them fail instead. For the static site, run
+required for workflow/Snap parsing, and `squashfs-tools` for the AppImage
+fixtures, which `mksquashfs` builds and `unsquashfs` reads back). `tools/tests/`
+holds one test module per tool and the shared offline fixtures in
+`fixtures.py`. The tests that build and inspect real Flatpak bundles need
+`flatpak` and `ostree`; without them they skip, unless
+`SCENEDECK_REQUIRE_NATIVE_FLATPAK=1` is set, as the CI `tools` job does, which
+makes them fail instead. For the static site, run
 `npm ci --ignore-scripts` in `site/tools/`, then `npm test`, `npm run check`,
 and `npm audit`.
 
@@ -352,6 +354,10 @@ lists; the package builds expect `cargo build --release --locked` first:
 - `packaging/release/collect-assets.sh` writes one architecture's manifest and
   checksums with `tools/verify-release.py` and packs the transfer tar. The
   verifier also checks that the SBOM names this package, version and target.
+  It reads the AppImage's squashfs payload in place with `unsquashfs`, never
+  running it: the bundled binary must be an ELF for this architecture and the
+  desktop entry must match the tarball's. The zsync file must carry the
+  AppImage's SHA-1 and length, which update clients trust.
 - `packaging/release/check-transfers.sh` and
   `packaging/release/publish-draft.sh` run in the publish job: they recheck
   the tag and every checksum, upload a draft, read every asset back and only
@@ -360,10 +366,10 @@ lists; the package builds expect `cargo build --release --locked` first:
 The Python verifiers (`verify-source.py`, `verify-release.py`,
 `verify-snap.py`, `promote-latest.py`) share one standard-library package,
 `tools/scenedeck_release/`: `common.py` holds the version, commit, ELF and
-digest checks every verifier applies, `payloads.py` and `flatpak.py` inspect
-release bytes, and `transfer.py` unpacks the job-to-job tar. Run them as
-`python3 tools/<script>.py` so Python finds the package next to the script;
-`python3 -I` or `-P` drops that directory and the import fails.
+digest checks every verifier applies, `payloads.py`, `appimage.py` and
+`flatpak.py` inspect release bytes, and `transfer.py` unpacks the job-to-job
+tar. Run them as `python3 tools/<script>.py` so Python finds the package next
+to the script; `python3 -I` or `-P` drops that directory and the import fails.
 
 Between those two scripts, `actions/attest` signs one SLSA build provenance
 attestation that covers every verified asset, before any draft exists. Only

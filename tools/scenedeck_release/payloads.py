@@ -6,6 +6,7 @@ import tarfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from scenedeck_release.appimage import inspect_appimage
 from scenedeck_release.common import APP_ID, check_elf64, file_sha, require
 from scenedeck_release.flatpak import inspect_flatpak
 
@@ -84,19 +85,35 @@ def inspect_tarball(directory, base, version):
         require(found == files, "tarball missing required payloads")
 
 
+def tarball_desktop_entry(directory, base):
+    """The desktop entry bytes of a tarball that inspect_tarball already accepted."""
+    with tarfile.open(directory / (base + ".tar.gz"), "r:gz") as archive:
+        stream = archive.extractfile(f"{base}/usr/share/applications/{APP_ID}.desktop")
+        assert stream is not None
+        with stream:
+            return stream.read()
+
+
 def inspect_zsync(path, appimage):
+    """Check the zsync control header names `appimage` and carries the SHA-1 and length of its bytes."""
     with path.open("rb") as stream:
         header = stream.read(8192).split(b"\n\n", 1)[0].decode("ascii")
-    filenames = re.findall(r"^Filename: (.+)$", header, re.MULTILINE)
-    require(filenames == [appimage], "zsync names a different AppImage")
+
+    def field(name):
+        return re.findall(rf"^{re.escape(name)}: (.+)$", header, re.MULTILINE)
+
+    require(field("Filename") == [appimage.name], "zsync names a different AppImage")
+    require(field("SHA-1") == [file_sha(appimage, "sha1")], "zsync digest does not match the AppImage")
+    require(field("Length") == [str(appimage.stat().st_size)], "zsync length does not match the AppImage")
 
 
 def inspect_payloads(directory, base, arch, optional, check_modes=True):
     version = base.removeprefix("scenedeck-").removesuffix(f"-linux-{arch}")
     inspect_executables(directory, base, arch, check_modes)
     inspect_tarball(directory, base, version)
+    inspect_appimage(directory / (base + ".AppImage"), arch, tarball_desktop_entry(directory, base))
     inspect_sbom(directory / (base + ".cdx.json"), version, arch)
     if optional["flatpak"]:
         inspect_flatpak(directory / (base + ".flatpak"), version, arch)
     if optional["zsync"]:
-        inspect_zsync(directory / (base + ".AppImage.zsync"), base + ".AppImage")
+        inspect_zsync(directory / (base + ".AppImage.zsync"), directory / (base + ".AppImage"))
