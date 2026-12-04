@@ -454,8 +454,12 @@ Input mute and volume events update the matching audio card without rebuilding
 the whole mixer. `AppState::should_rebuild_visible_mixer_for_input_event`
 (`controller/state/mixer.rs`) decides whether the Mixer page currently shows
 that input. A bounded history of the last 32 actual gain sends recognizes
-delayed own-value echoes while a newer unsent edit is pending, including OBS f32
-rounding; an unmatched observation clears that history and remains authoritative.
+own-value echoes at OBS f32 precision (`LinearGain::matches_at_obs_precision`).
+One input's volume writes reach OBS in send order, so an echo of a send older
+than the newest one is stale: it leaves the fader at the newer send and retires
+that send and every earlier one. An echo of the newest send does not replace a
+newer unsent edit. An unmatched observation clears that history and remains
+authoritative.
 OBS events carry no command ID, so matching values are an arbitration policy,
 not proof of who changed the gain.
 

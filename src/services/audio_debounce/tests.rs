@@ -90,6 +90,55 @@ fn old_echo_does_not_rebase_a_newer_send() {
 }
 
 #[test]
+fn older_echo_after_a_newer_send_leaves_the_fader_at_the_newer_send() {
+    let mut debouncer = VolumeChangeDebouncer::new(1.0);
+    let a = gain_at(-6.0);
+    let b = gain_at(-9.0);
+    debouncer.mark_sent(a);
+    debouncer.mark_sent(b);
+
+    assert!(
+        !debouncer.reset_to_observed(f64::from(a as f32)),
+        "the echo of an older send moved the fader back"
+    );
+    assert!(debouncer.reset_to_observed(f64::from(b as f32)));
+    assert_eq!(debouncer.take_due(), None);
+}
+
+#[test]
+fn older_echo_retires_its_send_so_a_repeat_of_that_gain_is_authoritative() {
+    let mut debouncer = VolumeChangeDebouncer::new(1.0);
+    let a = gain_at(-6.0);
+    let b = gain_at(-9.0);
+    debouncer.mark_sent(a);
+    debouncer.mark_sent(b);
+
+    assert!(!debouncer.reset_to_observed(a));
+    // Readback after the send of `b` failed: OBS still holds `a`.
+    assert!(debouncer.reset_to_observed(a));
+    debouncer.queue(b);
+    assert_eq!(debouncer.take_due(), Some(b));
+}
+
+#[test]
+fn echo_matching_uses_the_obs_single_precision_rule() {
+    // Two gains a hair apart on either side of an f32 rounding midpoint:
+    // OBS stores them as different single-precision gains.
+    let midpoint = 0.5 + f64::from(f32::EPSILON) / 4.0;
+    let sent = midpoint - 1e-12;
+    let observed = midpoint + 1e-12;
+    assert!(!LinearGain::new(sent).matches_at_obs_precision(LinearGain::new(observed)));
+    let mut debouncer = VolumeChangeDebouncer::new(1.0);
+    debouncer.mark_sent(sent);
+    debouncer.queue(0.3);
+
+    assert!(
+        debouncer.reset_to_observed(observed),
+        "a gain OBS holds differently was taken for an own echo"
+    );
+}
+
+#[test]
 fn unmatched_external_gain_retires_all_sent_history() {
     let mut debouncer = VolumeChangeDebouncer::new(1.0);
     debouncer.mark_sent(0.5);

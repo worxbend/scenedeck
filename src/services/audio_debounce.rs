@@ -16,8 +16,11 @@ pub const VOLUME_SLIDER_DEBOUNCE: Duration = Duration::from_millis(120);
 const VOLUME_MEANINGFUL_DELTA_DB: f64 = 0.1;
 
 // OBS gain events carry no command ID. Retain a bounded history of actual
-// sends, including acknowledged values (snapshots can repeat an echo). An
-// unmatched observation clears the history and remains authoritative.
+// sends, oldest first, including the newest acknowledged value (snapshots can
+// repeat an echo). One input's volume writes reach OBS in send order (the
+// workspace runs one queue per input setting) and OBS echoes them in that
+// order, so an echo of an older send retires it and every earlier one. An unmatched observation
+// clears the history and remains authoritative.
 const MAX_SENT_GAIN_HISTORY: usize = 32;
 
 #[derive(Debug, Clone)]
@@ -61,22 +64,26 @@ impl VolumeChangeDebouncer {
     }
 
     /// Return whether the observation should replace the visible local value.
-    /// An echo of any retained send cannot supersede a newer unsent edit. Other
-    /// observations remain authoritative, including readback after a failed send.
+    /// An echo of a send older than the newest one is stale and leaves the
+    /// fader at the newer send. An echo of the newest send cannot supersede a
+    /// newer unsent edit. Other observations remain authoritative, including
+    /// readback after a failed send.
     pub fn reset_to_observed(&mut self, volume_mul: f64) -> bool {
-        let volume_mul = clamped_to_fader(volume_mul);
-        let sent_echo = self.sent_history.iter().any(|sent| {
-            // OBS receives f32 gain; tolerate its round-trip representation only.
-            (sent - volume_mul).abs() <= f64::from(f32::EPSILON) * sent.abs().max(volume_mul.abs())
-        });
-        if sent_echo && self.pending.is_some() {
-            // Do not move the send baseline backwards to an older acknowledgement.
-            return false;
+        let observed = LinearGain::new(volume_mul).clamped_to_fader();
+        let echoed = self
+            .sent_history
+            .iter()
+            .position(|&sent| LinearGain::new(sent).matches_at_obs_precision(observed));
+        match echoed {
+            Some(index) if index + 1 < self.sent_history.len() => {
+                self.sent_history.drain(..=index);
+                return false;
+            }
+            Some(_) if self.pending.is_some() => return false,
+            Some(_) => {}
+            None => self.sent_history.clear(),
         }
-        self.last_sent = Some(volume_mul);
-        if !sent_echo {
-            self.sent_history.clear();
-        }
+        self.last_sent = Some(observed.into());
         self.pending = None;
         true
     }
