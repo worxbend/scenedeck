@@ -5,7 +5,12 @@
 //! ceiling never goes up. A file missing from a table may not gain a match,
 //! and a row whose file is gone, renamed or emptied fails until it goes.
 
-use super::scanner::{line_budget, ratchet, violation_ratchet, Forbidden};
+use std::path::PathBuf;
+
+use super::scanner::{
+    inline_test_module_lines, line_budget, line_count, ratchet, size_budget, source_files,
+    src_root, test_source_files, violation_ratchet, Budget, Forbidden,
+};
 
 /// A new or unlisted file may hold at most this many production lines.
 const PRODUCTION_LINE_CAP: usize = 800;
@@ -39,6 +44,137 @@ fn production_files_stay_within_budget() {
          to the count it reports. Unlisted files are capped at \
          {PRODUCTION_LINE_CAP} production lines:\n{}",
         offenders.join("\n")
+    );
+}
+
+/// A new or unlisted test file may hold at most this many lines.
+const TEST_FILE_LINE_CAP: usize = 600;
+
+/// Test files already over the cap. Each split by topic lowers its entry
+/// or removes it.
+const TEST_FILE_LINES: &[(&str, usize)] = &[
+    ("app/tests.rs", 1127),
+    ("controller/app_controller/tests/outputs.rs", 606),
+    ("controller/refresh_controller/event_loop_tests.rs", 761),
+    ("controller/state/mixer/tests.rs", 1141),
+    ("controller/state/tests/event_sequence.rs", 664),
+    ("controller/state/tests/outputs.rs", 679),
+    ("obs/testing/stateful.rs", 632),
+    ("storage/config/tests.rs", 640),
+    ("ui/pages/inventory/tests.rs", 1471),
+    ("ui/theme/tests.rs", 959),
+    ("ui/widgets/operating_panel/tests.rs", 1279),
+];
+
+/// Test files stay small enough to find a test in.
+///
+/// Every line of a file only tests compile counts, from `x/tests.rs` to
+/// the fixtures it declares. A suite past the cap splits by topic into
+/// `x/tests/<topic>.rs`.
+#[test]
+fn test_files_stay_within_budget() {
+    let budget = Budget {
+        cap: TEST_FILE_LINE_CAP,
+        unit: "lines",
+        measure: line_count,
+    };
+    let offenders = size_budget(&test_source_files(), TEST_FILE_LINES, &budget);
+
+    assert!(
+        offenders.is_empty(),
+        "Split the suite by topic instead of raising its ceiling, and lower \
+         a ceiling to the count it reports. Unlisted test files are capped \
+         at {TEST_FILE_LINE_CAP} lines:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// A production file may hold at most this many lines of inline test
+/// modules.
+const INLINE_TEST_MODULE_LINE_CAP: usize = 200;
+
+/// Production files whose inline test modules are already over the cap.
+/// Moving a suite to `x/tests.rs` removes its row.
+const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
+    ("controller/output_controller.rs", 275),
+    ("controller/session_controller.rs", 510),
+    ("controller/state/bookmarks.rs", 235),
+    ("controller/thumbnails.rs", 362),
+    ("controller/workspace.rs", 392),
+    ("domain/diagnostics/doctor.rs", 475),
+    ("domain/diagnostics/health/audio_alerts.rs", 318),
+    ("domain/diagnostics/health/stats_alerts.rs", 284),
+    ("obs/mapper.rs", 374),
+    ("services/audio_debounce.rs", 209),
+    ("services/hotkey_service.rs", 261),
+    ("services/meter_service.rs", 231),
+    ("storage/show_workspaces.rs", 326),
+    ("ui/bookmarks.rs", 277),
+    ("ui/event_reconciliation.rs", 428),
+    ("ui/pages/settings/connections.rs", 444),
+    ("ui/presenters/diagnostics.rs", 390),
+    ("ui/quick_actions.rs", 327),
+    ("ui/session_reports.rs", 217),
+    ("ui/widgets/operating_panel/media_progress.rs", 254),
+];
+
+/// A few short tests stay inline; a longer suite moves out.
+///
+/// Inline `#[cfg(test)] mod tests { .. }` lines do not count against the
+/// production budget, so without this cap a file can read twice its
+/// shipped size. Past the cap the suite moves to `x/tests.rs`.
+#[test]
+fn inline_test_modules_stay_short() {
+    let budget = Budget {
+        cap: INLINE_TEST_MODULE_LINE_CAP,
+        unit: "lines of inline test modules",
+        measure: inline_test_module_lines,
+    };
+    let offenders = size_budget(&source_files(), INLINE_TEST_MODULE_LINES, &budget);
+
+    assert!(
+        offenders.is_empty(),
+        "Move the suite to `<module>/tests.rs` instead of raising its \
+         ceiling, and lower a ceiling to the count it reports. Unlisted \
+         files may hold {INLINE_TEST_MODULE_LINE_CAP} lines of inline test \
+         modules:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// The test-size budgets measure what they say, and an unlisted test file
+/// over the cap fails, as a new 700-line suite would.
+#[test]
+fn test_size_budgets_reject_an_unlisted_file_over_the_cap() {
+    let source = "fn shipped() {}
+#[cfg(test)]
+mod tests {
+    fn a() {}
+}
+mod nested {
+    #[cfg(test)]
+    mod tests {}
+}
+#[cfg(test)]
+mod suite;";
+    assert_eq!(inline_test_module_lines(source), 6);
+    assert_eq!(line_count(source), 11);
+
+    let file = PathBuf::from("architecture_tests/scanner_tests.rs");
+    assert!(test_source_files().contains(&file));
+    let lines = line_count(&std::fs::read_to_string(src_root().join(&file)).unwrap());
+    let budget = |cap| Budget {
+        cap,
+        unit: "lines",
+        measure: line_count,
+    };
+    let files = [file];
+    assert!(size_budget(&files, &[], &budget(lines)).is_empty());
+    let over_cap = size_budget(&files, &[], &budget(lines - 1));
+    let expected = format!("{lines} lines, ceiling {}", lines - 1);
+    assert!(
+        over_cap.iter().any(|hit| hit.contains(&expected)),
+        "{over_cap:?}"
     );
 }
 

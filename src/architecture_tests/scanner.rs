@@ -9,7 +9,8 @@ mod test_layout;
 mod visitor;
 
 pub(super) use budget::{
-    count_ratchet, line_budget, production_line_count, ratchet, text_match_count, violation_ratchet,
+    count_ratchet, inline_test_module_lines, line_budget, line_count, production_line_count,
+    ratchet, size_budget, text_match_count, violation_ratchet, Budget,
 };
 pub(super) use files::{module_files, source_files, src_root, test_source_files};
 pub(super) use forbidden::Forbidden;

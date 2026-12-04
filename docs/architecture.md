@@ -206,8 +206,10 @@ reducers, so every record one event writes carries the same time and reducer
 tests pass fixed times. An `elapsed()` call reads the clock too; the ones
 already in `controller/state.rs` are held to a per-file ceiling that may only
 fall, and any other file may hold none. `ratchets.rs` holds counts that may
-only fall: production lines per file, raw `AppState` borrows and
-`thread_local!` in the UI, translated text in the domain, and
+only fall: production lines per file, lines per test file (600 for an
+unlisted one), lines of inline test modules per production file (200 for an
+unlisted one), raw `AppState` borrows and `thread_local!` in the UI,
+translated text in the domain, and
 `PANIC_SITES`, the production lines per file that call `unwrap`/`expect` or
 a raw `lock()` (a file without a row may hold none). Text ratchets
 ignore whitespace, so a borrow that rustfmt splits over lines still counts.

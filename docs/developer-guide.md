@@ -82,12 +82,13 @@ private items and their path names the owner. There is no top-level `tests/`
 directory.
 
 - A few short tests stay inline: `#[cfg(test)] mod tests { ... }` at the end
-  of the file.
+  of the file, at most 200 lines of inline test modules per file.
 - A longer suite moves to `<module>/tests.rs`, declared with
   `#[cfg(test)] mod tests;`. For `x.rs` that is `x/tests.rs`, beside the other
   children of `x`.
 - A suite grouped by topic uses `<module>/tests/mod.rs` with one file per
-  topic, as in `ui/window/tests/` and `controller/state/tests/`.
+  topic, as in `ui/window/tests/` and `controller/state/tests/`. A test file
+  holds at most 600 lines; split a longer one by topic.
 - A second suite with its own fixtures may sit beside it as
   `<module>/<topic>_tests.rs`, as in `obs/client/control_tests.rs`.
 
@@ -104,7 +105,8 @@ module (`tests` or `<topic>_tests`) is declared without a visibility, no
 module carries `#[path]`, and only a tests module and the module that
 declares it name it. The suites that still share fixtures through a tests
 module are listed with exact counts; the counts only fall as the fixtures
-move to `test_support`.
+move to `test_support`. `ratchets.rs` holds both size caps; the files
+already over them are listed with exact counts that only fall.
 
 A move that keeps the module path needs no other edit: native test names and
 `isolated_test_child` names stay valid. A move that changes it must update

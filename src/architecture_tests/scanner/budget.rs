@@ -1,5 +1,5 @@
-//! Ceilings on what a file may hold: text matches, forbidden lines and
-//! production lines.
+//! Ceilings on what a file may hold: text matches, forbidden lines,
+//! production lines and lines of test code.
 
 use std::path::{Path, PathBuf};
 
@@ -183,6 +183,16 @@ fn ratchet_offence(
     Some(format!("  {key}: {count} {counted}, {verdict}"))
 }
 
+/// A size limit: what a file is measured by, and the most an unlisted file
+/// may hold.
+pub(in crate::architecture_tests) struct Budget {
+    /// The most an unlisted file may measure.
+    pub(in crate::architecture_tests) cap: usize,
+    /// What `measure` counts, as the report names it.
+    pub(in crate::architecture_tests) unit: &'static str,
+    pub(in crate::architecture_tests) measure: fn(&str) -> usize,
+}
+
 /// Check the production line count of every file under `scope`.
 ///
 /// A listed file fails above its own ceiling and below it, until the ceiling
@@ -194,31 +204,80 @@ pub(in crate::architecture_tests) fn line_budget(
     ceilings: &[(&str, usize)],
     default_ceiling: usize,
 ) -> Vec<String> {
+    let budget = Budget {
+        cap: default_ceiling,
+        unit: "production lines",
+        measure: production_line_count,
+    };
     judge_files(&source_files(), scope, ceilings, |path, source, ceiling| {
-        let count = production_line_count(source);
-        budget_offence(source_key(path), count, ceiling, default_ceiling)
+        budget_offence(source_key(path), (budget.measure)(source), ceiling, &budget)
     })
 }
 
-/// Judge one file's production line `count` against its own ceiling, or
-/// against `default_ceiling` when it has none.
+/// Check each of `files` against `budget`, as [`line_budget`] does: a
+/// listed file against its exact ceiling until it fits the cap, any other
+/// file against the cap. A row must name one of `files`.
+pub(in crate::architecture_tests) fn size_budget(
+    files: &[PathBuf],
+    ceilings: &[(&str, usize)],
+    budget: &Budget,
+) -> Vec<String> {
+    judge_files(files, "", ceilings, |path, source, ceiling| {
+        budget_offence(source_key(path), (budget.measure)(source), ceiling, budget)
+    })
+}
+
+/// Judge one file's `count` against its own ceiling, or against the cap of
+/// `budget` when it has none.
 fn budget_offence(
     key: &str,
     count: usize,
     ceiling: Option<usize>,
-    default_ceiling: usize,
+    budget: &Budget,
 ) -> Option<String> {
+    let cap = budget.cap;
     let verdict = match ceiling {
-        None if count > default_ceiling => format!("ceiling {default_ceiling}"),
+        None if count > cap => format!("ceiling {cap}"),
         None => return None,
         Some(ceiling) if count > ceiling => format!("ceiling {ceiling}"),
-        Some(ceiling) if count <= default_ceiling => {
-            format!("ceiling {ceiling} but within the cap of {default_ceiling}: remove it")
+        Some(ceiling) if count <= cap => {
+            format!("ceiling {ceiling} but within the cap of {cap}: remove it")
         }
         Some(ceiling) if count < ceiling => format!("ceiling {ceiling}: lower it to {count}"),
         Some(_) => return None,
     };
-    Some(format!("  {key}: {count} production lines, {verdict}"))
+    Some(format!("  {key}: {count} {}, {verdict}", budget.unit))
+}
+
+/// Every line of `source`.
+pub(in crate::architecture_tests) fn line_count(source: &str) -> usize {
+    source.lines().count()
+}
+
+/// Lines of `source` inside inline test-only modules, `#[cfg(test)] mod
+/// tests { .. }` and the like, attributes included. An out-of-line test
+/// module is a file of its own and does not count here.
+pub(in crate::architecture_tests) fn inline_test_module_lines(source: &str) -> usize {
+    let syntax = syn::parse_file(source).expect("architecture scanner requires valid Rust");
+    let mut lines = InlineTestModuleLines::default();
+    lines.visit_file(&syntax);
+    lines.lines
+}
+
+#[derive(Default)]
+struct InlineTestModuleLines {
+    lines: usize,
+}
+
+impl<'ast> Visit<'ast> for InlineTestModuleLines {
+    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
+        if node.content.is_some() && test_only(&node.attrs) {
+            let span = node.span();
+            self.lines += span.end().line + 1 - span.start().line;
+        } else {
+            visit::visit_item_mod(self, node);
+        }
+    }
 }
 
 /// The ceiling row for `key`, if the table has one.
