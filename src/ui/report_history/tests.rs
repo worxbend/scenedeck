@@ -198,6 +198,18 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         done(&nav);
         assert!(nav.state.borrow().report_history.settings_error.is_none());
         assert!(SETTINGS_FAILURES.with(|failures| failures.borrow().is_empty()));
+        let other_process = crate::storage::lock::lock_store(&config_path).unwrap();
+        click(&dialog, "history-apply");
+        done(&nav);
+        assert_eq!(
+            nav.state.borrow().report_history.settings_error.as_deref(),
+            Some(fl!(LANGUAGE_LOADER, "storage-busy").as_str())
+        );
+        drop(other_process);
+        click(&dialog, "history-retry");
+        done(&nav);
+        assert!(nav.state.borrow().report_history.settings_error.is_none());
+        assert!(SETTINGS_FAILURES.with(|failures| failures.borrow().is_empty()));
         assert!(dialog.measure(gtk4::Orientation::Horizontal, -1).0 <= 360);
         assert!(dialog.measure(gtk4::Orientation::Vertical, 360).0 <= 600);
         let apply = find(&dialog, "history-apply")

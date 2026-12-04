@@ -238,6 +238,19 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
         assert_eq!(plan(&nav).expected_collection, "Missing collection");
         entry(&editor, "preflight-minimum-disk", "2048");
         let path = crate::storage::xdg::config_path();
+        let other_process = crate::storage::lock::lock_store(&path).unwrap();
+        click(&editor, "preflight-save");
+        let busy = fl!(LANGUAGE_LOADER, "storage-busy");
+        assert!(pump_until(Duration::from_secs(3), || find(
+            &editor,
+            "preflight-save-notice"
+        )
+        .downcast::<Label>()
+        .unwrap()
+        .text()
+        .contains(&busy)));
+        assert!(editor.is_visible());
+        drop(other_process);
         std::fs::create_dir_all(&path).unwrap();
         click(&editor, "preflight-save");
         assert!(pump_until(Duration::from_secs(3), || find(

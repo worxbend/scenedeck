@@ -300,7 +300,8 @@ fn save_settings(state: &State) {
                     });
                 }
                 Err(error) => {
-                    model.report_history.settings_error = Some(error.to_string());
+                    model.report_history.settings_error =
+                        Some(crate::ui::presenters::save_error::save_error_text(&error));
                     SETTINGS_FAILURES.with(|failures| {
                         failures
                             .borrow_mut()

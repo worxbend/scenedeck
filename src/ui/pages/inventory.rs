@@ -1477,7 +1477,7 @@ fn show_import_dialog(
                         current.set_subtitle(&fl!(
                             LANGUAGE_LOADER,
                             "inventory-import-error",
-                            error = error.to_string()
+                            error = crate::ui::presenters::save_error::save_error_text(&error)
                         ));
                     }
                 }

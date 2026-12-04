@@ -4,6 +4,7 @@ use crate::domain::{
     diagnostics::preflight::SavedPreflight, kernel::identity::ObsUuid,
     workspace::operator_action::ActionTarget,
 };
+use crate::ui::presenters::save_error::save_error_text;
 use std::cell::Cell;
 
 #[derive(Default)]
@@ -351,7 +352,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                                 notice.set_text(&fl!(
                                     LANGUAGE_LOADER,
                                     "preflight-save-failed",
-                                    error = error.to_string()
+                                    error = save_error_text(&error)
                                 ));
                             }
                         }
