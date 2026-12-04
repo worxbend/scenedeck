@@ -279,10 +279,10 @@ Add a new page:
 
 Add a symbolic icon:
 
-1. Place the SVG under `resources/icons/`.
-2. Add it to `resources/scenedeck.gresource.xml`. `build.rs` asks
-   `glib-compile-resources` for the manifest's files, so Cargo rebuilds when
-   any of them changes.
+1. Place the SVG under `assets/`.
+2. Add it to `resources/scenedeck.gresource.xml` with an `alias` under
+   `icons/scalable/actions/`. `build.rs` asks `glib-compile-resources` for the
+   manifest's files, so Cargo rebuilds when any of them changes.
 3. Use the icon name without `.svg` in GTK.
 
 Add a built-in theme:

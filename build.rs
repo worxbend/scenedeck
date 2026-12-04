@@ -15,8 +15,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 const MANIFEST: &str = "resources/scenedeck.gresource.xml";
-/// Directory the manifest's `<file>` names are resolved against.
-const SOURCE_DIR: &str = "resources";
+/// Directory the manifest's `<file>` names are resolved against. The app
+/// icon lives in `assets/`, the one copy that packaging also installs.
+const SOURCE_DIR: &str = "assets";
 const COMPILER: &str = "glib-compile-resources";
 const COMPILER_PACKAGE: &str = "libglib2.0-bin (Debian/Ubuntu) or glib2 (Fedora/Arch)";
 const XMLLINT_PACKAGE: &str = "libxml2-utils (Debian/Ubuntu) or libxml2 (Fedora/Arch)";

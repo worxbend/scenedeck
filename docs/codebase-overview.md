@@ -3,11 +3,11 @@
 ## Repository Layout
 
 ```text
-assets/                 GTK CSS
+assets/                 GTK CSS and the app icon
 data/                   desktop, metainfo, and GSettings metadata
 docs/                   project documentation
 packaging/flatpak/      Flatpak manifest and packaging notes
-resources/              embedded GTK resources and icons
+resources/              GResource manifest and built-in theme CSS
 src/                    application source
 ```
 
@@ -550,12 +550,15 @@ GTK and libadwaita UI.
 
 ## Assets and Resources
 
-`assets/scenedeck.css` is loaded by the UI at startup. App artwork also lives
-under `assets/`, including the installable app icon and wider logo/wordmark.
+`assets/scenedeck.css` is loaded by the UI at startup. `assets/` also holds
+the one app icon source, `io.scenedeck.app.svg`: packaging installs it and the
+GResource embeds it. The site keeps a byte-identical copy in
+`site/assets/icon.svg`, checked by `tools/test_workflows.py`. The README logo
+lives in `docs/`.
 
-`resources/scenedeck.gresource.xml` declares embedded GTK resources.
-`build.rs` runs `glib-compile-resources`, and Cargo reruns it when the
-manifest or any file it lists changes. The build fails when
+`resources/scenedeck.gresource.xml` declares embedded GTK resources, resolved
+against `assets/`. `build.rs` runs `glib-compile-resources`, and Cargo reruns it
+when the manifest or any file it lists changes. The build fails when
 `xml-stripblanks` is requested and `xmllint` is missing, so the embedded bytes
 never depend on the host.
 

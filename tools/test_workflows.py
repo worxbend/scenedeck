@@ -277,6 +277,17 @@ class WorkflowContracts(unittest.TestCase):
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
         self.assertIn("libxml2-utils", recipe["parts"]["scenedeck"]["build-packages"])
 
+    def test_app_icon_has_one_source(self):
+        # assets/ holds the icon that packaging installs and the GResource embeds; only the
+        # site keeps a copy, because the Pages artifact ships nothing outside site/.
+        icon = ROOT / "assets/io.scenedeck.app.svg"
+        self.assertEqual((ROOT / "site/assets/icon.svg").read_bytes(), icon.read_bytes())
+        self.assertIn(">io.scenedeck.app.svg</file>", (ROOT / "resources/scenedeck.gresource.xml").read_text())
+        tracked = subprocess.run(["git", "ls-files", "*.svg"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split()
+        copies = [path for path in tracked if (ROOT / path).read_bytes() == icon.read_bytes()]
+        self.assertEqual(copies, ["assets/io.scenedeck.app.svg", "site/assets/icon.svg"])
+
     def test_dependabot_monitors_site_tools_and_composite_actions(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
         actions = next(entry for entry in config["updates"] if entry["package-ecosystem"] == "github-actions")
