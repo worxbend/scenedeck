@@ -685,8 +685,10 @@ fn apply_lock_style(btn: &ToggleButton, locked: bool) {
 
 /// Decibel scale printed beside the fader and the meter.
 ///
-/// Both of those run from −60 dB to unity over the same height, so one ruler
-/// reads for the level you are setting and the level you are getting.
+/// The labels match the meter, which runs from `METER_FLOOR_DB` (−60 dB) to
+/// unity over `METER_HEIGHT`. The fader shares that height but spans
+/// `FADER_RANGE` (−100 dB to unity), so the ruler reads true for the fader
+/// only at 0 dB.
 fn build_meter_ruler() -> GtkBox {
     let labels = GtkBox::builder()
         .orientation(Orientation::Vertical)

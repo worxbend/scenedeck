@@ -250,8 +250,11 @@ Live strip does not follow it.
 
 ### Reading the Volume Meter
 
-The meter beside each fader shows what OBS is actually hearing, on the same
--60 dB to 0 dB scale as the fader and the printed ruler between them.
+The meter beside each fader shows what OBS is actually hearing, from -60 dB at
+the bottom to 0 dB at the top. The printed ruler between them labels the meter.
+The fader uses the same height but runs further down, to -100 dB, so a fader
+position and a meter height line up only at 0 dB. Read the level from the
+meter, and the fader setting from the dB readout under the source name.
 
 **Zones.** The colour of a lit segment says how close that level is to
 distorting, using the same thresholds as OBS Studio:
