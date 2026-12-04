@@ -278,7 +278,6 @@ export function initLightbox() {
   });
 
   let index = 0;
-  let opener = null;
 
   const show = (next) => {
     index = (next + shots.length) % shots.length;
@@ -290,7 +289,6 @@ export function initLightbox() {
   };
 
   const open = (from) => {
-    opener = triggers[from];
     show(from);
     dialog.showModal();
   };
@@ -322,7 +320,7 @@ export function initLightbox() {
   // is on screen when the viewer closes, which may not be the one that opened
   // it. Deferred a frame so it wins over the dialog's own restoration.
   dialog.addEventListener("close", () => {
-    const target = shots[index].button || opener;
+    const target = shots[index].button;
     target.focus();
     // Again next frame, because the dialog's own focus restoration runs after
     // the close event and would otherwise put focus back where it was.

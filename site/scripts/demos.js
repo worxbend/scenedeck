@@ -242,12 +242,8 @@ export function initMixer() {
     fader.addEventListener("pointerdown", (event) => {
       if (state.locked) return;
       fader.setPointerCapture(event.pointerId);
-      const track = () => {
-        const rect = fader.getBoundingClientRect();
-        return rect;
-      };
       const move = (e) => {
-        const rect = track();
+        const rect = fader.getBoundingClientRect();
         setLevel(1 - (e.clientY - rect.top) / rect.height);
       };
       move(event);
