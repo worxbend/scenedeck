@@ -39,16 +39,9 @@ fn image() -> String {
 #[ignore = "requires a native GTK display; run alone with --test-threads=1"]
 fn native_preview_scheduler_bounds_scope_and_visibility() {
     // Isolate GTK from other ignored tests and their harness threads.
-    if std::env::var_os("SCENEDECK_PREVIEW_NATIVE_CHILD").is_none() {
-        let output = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "ui::previews::scheduler_tests::native_preview_scheduler_bounds_scope_and_visibility", "--ignored", "--test-threads=1"])
-            .env("SCENEDECK_PREVIEW_NATIVE_CHILD", "1").output().unwrap();
-        assert!(
-            output.status.success(),
-            "native child failed: {}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     crate::ui::test_support::require_native_runner();

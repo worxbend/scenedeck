@@ -466,19 +466,9 @@ fn built_in_scene_states_contrast_in_both_modes() {
 #[ignore = "requires a native GTK display; run alone with --test-threads=1"]
 fn native_theme_and_custom_overlay_parser_smoke() {
     // GTK binds to one OS thread; isolate it from other display tests.
-    const CHILD: &str = "SCENEDECK_THEME_SMOKE_CHILD";
-    if std::env::var_os(CHILD).is_none() {
-        let status = std::process::Command::new(std::env::current_exe().expect("test binary"))
-            .args([
-                "--exact",
-                "ui::theme::tests::native_theme_and_custom_overlay_parser_smoke",
-                "--ignored",
-                "--test-threads=1",
-            ])
-            .env(CHILD, "1")
-            .status()
-            .expect("isolated GTK test");
-        assert!(status.success(), "isolated GTK theme test failed");
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     crate::ui::test_support::require_native_runner();
@@ -761,8 +751,9 @@ fn assert_native_caption_contrast() {
 fn native_motion_off_stops_stack_and_restores_desktop_preference() {
     use gtk4::prelude::*;
     crate::ui::test_support::require_native_runner();
-    const CHILD: &str = "SCENEDECK_NATIVE_MOTION_DESKTOP";
-    let Ok(desktop) = std::env::var(CHILD) else {
+    const DESKTOP: &str = "SCENEDECK_NATIVE_MOTION_DESKTOP";
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
         for enabled in [false, true] {
             let dir = std::env::temp_dir().join(format!(
                 "scenedeck-native-motion-{}-{enabled}",
@@ -774,25 +765,16 @@ fn native_motion_off_stops_stack_and_restores_desktop_preference() {
                 format!("[Settings]\ngtk-enable-animations={enabled}\n"),
             )
             .expect("disposable desktop settings");
-            let status = std::process::Command::new(std::env::current_exe().expect("test binary"))
-                .args([
-                    "--exact",
-                    "ui::theme::tests::native_motion_off_stops_stack_and_restores_desktop_preference",
-                    "--ignored",
-                    "--test-threads=1",
-                ])
-                .env(CHILD, enabled.to_string())
+            isolated
+                .clone()
+                .env(DESKTOP, enabled.to_string())
                 .env("XDG_CONFIG_HOME", &dir)
-                .status()
-                .expect("isolated motion test");
+                .run_child();
             std::fs::remove_dir_all(dir).expect("remove disposable settings");
-            assert!(
-                status.success(),
-                "native motion test failed for desktop={enabled}"
-            );
         }
         return;
-    };
+    }
+    let desktop = std::env::var(DESKTOP).expect("the parent names the desktop preference");
     adw::init().expect("GTK/libadwaita display");
     let expected = desktop == "true";
     let settings = gtk4::Settings::default().expect("GTK settings");

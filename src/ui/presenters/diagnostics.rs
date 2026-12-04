@@ -347,24 +347,11 @@ mod tests {
 
     #[test]
     fn run_keeps_localized_contract_and_english_fallback_in_isolated_process() {
-        const CHILD: &str = "SCENEDECK_DOCTOR_FORMAT_TEST_CHILD";
-        if std::env::var_os(CHILD).is_none() {
-            // Locale selection mutates the global loader; never share that
-            // mutation with other tests in the parent process.
-            let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
-                .args(["--exact", "ui::presenters::diagnostics::tests::run_keeps_localized_contract_and_english_fallback_in_isolated_process", "--nocapture", "--test-threads=1"])
-                .env(CHILD, "1")
-                .output().expect("run isolated Doctor formatting test");
-            assert!(
-                output.status.success(),
-                "{}\n{}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
-            assert!(
-                String::from_utf8_lossy(&output.stdout).contains("1 passed"),
-                "child must execute the selected test"
-            );
+        // Locale selection mutates the global loader; never share that
+        // mutation with other tests in the parent process.
+        let isolated = crate::infra::isolated_test!();
+        if !isolated.is_child() {
+            isolated.run_child();
             return;
         }
 

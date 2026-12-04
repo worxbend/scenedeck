@@ -130,20 +130,10 @@ mod tests {
     #[test]
     fn atomic_files_and_new_directories_are_always_private() {
         use std::os::unix::fs::PermissionsExt;
-        const CHILD: &str = "SCENEDECK_ATOMIC_MODE_CHILD";
-        if std::env::var_os(CHILD).is_none() {
-            let status = std::process::Command::new("sh")
-                .args(["-c", "umask 000; exec \"$@\"", "scenedeck-mode-test"])
-                .arg(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "storage::atomic::tests::atomic_files_and_new_directories_are_always_private",
-                    "--test-threads=1",
-                ])
-                .env(CHILD, "1")
-                .status()
-                .unwrap();
-            assert!(status.success());
+        // A permissive umask proves the modes come from the writer.
+        let isolated = crate::infra::isolated_test!();
+        if !isolated.is_child() {
+            isolated.umask(0o000).run_child();
             return;
         }
         let dir = temp_dir("private");

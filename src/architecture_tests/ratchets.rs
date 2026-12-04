@@ -190,7 +190,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("obs/testing/stateful.rs", 632),
     ("storage/config/tests.rs", 640),
     ("ui/pages/inventory/tests.rs", 1471),
-    ("ui/theme/tests.rs", 959),
+    ("ui/theme/tests.rs", 941),
     ("ui/widgets/operating_panel/tests.rs", 1279),
 ];
 
@@ -240,7 +240,7 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("ui/bookmarks.rs", 277),
     ("ui/event_reconciliation.rs", 428),
     ("ui/pages/settings/connections.rs", 444),
-    ("ui/presenters/diagnostics.rs", 390),
+    ("ui/presenters/diagnostics.rs", 377),
     ("ui/quick_actions.rs", 327),
     ("ui/session_reports.rs", 217),
     ("ui/widgets/operating_panel/media_progress.rs", 254),

@@ -269,21 +269,9 @@ const DESKTOP_NEGOTIATION: &[([&str; 4], &[&str])] = &[
 /// switches the shared loader.
 #[test]
 fn desktop_locale_environment_negotiates_to_the_bundles_it_loads_today() {
-    const CHILD: &str = "SCENEDECK_I18N_DESKTOP_TEST_CHILD";
-    const NAME: &str =
-        "infra::i18n::tests::desktop_locale_environment_negotiates_to_the_bundles_it_loads_today";
-    if std::env::var_os(CHILD).is_none() {
-        let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
-            .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
-            .env(CHILD, "1")
-            .output()
-            .expect("run the isolated desktop locale test");
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        assert!(
-            output.status.success() && stdout.contains("1 passed"),
-            "{stdout}\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
 

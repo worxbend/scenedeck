@@ -41,26 +41,13 @@ fn find(root: &gtk4::Widget, matches: &impl Fn(&gtk4::Widget) -> bool) -> Option
 #[test]
 #[ignore = "requires a native GTK display; run with --test-threads=1"]
 fn native_compact_large_text_outputs_and_hidden_pages_fit() {
-    const CHILD: &str = "SCENEDECK_NATIVE_COMPACT_CHILD";
-    if std::env::var_os(CHILD).is_none() {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
         for with_alerts in ["0", "1"] {
-            let output = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "ui::widgets::transport_bar::native_layout_tests::native_compact_large_text_outputs_and_hidden_pages_fit",
-                "--ignored",
-                "--test-threads=1",
-            ])
-            .env(CHILD, "1")
-            .env("SCENEDECK_NATIVE_COMPACT_HEALTH", with_alerts)
-            .output()
-            .unwrap();
-            assert!(
-                output.status.success(),
-                "compact native child failed (alerts={with_alerts}): {}\n{}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
+            isolated
+                .clone()
+                .env("SCENEDECK_NATIVE_COMPACT_HEALTH", with_alerts)
+                .run_child();
         }
         return;
     }

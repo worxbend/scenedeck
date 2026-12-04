@@ -136,24 +136,13 @@ mod tests {
 
     #[test]
     fn special_files_and_symlinks_fail_without_waiting_for_a_fifo_writer() {
-        const CHILD: &str = "SCENEDECK_SMALL_FILE_CHILD";
-        if std::env::var_os(CHILD).is_none() {
-            let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "storage::small_file::tests::special_files_and_symlinks_fail_without_waiting_for_a_fifo_writer", "--test-threads=1"])
-                .env(CHILD, "1").spawn().unwrap();
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
-            loop {
-                if let Some(status) = child.try_wait().unwrap() {
-                    assert!(status.success());
-                    return;
-                }
-                if std::time::Instant::now() >= deadline {
-                    child.kill().unwrap();
-                    child.wait().unwrap();
-                    panic!("regular-file validation blocked");
-                }
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
+        // A blocked open never returns, so the deadline is the assertion.
+        let isolated = crate::infra::isolated_test!();
+        if !isolated.is_child() {
+            isolated
+                .timeout(std::time::Duration::from_secs(3))
+                .run_child();
+            return;
         }
         let dir = fixture();
         let fifo = dir.join("fifo.yaml");
