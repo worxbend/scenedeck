@@ -292,20 +292,121 @@ fn card_outline(root: &gtk4::Widget) -> Vec<String> {
     lines
 }
 
-/// Tooltips of the `+`, reset and `-` buttons under `root`, in order.
-fn fine_control_tooltips(root: &gtk4::Widget) -> Vec<String> {
+/// The `+`, reset and `-` buttons under `root`, in order.
+fn fine_control_buttons(root: &gtk4::Widget) -> Vec<gtk4::Button> {
     use gtk4::prelude::*;
     let controls = crate::ui::test_support::find_where(root, |widget| {
         widget.has_css_class("audio-fine-controls")
     })
     .expect("fine controls");
-    let mut tooltips = Vec::new();
+    let mut buttons = Vec::new();
     let mut child = controls.first_child();
-    while let Some(button) = child {
-        tooltips.push(button.tooltip_text().unwrap_or_default().to_string());
-        child = button.next_sibling();
+    while let Some(widget) = child {
+        child = widget.next_sibling();
+        buttons.push(
+            widget
+                .downcast::<gtk4::Button>()
+                .expect("fine control button"),
+        );
     }
-    tooltips
+    buttons
+}
+
+/// Tooltips of the `+`, reset and `-` buttons under `root`, in order.
+fn fine_control_tooltips(root: &gtk4::Widget) -> Vec<String> {
+    use gtk4::prelude::*;
+    fine_control_buttons(root)
+        .iter()
+        .map(|button| button.tooltip_text().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// Number of `SetInputVolume` commands sent since recording started.
+fn recorded_gain_dispatches() -> usize {
+    GAIN_DISPATCHES.with_borrow(|log| log.as_ref().expect("recording gain dispatches").len())
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_locked_mixer_card_fine_controls_send_no_volume() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::ui::test_support::{expect_named, navigation};
+        let (nav, _stack, _runtime, _events) = navigation();
+        {
+            let mut state = nav.state.borrow_mut();
+            state.obs_status = ObsStatus::Connected {
+                obs_version: "fixture".into(),
+            };
+            state.scene_collections.current = Some("Fixture".into());
+        }
+        let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
+
+        // Locked by the operator on this card, then rebuilt already locked.
+        let toggled = build(&input, nav.clone());
+        let toggled_root: &gtk4::Widget = toggled.root.upcast_ref();
+        let lock = expect_named::<ToggleButton>(toggled_root, "audio-mute-Mic")
+            .next_sibling()
+            .and_downcast::<ToggleButton>()
+            .expect("lock button");
+        lock.set_active(true);
+        let rebuilt = build(&input, nav.clone());
+
+        for card in [&toggled, &rebuilt] {
+            let root: &gtk4::Widget = card.root.upcast_ref();
+            let level = card.vol_scale.value();
+            for button in fine_control_buttons(root) {
+                assert!(!button.is_sensitive(), "locked fine control is clickable");
+                button.emit_clicked();
+            }
+            assert_eq!(recorded_gain_dispatches(), 0, "locked card sent a volume");
+            assert_eq!(card.vol_scale.value(), level, "locked fader moved");
+            assert_eq!(card.db_label.text(), "-6.0 dB");
+        }
+
+        lock.set_active(false);
+        let minus = fine_control_buttons(toggled_root).pop().expect("minus");
+        assert!(minus.is_sensitive());
+        minus.emit_clicked();
+        assert_eq!(
+            recorded_gain_dispatches(),
+            1,
+            "unlocked card sent no volume"
+        );
+        GAIN_DISPATCHES.with_borrow_mut(|log| *log = None);
+    });
+}
+
+/// Compact Live cards do not honor the mixer lock; this pins that until the
+/// behavior is decided, so the full-card fix cannot change it by accident.
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_compact_card_fine_controls_ignore_the_mixer_lock() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::ui::test_support::navigation;
+        let (nav, _stack, _runtime, _events) = navigation();
+        {
+            let mut state = nav.state.borrow_mut();
+            state.obs_status = ObsStatus::Connected {
+                obs_version: "fixture".into(),
+            };
+            state.scene_collections.current = Some("Fixture".into());
+            state.mixer_session.locked_inputs.insert("Mic".into());
+        }
+        let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
+
+        let card = build_compact(&input, nav.clone(), true);
+        let buttons = fine_control_buttons(card.root.upcast_ref());
+        for button in &buttons {
+            assert!(button.is_sensitive());
+            button.emit_clicked();
+        }
+        assert_eq!(recorded_gain_dispatches(), buttons.len());
+        GAIN_DISPATCHES.with_borrow_mut(|log| *log = None);
+    });
 }
 
 fn expected_fine_control_tooltips() -> Vec<String> {

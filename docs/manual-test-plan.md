@@ -519,8 +519,9 @@ mute/volume echoes, stale cards, visual layout, and rebuild churn.
 4. Observe the same source in OBS Audio Mixer.
 
 Expected result: OBS reflects SceneDeck volume and mute changes, the SceneDeck
-dB readout remains consistent with OBS, locked sliders do not send local slider
-changes, and non-slider controls still behave as designed.
+dB readout remains consistent with OBS, a locked Mixer card sends no volume
+change from its slider or its +/- dB and reset controls, mute still works on a
+locked card, and compact Live cards ignore the lock.
 
 ### Volume and Mute Sync: OBS to SceneDeck
 

@@ -63,7 +63,8 @@ pub(super) fn build_fine_controls(
 ///
 /// The action is handed the current fader value and a `VolumeChangeContext`
 /// already set up to block the fader's own signal, so it cannot mistake the
-/// value it is writing for one the user just dragged.
+/// value it is writing for one the user just dragged. An insensitive button,
+/// such as one frozen by the card's lock, sends nothing even when activated.
 fn connect_volume_action(
     button: &Button,
     input_id: &InputName,
@@ -75,7 +76,10 @@ fn connect_volume_action(
         let nav = nav.clone();
         let input_id = input_id.clone();
         let controls = controls.clone();
-        move |_| {
+        move |button| {
+            if !button.is_sensitive() {
+                return;
+            }
             let context = VolumeChangeContext {
                 scope: &controls.scope,
                 vol_scale: &controls.scale,

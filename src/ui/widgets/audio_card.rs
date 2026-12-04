@@ -283,16 +283,16 @@ fn build_scope_bar(input: &AudioInput, input_id: &InputName, nav: &NavigationCon
     }
 }
 
-/// The local lock, which freezes this card's fader.
+/// The local lock, which freezes every control that changes this card's level.
 ///
-/// It disables SceneDeck's own slider only; the source stays unlocked in OBS.
-/// The state lives in `MixerSession::locked_inputs` so structural rebuilds
-/// and navigation preserve the operator's lock.
+/// `level_controls` are SceneDeck's own fader and fine controls; the source
+/// stays unlocked in OBS. The state lives in `MixerSession::locked_inputs` so
+/// structural rebuilds and navigation preserve the operator's lock.
 fn build_lock_button(
     nav: &NavigationContext,
     input_id: &InputName,
     locked: bool,
-    vol_scale: &Scale,
+    level_controls: &[gtk4::Widget],
 ) -> ToggleButton {
     let lock_btn = ToggleButton::builder()
         .icon_name("changes-prevent-symbolic")
@@ -309,7 +309,7 @@ fn build_lock_button(
     lock_btn.connect_toggled({
         let nav = nav.clone();
         let input_id = input_id.clone();
-        let vol_scale = vol_scale.clone();
+        let level_controls = level_controls.to_vec();
         move |btn| {
             let locked = btn.is_active();
             {
@@ -320,16 +320,22 @@ fn build_lock_button(
                     state.mixer_session.locked_inputs.remove(&input_id);
                 }
             }
-            vol_scale.set_sensitive(!locked);
+            set_level_controls_locked(&level_controls, locked);
             apply_lock_style(btn, locked);
         }
     });
-    // The builder-set active state never fires connect_toggled, so the fader's
-    // sensitivity for an initially locked card has to be set here.
-    vol_scale.set_sensitive(!locked);
+    // The builder-set active state never fires connect_toggled, so the level
+    // controls of an initially locked card have to be frozen here.
+    set_level_controls_locked(level_controls, locked);
     apply_lock_style(&lock_btn, locked);
 
     lock_btn
+}
+
+fn set_level_controls_locked(level_controls: &[gtk4::Widget], locked: bool) {
+    for control in level_controls {
+        control.set_sensitive(!locked);
+    }
 }
 
 /// A centred row of small controls under the fader.
@@ -478,11 +484,12 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
         signal_id: vol_signal_id,
     } = controls.clone();
 
+    let fine_controls = build_fine_controls(input, &controls, &nav);
     let lock_btn = build_lock_button(
         &nav,
         &input.id,
         nav.read(|state| state.mixer_session.locked_inputs.contains(&input.id)),
-        &vol_scale,
+        &[vol_scale.clone().upcast(), fine_controls.clone().upcast()],
     );
 
     let meter = volume_meter::build(input_id, nav.clone());
@@ -524,7 +531,6 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
     );
 
     icon_button.set_sensitive(nav.registry_is_current());
-    let fine_controls = build_fine_controls(input, &controls, &nav);
 
     let overflow = control_row(
         "audio-card-overflow",

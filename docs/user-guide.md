@@ -240,10 +240,11 @@ Each audio card is laid out like a mixer strip in OBS:
 - An inverted vertical fader.
 - A live volume meter, one bar per channel, with a decibel ruler beside it.
 - Mute and local lock buttons.
-- An overflow button that opens the icon chooser.
+- An overflow row with the icon chooser and the +1 dB, reset and -1 dB buttons.
 
-The lock button only disables the local slider control. It does not lock the
-source in OBS.
+The lock button disables the card's fader and its +1 dB, reset and -1 dB
+buttons in SceneDeck only. It does not lock the source in OBS, and the compact
+Live strip does not follow it.
 
 ### Reading the Volume Meter
 
