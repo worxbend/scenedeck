@@ -3,10 +3,19 @@
    compact version of the corresponding section further down the page. */
 
 import { SCENES, CHANNELS } from "./fixtures.js";
-import { GRAPH_NODES, GRAPH_EDGES } from "./graph.js";
+import { graphEdgesMarkup, graphNodesMarkup } from "./graph.js";
 import { paintMeter } from "./meter.js";
 import { cssVar } from "../theme/tokens.js";
 import { whileVisible } from "../activity.js";
+
+// The live and mixer screens share one strip template; animateDeckMeters finds
+// the meters through data-deck-meter.
+const deckStrips = () =>
+  CHANNELS.map(
+    (c) => `<div class="deck-strip">
+          <div class="meter deck-strip__meter" data-deck-meter>${'<span class="meter__seg"></span>'.repeat(8)}</div>
+          <span class="deck-strip__name">${c.name}</span></div>`
+  ).join("");
 
 const SCREENS = {
   live: () => `
@@ -20,21 +29,13 @@ const SCREENS = {
     </div>
     <p class="screen-label">Audio</p>
     <div class="deck-mixer">
-      ${CHANNELS.map(
-        (c) => `<div class="deck-strip">
-          <div class="meter deck-strip__meter" data-deck-meter>${'<span class="meter__seg"></span>'.repeat(8)}</div>
-          <span class="deck-strip__name">${c.name}</span></div>`
-      ).join("")}
+      ${deckStrips()}
     </div>`,
 
   mixer: () => `
     <p class="screen-label">Mixer · Active — follows the program scene</p>
     <div class="deck-mixer">
-      ${CHANNELS.map(
-        (c) => `<div class="deck-strip">
-          <div class="meter deck-strip__meter" data-deck-meter>${'<span class="meter__seg"></span>'.repeat(8)}</div>
-          <span class="deck-strip__name">${c.name}</span></div>`
-      ).join("")}
+      ${deckStrips()}
     </div>
     <p class="screen-label">Modes: Active · Selected · Pinned</p>`,
 
@@ -60,16 +61,8 @@ const SCREENS = {
     <p class="screen-label">Scene dependencies</p>
     <div class="graphviz" style="flex:1">
       <svg viewBox="0 0 420 220" role="presentation" style="height:100%">
-        <g class="graphviz__edges">${GRAPH_EDGES.map(([f, t, s]) => {
-          const a = GRAPH_NODES.find((n) => n.id === f);
-          const b = GRAPH_NODES.find((n) => n.id === t);
-          const mid = (a.x + 150 + b.x) / 2;
-          return `<path d="M ${a.x + 150} ${a.y + 14} C ${mid} ${a.y + 14}, ${mid} ${b.y + 14}, ${b.x} ${b.y + 14}" data-status="${s}" />`;
-        }).join("")}</g>
-        <g class="graphviz__nodes">${GRAPH_NODES.map(
-          (n) =>
-            `<g><rect x="${n.x}" y="${n.y}" width="150" height="28" rx="6" data-role="${n.role}" /><text x="${n.x + 10}" y="${n.y + 18}">${n.label}</text></g>`
-        ).join("")}</g>
+        <g class="graphviz__edges">${graphEdgesMarkup()}</g>
+        <g class="graphviz__nodes">${graphNodesMarkup()}</g>
       </svg>
     </div>`,
 
