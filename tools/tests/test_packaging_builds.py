@@ -125,6 +125,17 @@ class PackagingBuildContracts(unittest.TestCase):
                 if key.startswith("override-"):
                     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
+    def test_snap_store_listing_comes_from_appstream(self):
+        # The metainfo is the one product description; a hand-written snap copy drifts from it.
+        recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
+        self.assertNotIn("summary", recipe)
+        self.assertNotIn("description", recipe)
+        self.assertEqual(recipe["adopt-info"], "scenedeck")
+        part = recipe["parts"]["scenedeck"]
+        metainfo = "usr/share/metainfo/io.scenedeck.app.metainfo.xml"
+        self.assertEqual(part["parse-info"], [metainfo])
+        self.assertIn('"${CRAFT_PART_INSTALL}/%s"' % metainfo, part["override-build"])
+
     def test_snap_version_comes_from_the_cargo_package_table(self):
         part = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())["parts"]["scenedeck"]
         # The core24 build instance gets only declared packages; the version reader needs python3.
