@@ -141,7 +141,6 @@ The slot is locked through `infra::sync::lock_or_recover`, and new code locks
 every ordinary `std` mutex the same way. A poisoned lock logs an error and
 returns the guard, so a past panic cannot turn into a silent "no client" or a
 skipped write. `controller/lifecycle.rs` documents its own per-mutex policy.
-The retirement reason in `obs/requests.rs` still uses `expect`.
 
 The refresh, Mixer and workspace queues share `controller::runtime::single_flight`:
 one worker per queue drains only the newest job. The queue counts as running

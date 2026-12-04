@@ -158,7 +158,7 @@ impl ObsClient {
     pub(super) async fn request<T>(
         &self,
         request: impl Future<Output = obws::error::Result<T>>,
-    ) -> obws::error::Result<T> {
+    ) -> Result<T, super::requests::GateError> {
         self.requests.run(request).await
     }
 
@@ -166,7 +166,7 @@ impl ObsClient {
         &self,
         valid: &(impl Fn() -> bool + Sync),
         request: impl Future<Output = obws::error::Result<T>>,
-    ) -> obws::error::Result<T> {
+    ) -> Result<T, super::requests::GateError> {
         self.requests.run_if_valid(request, valid).await
     }
 
@@ -528,7 +528,7 @@ impl ObsClient {
                     self.request(inputs.audio_tracks(InputId::Name(input)))
                 );
                 let (balance, offset, monitor, tracks) = (balance?, offset?, monitor?, tracks?);
-                Ok::<_, obws::error::Error>(AudioSettings {
+                Ok::<_, super::requests::GateError>(AudioSettings {
                     balance,
                     sync_offset_ms: offset.whole_milliseconds() as i64,
                     monitor: match monitor {

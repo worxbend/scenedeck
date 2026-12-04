@@ -89,7 +89,7 @@ async fn response_deadline_retires_admission_instead_of_accumulating_registratio
         .await
         .unwrap()
         .unwrap_err();
-    assert!(error.to_string().contains("timeout"));
+    assert!(error.to_string().contains("request deadline"), "{error}");
     for _ in 0..16 {
         assert!(client.get_version().await.is_err());
     }
@@ -219,4 +219,105 @@ async fn cancellation_while_waiting_for_connection_admission_does_not_poll_a_mut
     let frames = mock.stop().await;
     assert_eq!(frames.count(Request::GetVersion), 9);
     assert_eq!(frames.count(Request::SetInputMute), 0);
+}
+
+fn gate_with_deadline(deadline: std::time::Duration) -> super::RequestGate {
+    super::RequestGate::new(1, Some(deadline))
+}
+
+#[tokio::test]
+async fn failed_validity_check_reports_a_stale_request_not_a_disconnect() {
+    let gate = super::RequestGate::default();
+    let polled = AtomicBool::new(false);
+    let request = async {
+        polled.store(true, Ordering::Release);
+        Ok(())
+    };
+
+    let error = gate.run_if_valid(request, &|| false).await.unwrap_err();
+
+    assert!(matches!(error, super::GateError::Stale), "{error}");
+    assert!(
+        !polled.load(Ordering::Acquire),
+        "a stale request is never polled"
+    );
+    assert!(gate.retirement_reason().is_none());
+}
+
+#[tokio::test]
+async fn request_deadline_reports_a_gate_timeout_and_retires_admission() {
+    let gate = gate_with_deadline(std::time::Duration::from_millis(20));
+
+    let error = gate
+        .run(std::future::pending::<obws::error::Result<()>>())
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, super::GateError::Timeout), "{error}");
+    assert!(!error
+        .to_string()
+        .contains("connection could be established"));
+    assert!(gate.retirement_reason().is_some());
+}
+
+#[tokio::test]
+async fn retired_admission_reports_retired_without_polling_the_request() {
+    let gate = super::RequestGate::default();
+    gate.retire();
+    let polled = AtomicBool::new(false);
+    let request = async {
+        polled.store(true, Ordering::Release);
+        Ok(())
+    };
+
+    let error = gate.run(request).await.unwrap_err();
+
+    assert!(matches!(error, super::GateError::Retired), "{error}");
+    assert!(!polled.load(Ordering::Acquire));
+}
+
+#[tokio::test]
+async fn retiring_during_an_admitted_request_reports_retired() {
+    let gate = super::RequestGate::default();
+    let request = gate.run(std::future::pending::<obws::error::Result<()>>());
+    tokio::pin!(request);
+    assert!(futures_util::poll!(request.as_mut()).is_pending());
+
+    gate.retire();
+
+    assert!(matches!(request.await, Err(super::GateError::Retired)));
+}
+
+#[tokio::test]
+async fn upstream_failure_passes_through_unchanged() {
+    let gate = super::RequestGate::default();
+
+    let error = gate
+        .run(async { Err::<(), _>(obws::error::Error::Disconnected) })
+        .await
+        .unwrap_err();
+
+    assert!(matches!(
+        error,
+        super::GateError::Upstream(obws::error::Error::Disconnected)
+    ));
+    assert!(gate.retirement_reason().is_none());
+}
+
+#[test]
+fn deadline_reason_wins_regardless_of_order() {
+    let cancelled_first = super::RequestGate::default();
+    cancelled_first.retire();
+    cancelled_first.retire_with_reason(super::RetirementReason::Deadline);
+    let deadline_first = super::RequestGate::default();
+    deadline_first.retire_with_reason(super::RetirementReason::Deadline);
+    deadline_first.retire();
+
+    assert_eq!(
+        cancelled_first.retirement_reason(),
+        deadline_first.retirement_reason()
+    );
+    assert!(deadline_first
+        .retirement_reason()
+        .is_some_and(|reason| reason.contains("deadline")));
 }

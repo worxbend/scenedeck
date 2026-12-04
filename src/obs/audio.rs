@@ -12,12 +12,13 @@ use crate::domain::kernel::identity::SceneName;
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};
 
 /// OBS 5.5's GetInputMute/Volume reject non-audio with this precise combination.
 /// 604 alone is ambiguous (blocked/unavailable resources use it too).
-pub(super) fn is_non_audio(error: &Error) -> bool {
-    matches!(error, Error::Api { code: StatusCode::InvalidResourceState, message: Some(message) }
+pub(super) fn is_non_audio(error: &GateError) -> bool {
+    matches!(error, GateError::Upstream(Error::Api { code: StatusCode::InvalidResourceState, message: Some(message) })
         if message == "The specified input does not support audio.")
 }
 

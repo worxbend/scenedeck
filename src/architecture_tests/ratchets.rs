@@ -451,7 +451,6 @@ const PANIC_SITES: &[(&str, [usize; 2])] = &[
     ("controller/state/session_reports.rs", [6, 0]),
     ("infra/sync.rs", [0, 1]),
     ("obs/operator_inputs.rs", [1, 0]),
-    ("obs/requests.rs", [2, 2]),
     ("obs/sources.rs", [1, 0]),
     ("ui/background_io.rs", [2, 0]),
     ("ui/global_shortcuts.rs", [3, 0]),
