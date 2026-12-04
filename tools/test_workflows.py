@@ -424,6 +424,19 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(build, "cargo build --release --locked")
         self.assertEqual(manifest["build-options"]["append-path"], "/run/build/scenedeck/rust/bin")
 
+    def test_flatpak_copies_the_source_tree_without_build_output(self):
+        # A local target/ is gigabytes; vendor/ must stay, because the offline build reads it.
+        manifest = yaml.safe_load((ROOT / "packaging/flatpak/io.scenedeck.app.yml").read_text())
+        module = next(module for module in manifest["modules"] if module["name"] == "scenedeck")
+        tree = next(source for source in module["sources"] if source["type"] == "dir")
+        self.assertEqual(tree["path"], "../..")
+        self.assertEqual(set(tree["skip"]), {"target", ".git", "site/tools/node_modules"})
+        release = "\n".join(step.get("run", "") for step in workflow("release.yml")["jobs"]["build-linux"]["steps"])
+        self.assertNotIn("rm -rf target", release)
+        ignored = (ROOT / ".gitignore").read_text().splitlines()
+        for path in ["/vendor/", "/.cargo/config.toml"]:
+            self.assertIn(path, ignored)
+
     def test_snap_bootstrap_pin_consistency(self):
         channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())

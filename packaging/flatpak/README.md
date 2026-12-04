@@ -21,16 +21,27 @@ manifest:
 ```sh
 cd ../..
 mkdir -p .cargo
-cargo vendor vendor > .cargo/config.toml
+cargo vendor --locked vendor > .cargo/config.toml
 cd packaging/flatpak
 ```
 
-Re-run this whenever `Cargo.lock` changes.
+Re-run this whenever `Cargo.lock` changes. The generated `.cargo/config.toml`
+replaces crates.io with `vendor/` for every Cargo command in the checkout, so
+remove both after the Flatpak build (step 2).
+
+The manifest copies the checkout without `target/`, `.git/` and
+`site/tools/node_modules/`.
 
 ## 2. Build and install
 
 ```sh
 flatpak-builder --user --install --force-clean build io.scenedeck.app.yml
+```
+
+Then remove the vendored crates and their Cargo config:
+
+```sh
+cd ../.. && rm -rf vendor .cargo/config.toml
 ```
 
 ## 3. Run

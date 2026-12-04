@@ -37,6 +37,11 @@ modules:
     sources:
       - type: dir
         path: ../..
+        # Paths from the repository root. Keep vendor/: the build is offline.
+        skip:
+          - target
+          - .git
+          - site/tools/node_modules
       # rust-toolchain.toml pins this release. Flathub's rust-stable SDK
       # extension moves to each new stable, so it would build with a compiler
       # CI never tested. Bump these with the pin; the sha256 is the one

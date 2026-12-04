@@ -1,4 +1,6 @@
 /target
+/vendor/
+/.cargo/config.toml
 snapcraft-login.txt
 __pycache__/
 docs/verification/

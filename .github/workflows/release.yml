@@ -233,7 +233,6 @@ jobs:
         timeout-minutes: 20
         continue-on-error: true
         run: |
-          rm -rf target
           mkdir -p .cargo
           cargo vendor --locked vendor > .cargo/config.toml
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
