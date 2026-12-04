@@ -114,12 +114,14 @@ impl StatsAlerts {
         }
         let previous = self.previous.filter(|previous| fresh(previous.at, at));
         let valid = fresh(at, now);
+        // A stale sample is unknown evidence, but it keeps its receipt time:
+        // the processing clock runs ahead of the receipt timeline, so Sustained
+        // would drop the fresh samples queued behind it as out of order.
         for (kind, condition) in observation.conditions(previous) {
-            let (condition, observed_at) = if valid { (condition, at) } else { (None, now) };
             self.conditions
                 .entry(kind)
                 .or_default()
-                .observe(condition, observed_at);
+                .observe(condition.filter(|_| valid), at);
         }
         self.previous = valid.then_some(observation);
     }

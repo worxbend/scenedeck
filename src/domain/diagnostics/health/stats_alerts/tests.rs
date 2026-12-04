@@ -115,6 +115,43 @@ fn gaps_missing_or_stale_reads_are_unknown_and_never_advance_recovery() {
     );
 }
 #[test]
+fn a_stale_sample_does_not_shadow_fresh_samples_drained_after_it() {
+    let start = Instant::now();
+    let mut monitor = HealthMonitor::default();
+    let mut stats = stats();
+    stats.disk_space_mb = Some(0.0);
+    let observe = |monitor: &mut HealthMonitor, seconds: u64, now: Instant| {
+        monitor.observe_stats(
+            StatsObservation {
+                stats,
+                stream: None,
+                recording: Some(true),
+                encoding: Some(true),
+                at: start + Duration::from_secs(seconds),
+            },
+            now,
+        );
+    };
+    // The GTK thread stalls while samples queue at seconds 1..=7; the pump
+    // drains them all just after second 7, so seconds 1 and 2 are stale.
+    let drained_at = start + Duration::from_secs(7) + Duration::from_millis(100);
+    assert!(drained_at - start - Duration::from_secs(2) > MAX_GAP);
+    for seconds in 1..=7 {
+        observe(&mut monitor, seconds, drained_at);
+    }
+    let at = start + Duration::from_secs(8);
+    observe(&mut monitor, 8, at);
+    assert_eq!(
+        monitor.alerts(at),
+        [Alert {
+            event_id: None,
+            kind: AlertKind::LowDisk,
+            phase: AlertPhase::Active
+        }],
+        "the fresh samples from second 3 are sustained evidence"
+    );
+}
+#[test]
 fn reset_or_invalid_frame_counters_do_not_look_healthy() {
     assert_eq!(skipped((2, 100), (0, 0)), Some(true));
     assert_eq!(skipped((0, 100), (0, 0)), Some(false));
