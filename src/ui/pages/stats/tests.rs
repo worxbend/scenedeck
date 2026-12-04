@@ -221,3 +221,198 @@ fn configured_fps_health_is_independent_of_rounded_chart_scale() {
 fn frames_are_formatted_with_their_share_of_the_total() {
     assert_eq!(format_frames(5, 1_000, 0.005), "5 of 1000 (0.50%)");
 }
+
+/// The widgets a responsive section holds, in order, unwrapped from their
+/// flow-box children.
+fn section_items(section: &gtk4::Widget) -> Vec<gtk4::Widget> {
+    let mut items = Vec::new();
+    let mut child = section.first_child();
+    while let Some(current) = child {
+        if let Some(item) = current
+            .downcast_ref::<FlowBoxChild>()
+            .and_then(FlowBoxChild::child)
+        {
+            items.push(item);
+        }
+        child = current.next_sibling();
+    }
+    items
+}
+
+/// The section of `page` carrying `css_class`, as a flow box.
+fn section(page: &GtkBox, css_class: &str) -> FlowBox {
+    crate::ui::test_support::find_where(page.upcast_ref(), |widget| widget.has_css_class(css_class))
+        .and_downcast::<FlowBox>()
+        .unwrap_or_else(|| panic!("no {css_class} section"))
+}
+
+/// Text of the first label under `widget` carrying `css_class`.
+fn label_text(widget: &gtk4::Widget, css_class: &str) -> String {
+    crate::ui::test_support::find_where(widget, |widget| widget.has_css_class(css_class))
+        .and_downcast::<Label>()
+        .unwrap_or_else(|| panic!("no {css_class} label"))
+        .text()
+        .into()
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_stats_page_keeps_its_sections_in_order() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        let (page, _) = build_content(&nav, None);
+        // Each top-level child as its widget type and its own stats-* class.
+        let mut outline = Vec::new();
+        let mut child = page.first_child();
+        while let Some(current) = child {
+            let class = current
+                .css_classes()
+                .into_iter()
+                .find(|class| class.starts_with("stats-"))
+                .map(String::from);
+            outline.push((current.type_().name().to_owned(), class));
+            child = current.next_sibling();
+        }
+        let entry = |kind: &str, class: Option<&str>| (kind.to_owned(), class.map(String::from));
+        assert_eq!(
+            outline,
+            [
+                entry("GtkBox", None),
+                entry("GtkFlowBox", None),
+                entry("GtkFlowBox", Some("stats-gauge-row")),
+                entry("GtkFlowBox", Some("stats-chart-grid")),
+                entry("GtkFlowBox", Some("stats-card-row")),
+                entry("GtkBox", None),
+            ],
+            "header, tools, gauges, charts, cards, activity"
+        );
+        let title = page
+            .first_child()
+            .unwrap()
+            .first_child()
+            .and_downcast::<Label>()
+            .unwrap();
+        assert_eq!(title.text(), fl!(LANGUAGE_LOADER, "stats-page-title"));
+        let activity = page.last_child().unwrap();
+        let heading = activity.first_child().and_downcast::<Label>().unwrap();
+        assert_eq!(heading.text(), fl!(LANGUAGE_LOADER, "stats-activity-title"));
+        assert!(heading.has_css_class("heading"));
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_stats_gauges_name_fps_frame_time_dropped_and_congestion() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        let (page, _) = build_content(&nav, None);
+        let gauges = section(&page, "stats-gauge-row");
+        assert_eq!(gauges.max_children_per_line(), 4);
+        let captions: Vec<String> = section_items(gauges.upcast_ref())
+            .iter()
+            .map(|gauge| {
+                assert!(gauge.has_css_class("scenedeck-gauge"));
+                assert!(gtk4::test_accessible_has_property(
+                    gauge,
+                    gtk4::AccessibleProperty::Label
+                ));
+                let tooltip = gauge.tooltip_text().unwrap();
+                let (caption, _) = tooltip.split_once(": ").unwrap();
+                caption.to_owned()
+            })
+            .collect();
+        assert_eq!(
+            captions,
+            [
+                fl!(LANGUAGE_LOADER, "stats-gauge-fps"),
+                fl!(LANGUAGE_LOADER, "stats-gauge-frame-time"),
+                fl!(LANGUAGE_LOADER, "stats-gauge-dropped"),
+                fl!(LANGUAGE_LOADER, "stats-gauge-congestion"),
+            ]
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_stats_charts_title_fps_frame_time_and_skipped_frames() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        let (page, _) = build_content(&nav, None);
+        let charts = section(&page, "stats-chart-grid");
+        assert_eq!(charts.max_children_per_line(), 2);
+        let titles: Vec<String> = section_items(charts.upcast_ref())
+            .iter()
+            .map(|frame| {
+                assert!(frame.has_css_class("stats-chart-frame"));
+                let chart = frame.last_child().unwrap();
+                assert!(chart.has_css_class("scenedeck-chart"));
+                assert!(gtk4::test_accessible_has_property(
+                    &chart,
+                    gtk4::AccessibleProperty::Label
+                ));
+                label_text(frame, "stats-chart-title")
+            })
+            .collect();
+        assert_eq!(
+            titles,
+            [
+                fl!(LANGUAGE_LOADER, "stats-chart-fps"),
+                fl!(LANGUAGE_LOADER, "stats-chart-frame-time"),
+                fl!(LANGUAGE_LOADER, "stats-chart-output-skipped"),
+                fl!(LANGUAGE_LOADER, "stats-chart-render-skipped"),
+            ]
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_stats_cards_caption_eight_counters_with_placeholders() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        let (page, _) = build_content(&nav, None);
+        let cards = section(&page, "stats-card-row");
+        assert_eq!(cards.max_children_per_line(), 2);
+        let placeholder = fl!(LANGUAGE_LOADER, "stats-value-placeholder");
+        let captions: Vec<String> = section_items(cards.upcast_ref())
+            .iter()
+            .map(|card| {
+                assert!(card.has_css_class("stats-card"));
+                assert_eq!(label_text(card, "stats-card-value"), placeholder);
+                label_text(card, "stats-card-caption")
+            })
+            .collect();
+        assert_eq!(
+            captions,
+            [
+                fl!(LANGUAGE_LOADER, "stats-card-render-frames"),
+                fl!(LANGUAGE_LOADER, "stats-card-output-frames"),
+                fl!(LANGUAGE_LOADER, "stats-card-stream-frames"),
+                fl!(LANGUAGE_LOADER, "stats-card-frame-time"),
+                fl!(LANGUAGE_LOADER, "stats-card-cpu"),
+                fl!(LANGUAGE_LOADER, "stats-card-memory"),
+                fl!(LANGUAGE_LOADER, "stats-card-bitrate"),
+                fl!(LANGUAGE_LOADER, "stats-recording-disk"),
+            ]
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_only_the_embedded_stats_page_offers_a_popout_button() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        let tooltip = fl!(LANGUAGE_LOADER, "stats-popout-button");
+        let is_popout_button = |widget: &gtk4::Widget| {
+            widget.is::<Button>() && widget.tooltip_text().as_deref() == Some(tooltip.as_str())
+        };
+        let (embedded, _, _) = build(nav.clone());
+        assert!(crate::ui::test_support::find_where(&embedded, is_popout_button).is_some());
+        let (detached, _) = build_content(&nav, None);
+        assert!(
+            crate::ui::test_support::find_where(detached.upcast_ref(), is_popout_button).is_none()
+        );
+    });
+}
