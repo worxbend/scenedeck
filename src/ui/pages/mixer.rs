@@ -27,7 +27,7 @@ use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::{audio_card, status_page::status_page};
-use crate::ui::{index_of, insert_compact_flow_child, string_list};
+use crate::ui::{index_of, insert_compact_flow_child, markup, string_list};
 
 mod scene_row;
 use scene_row::build_scene_row;
@@ -807,7 +807,7 @@ fn append_group(
     title: &str,
     inputs: &[AudioInput],
 ) {
-    let group = PreferencesGroup::builder().title(title).build();
+    let group = markup::literal_group(title);
     group.add_css_class("mixer-section");
 
     let flow = FlowBox::builder()

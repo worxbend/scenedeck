@@ -485,8 +485,9 @@ GTK and libadwaita UI.
   (tests only) holds its tests.
 - `hotkeys.rs`: window-level Live scene shortcut handling.
 - `navigation.rs`: page switching and command dispatch helper.
-- `markup.rs`: the Pango markup boundary: `escape` and `plain_toast`, the
-  only toast constructor, so OBS and network text shows as typed.
+- `markup.rs`: the Pango markup boundary: `escape`, `plain_toast` (the
+  only toast constructor) and `literal_group`, so OBS and network text
+  shows as typed.
 - `actions.rs`: app-level actions; each accelerator is derived from its
   domain `AppShortcut`.
 - `background_io.rs`: runs blocking work off the GTK thread, with FIFO lanes

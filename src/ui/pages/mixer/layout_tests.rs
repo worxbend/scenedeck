@@ -387,6 +387,47 @@ fn native_mixer_error_status_shows_obs_scene_and_message_literally() {
     });
 }
 
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_scene_path_group_title_shows_obs_scene_names_literally() {
+    crate::ui::native_test!(|| {
+        use crate::domain::audio::input::AudioSourceScope;
+
+        const GROUP_TITLE: &str = "Q&A / <b>x</b>";
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        nav.update(|state| {
+            state.scene_inventory = SceneInventory {
+                scenes: vec![Scene {
+                    uuid: None,
+                    id: "Main".into(),
+                }],
+                current_id: Some("Main".into()),
+                previous_id: None,
+            };
+            state.mixer.grouping = MixerGrouping::ScenePath;
+            let nested = input("Mic").with_source_context(
+                AudioSourceScope::NestedScene,
+                vec!["Q&A".into(), "<b>x</b>".into()],
+            );
+            state.apply_active_audio(Some("Main".into()), Ok(vec![nested]));
+        })
+        .expect("no other AppState borrow is live");
+
+        let (page, _refresh, _handle) = build(nav);
+
+        let title =
+            crate::ui::test_support::find_where(page.upcast_ref::<gtk4::Widget>(), |widget| {
+                widget
+                    .downcast_ref::<gtk4::Label>()
+                    .is_some_and(|label| label.text() == GROUP_TITLE)
+            });
+        assert!(
+            title.is_some(),
+            "the scene-path group title must show the OBS scene names as typed"
+        );
+    });
+}
+
 /// Build the Mixer page against a state holding `count` audio sources.
 fn measure_mixer_page_min_height(count: usize) -> i32 {
     let runtime = tokio::runtime::Builder::new_current_thread()
