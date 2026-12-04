@@ -51,7 +51,7 @@ idle(() => refreshRelease());
 
 const bootBackground = () => {
   idle(() => {
-    import("./background.js")
+    import("./background/index.js")
       .then((module) => module.initBackground())
       .catch((error) => console.warn("[scenedeck] background unavailable:", error));
   });

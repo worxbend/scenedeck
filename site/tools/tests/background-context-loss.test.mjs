@@ -20,7 +20,7 @@ test('a layer whose WebGL context is lost hides and stops rendering until the co
     return { canvas, renders: 0, render() { this.renders++ } }
   }
   const network = layer(); const traffic = layer()
-  const { driveBackground } = await import('../../scripts/background.js')
+  const { driveBackground } = await import('../../scripts/background/driver.js')
   driveBackground([network, traffic], { config: {}, burst: { step: () => 0 } })
   assert.equal(network.canvas.live, true)
   tick()

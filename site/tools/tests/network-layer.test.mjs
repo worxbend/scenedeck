@@ -96,7 +96,7 @@ async function withNetworkLayer(run) {
   try {
     const mesh = await import('../../scripts/mesh.js')
     const { frameState } = await import('../../scripts/frame-state.js')
-    const { initBackground } = await import('../../scripts/background.js')
+    const { initBackground } = await import('../../scripts/background/index.js')
     await initBackground()
     await run({ ...mesh, frameState, state, canvas, tick, resize: () => resize() })
   } finally {

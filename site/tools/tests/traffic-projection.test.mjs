@@ -56,7 +56,7 @@ async function withTrafficLayer(reduced, run) {
   globalThis.clearTimeout = () => {}
   try {
     const { mesh, nodeAt } = await import('../../scripts/mesh.js')
-    const { initBackground } = await import('../../scripts/background.js')
+    const { initBackground } = await import('../../scripts/background/index.js')
     await run({ mesh, nodeAt, initBackground, particles, renders, flows, palette, toggle,
       resize: () => resize(), randomCount: () => randoms, frameCount: () => frames })
   } finally { hooks.deregister(); Math.random = originalRandom; delete globalThis.__trafficPixi }

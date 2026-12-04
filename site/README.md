@@ -15,6 +15,7 @@ after release/cache stamping and removal of `tools/` and this README.
 | `scripts/chrome/` | Page chrome: reveals, toast, copy buttons, install tabs, screenshot lightbox and the motion pause toggle. |
 | `scripts/theme/` | Colour scheme toggle (`scheme.js`), scene-accent colour roles (`accent.js`), OKLCH maths (`color.js`) and design-token reads (`tokens.js`). |
 | `scripts/demos/` | App-screen recreations: shared fixtures and meter, the live, mixer, stats and graph panels, and the hero deck. |
+| `scripts/background/` | WebGL background: entry and appearance wiring (`index.js`), device tiers, the frame driver, the three.js network and its shaders, and the pixi.js traffic. |
 | `scripts/mesh.js` | Shared triangulated geometry and projection. |
 | `scripts/activity.js` | Shared intersection, document visibility and live reduced-motion policy. |
 | `scripts/release/` | Release asset validation (`model.js`) shared by the deploy HTML rewrite (`html.js`) and the browser page update (`dom.js`); `refresh.js` is the optional browser lookup. |
