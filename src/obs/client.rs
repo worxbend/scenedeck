@@ -879,4 +879,6 @@ fn text_is_file_backed(settings: &serde_json::Value, defaults: &serde_json::Valu
 mod tests;
 
 #[cfg(test)]
+mod command_wire_tests;
+#[cfg(test)]
 mod control_tests;

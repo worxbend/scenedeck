@@ -349,7 +349,9 @@ OBS WebSocket integration.
 - `client.rs`: thin async wrapper around `obws::Client`. `client/tests.rs`
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
-  snapshots and thumbnails.
+  snapshots and thumbnails; `client/command_wire_tests.rs` (tests only)
+  pins the request type and `requestData` every `ControlAction` arm sends,
+  and fails when a command variant has no wire case.
 - `mapper.rs`: conversion from OBS response types into domain types,
   including volume-meter multipliers into decibel readings, and the
   allowlist of text source kinds the adapter may edit.
