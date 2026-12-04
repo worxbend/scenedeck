@@ -54,7 +54,7 @@ for capabilities, freshness rules and feature limits.
 
 - Linux desktop with GTK 4.10 or newer and libadwaita 1.4 or newer.
 - OBS Studio with WebSocket enabled.
-- Rust stable toolchain for development builds.
+- The Rust toolchain pinned in `rust-toolchain.toml` for development builds.
 - `glib-compile-resources` (`libglib2.0-bin`) and `xmllint` (`libxml2-utils`)
   to embed the GTK resources.
 - Secret Service compatible keyring for storing OBS passwords.
@@ -101,8 +101,9 @@ scene roles, audio behavior, and troubleshooting.
 
 ## Developer Guide
 
-Start with [docs/developer-guide.md](docs/developer-guide.md). More detailed
-developer docs are available in:
+Start with [docs/developer-guide.md](docs/developer-guide.md).
+[docs/index.md](docs/index.md) lists every document. The main developer docs
+are:
 
 - [docs/architecture.md](docs/architecture.md)
 - [docs/codebase-overview.md](docs/codebase-overview.md)
@@ -120,24 +121,10 @@ concepts belong in `src/domain/` and `src/services/`, persisted files belong in
 
 ## Validation
 
-Use these checks before committing changes:
-
-```sh
-cargo fmt --all -- --check
-cargo check --workspace --all-features --locked
-cargo test --workspace --all-features --locked
-cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_shipped_locale_parses_and_loads -- --exact --ignored --test-threads=1
-cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-cargo build --locked
-cargo audit &&
-  cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
-python3 tools/test-native.py
-```
-
-The native runner requires Xvfb, xauth, a session D-Bus launcher and GNU timeout;
-it gives each GTK test a separate process/display and disposable XDG paths.
-The locale command selects only the Fluent validation test, not every ignored
-display test. See the developer guide for site and publication-contract checks.
+Run the checks in the [developer guide](docs/developer-guide.md#validation)
+before committing: formatting, both feature sets, Clippy, the locale test,
+docs, the dependency gate and the native GTK runner. That list is kept in one
+place so it cannot drift.
 
 ## License
 

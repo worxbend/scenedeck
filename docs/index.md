@@ -33,16 +33,22 @@ This directory contains the detailed SceneDeck documentation.
   repository and where common changes belong.
 - [OBS WebSocket integration](obs-websocket.md): what SceneDeck currently reads,
   writes, and listens to over the OBS WebSocket protocol.
+- [UI state updates](ui-state-updates.md): the timers that refresh widgets
+  from `AppState`, and why pages update in place instead of rebuilding.
+
+## Verification
+
+- [Manual test plan](manual-test-plan.md): the checklist for validating
+  SceneDeck against a real OBS instance.
+- [Manual test runs](manual-test-runs.md): recorded manual runs, with their
+  environment, results and non-claims.
 
 ## Packaging
 
 - [Flatpak packaging](../packaging/flatpak/README.md): GNOME runtime Flatpak
   build and install workflow.
 
-## Product site asset follow-up
+## Product site
 
-The product-site copy now describes the redesign, and its gallery explicitly
-labels the older release captures. A bounded follow-up remains: replace the
-three gallery captures (Live, Inventory, Settings) and update the interactive
-HTML deck demo to match the final native layout. Existing assets are retained;
-they are not evidence for the redesign acceptance matrix.
+- [Product site](../site/README.md): the static site's sources, scripts,
+  tests and publishing steps.

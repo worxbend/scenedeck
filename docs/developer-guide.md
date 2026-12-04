@@ -29,6 +29,16 @@ RUST_LOG=scenedeck=trace,obws=debug cargo run
 
 The default logger is `scenedeck=debug,warn` when `RUST_LOG` is not set.
 
+Debug switches:
+
+- `SCENEDECK_MIXER_INSPECT=1` prints one `scenedeck_mixer_inspect` line with
+  a JSON payload to stderr each time the Mixer renders: mode, selected and
+  pinned scene, refresh target, the rendered status, the visible cards and
+  the Retry state. The Focused Mixer Inspection Run Template in the
+  [manual test runs](manual-test-runs.md) records its output.
+- `SCENEDECK_UI_CAPTURE_DIR` makes the mapped-window tests save their rendered
+  frames there (see [UI state updates](ui-state-updates.md)).
+
 ## Validation
 
 Run these before committing:
@@ -95,7 +105,10 @@ on a `skip` entry that no longer matches a duplicate (`--deny unmatched-skip`,
 because deny.toml cannot set that level), on the TLS crates (`rustls`,
 `native-tls`, `openssl` and their Tokio wrappers), and on a license that is
 not allowed or an allowed license no crate uses. Run the CI-pinned cargo-deny
-0.20.2 locally so local and CI results match.
+0.20.2 locally so local and CI results match
+(`cargo install cargo-deny --version 0.20.2 --locked`, or `--root` a private
+directory). Newer releases report a false `advisory-not-detected` for this
+configuration.
 
 The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout`
 (or private equivalents on `PATH`). Run the publication/CI contract fixtures with
