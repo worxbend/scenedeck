@@ -70,7 +70,8 @@ pub enum StorageError {
     Json(Arc<serde_json::Error>),
 
     /// A scene-registry file could not be read or parsed. The path stays on
-    /// the source chain instead of being flattened into [`io::Error::other`].
+    /// the source chain instead of being flattened into a message-only
+    /// [`io::Error`].
     #[error(transparent)]
     Registry(Arc<RegistryLoadError>),
 }

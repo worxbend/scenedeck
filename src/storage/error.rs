@@ -1,4 +1,4 @@
-//! Conversions from store failures into [`StorageError`](crate::infra::error::StorageError).
+//! Conversions from store failures into [`StorageError`].
 //!
 //! The enum lives in `infra` so `AppError` can wrap it. This module adds the
 //! conversions that name storage types, which `infra` is not allowed to import.

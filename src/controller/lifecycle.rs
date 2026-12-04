@@ -3,9 +3,9 @@
 //! Poison policy. These critical sections assign whole values, so a poisoned
 //! lock is not a live bug. What a recovered value means still differs:
 //!
-//! - `owner`, `slot`, `tasks`, `terminal_reason` use
-//!   [`lock_or_recover`](crate::infra::sync::lock_or_recover). Each stores one
-//!   replaced value: a generation, a client handle, an abort list, or a reason.
+//! - `owner`, `slot`, `tasks`, `terminal_reason` use [`lock_or_recover`].
+//!   Each stores one replaced value: a generation, a client handle, an abort
+//!   list, or a reason.
 //! - `evidence` and `terminals.pending` keep `expect`. A journal entry or a
 //!   retirement record can be mid-update. Publishing that would report the
 //!   wrong command outcome, so those locks panic.
