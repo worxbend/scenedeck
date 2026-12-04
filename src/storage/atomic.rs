@@ -47,6 +47,9 @@ pub(crate) fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
         file.sync_all()
     })();
 
+    // In both failure branches below a failed cleanup is harmless: loaders read
+    // exact names only, so a leftover temporary is never loaded, and the
+    // write or rename error is the one the caller needs to see.
     if let Err(error) = write_result {
         let _ = remove_file(&temp);
         return Err(error);
