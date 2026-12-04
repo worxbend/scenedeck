@@ -77,6 +77,10 @@ jobs:
           shellcheck_path="$(command -v shellcheck)"
           actionlint -shellcheck "$shellcheck_path"
 
+      # actionlint sees only inline run: blocks, not the scripts they call.
+      - name: Lint tracked shell scripts with shellcheck
+        run: git ls-files -z -- '*.sh' | xargs -0 shellcheck
+
       # The token lets zizmor check each pin against GitHub: impostor
       # commits, known-vulnerable releases and stale version comments.
       - name: Audit workflows, composite actions and Dependabot with zizmor

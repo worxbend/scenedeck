@@ -325,6 +325,21 @@ request traces and screenshots in the current verification index.
 Flatpak packaging lives in `packaging/flatpak/`. See
 [../packaging/flatpak/README.md](../packaging/flatpak/README.md).
 
+The release workflow builds each package with a script, so the steps can be
+read, linted and run outside Actions. Run them from any directory after
+`cargo build --release --locked`; each one reads its inputs from the
+environment variables its header lists:
+
+- `packaging/linux/stage-tree.sh ROOT` installs the executable, desktop entry,
+  metainfo and both icon sizes under `ROOT/usr`. The tarball and the AppImage
+  ship that tree.
+- `packaging/appimage/build-appimage.sh` stages an AppDir, downloads the
+  sha256-pinned linuxdeploy and appimagetool releases and writes the AppImage.
+- `packaging/flatpak/build-bundle.sh` vendors the crates and builds the
+  Flatpak bundle with `flatpak-builder`.
+
+The workflow-lint job runs shellcheck over every tracked `*.sh` file.
+
 ## Release Notes
 
 Pushing a semantic version tag such as `v0.2.0` runs the Linux release workflow.

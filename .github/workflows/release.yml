@@ -134,97 +134,18 @@ jobs:
           desktop-file-validate "data/${APP_ID}.desktop"
           appstreamcli validate --no-net "data/${APP_ID}.metainfo.xml"
 
-      - name: Render release icon
-        run: |
-          mkdir -p build-assets
-          rsvg-convert -w 256 -h 256 "assets/${APP_ID}.svg" -o "build-assets/${APP_ID}.png"
-
       - name: Build release binary
         run: cargo build --release --locked
 
-      - name: Stage standalone executable
-        run: |
-          install -Dm755 \
-            "target/release/${BIN_NAME}" \
-            "${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
-
-      - name: Package release tarball
+      - name: Stage standalone executable and release tarball
         run: |
           package="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
-          mkdir -p \
-            "dist/${package}/usr/bin" \
-            "dist/${package}/usr/share/applications" \
-            "dist/${package}/usr/share/icons/hicolor/scalable/apps" \
-            "dist/${package}/usr/share/icons/hicolor/256x256/apps" \
-            "dist/${package}/usr/share/metainfo"
-
-          install -Dm755 "target/release/${BIN_NAME}" "dist/${package}/usr/bin/${BIN_NAME}"
-          install -Dm644 "data/${APP_ID}.desktop" "dist/${package}/usr/share/applications/${APP_ID}.desktop"
-          install -Dm644 "data/${APP_ID}.metainfo.xml" "dist/${package}/usr/share/metainfo/${APP_ID}.metainfo.xml"
-          install -Dm644 "assets/${APP_ID}.svg" "dist/${package}/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
-          install -Dm644 "build-assets/${APP_ID}.png" "dist/${package}/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
-
+          install -Dm755 "target/release/${BIN_NAME}" "${package}"
+          packaging/linux/stage-tree.sh "dist/${package}"
           tar -czf "${package}.tar.gz" -C dist "${package}"
 
       - name: Build AppImage
-        run: |
-          appdir="${BIN_NAME}.AppDir"
-          rm -rf "${appdir}"
-          mkdir -p \
-            "${appdir}/usr/bin" \
-            "${appdir}/usr/share/applications" \
-            "${appdir}/usr/share/icons/hicolor/scalable/apps" \
-            "${appdir}/usr/share/icons/hicolor/256x256/apps" \
-            "${appdir}/usr/share/metainfo"
-
-          install -Dm755 "target/release/${BIN_NAME}" "${appdir}/usr/bin/${BIN_NAME}"
-          install -Dm755 packaging/appimage/AppRun "${appdir}/AppRun"
-          install -Dm644 "data/${APP_ID}.desktop" "${appdir}/usr/share/applications/${APP_ID}.desktop"
-          install -Dm644 "data/${APP_ID}.metainfo.xml" "${appdir}/usr/share/metainfo/${APP_ID}.metainfo.xml"
-          install -Dm644 "assets/${APP_ID}.svg" "${appdir}/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
-          install -Dm644 "build-assets/${APP_ID}.png" "${appdir}/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
-
-          ln -sf "usr/share/applications/${APP_ID}.desktop" "${appdir}/${APP_ID}.desktop"
-          ln -sf "usr/share/icons/hicolor/256x256/apps/${APP_ID}.png" "${appdir}/${APP_ID}.png"
-          ln -sf "usr/share/icons/hicolor/256x256/apps/${APP_ID}.png" "${appdir}/.DirIcon"
-
-          # Tagged releases, not mutable `continuous` builds (those were replaced
-          # upstream and broke v0.5.1). Hashes match GitHub's asset digests; if
-          # a tag's bytes ever change, fail closed rather than trust them.
-          linuxdeploy_tag=1-alpha-20251107-1
-          appimagetool_tag=1.9.1
-          wget -q -O "linuxdeploy-${APPIMAGE_ARCH}.AppImage" \
-            "https://github.com/linuxdeploy/linuxdeploy/releases/download/${linuxdeploy_tag}/linuxdeploy-${APPIMAGE_ARCH}.AppImage"
-          wget -q -O "appimagetool-${APPIMAGE_ARCH}.AppImage" \
-            "https://github.com/AppImage/appimagetool/releases/download/${appimagetool_tag}/appimagetool-${APPIMAGE_ARCH}.AppImage"
-
-          case "${APPIMAGE_ARCH}" in
-            x86_64)
-              echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum --check --strict
-              echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool-x86_64.AppImage" | sha256sum --check --strict
-              ;;
-            aarch64)
-              echo "620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff  linuxdeploy-aarch64.AppImage" | sha256sum --check --strict
-              echo "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158  appimagetool-aarch64.AppImage" | sha256sum --check --strict
-              ;;
-          esac
-
-          chmod +x "linuxdeploy-${APPIMAGE_ARCH}.AppImage" "appimagetool-${APPIMAGE_ARCH}.AppImage"
-
-          APPIMAGE_EXTRACT_AND_RUN=1 "./linuxdeploy-${APPIMAGE_ARCH}.AppImage" \
-            --appdir "${appdir}" \
-            --executable "${appdir}/usr/bin/${BIN_NAME}" \
-            --desktop-file "${appdir}/usr/share/applications/${APP_ID}.desktop" \
-            --icon-file "${appdir}/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
-
-          install -Dm755 packaging/appimage/AppRun "${appdir}/AppRun"
-
-          update_info="gh-releases-zsync|worxbend|scenedeck|latest|${BIN_NAME}-*-linux-${ARTIFACT_ARCH}.AppImage"
-
-          ARCH="${APPIMAGE_ARCH}" APPIMAGE_EXTRACT_AND_RUN=1 "./appimagetool-${APPIMAGE_ARCH}.AppImage" \
-            --updateinformation "${update_info}" \
-            "${appdir}" \
-            "${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}.AppImage"
+        run: packaging/appimage/build-appimage.sh
 
       # Flathub runtimes/SDKs may be unavailable. Never disguise this as a
       # mandatory format: record the real outcome in the release manifest.
@@ -232,17 +153,7 @@ jobs:
         id: flatpak
         timeout-minutes: 20
         continue-on-error: true
-        run: |
-          mkdir -p .cargo
-          cargo vendor --locked vendor > .cargo/config.toml
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak-builder --user --force-clean --install-deps-from=flathub \
-            --state-dir="$RUNNER_TEMP/flatpak-state-$ARTIFACT_ARCH" \
-            --repo="$RUNNER_TEMP/flatpak-repo-$ARTIFACT_ARCH" \
-            "$RUNNER_TEMP/flatpak-build-$ARTIFACT_ARCH" "packaging/flatpak/${APP_ID}.yml"
-          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-            "$RUNNER_TEMP/flatpak-repo-$ARTIFACT_ARCH" \
-            "${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}.flatpak" "$APP_ID"
+        run: packaging/flatpak/build-bundle.sh
 
       - name: Report a skipped Flatpak bundle
         if: steps.flatpak.outcome != 'success'

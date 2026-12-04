@@ -6,7 +6,9 @@
 assets/                 GTK CSS and the app icon
 data/                   desktop, metainfo, and GSettings metadata
 docs/                   project documentation
-packaging/flatpak/      Flatpak manifest and packaging notes
+packaging/appimage/     AppImage launcher and the release AppImage build
+packaging/flatpak/      Flatpak manifest, release bundle build and notes
+packaging/linux/        the installed file tree the tarball and AppImage ship
 resources/              GResource manifest and built-in theme CSS
 src/                    application source
 ```

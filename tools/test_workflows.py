@@ -224,6 +224,22 @@ class WorkflowContracts(unittest.TestCase):
             self.assertNotIn("continue-on-error", step)
             self.assertNotIn("if", step)
 
+    def test_release_packaging_runs_tracked_executable_scripts_that_shellcheck_lints(self):
+        # actionlint lints only inline run: blocks, so the scripts the release calls get their own step.
+        runs = [step.get("run", "") for step in workflow("release.yml")["jobs"]["build-linux"]["steps"]]
+        scripts = ["packaging/appimage/build-appimage.sh", "packaging/flatpak/build-bundle.sh"]
+        for script in scripts:
+            self.assertEqual(runs.count(script), 1, script)
+        self.assertIn('packaging/linux/stage-tree.sh "dist/${package}"', "\n".join(runs))
+        modes = subprocess.run(["git", "ls-files", "-s", "--", *scripts, "packaging/linux/stage-tree.sh"], cwd=ROOT,
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual([line.split()[0] for line in modes], ["100755"] * 3)
+        for script in scripts + ["packaging/linux/stage-tree.sh"]:
+            self.assertEqual((ROOT / script).read_text().splitlines()[:1], ["#!/usr/bin/env bash"], script)
+            self.assertIn("\nset -euo pipefail\n", (ROOT / script).read_text(), script)
+        lint = workflow("ci.yml")["jobs"]["workflow-lint"]["steps"]
+        self.assertIn("git ls-files -z -- '*.sh' | xargs -0 shellcheck", [step.get("run", "") for step in lint])
+
     def test_zizmor_disables_only_the_audit_actionlint_contradicts(self):
         config = yaml.safe_load((ROOT / ".github/zizmor.yml").read_text())
         self.assertEqual(config, {"rules": {"self-repository": {"disable": True}}})
