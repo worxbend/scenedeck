@@ -31,9 +31,10 @@ Shared application ID, name, and version constants.
 
 Test-only fitness functions that run with `cargo test`.
 
-- `scanner.rs` (+ `scanner/`): `syn`-based scanner over production sources
-  (test-only items excluded). `files.rs` follows `mod` declarations to the
-  production files, `cfg.rs` decides which items are test-only,
+- `scanner.rs` (+ `scanner/`): `syn`-based scanner over the crate sources
+  (test-only items excluded outside the test-layout checks). `files.rs`
+  follows every `mod` declaration once and splits the files into production
+  and test-only sources, `cfg.rs` decides which items are test-only,
   `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
   `super::` resolved to `crate::` first), method calls (inside macro
   arguments too) and string literals, optionally only inside named macros,
@@ -50,7 +51,8 @@ Test-only fitness functions that run with `cargo test`.
   `src/obs/`; `ui.rs` keeps
   pages off `AppController`, toasts and status pages on their literal helpers,
   and the inventory page off `ColumnView`;
-  `state.rs` bans clock reads under `src/controller/state`; `security.rs`
+  `state.rs` bans clock reads under `src/controller/state`;
+  `test_layout.rs` checks where tests live; `security.rs`
   keeps the keyring behind the credential store, limits `ObsPassword::expose`
   to the keyring adapter, the OBS handshake and the Settings password field,
   keeps it out of every formatting and logging macro, lets only `src/storage/`
