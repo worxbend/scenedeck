@@ -50,7 +50,7 @@ dbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] 
 # Fluent localization: infra::i18n embeds the catalogs, negotiates the
 # locale and formats messages.
 fluent-bundle = "0.16"
-fluent-langneg = "0.13"
+fluent-langneg = "0.14"
 unic-langid = "0.9"
 nerd_gtk_icons = "0.1"
 libc = "0.2"
