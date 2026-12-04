@@ -65,7 +65,11 @@ impl<'a> BoundaryVisitor<'a> {
                     .as_ref()
                     .is_some_and(|dot| is_method_dot(before_last.as_ref(), dot));
                 if after_method_dot && path.segments.len() == 1 && input.peek(syn::token::Paren) {
-                    self.check_method(&path.segments[0].ident);
+                    let args = match input.fork().parse::<proc_macro2::TokenTree>()? {
+                        proc_macro2::TokenTree::Group(group) => argument_count(group.stream()),
+                        _ => None,
+                    };
+                    self.check_method(&path.segments[0].ident, args);
                 }
                 self.visit_path(&path);
                 (last, before_last) = (None, None);
@@ -86,11 +90,11 @@ impl<'a> BoundaryVisitor<'a> {
         }
     }
 
-    fn check_method(&mut self, method: &proc_macro2::Ident) {
+    fn check_method(&mut self, method: &proc_macro2::Ident, args: Option<usize>) {
         let name = method.to_string();
         if self
             .active()
-            .any(|forbidden| forbidden.matches_method(&name))
+            .any(|forbidden| forbidden.matches_method(&name, args))
         {
             self.lines.insert(method.span().start().line);
         }
@@ -174,7 +178,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         if test_only(&node.attrs) {
             return;
         }
-        self.check_method(&node.method);
+        self.check_method(&node.method, Some(node.args.len()));
         visit::visit_expr_method_call(self, node);
     }
 
@@ -289,6 +293,15 @@ pub(super) fn resolve_relative(module: &[String], segments: &[String]) -> Vec<St
         .chain(module[..depth].iter().cloned())
         .chain(segments[relative..].iter().cloned())
         .collect()
+}
+
+/// The arguments in a method call's parenthesized `tokens`, or `None` when
+/// they are not a comma-separated list of Rust expressions.
+fn argument_count(tokens: proc_macro2::TokenStream) -> Option<usize> {
+    syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
+        .parse2(tokens)
+        .ok()
+        .map(|args| args.len())
 }
 
 /// Whether `token` is the `.` before a method name. The second dot of `..`

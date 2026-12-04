@@ -1,5 +1,6 @@
 //! Module dependency rules, one topic per child module.
 
+mod concurrency;
 mod domain;
 mod layers;
 mod obs_boundary;

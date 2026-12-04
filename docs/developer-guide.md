@@ -135,6 +135,13 @@ Avoid holding `std::sync::Mutex` guards across `.await`. The shared OBS client
 slot is intentionally locked briefly, cloned, and released before async work is
 spawned.
 
+Start controller work with `SessionScope::spawn` or `spawn_reserved`, so
+session retirement cancels and joins it, and publish a refusal with
+`EventSender::publish_refusal`. `architecture_tests/rules/concurrency.rs`
+counts every other Tokio spawn in `src/controller/` against exact ceilings,
+refuses Tokio spawns in every other layer, and lets only `app.rs`,
+`ui/background_io.rs` and `infra/perf.rs` start OS threads.
+
 ## Performance Measurement
 
 Measure before and after a performance change. The `perf-trace` Cargo feature

@@ -199,7 +199,16 @@ importing any other domain module. `rules/test_layout.rs` reads test files
 too: tests modules stay private, no module is mounted with `#[path]`, and a
 suite takes shared fixtures from its layer's `test_support` module, not from
 another module's tests (the suites that still do are held to a ratchet).
-`rules/state.rs` keeps
+`rules/concurrency.rs` keeps controller work on the session scope: a raw
+Tokio spawn (`tokio::spawn`, or `spawn` with one argument on a runtime
+handle) is allowed only in the task owners, `lifecycle.rs` (the scope
+itself), `session_controller.rs` (the tasks that create, replace and retire
+scopes) and `event_sender.rs` (refusals, which must outlive a retired scope),
+at their exact counts; `app_controller.rs` and `thumbnails.rs` hold one
+unscoped spawn each, a ratchet that only falls. No layer outside the
+controller spawns a Tokio task, only `app.rs`, `ui/background_io.rs` and
+`infra/perf.rs` start OS threads, and no module outside a controller names
+the modules under `controller/<name>/`. `rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer

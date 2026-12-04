@@ -22,6 +22,11 @@ pub(in crate::architecture_tests) enum Forbidden<'a> {
     /// A method call `receiver.name(..)` with exactly this method name,
     /// whatever the receiver's type. Paths never match.
     MethodCall(&'a str),
+    /// A method call `receiver.name(..)` with exactly this method name and
+    /// exactly `args` arguments, whatever the receiver's type. Paths never
+    /// match, and neither do macro tokens whose arguments are not Rust
+    /// expressions.
+    MethodCallWithArgs { name: &'a str, args: usize },
     /// A string literal whose value this predicate accepts. Paths never match.
     Literal(fn(&str) -> bool),
     /// `term` anywhere inside the arguments of a macro whose name, the last
@@ -63,12 +68,24 @@ impl<'a> Forbidden<'a> {
                         .map(String::as_str)
                         .eq(suffix)
             }
-            Self::MethodCall(_) | Self::Literal(_) | Self::InMacro { .. } => false,
+            Self::MethodCall(_)
+            | Self::MethodCallWithArgs { .. }
+            | Self::Literal(_)
+            | Self::InMacro { .. } => false,
         }
     }
 
-    pub(super) fn matches_method(self, method: &str) -> bool {
-        matches!(self, Self::MethodCall(name) if name == method)
+    /// Whether a call of `method` with `args` arguments matches; `None`
+    /// when the arguments could not be counted.
+    pub(super) fn matches_method(self, method: &str, args: Option<usize>) -> bool {
+        match self {
+            Self::MethodCall(name) => name == method,
+            Self::MethodCallWithArgs {
+                name,
+                args: expected,
+            } => name == method && args == Some(expected),
+            _ => false,
+        }
     }
 
     pub(super) fn matches_literal(self, value: &str) -> bool {

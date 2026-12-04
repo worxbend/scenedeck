@@ -36,8 +36,9 @@ Test-only fitness functions that run with `cargo test`.
   follows every `mod` declaration once and splits the files into production
   and test-only sources, `cfg.rs` decides which items are test-only,
   `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
-  `super::` resolved to `crate::` first), method calls (inside macro
-  arguments too) and string literals, optionally only inside named macros,
+  `super::` resolved to `crate::` first), method calls by name or by name
+  and argument count (inside macro arguments too) and string literals,
+  optionally only inside named macros,
   `test_layout.rs` reads every file, test-only items included, for tests
   modules that are not private, `#[path]` mounts and paths into another
   module's tests, `functions.rs` names every production function and
@@ -62,7 +63,12 @@ Test-only fitness functions that run with `cargo test`.
   `security.rs` keeps the keyring behind the credential store, limits `ObsPassword::expose`
   to the keyring adapter, the OBS handshake and the Settings password field,
   keeps it out of every formatting and logging macro, lets only `src/storage/`
-  write files and reads file contents only through `storage::small_file`.
+  write files and reads file contents only through `storage::small_file`;
+  `concurrency.rs` holds the controller's raw Tokio spawns (outside
+  `SessionScope`) to exact counts, keeps Tokio spawns out of every other
+  layer, lets only `app.rs`, `ui/background_io.rs` and `infra/perf.rs` start
+  OS threads, and keeps every module outside a controller from naming the
+  modules under `controller/<name>/`.
 - `fluent.rs`: every `fl!` call names a message in the English catalog and
   passes exactly the variables that message reads, in every locale that
   defines it; every shipped `.ftl` file parses.
