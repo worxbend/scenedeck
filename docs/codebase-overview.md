@@ -111,11 +111,18 @@ Application orchestration.
 - `session_controller.rs`: connection task ownership, reconnect replacement,
   graceful disconnect, and the injectable session-runner boundary.
 - `workspace.rs`: session-scoped workspace reads and explicit native
-  operations. Its loopback suites sit beside it (tests only):
-  `workspace/lifecycle_tests.rs`, `workspace/cancellation_tests.rs` (a
-  cancelled or collection-invalidated preflight never begins its write) and
-  `workspace/scene_activation_tests.rs` (Studio mode changes fence an obsolete
-  scene click).
+  operations. `workspace/audio_commands.rs` runs audio commands: one
+  single-worker queue per input audio setting, so writes for one setting
+  reach OBS one at a time in send order and a newer command replaces one
+  still waiting; at most `AUDIO_TASK_CAPACITY` workers run, and a cancel
+  drops waiting commands without freeing a running worker's place. Its
+  loopback suites sit beside it (tests only): `workspace/lifecycle_tests.rs`,
+  `workspace/cancellation_tests.rs` (a cancelled or collection-invalidated
+  preflight never begins its write), `workspace/audio_ordering_tests.rs`
+  (audio write order, the cap across a cancel, a read keeps queued audio, a
+  queued command follows a collection change)
+  and `workspace/scene_activation_tests.rs` (Studio mode changes fence an
+  obsolete scene click).
 - `runtime/budgets.rs`: the request and thumbnail deadlines and the session,
   journal, retirement and audio capacities. Components that share a limit
   import it from here.
@@ -176,7 +183,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `AudioMonitoring` mode, and the range-checked values a control carries for
   them: `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.
   `audio/command.rs`: `AudioCommand`, the audio controls an operator sends
-  for one input.
+  for one input, and `InputAudioSetting` (input plus `AudioSetting`), the
+  setting a command overwrites.
 - `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
   it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
   (a `u64` bitset, empty while disconnected).
@@ -381,9 +389,9 @@ OBS WebSocket integration.
 - `testing/stateful.rs` (tests only): `StatefulObs`, a two-scene loopback OBS
   whose replies follow the events a test emits. Tests drive it with typed
   `Request`, `Event`, `Scene` and `When` values: hold replies until released,
-  refuse requests, and count what arrived in a `RequestLog`
-  (`stateful/request_log.rs`). Controller tests use it so the wire JSON stays
-  in `src/obs/`.
+  refuse requests, and read back what arrived, with its request data, in a
+  `RequestLog` (`stateful/request_log.rs`). Controller tests use it so the
+  wire JSON stays in `src/obs/`.
 
 No other module should import `obws` directly.
 

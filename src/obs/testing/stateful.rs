@@ -576,7 +576,7 @@ impl Server {
     async fn receive(&mut self, socket: &mut MockSocket, frame: &Value) {
         let name = frame["d"]["requestType"].as_str().unwrap().to_owned();
         let nth = self.number_request(&name);
-        self.log.record(&name);
+        self.log.record(&name, frame);
         let request = Request::from_wire(&name);
         let response = wire::response(frame, &self.reply(request, nth, frame));
         let program = self.show.program;

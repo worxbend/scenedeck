@@ -56,7 +56,7 @@ const FUNCTION_LINE_CAP: usize = 80;
 const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("app.rs::run", 96),
     ("app.rs::show_persistence_close_failure", 86),
-    ("controller/app_controller.rs::AppController::handle", 99),
+    ("controller/app_controller.rs::AppController::handle", 98),
     (
         "controller/output_controller.rs::OutputController::set_output",
         116,
@@ -227,7 +227,7 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("controller/session_controller.rs", 510),
     ("controller/state/bookmarks.rs", 235),
     ("controller/thumbnails.rs", 362),
-    ("controller/workspace.rs", 392),
+    ("controller/workspace.rs", 343),
     ("domain/diagnostics/doctor.rs", 475),
     ("domain/diagnostics/health/audio_alerts.rs", 318),
     ("obs/mapper.rs", 374),

@@ -32,3 +32,40 @@ pub enum AudioCommand {
         tracks: AudioTracks,
     },
 }
+
+/// The audio setting a command writes, whatever value it carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AudioSetting {
+    Mute,
+    Volume,
+    Monitoring,
+    SyncOffset,
+    Balance,
+    Tracks,
+}
+
+/// One audio setting of one input. Commands for the same input audio setting
+/// overwrite each other in OBS, so only their order matters.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InputAudioSetting {
+    pub input: InputName,
+    pub setting: AudioSetting,
+}
+
+impl AudioCommand {
+    /// The input audio setting this command overwrites.
+    pub fn input_setting(&self) -> InputAudioSetting {
+        let (input, setting) = match self {
+            Self::Mute { input, .. } => (input, AudioSetting::Mute),
+            Self::Volume { input, .. } => (input, AudioSetting::Volume),
+            Self::Monitoring { input, .. } => (input, AudioSetting::Monitoring),
+            Self::SyncOffset { input, .. } => (input, AudioSetting::SyncOffset),
+            Self::Balance { input, .. } => (input, AudioSetting::Balance),
+            Self::Tracks { input, .. } => (input, AudioSetting::Tracks),
+        };
+        InputAudioSetting {
+            input: input.clone(),
+            setting,
+        }
+    }
+}

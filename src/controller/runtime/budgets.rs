@@ -16,5 +16,7 @@ pub(crate) const JOURNAL_CAPACITY: usize = 64;
 pub(crate) const TERMINAL_HISTORY: usize = 32;
 /// Optional commands one session runs at once; reserved work bypasses it.
 pub(crate) const TASK_CAPACITY: usize = 64;
-/// Audio commands in flight at once; more are refused, not queued.
+/// Audio workers running at once, one per input audio setting. A worker
+/// keeps its place until its task ends, even after a cancel; a command for
+/// another setting past this cap is refused, not queued.
 pub(crate) const AUDIO_TASK_CAPACITY: usize = 16;

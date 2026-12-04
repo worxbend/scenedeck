@@ -1,11 +1,12 @@
 //! Session-scoped reads and explicit native operations for the operating workspace.
 
 use crate::controller::event::AppEvent;
-use crate::controller::runtime::budgets::{AUDIO_TASK_CAPACITY, REQUEST_BUDGET};
+use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::workspace::request::{WorkspaceObservation, WorkspaceRequest};
 use crate::domain::{
+    audio::command::AudioCommand,
     control::ControlAction,
     program::command::ProgramCommand,
     workspace::{command::SourceCommand, source::InventoryReadWarning},
@@ -20,7 +21,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tokio::{runtime::Handle, task::JoinHandle};
 
+mod audio_commands;
 mod audio_presets;
+
+use audio_commands::{AudioCommandQueue, AudioJob, AudioWorker};
 
 struct WorkspaceJob {
     request: WorkspaceRequest,
@@ -39,7 +43,7 @@ pub(crate) struct WorkspaceController {
     slot: Arc<Mutex<Option<ObsClient>>>,
     task: Option<JoinHandle<()>>,
     media_task: Option<JoinHandle<()>>,
-    audio_tasks: Vec<JoinHandle<()>>,
+    audio_commands: AudioCommandQueue,
     preset_task: Option<JoinHandle<()>>,
     preset_cancellation: Arc<std::sync::atomic::AtomicU64>,
     queued: SingleFlight<WorkspaceJob>,
@@ -60,7 +64,7 @@ impl WorkspaceController {
             slot,
             task: None,
             media_task: None,
-            audio_tasks: Vec::new(),
+            audio_commands: AudioCommandQueue::default(),
             preset_task: None,
             preset_cancellation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             queued: SingleFlight::new(),
@@ -75,7 +79,7 @@ impl WorkspaceController {
         self.cancel();
         self.task = None;
         self.media_task = None;
-        self.audio_tasks.clear();
+        self.audio_commands = AudioCommandQueue::default();
         self.scope = scope;
         self.queued = SingleFlight::new();
     }
@@ -88,71 +92,31 @@ impl WorkspaceController {
         self.queued.discard_pending();
         // Keep already-dispatched reads alive to drain their protocol entries.
         // Session retirement, unlike UI cancellation, cancels the whole socket.
-        self.audio_tasks.clear();
+        self.audio_commands.discard_pending();
     }
 
-    pub fn audio(&mut self, scope: ScopeBinding, action: ControlAction) {
+    /// Sends `command` after the command its input audio setting is
+    /// already writing; see [`audio_commands`].
+    pub fn audio(&mut self, scope: ScopeBinding, command: AudioCommand) {
         if scope.collection.is_empty() {
             return;
         }
         let Some(client) = crate::infra::sync::lock_or_recover(self.slot.as_ref()).clone() else {
             return;
         };
-        self.audio_tasks.retain(|task| !task.is_finished());
-        if self.audio_tasks.len() >= AUDIO_TASK_CAPACITY {
-            tracing::warn!("audio command admission full");
-            return;
-        }
-        let cancellation = self.cancellation.clone();
-        let ticket = cancellation.load(std::sync::atomic::Ordering::Acquire);
-        let tx = self.tx.scoped(&self.scope);
-        if let Some(task) = self.scope.spawn(&self.runtime, async move {
-            let evidence = match tx.operation(
-                super::lifecycle::OperationKind::Audio,
-                client.endpoint().into(),
-            ) {
-                Ok(evidence) => evidence,
-                // Same policy as the task cap above: an audio command is
-                // dropped with a warning, not reported to the operator.
-                Err(super::lifecycle::AdmissionRefused::JournalFull) => {
-                    tracing::warn!("audio command admission refused (journal full)");
-                    return;
-                }
-                Err(super::lifecycle::AdmissionRefused::Inactive) => return,
-            };
-            let operation = async {
-                validate_scope(&client, &scope).await?;
-                if cancellation.load(std::sync::atomic::Ordering::Acquire) != ticket
-                    || !tx.accepts_current_scope()
-                {
-                    return Ok(());
-                }
-                client
-                    .execute_control_if(&action, &|| {
-                        let valid = cancellation.load(std::sync::atomic::Ordering::Acquire)
-                            == ticket
-                            && tx.accepts_current_scope();
-                        if valid {
-                            evidence.dispatch();
-                        }
-                        valid
-                    })
-                    .await
-                    .map_err(|error| error.user_message())
-            };
-            let result = bounded_workspace_read(&client, operation).await;
-            if result.is_ok() {
-                evidence.acknowledge();
-            }
-            evidence.finish(result.clone());
-            if let Err(error) = result {
-                if cancellation.load(std::sync::atomic::Ordering::Acquire) == ticket {
-                    let _ = tx.send(AppEvent::WorkspaceAudioFailed(error)).await;
-                }
-            }
-        }) {
-            self.audio_tasks.push(task);
-        }
+        let job = AudioJob {
+            command,
+            scope,
+            ticket: self.cancellation.load(std::sync::atomic::Ordering::Acquire),
+            tx: self.tx.scoped(&self.scope),
+        };
+        let worker = AudioWorker {
+            client,
+            cancellation: self.cancellation.clone(),
+        };
+        let (runtime, session) = (&self.runtime, &self.scope);
+        self.audio_commands
+            .offer(job, |jobs| session.spawn(runtime, worker.drain(jobs)));
     }
 
     pub fn media(&mut self, request: WorkspaceRequest) {
@@ -546,6 +510,9 @@ async fn read_observation(
 }
 
 #[cfg(test)]
+mod audio_ordering_tests;
+
+#[cfg(test)]
 mod cancellation_tests;
 
 #[cfg(test)]
@@ -805,14 +772,13 @@ mod tests {
         let (mut controller, _) = controller(&mock.client);
         controller.audio(
             scope(&mock.client),
-            ControlAction::Audio(AudioCommand::Mute {
+            AudioCommand::Mute {
                 input: "Mic".into(),
                 muted: true,
-            }),
+            },
         );
         mock.collection_started.await.unwrap();
         controller.cancel();
-        assert!(controller.audio_tasks.is_empty());
         mock.release_collection.send(()).unwrap();
         timeout(Duration::from_secs(2), mock.client.get_version())
             .await
@@ -832,20 +798,16 @@ mod tests {
         assert!(controller.task.is_none());
         controller.audio(
             scope(&mock.client),
-            ControlAction::Audio(AudioCommand::Mute {
+            AudioCommand::Mute {
                 input: "Mic".into(),
                 muted: true,
-            }),
+            },
         );
         mock.collection_started.await.unwrap();
         mock.release_collection.send(()).unwrap();
-        timeout(
-            Duration::from_secs(2),
-            controller.audio_tasks.pop().unwrap(),
-        )
-        .await
-        .unwrap()
-        .unwrap();
+        timeout(Duration::from_secs(2), controller.scope.quiesce())
+            .await
+            .unwrap();
         assert!(
             events.try_recv().is_err(),
             "audio operation unexpectedly failed"
@@ -900,49 +862,5 @@ mod tests {
             assert_eq!(sequence, expected);
             assert_eq!(result.unwrap_err(), "Not connected to OBS");
         }
-    }
-
-    #[tokio::test]
-    async fn a_workspace_read_does_not_cancel_in_flight_audio_work() {
-        let (tx, events) = mpsc::sync_channel(8);
-        let mut controller =
-            WorkspaceController::new(Handle::current(), tx, Arc::new(Mutex::new(None)));
-        let (release, blocked) = oneshot::channel();
-        controller.audio_tasks.push(tokio::spawn(async move {
-            blocked.await.unwrap();
-        }));
-        controller.request(
-            WorkspaceRequest {
-                operator_reads: Vec::new(),
-                target_uuid: None,
-                result_id: None,
-                epoch: 1,
-                sequence: 1,
-                scope: ScopeBinding::default(),
-                scene: None,
-                input: None,
-                screenshot: false,
-                include_sources: false,
-            },
-            None,
-            None,
-        );
-        timeout(Duration::from_secs(2), controller.task.take().unwrap())
-            .await
-            .unwrap()
-            .unwrap();
-        assert!(matches!(
-            events.try_recv().unwrap(),
-            AppEvent::WorkspaceLoaded { action: false, .. }
-        ));
-        assert_eq!(controller.audio_tasks.len(), 1);
-        release.send(()).unwrap();
-        timeout(
-            Duration::from_secs(2),
-            controller.audio_tasks.pop().unwrap(),
-        )
-        .await
-        .unwrap()
-        .unwrap();
     }
 }

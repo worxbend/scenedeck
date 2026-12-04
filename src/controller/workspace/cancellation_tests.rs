@@ -9,7 +9,7 @@ use tokio::runtime::Handle;
 use super::WorkspaceController;
 use crate::controller::lifecycle::SessionScope;
 use crate::controller::test_support::events::TEST_DEADLINE;
-use crate::controller::test_support::workspace::{binding, request};
+use crate::controller::test_support::workspace::request;
 use crate::domain::control::ControlAction;
 use crate::domain::workspace::command::SourceCommand;
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
@@ -65,12 +65,13 @@ async fn cancelled_or_collection_invalidated_media_preflight_never_begins_cursor
         let (tx, _rx) = mpsc::sync_channel(32);
         let mut workspace = WorkspaceController::new(Handle::current(), tx, slot);
         workspace.set_scope(scope.clone());
-        workspace.audio(
-            binding(&mock.client),
-            ControlAction::Source(SourceCommand::SeekMedia {
+        workspace.request(
+            request(&mock.client),
+            Some(ControlAction::Source(SourceCommand::SeekMedia {
                 input: "Media".into(),
                 position_ms: 500,
-            }),
+            })),
+            None,
         );
         mock.wait(Request::GetMediaInputStatus, 1).await;
         if cancel_ui {

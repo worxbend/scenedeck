@@ -173,7 +173,7 @@ impl AppController {
                 muted,
             } => {
                 self.workspace
-                    .audio(scope, AudioCommand::Mute { input, muted }.into());
+                    .audio(scope, AudioCommand::Mute { input, muted });
             }
 
             AppCommand::SetInputVolume {
@@ -191,8 +191,7 @@ impl AppController {
                     AudioCommand::Volume {
                         input,
                         db: crate::domain::audio::gain::VolumeDb::clamped(db),
-                    }
-                    .into(),
+                    },
                 );
             }
             AppCommand::RefreshMixerSceneAudio(scene) => self.refresh_mixer_scene_audio(scene),

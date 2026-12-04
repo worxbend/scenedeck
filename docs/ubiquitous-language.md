@@ -107,6 +107,15 @@ in `domain::audio::gain`. `AudioInput.volume_mul`/`volume_db` and the
 debouncer still hold plain `f64`.
 _Avoid_: volume (bare), when it is unclear which scale is meant.
 
+**Input audio setting**:
+One audio setting of one input: its mute, volume, monitoring, sync offset,
+balance or tracks. Commands for the same input audio setting overwrite each
+other in OBS, so SceneDeck sends them one at a time, in send order, and a
+newer command replaces one still waiting. Commands for different settings
+never replace each other.
+Code: `InputAudioSetting` and `AudioSetting` in `domain::audio::command`.
+_Avoid_: audio property, audio key.
+
 **Audio monitoring**:
 Where OBS plays an input for the operator to hear: off, monitor only, or
 monitor and output.
