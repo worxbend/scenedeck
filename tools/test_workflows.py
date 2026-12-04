@@ -268,6 +268,15 @@ class WorkflowContracts(unittest.TestCase):
         self.assertLess(strip, upload)
         self.assertNotIn("continue-on-error", steps[checked])
 
+    def test_every_resource_build_installs_xmllint(self):
+        # glib-compile-resources needs xmllint for xml-stripblanks; build.rs refuses to build without it.
+        self.assertIn('preprocess="xml-stripblanks"', (ROOT / "resources/scenedeck.gresource.xml").read_text())
+        for name, job in [("ci.yml", "rust"), ("release.yml", "build-linux")]:
+            commands = "\n".join(step.get("run", "") for step in workflow(name)["jobs"][job]["steps"])
+            self.assertIn("libxml2-utils", commands, f"{name}:{job}")
+        recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
+        self.assertIn("libxml2-utils", recipe["parts"]["scenedeck"]["build-packages"])
+
     def test_dependabot_monitors_site_tools_and_composite_actions(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
         actions = next(entry for entry in config["updates"] if entry["package-ecosystem"] == "github-actions")

@@ -54,7 +54,8 @@ for capabilities, freshness rules and feature limits.
 - Linux desktop with GTK 4.10 or newer and libadwaita 1.4 or newer.
 - OBS Studio with WebSocket enabled.
 - Rust stable toolchain for development builds.
-- `glib-compile-resources`, usually provided by GLib development packages.
+- `glib-compile-resources` (`libglib2.0-bin`) and `xmllint` (`libxml2-utils`)
+  to embed the GTK resources.
 - Secret Service compatible keyring for storing OBS passwords.
 
 OBS Studio 28 and newer includes the WebSocket server. The default SceneDeck

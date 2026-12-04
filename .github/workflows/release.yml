@@ -115,6 +115,7 @@ jobs:
             libglib2.0-dev \
             libgtk-4-dev \
             librsvg2-bin \
+            libxml2-utils \
             ostree \
             patchelf \
             pkg-config \

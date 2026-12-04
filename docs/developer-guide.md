@@ -10,7 +10,9 @@ Install:
 - The Rust toolchain pinned in `rust-toolchain.toml`.
 - GTK4 4.10+ development libraries.
 - libadwaita 1.4+ and D-Bus development libraries.
-- GLib tools, including `glib-compile-resources`.
+- GLib tools, including `glib-compile-resources`, and `xmllint` (Debian and
+  Ubuntu: `libglib2.0-bin`, `libxml2-utils`). The build fails when the
+  resource manifest asks for `xml-stripblanks` and `xmllint` is missing.
 - OBS Studio for manual integration testing.
 
 Build and run:
@@ -278,9 +280,10 @@ Add a new page:
 Add a symbolic icon:
 
 1. Place the SVG under `resources/icons/`.
-2. Add it to `resources/scenedeck.gresource.xml`.
-3. Add a `cargo:rerun-if-changed` line in `build.rs` if needed.
-4. Use the icon name without `.svg` in GTK.
+2. Add it to `resources/scenedeck.gresource.xml`. `build.rs` asks
+   `glib-compile-resources` for the manifest's files, so Cargo rebuilds when
+   any of them changes.
+3. Use the icon name without `.svg` in GTK.
 
 Add a built-in theme:
 

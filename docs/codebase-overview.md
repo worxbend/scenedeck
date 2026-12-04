@@ -554,8 +554,10 @@ GTK and libadwaita UI.
 under `assets/`, including the installable app icon and wider logo/wordmark.
 
 `resources/scenedeck.gresource.xml` declares embedded GTK resources.
-`build.rs` runs `glib-compile-resources` and rebuilds resources when declared
-files change.
+`build.rs` runs `glib-compile-resources`, and Cargo reruns it when the
+manifest or any file it lists changes. The build fails when
+`xml-stripblanks` is requested and `xmllint` is missing, so the embedded bytes
+never depend on the host.
 
 ## Local Data Files
 

@@ -261,6 +261,26 @@ pub(crate) use native_test;
 mod tests {
     use gtk4::prelude::*;
 
+    /// The icon theme finds the app icon only at this path, which the
+    /// manifest's alias sets independently of where the source SVG lives.
+    #[test]
+    fn the_app_icon_is_embedded_where_the_icon_theme_looks() {
+        gio::resources_register_include!("scenedeck.gresource")
+            .expect("SceneDeck resources should be compiled into the binary");
+        let path = format!(
+            "{}/scalable/apps/{}.svg",
+            super::ICON_RESOURCE_PATH,
+            crate::app_info::APP_ID
+        );
+        let icon = gio::resources_lookup_data(&path, gio::ResourceLookupFlags::NONE)
+            .unwrap_or_else(|error| panic!("{path} is not embedded: {error}"));
+        // xml-stripblanks prepends an XML declaration, so the root is not at byte 0.
+        assert!(
+            icon.windows(4).any(|tag| tag == b"<svg"),
+            "{path} is not an SVG"
+        );
+    }
+
     #[test]
     #[ignore = "requires a native GTK display"]
     fn native_rebuildable_page_releases_root_even_with_refresher_alive() {
