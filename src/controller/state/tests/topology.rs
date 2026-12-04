@@ -47,6 +47,24 @@ fn program_change_moves_previous_and_invalidates_scene_audio() {
 }
 
 #[test]
+fn an_empty_scene_list_counts_as_observed_until_the_session_or_collection_resets() {
+    for retire_session in [false, true] {
+        let mut state = app_state();
+        assert!(!state.scene_inventory_observed(), "nothing read yet");
+
+        state.apply_scene_inventory(SceneInventory::default());
+        assert!(state.scene_inventory_observed());
+
+        if retire_session {
+            state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
+        } else {
+            state.invalidate_collection_runtime(Now::fixture(0));
+        }
+        assert!(!state.scene_inventory_observed());
+    }
+}
+
+#[test]
 fn topology_missing_is_distinct_from_a_successful_empty_observation() {
     let mut state = app_state();
     assert_eq!(state.topology_status, TopologyStatus::Missing);

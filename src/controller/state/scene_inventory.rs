@@ -1,8 +1,9 @@
 //! The scene list OBS reported for the bound collection.
 
-use super::AppState;
+use super::{AppState, TopologyStatus};
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::program::scene::SceneInventory;
+use crate::domain::program::{graph::SceneGraph, scene::SceneInventory};
+use crate::domain::revision::Revision;
 
 pub(super) fn previous_scene_for_inventory_update(
     old_current: Option<&str>,
@@ -28,5 +29,22 @@ impl AppState {
             self.invalidate_active_audio();
         }
         self.scene_inventory = inventory;
+        self.scene_inventory_observed = true;
+    }
+
+    /// Whether OBS reported the bound collection's scene list yet. Until it
+    /// has, an empty `scene_inventory` means "not read", not "no scenes".
+    pub fn scene_inventory_observed(&self) -> bool {
+        self.scene_inventory_observed
+    }
+
+    /// Forget the retired collection's scene list, the evidence it was read
+    /// and the topology read from it.
+    pub(super) fn forget_scene_list(&mut self) {
+        self.scene_inventory = SceneInventory::default();
+        self.scene_inventory_observed = false;
+        self.scene_graph = SceneGraph::default();
+        self.topology_status = TopologyStatus::Missing;
+        self.topology_revision = Revision::default();
     }
 }

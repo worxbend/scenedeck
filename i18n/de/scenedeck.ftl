@@ -147,6 +147,10 @@ graph-edge-summary-count = { $label } { $count }
 ## Page chrome / empty state
 mixer-empty-title = Keine Mixer-Daten
 mixer-empty-description = Mit OBS verbinden, um Szenen und Audioquellen zu laden.
+mixer-scenes-loading-title = Szenen werden geladen
+mixer-scenes-loading-description = Warten, bis OBS die Szenen dieser Sammlung meldet.
+mixer-no-scenes-title = Keine Szenen
+mixer-no-scenes-description = Diese OBS-Szenensammlung enthält keine Szenen. Erstellen Sie eine Szene in OBS, um ihr Audio zu mischen.
 mixer-page-title = Mixer
 mixer-controls-title = Mixer-Steuerung
 mixer-summary-title = Aktuelle Mixer-Quelle

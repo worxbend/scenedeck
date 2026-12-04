@@ -179,6 +179,45 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
 
 #[test]
 #[ignore = "requires a native GTK display"]
+fn native_connected_mixer_with_no_scenes_says_so_instead_of_asking_to_connect() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+        nav.state.borrow_mut().obs_status =
+            crate::domain::connection::status::ObsStatus::Connected {
+                obs_version: "fixture".into(),
+            };
+        let (page, refresh, _handle) = build(nav.clone());
+        let shown = || {
+            let status = page.first_child().and_downcast::<adw::StatusPage>()?;
+            Some((
+                status.title().to_string(),
+                status.description()?.to_string(),
+            ))
+        };
+        assert_eq!(
+            shown().map(|(title, _)| title),
+            Some(fl!(LANGUAGE_LOADER, "mixer-scenes-loading-title")),
+            "connected before the scene list arrives"
+        );
+
+        nav.state
+            .borrow_mut()
+            .apply_scene_inventory(SceneInventory::default());
+        refresh();
+
+        assert_eq!(
+            shown(),
+            Some((
+                fl!(LANGUAGE_LOADER, "mixer-no-scenes-title"),
+                fl!(LANGUAGE_LOADER, "mixer-no-scenes-description"),
+            )),
+            "connected to a collection OBS reported empty"
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
 fn native_inspected_scene_without_snapshot_issues_one_request_without_borrowing_state_twice() {
     crate::ui::native_test!(|| {
         for mode in [MixerMode::SelectedScene, MixerMode::PinnedScene] {

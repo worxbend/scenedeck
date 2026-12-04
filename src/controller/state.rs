@@ -328,6 +328,8 @@ pub struct AppState {
     pub current_page: Page,
     pub obs_status: ObsStatus,
     pub scene_inventory: SceneInventory,
+    /// OBS reported the bound collection's scene list, even an empty one.
+    scene_inventory_observed: bool,
     pub scene_graph: SceneGraph,
     pub topology_status: TopologyStatus,
     topology_revision: Revision,
@@ -392,6 +394,7 @@ impl AppState {
             current_page: Page::Live,
             obs_status: ObsStatus::Disconnected,
             scene_inventory: SceneInventory::default(),
+            scene_inventory_observed: false,
             scene_graph: SceneGraph::default(),
             topology_status: TopologyStatus::Missing,
             topology_revision: Revision::default(),
@@ -667,10 +670,7 @@ impl AppState {
         self.collect_report(now);
         self.invalidate_registry_selection();
         self.workspace.invalidate(now.unix_ms);
-        self.scene_inventory = SceneInventory::default();
-        self.scene_graph = SceneGraph::default();
-        self.topology_status = TopologyStatus::Missing;
-        self.topology_revision = Revision::default();
+        self.forget_scene_list();
         self.scene_collections.current = None;
         self.invalidate_active_audio();
         self.observations = super::observations::Observations::default();

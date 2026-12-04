@@ -153,6 +153,10 @@ graph-edge-summary-count = { $label } { $count }
 ## Page chrome / empty state
 mixer-empty-title = Немає даних мікшера
 mixer-empty-description = Підключіться до OBS, щоб завантажити сцени та аудіоджерела.
+mixer-scenes-loading-title = Завантаження сцен
+mixer-scenes-loading-description = Очікування, поки OBS повідомить сцени цієї колекції.
+mixer-no-scenes-title = Немає сцен
+mixer-no-scenes-description = У цій колекції OBS немає сцен. Створіть сцену в OBS, щоб мікшувати її аудіо.
 mixer-page-title = Мікшер
 mixer-controls-title = Керування мікшером
 mixer-summary-title = Поточне джерело мікшера

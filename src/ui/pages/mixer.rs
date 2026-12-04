@@ -25,7 +25,7 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
-use crate::ui::presenters::audio::fader_level_text;
+use crate::ui::presenters::audio::{fader_level_text, no_scenes_notice};
 use crate::ui::widgets::{audio_card, status_page::status_page};
 use crate::ui::{index_of, insert_compact_flow_child, markup, string_list};
 
@@ -211,7 +211,7 @@ fn mixer_structure(state: &crate::controller::state::AppState) -> String {
             state.show_registry.status.clone()
         ),
         state.workflow_scope(),
-        state.obs_status,
+        (&state.obs_status, state.scene_inventory_observed()),
         (
             state.config.language,
             state
@@ -399,11 +399,8 @@ fn populate(root: &GtkBox, nav: &NavigationContext, refresh_tracker: &MixerRefre
         refresh_tracker.groups.borrow_mut().clear();
         *refresh_tracker.controls_signature.borrow_mut() = Some(controls_key);
         if inventory.scenes.is_empty() {
-            root.append(&status_page(
-                "audio-volume-high-symbolic",
-                &fl!(LANGUAGE_LOADER, "mixer-empty-title"),
-                &fl!(LANGUAGE_LOADER, "mixer-empty-description"),
-            ));
+            let notice = no_scenes_notice(&state.obs_status, state.scene_inventory_observed());
+            append_mixer_status(root, notice.icon_name, &notice.title, &notice.description);
             return;
         }
 

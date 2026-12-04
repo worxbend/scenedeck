@@ -7,6 +7,7 @@ use crate::fl;
 
 use crate::controller::state::ActiveAudioStatus;
 use crate::domain::audio::{gain::VolumeDb, input::AudioSourceScope};
+use crate::domain::connection::status::ObsStatus;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// Text the Live page shows in place of the active scene's audio cards until
@@ -20,6 +21,39 @@ pub(crate) fn active_audio_notice(status: &ActiveAudioStatus) -> Option<String> 
             error.message
         )),
         _ => Some(fl!(LANGUAGE_LOADER, "mixer-loading-title")),
+    }
+}
+
+/// The full-page notice the Mixer page shows while it has no scene to mix.
+pub(crate) struct NoScenesNotice {
+    pub(crate) icon_name: &'static str,
+    pub(crate) title: String,
+    pub(crate) description: String,
+}
+
+/// Why the Mixer has no scene: offline, still reading the scene list, or
+/// connected to a collection OBS reported empty. Only the last is "no scenes".
+/// `scene_list_observed` is whether OBS reported the bound collection's
+/// scene list yet.
+pub(crate) fn no_scenes_notice(status: &ObsStatus, scene_list_observed: bool) -> NoScenesNotice {
+    if !status.is_connected() {
+        NoScenesNotice {
+            icon_name: "audio-volume-high-symbolic",
+            title: fl!(LANGUAGE_LOADER, "mixer-empty-title"),
+            description: fl!(LANGUAGE_LOADER, "mixer-empty-description"),
+        }
+    } else if !scene_list_observed {
+        NoScenesNotice {
+            icon_name: "view-refresh-symbolic",
+            title: fl!(LANGUAGE_LOADER, "mixer-scenes-loading-title"),
+            description: fl!(LANGUAGE_LOADER, "mixer-scenes-loading-description"),
+        }
+    } else {
+        NoScenesNotice {
+            icon_name: "audio-volume-high-symbolic",
+            title: fl!(LANGUAGE_LOADER, "mixer-no-scenes-title"),
+            description: fl!(LANGUAGE_LOADER, "mixer-no-scenes-description"),
+        }
     }
 }
 
@@ -67,6 +101,42 @@ mod tests {
         assert_eq!(
             active_audio_notice(&failed).as_deref(),
             Some("Mixer Audio Unavailable: input list timed out")
+        );
+    }
+
+    fn connected() -> ObsStatus {
+        ObsStatus::Connected {
+            obs_version: "fixture".into(),
+        }
+    }
+
+    #[test]
+    fn no_scenes_notice_asks_to_connect_while_offline() {
+        let notice = no_scenes_notice(&ObsStatus::Disconnected, true);
+
+        assert_eq!(notice.title, "No Mixer Data");
+        assert_eq!(
+            notice.description,
+            "Connect to OBS to load scenes and audio sources."
+        );
+    }
+
+    #[test]
+    fn no_scenes_notice_waits_while_connected_before_the_scene_list_arrives() {
+        let notice = no_scenes_notice(&connected(), false);
+
+        assert_eq!(notice.icon_name, "view-refresh-symbolic");
+        assert_eq!(notice.title, "Loading Scenes");
+    }
+
+    #[test]
+    fn no_scenes_notice_names_an_empty_collection_once_obs_reported_it() {
+        let notice = no_scenes_notice(&connected(), true);
+
+        assert_eq!(notice.title, "No Scenes");
+        assert_eq!(
+            notice.description,
+            "OBS has no scenes in this collection. Create a scene in OBS to mix its audio."
         );
     }
 

@@ -102,6 +102,8 @@ Application orchestration.
   of live state at the caller's `now` that operator actions resolve against.
 - `state/scene_inventory.rs`: `AppState::apply_scene_inventory`, the scene
   list OBS reported for the bound collection and the Previous scene it keeps.
+  `scene_inventory_observed` tells an empty list OBS reported apart from one
+  not read yet; a session or collection reset forgets both.
 - `state/topology.rs`: `TopologyStatus` and the reducers that mark the
   bound collection's scene graph loading, ready or failed.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
