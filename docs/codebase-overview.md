@@ -98,7 +98,7 @@ Application orchestration.
   titles, and `Page::ALL`, the one ordered page list the sidebar and the
   command palette derive from.
 - `state/action_context.rs`: `AppState::resolution_context`, the domain view
-  of live state that operator actions resolve against.
+  of live state at the caller's `now` that operator actions resolve against.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
 - `app_controller.rs`: top-level command routing and small per-command task

@@ -33,8 +33,9 @@ async fn queued_scene_activation_rejects_authoritative_mode_change_during_collec
     let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
     snapshot.studio.enabled = Some(false);
     cached.snapshot = Some(snapshot);
-    cached.observed_at = Some(std::time::Instant::now());
-    let action = cached.scene_action(&"B".into()).unwrap();
+    let now = std::time::Instant::now();
+    cached.observed_at = Some(now);
+    let action = cached.scene_action(&"B".into(), now).unwrap();
     workspace.request(request(&mock.client), Some(action), None);
     mock.wait(Request::GetSceneCollectionList, 1).await;
     mock.emit(Event::StudioModeChanged(true)).await;

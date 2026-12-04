@@ -165,7 +165,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
         }
         crate::ui::workspace::refresh(&nav);
         assert!(nav.state.borrow().workspace.loading);
-        assert!(nav.state.borrow().workspace.can_control());
+        assert!(nav.state.borrow().workspace.can_control(Instant::now()));
         crate::ui::pages::live::rebuild_scene_cards(&live, &inventory, &nav);
         assert!(
             card.is_sensitive(),
@@ -249,7 +249,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             nav.state
                 .borrow()
                 .workspace
-                .scene_action(&"Main".into())
+                .scene_action(&"Main".into(), Instant::now())
                 .is_none(),
             "Studio mode acknowledgement is not a mode observation"
         );
@@ -262,7 +262,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
         crate::ui::workspace::refresh(&nav);
         assert!(nav.state.borrow().workspace.observed_at.is_none());
         assert!(
-            !nav.state.borrow().workspace.can_control(),
+            !nav.state.borrow().workspace.can_control(Instant::now()),
             "invalidated data became writable while reloading"
         );
         nav.state.borrow_mut().workspace.invalidate(0);

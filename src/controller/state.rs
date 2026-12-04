@@ -141,7 +141,7 @@ impl WorkspaceState {
         self.operator_inspections.retain(|(id, _)| *id != token);
     }
 
-    pub fn toggle_value(&self, toggle: GlobalToggle) -> Option<bool> {
+    pub fn toggle_value(&self, toggle: GlobalToggle, now: Instant) -> Option<bool> {
         let observed = match toggle {
             GlobalToggle::StudioMode => self
                 .scene_control_observation
@@ -149,10 +149,10 @@ impl WorkspaceState {
             GlobalToggle::VirtualCamera => self.virtual_camera_observation,
         };
         if let Some((value, at)) = observed {
-            return is_fresh(at.elapsed()).then_some(value).flatten();
+            return value.filter(|_| is_fresh(at, now));
         }
         // Initial snapshots also support callers before the first GTK refresh.
-        if !self.can_control() {
+        if !self.can_control(now) {
             return None;
         }
         match toggle {
@@ -212,29 +212,27 @@ impl WorkspaceState {
         self.touch();
     }
 
-    pub fn can_control(&self) -> bool {
+    pub fn can_control(&self, now: Instant) -> bool {
         // A background read does not invalidate a recent observation. A mutation
         // may supersede that read; epoch/sequence fencing rejects its late reply.
         !self.pending
             && !self.dirty
             && self.error.is_none()
-            && self
-                .observed_at
-                .is_some_and(|time| is_fresh(time.elapsed()))
+            && self.observed_at.is_some_and(|time| is_fresh(time, now))
     }
-    pub fn scene_action(&self, scene: &SceneName) -> Option<ControlAction> {
+    pub fn scene_action(&self, scene: &SceneName, now: Instant) -> Option<ControlAction> {
         Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: scene.clone(),
-            studio_enabled: self.scene_studio_mode()?,
+            studio_enabled: self.scene_studio_mode(now)?,
         }))
     }
     /// Studio Mode, while the scene-control observation can be trusted.
-    pub fn scene_studio_mode(&self) -> Option<bool> {
+    pub fn scene_studio_mode(&self, now: Instant) -> Option<bool> {
         let Some((enabled, observed_at)) = self.scene_control_observation else {
             let studio = &self.snapshot.as_ref()?.studio;
-            return studio.enabled.filter(|_| self.can_control());
+            return studio.enabled.filter(|_| self.can_control(now));
         };
-        let trusted = is_fresh(observed_at.elapsed())
+        let trusted = is_fresh(observed_at, now)
             && self.error.is_none()
             && !(self.pending && self.pending_scene.is_none());
         trusted.then_some(enabled)
@@ -834,7 +832,7 @@ impl AppState {
         let scope = self.audio_health_scope();
         let inputs = self
             .workspace
-            .can_control()
+            .can_control(now)
             .then_some(())
             .and(self.workspace.input_catalog.as_ref())
             .and_then(|inputs| inputs.as_ref().ok())

@@ -230,11 +230,11 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
             if let (Some(dialog), Some(start)) = (dialog.upgrade(), &start) {
                 dialog.set_response_enabled("continue", start.valid());
             }
-            let state = nav.state.borrow();
+            let (state, now) = (nav.state.borrow(), Instant::now());
             let connected = owner.as_ref().is_some_and(|owner| owner.matches(&state));
             refresh_button.set_sensitive(connected);
             if let Some(configure) = configure.upgrade() {
-                configure.set_sensitive(connected && state.workspace.can_control());
+                configure.set_sensitive(connected && state.workspace.can_control(now));
             }
             let plan = owner
                 .as_ref()
@@ -245,7 +245,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 .as_ref()
                 .is_none_or(|run| run.epoch != state.workspace.epoch.get() || run.plan != plan)
             {
-                let review = Rc::new(RefCell::new(PreflightReview::new(&plan, Instant::now())));
+                let review = Rc::new(RefCell::new(PreflightReview::new(&plan, now)));
                 super::clear_children(&manual);
                 for (index, item) in plan.manual_items.iter().enumerate() {
                     let check = CheckButton::new();
@@ -283,7 +283,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 &plan,
                 PreflightSnapshot {
                     connected,
-                    fresh: state.workspace.can_control(),
+                    fresh: state.workspace.can_control(now),
                     collection: state.scene_collections.current.as_deref(),
                     scenes: state
                         .workspace
@@ -304,7 +304,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                         .and_then(|stats| stats.disk_space_mb)
                         .zip(state.obs_stats_observed_at),
                 },
-                Instant::now(),
+                now,
             );
             summary.set_text(&if review.ready(&report) {
                 fl!(LANGUAGE_LOADER, "preflight-ready")

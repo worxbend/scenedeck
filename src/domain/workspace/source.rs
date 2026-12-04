@@ -1,7 +1,7 @@
 //! The operating view's source inventory: scene items, the inspected source's
 //! detail, and how long an observation may steer a control.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::domain::audio::settings::AudioSettings;
 use crate::domain::kernel::identity::{InputName, SceneName};
@@ -10,9 +10,11 @@ use crate::domain::program::studio::StudioState;
 /// How long an observed control value may steer a toggle or a scene action.
 pub const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
 
-/// Ages compare in whole seconds, so up to 30.999 s still counts as fresh.
-pub fn is_fresh(age: Duration) -> bool {
-    age.as_secs() <= CONTROL_FRESHNESS.as_secs()
+/// Whether a value observed at `observed_at` may still steer a control at
+/// `now`. Ages compare in whole seconds, so up to 30.999 s still counts as
+/// fresh; a `now` before the observation counts as age zero.
+pub fn is_fresh(observed_at: Instant, now: Instant) -> bool {
+    now.saturating_duration_since(observed_at).as_secs() <= CONTROL_FRESHNESS.as_secs()
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -120,8 +122,15 @@ mod tests {
 
     #[test]
     fn control_freshness_truncates_to_whole_seconds() {
-        assert!(is_fresh(Duration::ZERO));
-        assert!(is_fresh(Duration::from_millis(30_999)));
-        assert!(!is_fresh(Duration::from_secs(31)));
+        let observed = Instant::now();
+        assert!(is_fresh(observed, observed));
+        assert!(is_fresh(observed, observed + Duration::from_millis(30_999)));
+        assert!(!is_fresh(observed, observed + Duration::from_secs(31)));
+    }
+
+    #[test]
+    fn a_now_before_the_observation_counts_as_age_zero() {
+        let observed = Instant::now() + Duration::from_secs(60);
+        assert!(is_fresh(observed, observed - Duration::from_secs(60)));
     }
 }

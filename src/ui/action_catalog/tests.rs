@@ -108,7 +108,7 @@ fn scene() -> OperatorAction {
 fn search_includes_tags_and_hidden_scenes_and_navigation_works_offline() {
     let mut state = connected();
     state.registry.scene_filter.query = "no match".into();
-    let filtered: Vec<_> = entries(&state)
+    let filtered: Vec<_> = entries(&state, Instant::now())
         .into_iter()
         .filter(|e| e.matches("INTERVIEW camera"))
         .collect();
@@ -117,7 +117,7 @@ fn search_includes_tags_and_hidden_scenes_and_navigation_works_offline() {
     assert!(filtered[0].label.contains("<b>One</b>"));
     assert!(!filtered[0].matches("interview missing"));
     state.obs_status = ObsStatus::Disconnected;
-    for entry in entries(&state) {
+    for entry in entries(&state, Instant::now()) {
         assert_eq!(
             entry.available,
             matches!(
@@ -160,9 +160,12 @@ fn entries_offer_the_controls_observed_inputs_support_on_any_page() {
         },
     ] {
         assert!(
-            entries(&state).iter().any(|entry| entry.action
-                == CatalogAction::Operator(action.clone())
-                && entry.available),
+            entries(&state, Instant::now())
+                .iter()
+                .any(
+                    |entry| entry.action == CatalogAction::Operator(action.clone())
+                        && entry.available
+                ),
             "{action:?}"
         );
     }
@@ -175,7 +178,7 @@ fn entries_offer_the_controls_observed_inputs_support_on_any_page() {
 fn binding_entries_add_toggles_and_the_opposite_explicit_values() {
     let state = connected();
     let target = state.workspace.operator_inputs[0].target.clone();
-    let choices = binding_entries(&state);
+    let choices = binding_entries(&state, Instant::now());
     for action in [
         OperatorAction::ToggleMuted {
             target: target.clone(),
@@ -211,17 +214,17 @@ fn pins_render_the_observed_state_of_the_current_app_state() {
         muted: true,
     };
     assert_eq!(
-        observed_label(&state, &mute),
+        observed_label(&state, &mute, Instant::now()),
         Some(fl!(LANGUAGE_LOADER, "quick-unmuted"))
     );
     state.workspace.snapshot.as_mut().unwrap().studio.program = Some("Camera <b>One</b>".into());
     assert_eq!(
-        observed_label(&state, &scene()),
+        observed_label(&state, &scene(), Instant::now()),
         Some(fl!(LANGUAGE_LOADER, "scene-card-program-label"))
     );
-    assert!(binding_entry(&state, &OperatorAction::SaveReplay).available);
+    assert!(binding_entry(&state, &OperatorAction::SaveReplay, Instant::now()).available);
     state.workspace.snapshot.as_mut().unwrap().replay_active = Some(false);
-    assert!(!binding_entry(&state, &OperatorAction::SaveReplay).available);
+    assert!(!binding_entry(&state, &OperatorAction::SaveReplay, Instant::now()).available);
     state.workspace.pending = true;
-    assert!(observed_label(&state, &mute).is_none());
+    assert!(observed_label(&state, &mute, Instant::now()).is_none());
 }

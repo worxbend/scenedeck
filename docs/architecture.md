@@ -219,9 +219,9 @@ denied in `Cargo.toml`, so a `std` mutex guard held across `.await` fails
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer
-tests pass fixed times. An `elapsed()` call reads the clock too; the ones
-already in `controller/state.rs` are held to a per-file ceiling that may only
-fall, and any other file may hold none. `ratchets.rs` holds counts that may
+tests pass fixed times. An `elapsed()` call reads the clock too, so the
+rule bans it the same way: the operating-view queries such as `can_control`
+take the caller's `now`. `ratchets.rs` holds counts that may
 only fall: production lines per file, lines per production function (80
 for an unlisted one, from the signature to the closing brace, keyed
 `file::name` such as `ui/window.rs::apply_event`), lines per test file (600

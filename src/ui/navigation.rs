@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Instant;
 
 use gtk4::prelude::ObjectExt;
 use gtk4::{ListBox, Stack};
@@ -251,7 +252,7 @@ impl NavigationContext {
             let (action, refresh) = {
                 let state = self.state.borrow();
                 (
-                    state.workspace.scene_action(scene),
+                    state.workspace.scene_action(scene, Instant::now()),
                     !state.workspace.loading && !state.workspace.pending,
                 )
             };

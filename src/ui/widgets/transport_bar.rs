@@ -14,7 +14,7 @@ use crate::presentation::LocalizedLabel;
 use crate::ui::{navigation::NavigationContext, workspace};
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, FlowBox, MenuButton, Orientation, Popover};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 fn pause_action(record: &OutputStatus) -> Option<bool> {
     if !record.active {
@@ -235,7 +235,7 @@ fn output_text(button: &Button, name: &str, status: &str, summary: &str) {
 }
 
 fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
-    let state = nav.state.borrow();
+    let (state, now) = (nav.state.borrow(), Instant::now());
     root.set_visible(state.current_page == Page::Live);
     let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
     let supports = |capability| state.capabilities.contains(capability);
@@ -274,7 +274,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
         button.update_property(&[gtk4::accessible::Property::Description(&action)]);
         set_active(button, status.active, status.state.is_transitioning());
     }
-    let ready = connected && state.workspace.can_control();
+    let ready = connected && state.workspace.can_control(now);
     let snapshot = state.workspace.snapshot.as_ref();
     for (button, active, start, stop, camera) in [
         (
@@ -341,7 +341,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
                 })
         };
         let available = if camera {
-            connected && state.workspace.toggle_value(toggle).is_some() && !pending
+            connected && state.workspace.toggle_value(toggle, now).is_some() && !pending
         } else {
             ready
         };

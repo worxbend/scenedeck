@@ -14,7 +14,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 #[derive(Default)]
@@ -60,6 +60,7 @@ fn eligible(state: &AppState) -> Vec<ActionBinding> {
 }
 
 fn specs(state: &AppState) -> Vec<Spec> {
+    let now = Instant::now();
     eligible(state)
         .into_iter()
         .map(|binding| {
@@ -82,7 +83,7 @@ fn specs(state: &AppState) -> Vec<Spec> {
                 .to_string();
             Spec {
                 id,
-                label: action_catalog::binding_entry(state, &binding.action).label,
+                label: action_catalog::binding_entry(state, &binding.action, now).label,
                 binding,
             }
         })

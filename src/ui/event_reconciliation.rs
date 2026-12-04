@@ -361,10 +361,8 @@ mod tests {
                     state.workspace.virtual_camera_observation,
                     Some((camera, latest))
                 );
-                assert_eq!(
-                    state.workspace.toggle_value(GlobalToggle::VirtualCamera),
-                    camera
-                );
+                let toggle = GlobalToggle::VirtualCamera;
+                assert_eq!(state.workspace.toggle_value(toggle, latest), camera);
             }
         }
     }
@@ -548,7 +546,7 @@ mod tests {
             .is_err());
         assert_eq!(state.workspace.selected_input.as_deref(), Some("Editor"));
         assert!(
-            state.workspace.dirty && !state.workspace.can_control(),
+            state.workspace.dirty && !state.workspace.can_control(Instant::now()),
             "inspection added during a read still needs a fresh read"
         );
         state.workspace.invalidate(0);

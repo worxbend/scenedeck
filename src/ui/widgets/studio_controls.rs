@@ -12,11 +12,16 @@ use crate::{
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, DropDown, Label, Orientation, SpinButton, Switch};
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 pub(crate) fn ready(nav: &NavigationContext) -> bool {
     let state = nav.state.borrow();
-    matches!(state.obs_status, ObsStatus::Connected { .. }) && state.workspace.can_control()
+    matches!(state.obs_status, ObsStatus::Connected { .. })
+        && state.workspace.can_control(Instant::now())
 }
 
 fn mode_ready(nav: &NavigationContext) -> bool {
@@ -24,7 +29,7 @@ fn mode_ready(nav: &NavigationContext) -> bool {
     matches!(state.obs_status, ObsStatus::Connected { .. })
         && state
             .workspace
-            .toggle_value(GlobalToggle::StudioMode)
+            .toggle_value(GlobalToggle::StudioMode, Instant::now())
             .is_some()
         && !state.workspace.toggle_pending(GlobalToggle::StudioMode)
 }

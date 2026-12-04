@@ -216,7 +216,7 @@ fn native_custom_keys_work_across_pages_suppress_typing_and_repeats() {
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = navigation();
         *nav.state.borrow_mut() = action_catalog::tests::connected();
-        let scene = action_catalog::entries(&nav.state.borrow())
+        let scene = action_catalog::entries(&nav.state.borrow(), std::time::Instant::now())
             .into_iter()
             .find_map(|entry| match entry.action {
                 CatalogAction::Operator(action @ OperatorAction::Scene { .. }) => Some(action),

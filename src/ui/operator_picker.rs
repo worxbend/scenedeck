@@ -14,6 +14,7 @@ use gtk4::{Box as GtkBox, Button, DropDown, Label, Orientation};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::Instant,
 };
 
 pub(super) struct ActionPicker {
@@ -72,6 +73,7 @@ fn popup_open(widget: &impl IsA<gtk4::Widget>) -> bool {
 
 impl ActionPicker {
     pub fn new(nav: &NavigationContext, original: Option<&OperatorAction>) -> (GtkBox, Rc<Self>) {
+        let now = Instant::now();
         let root = GtkBox::new(Orientation::Vertical, 8);
         let input_title = fl!(LANGUAGE_LOADER, "action-inspect-input");
         root.append(&label(&input_title));
@@ -101,10 +103,8 @@ impl ActionPicker {
             updating: Cell::new(false),
         });
         if let Some(original) = original {
-            picker
-                .choices
-                .borrow_mut()
-                .push(action_catalog::binding_entry(&nav.state.borrow(), original));
+            let entry = action_catalog::binding_entry(&nav.state.borrow(), original, now);
+            picker.choices.borrow_mut().push(entry);
             action.set_selected(0);
         }
         // Seed the original selection before the first model is installed.
@@ -167,7 +167,7 @@ impl ActionPicker {
                 .input_catalog
                 .as_ref()
                 .is_some_and(Result::is_ok)
-                || !state.workspace.can_control())
+                || !state.workspace.can_control(now))
                 && !state.workspace.loading
                 && !state.workspace.pending
         };
@@ -238,7 +238,7 @@ impl ActionPicker {
             notice.set_label(&fl!(LANGUAGE_LOADER, "palette-scope-changed"));
             return;
         }
-        let state = self.nav.state.borrow();
+        let (state, now) = (self.nav.state.borrow(), Instant::now());
         let next_inputs: Vec<_> = state
             .workspace
             .input_catalog
@@ -249,13 +249,13 @@ impl ActionPicker {
             // normal refresh can recover it. The action catalog still rejects
             // all input actions until an authoritative inventory succeeds.
             .unwrap_or_else(|| self.inputs.borrow().clone());
-        let mut choices = action_catalog::binding_entries(&state);
+        let mut choices = action_catalog::binding_entries(&state, now);
         if let Some(selected) = &selected {
             if !choices
                 .iter()
                 .any(|entry| entry.action == CatalogAction::Operator(selected.clone()))
             {
-                choices.insert(0, action_catalog::binding_entry(&state, selected));
+                choices.insert(0, action_catalog::binding_entry(&state, selected, now));
             }
         }
         let selected_index = selected

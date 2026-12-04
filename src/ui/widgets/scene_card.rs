@@ -3,6 +3,7 @@
 use gtk4::prelude::*;
 #[cfg(test)]
 use std::cell::RefCell;
+use std::time::Instant;
 
 use crate::fl;
 use gtk4::{
@@ -96,7 +97,7 @@ impl SceneCardHandle {
     }
 
     pub(crate) fn update_state(&self, nav: &NavigationContext, active: bool) {
-        let state = nav.state.borrow();
+        let (state, now) = (nav.state.borrow(), Instant::now());
         let (studio, preview) =
             studio_card_state(state.workspace.snapshot.as_ref(), &self.scene_id);
         let pending = state.workspace.pending_scene.as_deref() == Some(&self.scene_id);
@@ -105,7 +106,8 @@ impl SceneCardHandle {
         self.root
             .update_state(&[gtk4::accessible::State::Busy(pending)]);
         self.root.set_sensitive(
-            nav.registry_is_current() && state.workspace.scene_action(&self.scene_id).is_some(),
+            nav.registry_is_current()
+                && state.workspace.scene_action(&self.scene_id, now).is_some(),
         );
         let hint = scene_action_hint(studio);
         self.root.set_tooltip_text(Some(&format!(
@@ -143,13 +145,12 @@ pub(crate) fn build(model: SceneCardModel<'_>, nav: NavigationContext) -> SceneC
         shortcut,
         icon,
     } = model;
-    let (studio, preview, writable) = {
-        let state = nav.state.borrow();
+    let (studio, preview, writable, images) = {
+        let (state, now) = (nav.state.borrow(), Instant::now());
         let (studio, preview) = studio_card_state(state.workspace.snapshot.as_ref(), &scene_id);
-        let writable = state.workspace.scene_action(&scene_id).is_some();
-        (studio, preview, writable)
+        let writable = state.workspace.scene_action(&scene_id, now).is_some();
+        (studio, preview, writable, state.config.live.scene_previews)
     };
-    let images = nav.state.borrow().config.live.scene_previews;
     let action_hint = scene_action_hint(studio);
     let card = Button::builder()
         .halign(Align::Fill)

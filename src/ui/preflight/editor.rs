@@ -28,7 +28,8 @@ fn add_field(body: &GtkBox, title: &str, widget: &impl IsA<gtk4::Widget>) {
 }
 
 pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner) {
-    if !owner.matches(&nav.state.borrow()) || !nav.state.borrow().workspace.can_control() {
+    let now = Instant::now();
+    if !owner.matches(&nav.state.borrow()) || !nav.state.borrow().workspace.can_control(now) {
         return;
     }
     let nav = nav.scoped();
@@ -47,26 +48,20 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 .workspace
                 .audio
                 .iter()
-                .filter(|audio| {
+                .map(|audio| ActionTarget {
+                    name: audio.id.to_string(),
+                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
+                })
+                .filter(|target| {
                     state
                         .workspace
                         .input_catalog
                         .as_ref()
                         .and_then(|result| result.as_ref().ok())
                         .is_some_and(|inputs| {
-                            crate::domain::workspace::operator_input::resolve_input(
-                                inputs,
-                                &ActionTarget {
-                                    name: audio.id.to_string(),
-                                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
-                                },
-                            )
-                            .is_some()
+                            crate::domain::workspace::operator_input::resolve_input(inputs, target)
+                                .is_some()
                         })
-                })
-                .map(|audio| ActionTarget {
-                    name: audio.id.to_string(),
-                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
                 })
                 .collect::<Vec<_>>(),
         )

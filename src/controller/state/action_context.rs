@@ -1,5 +1,7 @@
 //! The domain view of `AppState` that operator actions resolve against.
 
+use std::time::Instant;
+
 use super::{AppState, RegistryStatus};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::workspace::resolution::ResolutionContext;
@@ -7,14 +9,14 @@ use crate::domain::workspace::resolution::ResolutionContext;
 impl AppState {
     /// What the operating view knows now, for resolving and observing
     /// operator actions.
-    pub(crate) fn resolution_context(&self) -> ResolutionContext<'_> {
+    pub(crate) fn resolution_context(&self, now: Instant) -> ResolutionContext<'_> {
         let workspace = &self.workspace;
         ResolutionContext {
             session_ready: matches!(self.obs_status, ObsStatus::Connected { .. })
                 && !self.workflow_scope().collection.is_empty(),
             registry_ready: self.show_registry.status == RegistryStatus::Ready,
-            observation_current: workspace.can_control(),
-            studio_mode: workspace.scene_studio_mode(),
+            observation_current: workspace.can_control(now),
+            studio_mode: workspace.scene_studio_mode(now),
             capabilities: self.capabilities,
             scenes: &self.scene_inventory.scenes,
             scene_roles: (self.registry.scenes.iter())
@@ -33,8 +35,6 @@ impl AppState {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
-
     use super::*;
     use crate::controller::test_support::state::app_state;
     use crate::domain::program::{role::SceneRole, studio::StudioState};
@@ -62,7 +62,7 @@ mod tests {
     #[test]
     fn readiness_follows_the_session_the_registry_and_the_observation() {
         let state = connected();
-        let context = state.resolution_context();
+        let context = state.resolution_context(Instant::now());
         assert!(context.session_ready && context.registry_ready);
         assert!(context.observation_current);
         assert_eq!(context.studio_mode, Some(true));
@@ -82,7 +82,7 @@ mod tests {
         ] {
             let mut state = connected();
             unready(&mut state);
-            let context = state.resolution_context();
+            let context = state.resolution_context(Instant::now());
             assert_eq!(
                 [
                     context.session_ready,
@@ -110,7 +110,7 @@ mod tests {
             .insert("Untagged".into(), SceneEntry::default());
         state.workspace.input_catalog = Some(Err("unavailable".into()));
 
-        let context = state.resolution_context();
+        let context = state.resolution_context(Instant::now());
         assert_eq!(
             context.scene_roles.into_iter().collect::<Vec<_>>(),
             [("Camera", SceneRole::Primary)]

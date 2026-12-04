@@ -217,7 +217,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
             let state = nav.state.borrow();
             let inputs = state
                 .workspace
-                .can_control()
+                .can_control(Instant::now())
                 .then_some(())
                 .and(state.workspace.input_catalog.as_ref())
                 .and_then(|result| result.as_ref().ok());

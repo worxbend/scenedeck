@@ -3,7 +3,7 @@
 mod advanced_audio;
 mod media_progress;
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Instant};
 
 use crate::fl;
 use adw::prelude::*;
@@ -15,7 +15,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
-use crate::domain::workspace::source::{InventoryReadWarning, SourceDetail, SourceItem};
+use crate::domain::workspace::source::{is_fresh, InventoryReadWarning, SourceDetail, SourceItem};
 use crate::ui::{navigation::NavigationContext, workspace};
 use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
@@ -135,7 +135,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
             let state = poll_nav.state.borrow();
             if state.current_page != crate::controller::state::Page::Sources
                 || !matches!(state.obs_status, ObsStatus::Connected { .. })
-                || !state.workspace.can_control()
+                || !state.workspace.can_control(Instant::now())
                 || !state
                     .workspace
                     .detail
@@ -549,18 +549,16 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
 /// query and usage expansion already update their own widgets in their signals;
 /// show_detail also needs applying when the already-selected source is inspected.
 fn update_status(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalState>>) {
+    let now = Instant::now();
     let (connected, loading, mutations_allowed, fresh, error, result, observed, has_snapshot) = {
         let state = nav.state.borrow();
         let workspace = &state.workspace;
         let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
-        let fresh = workspace
-            .observed_at
-            .is_some_and(|time| time.elapsed().as_secs() <= 30)
-            && !workspace.dirty;
+        let fresh = !workspace.dirty && workspace.observed_at.is_some_and(|at| is_fresh(at, now));
         (
             connected,
             workspace.loading,
-            connected && workspace.can_control(),
+            connected && workspace.can_control(now),
             fresh,
             workspace.error.clone(),
             workspace.result.clone(),
@@ -610,7 +608,7 @@ fn update_status(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<Loca
                             fl!(
                                 LANGUAGE_LOADER,
                                 "control-observed",
-                                seconds = time.elapsed().as_secs()
+                                seconds = now.saturating_duration_since(time).as_secs()
                             )
                         })
                         .unwrap_or_default(),
@@ -1227,8 +1225,8 @@ fn build_source_detail(
                 buffer.set_text(&observed);
                 local.borrow_mut().syncing = false;
                 conflict_warning.set_visible(false);
-                save_cancel
-                    .set_sensitive(can_save && nav_cancel.state.borrow().workspace.can_control());
+                let ready = nav_cancel.read(|state| state.workspace.can_control(Instant::now()));
+                save_cancel.set_sensitive(can_save && ready);
                 local.borrow_mut().text_drafts.remove(&input);
                 local.borrow_mut().text_origins.remove(&input);
             });

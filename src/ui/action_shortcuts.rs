@@ -14,7 +14,7 @@ use gtk4::{gdk, Box as GtkBox, Button, Label, Orientation};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub(super) fn chord(
@@ -229,13 +229,13 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 fl!(LANGUAGE_LOADER, "palette-scope-changed")
             });
             let items: Vec<_> = {
-                let state = nav.state.borrow();
+                let (state, now) = (nav.state.borrow(), Instant::now());
                 state
                     .registry
                     .action_bindings
                     .iter()
                     .map(|binding| {
-                        let entry = action_catalog::binding_entry(&state, &binding.action);
+                        let entry = action_catalog::binding_entry(&state, &binding.action, now);
                         (
                             binding.clone(),
                             entry.label,

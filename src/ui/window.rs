@@ -812,7 +812,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         }
         AppEvent::WorkspaceValuesChanged => {
             let mut state = nav.state.borrow_mut();
-            if state.workspace.can_control() {
+            if state.workspace.can_control(now.instant) {
                 state.workspace.observe_global_controls();
             }
             state.workspace.mark_dirty();

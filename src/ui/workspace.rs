@@ -1,5 +1,7 @@
 //! GTK-side scoped OBS workspace commands.
 
+use std::time::Instant;
+
 use crate::controller::command::AppCommand;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
@@ -121,6 +123,7 @@ fn request(
     nav: &NavigationContext,
     screenshot: bool,
     action: Option<&ControlAction>,
+    now: Instant,
 ) -> Option<WorkspaceRequest> {
     if !nav.is_current() {
         return None;
@@ -144,7 +147,7 @@ fn request(
         return None;
     }
     state.workspace.sequence.advance();
-    if state.workspace.can_control() {
+    if state.workspace.can_control(now) {
         state.workspace.observe_global_controls();
     }
     // Clearing the refresh request flag must not make invalidated data fresh.
@@ -229,7 +232,7 @@ pub fn refresh(nav: &NavigationContext) {
     if !nav.is_current() {
         return;
     }
-    if let Some(request) = request(nav, false, None) {
+    if let Some(request) = request(nav, false, None, Instant::now()) {
         nav.dispatch(AppCommand::ReadWorkspace(request));
     }
 }
@@ -308,13 +311,14 @@ fn act_expected(
     if !nav.is_current() {
         return;
     }
+    let now = Now::capture();
     {
         let mut state = nav.state.borrow_mut();
         let toggle_ready = if let Some(toggle) = action.global_toggle() {
             if state.workspace.toggle_pending(toggle) {
                 return;
             }
-            let ready = state.workspace.toggle_value(toggle).is_some();
+            let ready = state.workspace.toggle_value(toggle, now.instant).is_some();
             if ready && (state.workspace.pending || state.workspace.active_action.is_some()) {
                 // Do not supersede an unrelated admitted write. Retain one
                 // explicit intent per toggle and dispatch after its readback.
@@ -328,20 +332,20 @@ fn act_expected(
         };
         let scene_ready = match &action {
             ControlAction::Program(ProgramCommand::ActivateScene { scene, .. }) => {
-                state.workspace.scene_action(scene).as_ref() == Some(&action)
+                state.workspace.scene_action(scene, now.instant).as_ref() == Some(&action)
             }
             _ => false,
         };
         if state.workspace.pending && !scene_ready {
             return;
         }
-        if !scene_ready && !toggle_ready && !state.workspace.can_control() {
+        if !scene_ready && !toggle_ready && !state.workspace.can_control(now.instant) {
             drop(state);
             refresh(nav);
             return;
         }
     }
-    if let Some(mut request) = request(nav, false, Some(&action)) {
+    if let Some(mut request) = request(nav, false, Some(&action), now.instant) {
         request.target_uuid = target_uuid;
         use crate::domain::outputs::output_result::OutputResultKind;
         let kind = match &action {
@@ -354,7 +358,6 @@ fn act_expected(
             }
             _ => None,
         };
-        let now = Now::capture();
         {
             let mut state = nav.state.borrow_mut();
             if let Some(kind) = kind {
@@ -376,6 +379,7 @@ fn act_expected(
 
 /// Finish an unrelated command before submitting a queued global toggle.
 pub(super) fn dispatch_queued_toggle(nav: &NavigationContext) {
+    let now = Now::capture();
     let action = {
         let mut state = nav.state.borrow_mut();
         if state.workspace.pending || state.workspace.loading {
@@ -387,7 +391,7 @@ pub(super) fn dispatch_queued_toggle(nav: &NavigationContext) {
             .front()
             .and_then(|action| action.global_toggle())
         {
-            if state.workspace.toggle_value(toggle).is_none() {
+            if state.workspace.toggle_value(toggle, now.instant).is_none() {
                 if state.workspace.dirty {
                     drop(state);
                     refresh(nav);
@@ -400,7 +404,7 @@ pub(super) fn dispatch_queued_toggle(nav: &NavigationContext) {
                 state.workspace.result.clone_from(&message);
                 state
                     .workspace
-                    .log(ActivityOrigin::Failed, message, Now::capture().unix_ms);
+                    .log(ActivityOrigin::Failed, message, now.unix_ms);
                 return;
             }
         }

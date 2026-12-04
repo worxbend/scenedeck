@@ -5,6 +5,7 @@ use super::{
     navigation::NavigationContext,
     persist::persist_registry,
 };
+use crate::controller::state::AppState;
 use crate::fl;
 use crate::{domain::workspace::operator_action::OperatorPin, infra::i18n::LANGUAGE_LOADER};
 use adw::prelude::*;
@@ -12,7 +13,7 @@ use gtk4::{Box as GtkBox, Button, Label, MenuButton, Orientation};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 fn text(value: &str) -> Label {
@@ -72,13 +73,14 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
                 return;
             };
             let current = nav.is_current() && nav.registry_is_current();
+            let now = Instant::now();
             add.set_sensitive(current);
             let (owner, pins, entries, statuses) = {
                 let state = nav.state.borrow();
                 let pins = state.registry.quick_actions.clone();
                 let entries: Vec<_> = pins
                     .iter()
-                    .map(|pin| action_catalog::binding_entry(&state, &pin.action))
+                    .map(|pin| action_catalog::binding_entry(&state, &pin.action, now))
                     .collect();
                 let statuses: Vec<_> = pins
                     .iter()
@@ -89,7 +91,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
                             fl!(
                                 LANGUAGE_LOADER,
                                 "quick-observed",
-                                state = action_catalog::observed_label(&state, &pin.action)
+                                state = action_catalog::observed_label(&state, &pin.action, now)
                                     .unwrap_or_else(|| fl!(
                                         LANGUAGE_LOADER,
                                         "output-state-unknown"
@@ -122,14 +124,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
             if changed {
                 cards.borrow_mut().clear();
                 super::rebuild_page(&rows, |rows| {
-                    let flow = gtk4::FlowBox::builder()
-                        .selection_mode(gtk4::SelectionMode::None)
-                        .min_children_per_line(1)
-                        .max_children_per_line(4)
-                        .column_spacing(8)
-                        .row_spacing(8)
-                        .homogeneous(true)
-                        .build();
+                    let flow = card_flow();
                     rows.append(&flow);
                     for (index, entry) in entries.iter().enumerate() {
                         let card = card(
@@ -177,7 +172,8 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
                         .then(|| fl!(LANGUAGE_LOADER, "palette-unavailable"))
                         .as_deref(),
                 );
-                let observed = action_catalog::observed_label(&nav.state.borrow(), &pin.action);
+                let observed =
+                    action_catalog::observed_label(&nav.state.borrow(), &pin.action, now);
                 *card.displayed.borrow_mut() = (entry, observed);
             }
         }
@@ -194,6 +190,32 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
     });
     refresh();
     (root, refresh)
+}
+
+fn card_flow() -> gtk4::FlowBox {
+    gtk4::FlowBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .min_children_per_line(1)
+        .max_children_per_line(4)
+        .column_spacing(8)
+        .row_spacing(8)
+        .homogeneous(true)
+        .build()
+}
+
+/// Whether `pin` still resolves to the label and observed state on screen, so
+/// a click acts on what the operator saw.
+fn pin_unchanged(
+    state: &AppState,
+    pin: &OperatorPin,
+    shown: &(Entry, Option<String>),
+    now: Instant,
+) -> bool {
+    let current = action_catalog::binding_entry(state, &pin.action, now);
+    pin.enabled
+        && current.available
+        && current.label == shown.0.label
+        && action_catalog::observed_label(state, &pin.action, now) == shown.1
 }
 
 fn card(
@@ -226,15 +248,10 @@ fn card(
                 return;
             }
             let shown = displayed.borrow().clone();
-            let admitted = {
-                let state = nav.state.borrow();
-                let current = action_catalog::binding_entry(&state, &expected[index].action);
+            let admitted = nav.read(|state| {
                 state.registry.quick_actions == expected
-                    && expected[index].enabled
-                    && current.available
-                    && current.label == shown.0.label
-                    && action_catalog::observed_label(&state, &expected[index].action) == shown.1
-            };
+                    && pin_unchanged(state, &expected[index], &shown, Instant::now())
+            });
             if admitted && action_catalog::execute(&nav, &shown.0.action) {
                 return;
             }
@@ -488,7 +505,7 @@ mod tests {
             .unwrap()
     }
     fn choose(dialog: &adw::MessageDialog, nav: &NavigationContext, action: &OperatorAction) {
-        let index = action_catalog::binding_entries(&nav.state.borrow())
+        let index = action_catalog::binding_entries(&nav.state.borrow(), Instant::now())
             .iter()
             .position(|entry| entry.action == CatalogAction::Operator(action.clone()))
             .unwrap();

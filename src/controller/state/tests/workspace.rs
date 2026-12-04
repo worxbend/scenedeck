@@ -113,20 +113,24 @@ fn source_inspection_retains_its_scene_when_program_changes() {
 #[test]
 fn workspace_failed_read_disables_recent_cached_controls() {
     let mut workspace = controllable_workspace(Some(false));
-    assert!(workspace.can_control());
-    assert!(workspace.scene_action(&"Target".into()).is_some());
+    assert!(workspace.can_control(Instant::now()));
+    assert!(workspace
+        .scene_action(&"Target".into(), Instant::now())
+        .is_some());
     workspace.fail_read("Target read failed".into());
     assert!(
         workspace.snapshot.is_some(),
         "last-known display data may be retained"
     );
-    assert!(!workspace.can_control());
-    assert!(workspace.scene_action(&"Target".into()).is_none());
+    assert!(!workspace.can_control(Instant::now()));
+    assert!(workspace
+        .scene_action(&"Target".into(), Instant::now())
+        .is_none());
     assert!(workspace.observed_at.is_none());
     assert_eq!(workspace.error.as_deref(), Some("Target read failed"));
     workspace.error = None;
     assert!(
-        !workspace.can_control(),
+        !workspace.can_control(Instant::now()),
         "clearing an error is not a fresh observation"
     );
 }
@@ -150,7 +154,7 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
         text: "Edit".into(),
     }));
     for toggle in [GlobalToggle::StudioMode, GlobalToggle::VirtualCamera] {
-        assert_eq!(workspace.toggle_value(toggle), Some(false));
+        assert_eq!(workspace.toggle_value(toggle, Instant::now()), Some(false));
         assert!(!workspace.toggle_pending(toggle));
     }
     workspace
@@ -162,34 +166,45 @@ fn global_toggle_availability_is_independent_and_retires_with_its_scope() {
         Some(false),
         Instant::now() - std::time::Duration::from_secs(31),
     ));
-    assert_eq!(workspace.toggle_value(GlobalToggle::VirtualCamera), None);
     assert_eq!(
-        workspace.toggle_value(GlobalToggle::StudioMode),
+        workspace.toggle_value(GlobalToggle::VirtualCamera, Instant::now()),
+        None
+    );
+    assert_eq!(
+        workspace.toggle_value(GlobalToggle::StudioMode, Instant::now()),
         Some(false)
     );
     workspace.invalidate(0);
     assert!(workspace.active_action.is_none() && workspace.queued_toggles.is_empty());
-    assert_eq!(workspace.toggle_value(GlobalToggle::StudioMode), None);
-    assert_eq!(workspace.toggle_value(GlobalToggle::VirtualCamera), None);
+    assert_eq!(
+        workspace.toggle_value(GlobalToggle::StudioMode, Instant::now()),
+        None
+    );
+    assert_eq!(
+        workspace.toggle_value(GlobalToggle::VirtualCamera, Instant::now()),
+        None
+    );
 }
 
 #[test]
 fn workspace_scene_action_requires_known_studio_mode() {
     use crate::domain::control::ControlAction;
     let unknown = controllable_workspace(None);
-    assert!(unknown.scene_action(&"Target".into()).is_none());
+    assert!(unknown
+        .scene_action(&"Target".into(), Instant::now())
+        .is_none());
     assert!(WorkspaceState::default()
-        .scene_action(&"Target".into())
+        .scene_action(&"Target".into(), Instant::now())
         .is_none());
     assert_eq!(
-        controllable_workspace(Some(false)).scene_action(&"Target".into()),
+        controllable_workspace(Some(false)).scene_action(&"Target".into(), Instant::now()),
         Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Target".into(),
             studio_enabled: false
         }))
     );
     assert_eq!(
-        controllable_workspace(Some(true)).scene_action(&"Target".into()),
+        controllable_workspace(Some(true)).scene_action(&"Target".into(), Instant::now()),
         Some(ControlAction::Program(ProgramCommand::ActivateScene {
             scene: "Target".into(),
             studio_enabled: true
@@ -208,7 +223,7 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         workspace.observed_at = None;
         workspace.dirty = true; // Program echo requires source membership readback.
         assert_eq!(
-            workspace.scene_action(&"Next".into()),
+            workspace.scene_action(&"Next".into(), Instant::now()),
             Some(crate::domain::control::ControlAction::Program(
                 ProgramCommand::ActivateScene {
                     scene: "Next".into(),
@@ -218,24 +233,32 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
         );
         workspace.pending_scene = None;
         assert!(
-            workspace.scene_action(&"Next".into()).is_none(),
+            workspace
+                .scene_action(&"Next".into(), Instant::now())
+                .is_none(),
             "another mutation owns the workspace"
         );
         workspace.pending = false;
         workspace.invalidate_controls();
         assert!(
-            workspace.scene_action(&"Next".into()).is_none(),
+            workspace
+                .scene_action(&"Next".into(), Instant::now())
+                .is_none(),
             "an OBS mode change must invalidate cached scene controls"
         );
         workspace.dirty = false;
         workspace.observed_at = Some(Instant::now());
         workspace.observe_scene_controls();
         workspace.fail_read("read failed".into());
-        assert!(workspace.scene_action(&"Next".into()).is_none());
+        assert!(workspace
+            .scene_action(&"Next".into(), Instant::now())
+            .is_none());
         workspace.error = None;
         workspace.scene_control_observation =
             Some((studio, Instant::now() - std::time::Duration::from_secs(31)));
-        assert!(workspace.scene_action(&"Next".into()).is_none());
+        assert!(workspace
+            .scene_action(&"Next".into(), Instant::now())
+            .is_none());
         workspace.invalidate(0);
         assert!(workspace.scene_control_observation.is_none());
     }
@@ -245,16 +268,18 @@ fn scene_controls_survive_scene_readback_but_reject_mode_changes_failures_and_ot
 fn background_read_keeps_recent_controls_available_but_never_revives_invalid_data() {
     let mut workspace = controllable_workspace(Some(false));
     workspace.loading = true;
-    assert!(workspace.can_control());
-    assert!(workspace.scene_action(&"Target".into()).is_some());
+    assert!(workspace.can_control(Instant::now()));
+    assert!(workspace
+        .scene_action(&"Target".into(), Instant::now())
+        .is_some());
     workspace.dirty = true;
-    assert!(!workspace.can_control());
+    assert!(!workspace.can_control(Instant::now()));
     workspace.dirty = false;
     workspace.observed_at = None;
-    assert!(!workspace.can_control());
+    assert!(!workspace.can_control(Instant::now()));
     workspace.observed_at = Some(Instant::now());
     workspace.pending = true;
-    assert!(!workspace.can_control());
+    assert!(!workspace.can_control(Instant::now()));
 }
 
 #[test]
@@ -272,13 +297,46 @@ fn workspace_scene_actions_reject_busy_stale_and_failed_observations_in_both_mod
     for studio in [false, true] {
         for (name, invalidate) in cases {
             let mut state = controllable_workspace(Some(studio));
-            assert!(state.scene_action(&"Target".into()).is_some());
+            assert!(state
+                .scene_action(&"Target".into(), Instant::now())
+                .is_some());
             invalidate(&mut state);
-            assert!(!state.can_control(), "{name} state must disable controls");
             assert!(
-                state.scene_action(&"Target".into()).is_none(),
+                !state.can_control(Instant::now()),
+                "{name} state must disable controls"
+            );
+            assert!(
+                state
+                    .scene_action(&"Target".into(), Instant::now())
+                    .is_none(),
                 "{name} state dispatched in studio={studio}"
             );
         }
     }
+}
+
+#[test]
+fn control_freshness_is_judged_at_the_instant_the_caller_passes() {
+    use crate::domain::outputs::command::GlobalToggle;
+    use std::time::Duration;
+    let mut workspace = controllable_workspace(Some(false));
+    let observed = workspace.observed_at.unwrap();
+    workspace.snapshot.as_mut().unwrap().virtual_camera_active = Some(true);
+    workspace.observe_global_controls();
+    let fresh = observed + Duration::from_millis(30_999);
+    let stale = observed + Duration::from_millis(31_000);
+    let earlier = observed - Duration::from_millis(1);
+
+    for now in [earlier, observed, fresh] {
+        assert!(workspace.can_control(now));
+        assert_eq!(workspace.scene_studio_mode(now), Some(false));
+        let toggle = workspace.toggle_value(GlobalToggle::VirtualCamera, now);
+        assert_eq!(toggle, Some(true));
+        assert!(workspace.scene_action(&"Target".into(), now).is_some());
+    }
+    assert!(!workspace.can_control(stale));
+    assert_eq!(workspace.scene_studio_mode(stale), None);
+    let toggle = workspace.toggle_value(GlobalToggle::VirtualCamera, stale);
+    assert_eq!(toggle, None);
+    assert!(workspace.scene_action(&"Target".into(), stale).is_none());
 }

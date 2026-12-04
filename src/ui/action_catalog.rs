@@ -1,5 +1,7 @@
 //! One observed-state catalog for operator actions and application navigation.
 
+use std::time::Instant;
+
 use crate::controller::state::{AppState, Page};
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
@@ -35,14 +37,18 @@ impl Entry {
 }
 
 /// Actual current state, independent of the pin's requested direction.
-pub(super) fn observed_label(state: &AppState, action: &OperatorAction) -> Option<String> {
+pub(super) fn observed_label(
+    state: &AppState,
+    action: &OperatorAction,
+    now: Instant,
+) -> Option<String> {
     action
-        .observe(&state.resolution_context())
+        .observe(&state.resolution_context(now))
         .map(|observed| observed.label())
 }
 
-pub(super) fn entries(state: &AppState) -> Vec<Entry> {
-    let context = state.resolution_context();
+pub(super) fn entries(state: &AppState, now: Instant) -> Vec<Entry> {
+    let context = state.resolution_context(now);
     let mut entries = navigation_entries();
     let mut add = |action: OperatorAction, keywords: String| {
         let display_name = action.target().map_or("", |target| target.name.as_str());
@@ -139,9 +145,9 @@ fn navigation_entries() -> Vec<Entry> {
 }
 
 /// Configure explicit states even when the input/filter already has that state.
-pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
-    let context = state.resolution_context();
-    let mut choices: Vec<_> = entries(state)
+pub(super) fn binding_entries(state: &AppState, now: Instant) -> Vec<Entry> {
+    let context = state.resolution_context(now);
+    let mut choices: Vec<_> = entries(state, now)
         .into_iter()
         .filter(|entry| matches!(entry.action, CatalogAction::Operator(_)))
         .collect();
@@ -189,8 +195,8 @@ pub(super) fn binding_entries(state: &AppState) -> Vec<Entry> {
 }
 
 /// Resolve the current display name while retaining the saved identity/intent.
-pub(super) fn binding_entry(state: &AppState, action: &OperatorAction) -> Entry {
-    operator_entry(&state.resolution_context(), action)
+pub(super) fn binding_entry(state: &AppState, action: &OperatorAction, now: Instant) -> Entry {
+    operator_entry(&state.resolution_context(now), action)
 }
 
 fn operator_entry(context: &ResolutionContext<'_>, action: &OperatorAction) -> Entry {
@@ -309,7 +315,7 @@ fn execute_operator(nav: &NavigationContext, action: &OperatorAction) -> bool {
     if !nav.is_current() || !nav.registry_is_current() {
         return false;
     }
-    let resolved = nav.read(|state| action.resolve(&state.resolution_context()));
+    let resolved = nav.read(|state| action.resolve(&state.resolution_context(Instant::now())));
     match resolved {
         Some(ResolvedAction::Control(control)) => {
             let uuid = action

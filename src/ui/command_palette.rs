@@ -1,6 +1,10 @@
 //! Searchable application commands with execution-time scope and state checks.
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use crate::fl;
 use adw::prelude::*;
@@ -92,7 +96,7 @@ fn build(parent: &adw::ApplicationWindow, nav: &NavigationContext) -> adw::Windo
                 return;
             };
             let current = nav.is_current() && nav.registry_is_current();
-            let next: Vec<_> = action_catalog::entries(&nav.state.borrow())
+            let next: Vec<_> = action_catalog::entries(&nav.state.borrow(), Instant::now())
                 .into_iter()
                 .filter(|entry| entry.matches(&search.text()))
                 .map(|mut entry| {
@@ -177,7 +181,7 @@ fn build(parent: &adw::ApplicationWindow, nav: &NavigationContext) -> adw::Windo
             // A displayed Stage action must never become Switch to Program
             // between the last render and Enter. Refresh before asking again.
             let unchanged = entry.as_ref().is_some_and(|entry| {
-                action_catalog::entries(&nav.state.borrow())
+                action_catalog::entries(&nav.state.borrow(), Instant::now())
                     .iter()
                     .any(|current| {
                         current.action == entry.action

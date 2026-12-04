@@ -44,7 +44,7 @@ fn button(value: &str, name: &str) -> Button {
 }
 
 fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
-    if !state.workspace.can_control() {
+    if !state.workspace.can_control(Instant::now()) {
         return None;
     }
     let catalog = state.workspace.input_catalog.as_ref()?.as_ref().ok()?;
