@@ -1,7 +1,14 @@
 //! Scene identity and curation: registry load, import, rename and retired
 //! editors across scene inventory events.
 
-use crate::ui::window::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use crate::controller::event::AppEvent;
+use crate::domain::connection::status::ObsStatus;
+use crate::infra::clock::Now;
+use crate::ui::window::apply_event;
 
 #[test]
 #[ignore = "requires a disposable GTK display; scratch files and synthetic identities"]

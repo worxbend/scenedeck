@@ -1,6 +1,10 @@
 //! Command failure messages shown to the operator.
 
-use crate::ui::window::*;
+use crate::controller::event::FailedOperation;
+use crate::fl;
+use crate::infra::error::AppError;
+use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::window::command_failure_message;
 
 #[test]
 fn command_failure_message_shows_the_error_once() {

@@ -1,12 +1,28 @@
 //! Page redraws: audio events, background reads and refreshes must not
 //! blink pages or drop live previews.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use adw::prelude::*;
+
+use crate::controller::command::AppCommand;
+use crate::controller::event::AppEvent;
+use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::audio::input::AudioInput;
-use crate::ui::window::*;
-use std::time::Instant;
+use crate::domain::connection::status::ObsStatus;
+use crate::fl;
+use crate::infra::clock::Now;
+use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::presenters::page::page_id;
+use crate::ui::sidebar::{self, HeaderSelectors};
+use crate::ui::widgets::status_bar;
+use crate::ui::window::{
+    add_pages, apply_event, build_content_header, EventUiContext, WindowSources,
+};
 
 #[test]
 #[ignore = "requires a disposable GTK display; synthetic OBS events"]

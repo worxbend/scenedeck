@@ -1,7 +1,11 @@
 //! Output events: readback failures and stop evidence against newer status.
 
-use crate::ui::window::*;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+use crate::controller::event::AppEvent;
+use crate::domain::outputs::output::{OutputKind, OutputStatus};
+use crate::infra::clock::Now;
+use crate::ui::window::apply_event;
 
 #[test]
 #[ignore = "requires isolated GTK navigation and synthetic output observations"]

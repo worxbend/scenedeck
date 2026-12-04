@@ -1,6 +1,13 @@
 //! Show workspace switches: edits and imports stay with their workspace.
 
-use crate::ui::window::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use crate::controller::event::AppEvent;
+use crate::domain::connection::status::ObsStatus;
+use crate::infra::clock::Now;
+use crate::ui::window::apply_event;
 
 #[test]
 #[ignore = "requires a disposable GTK display; scratch workspace files and synthetic OBS events"]

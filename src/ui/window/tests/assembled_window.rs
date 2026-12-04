@@ -1,9 +1,23 @@
 //! The assembled main window: shell sources released on close while the
 //! stats pop-out survives.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+use adw::prelude::*;
+
+use crate::controller::app_controller::AppController;
+use crate::controller::event::AppEvent;
+use crate::controller::state::Page;
 use crate::controller::test_support::state::app_state;
-use crate::ui::window::*;
-use std::time::Instant;
+use crate::domain::connection::status::ObsStatus;
+use crate::fl;
+use crate::infra::clock::Now;
+use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::ui::presenters::page::page_id;
+use crate::ui::window::build_main_window;
 
 #[test]
 #[ignore = "requires a disposable GTK display; fake config/password, no OBS"]

@@ -1,15 +1,27 @@
 //! Mapped-window checks: widget identity alone does not detect layout flashes.
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use adw::prelude::*;
+
+use crate::controller::event::AppEvent;
+use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     audio::input::AudioInput,
     capabilities::ObsCapability,
     program::{role::SceneRole, scene::Scene},
 };
+use crate::infra::clock::Now;
+use crate::ui::presenters::page::page_id;
+use crate::ui::sidebar::{self, HeaderSelectors};
 use crate::ui::test_support::{navigation, pump};
-use crate::ui::window::*;
-use std::time::Instant;
+use crate::ui::theme::ThemeManager;
+use crate::ui::widgets::status_bar;
+use crate::ui::window::{add_pages, apply_event, EventUiContext, WindowSources};
 
 fn capture(window: &gtk4::Window, name: &str) {
     let Some(directory) = std::env::var_os("SCENEDECK_UI_CAPTURE_DIR") else {
