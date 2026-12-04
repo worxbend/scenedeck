@@ -1,3 +1,4 @@
+use super::LocalState;
 use crate::domain::capabilities::ObsCapability;
 use crate::ui::test_support::{expect_named, find_named, find_where};
 
@@ -651,7 +652,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
 
 #[test]
 fn editing_keeps_original_value_when_a_refresh_observes_an_external_edit() {
-    let mut local = super::LocalState::default();
+    let mut local = LocalState::default();
     local.edit_text(&"Caption".into(), "Original", "My draft".into());
     assert_eq!(
         local.text_draft(&"Caption".into(), "External edit"),
@@ -669,7 +670,6 @@ fn editing_keeps_original_value_when_a_refresh_observes_an_external_edit() {
     local.text_draft(&"Caption".into(), "My updated draft");
     assert!(!local.text_origins.contains_key("Caption"));
 }
-use super::LocalState;
 
 #[test]
 fn switching_inputs_retains_drafts_and_detects_only_the_changed_origin() {
@@ -755,7 +755,7 @@ fn another_session_cannot_inherit_a_same_named_source_draft() {
     assert!(local.query.is_empty());
 }
 
-// ── Section characterization (P0-T13) ──────────────────────────────────
+// ── Section characterization ──────────────────────────────────────────
 //
 // Each native test below pins the widget-tree facts one Sources section
 // exposes today: the widget names other code finds, their labels and their

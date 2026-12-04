@@ -863,7 +863,7 @@ fn dropping_scene_on_itself_does_not_reorder() {
     assert!(reordered_scene_ids(order(), "Two", "Two", false).is_none());
 }
 
-// ── Section characterization (P0-T13) ──────────────────────────────────
+// ── Section characterization ──────────────────────────────────────────
 //
 // Each native test below pins the widget-tree facts one Inventory section
 // exposes today: the widget names other code finds, their labels and their
