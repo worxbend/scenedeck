@@ -224,7 +224,6 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("controller/output_controller.rs", 275),
     ("controller/session_controller.rs", 510),
     ("controller/state/bookmarks.rs", 235),
-    ("controller/thumbnails.rs", 362),
     ("controller/workspace.rs", 343),
     ("domain/diagnostics/doctor.rs", 475),
     ("domain/diagnostics/health/audio_alerts.rs", 318),

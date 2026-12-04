@@ -124,6 +124,9 @@ Application orchestration.
   queued command follows a collection change)
   and `workspace/scene_activation_tests.rs` (Studio mode changes fence an
   obsolete scene click).
+- `thumbnails.rs`: the single scene-still capture worker, bounded by the
+  thumbnail budget and fenced by endpoint and collection.
+  `thumbnails/tests.rs` (tests only) drives it against a loopback OBS.
 - `runtime/budgets.rs`: the request and thumbnail deadlines and the session,
   journal, retirement and audio capacities. Components that share a limit
   import it from here.
