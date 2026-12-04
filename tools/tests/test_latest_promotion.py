@@ -1,4 +1,5 @@
 """Offline latest-pointer state-machine tests; no GitHub requests are issued."""
+import contextlib
 import copy
 from email.message import Message
 import io
@@ -98,14 +99,41 @@ class LatestPromotion(unittest.TestCase):
         for status in [404, 403, 500]:
             error = urllib.error.HTTPError("https://api.github.com/test", status, "fixture", Message(), io.BytesIO(b""))
             self.addCleanup(error.close)
-            with patch.dict(promotion.os.environ, {"GH_TOKEN": "offline-fixture"}), patch.object(promotion.urllib.request, "urlopen", side_effect=error):
+            with patch.object(promotion.urllib.request, "urlopen", side_effect=error):
                 if status == 404:
-                    self.assertIsNone(promotion.api("test", missing=True))
+                    self.assertIsNone(promotion.api("test", missing=True, token="offline-fixture"))
                 else:
-                    with self.assertRaises(urllib.error.HTTPError): promotion.api("test", missing=True)
-        with patch.dict(promotion.os.environ, {"GH_TOKEN": "offline-fixture"}), patch.object(promotion.urllib.request, "urlopen", return_value=io.BytesIO(b'{}')) as request:
-            promotion.api("test", method="PATCH", data={"make_latest": "true"})
+                    with self.assertRaises(urllib.error.HTTPError): promotion.api("test", missing=True, token="offline-fixture")
+        with patch.object(promotion.urllib.request, "urlopen", return_value=io.BytesIO(b'{}')) as request:
+            promotion.api("test", method="PATCH", data={"make_latest": "true"}, token="offline-fixture")
             self.assertEqual(json.loads(request.call_args.args[0].data), {"make_latest": "true"})
+            self.assertEqual(request.call_args.args[0].get_header("Authorization"), "Bearer offline-fixture")
+
+    def test_main_without_a_token_stops_before_any_request(self):
+        argv = ["promote-latest.py", "--repository", "owner/repo", "--tag", "v1.2.3"]
+        for environ in ({}, {"GH_TOKEN": ""}):
+            with self.subTest(environ=environ), patch.dict(promotion.os.environ, environ, clear=True), \
+                    patch.object(promotion.sys, "argv", argv), patch.object(promotion.urllib.request, "urlopen") as urlopen:
+                with self.assertRaisesRegex(SystemExit, "GH_TOKEN is required"):
+                    promotion.main()
+                urlopen.assert_not_called()
+
+    def test_main_promotes_with_the_token_from_the_environment(self):
+        argv = ["promote-latest.py", "--repository", "owner/repo", "--tag", "v1.2.3"]
+        repo = Repository([release("v1.2.3")])
+        tokens = []
+
+        def request(path, *, token, **kwargs):
+            tokens.append(token)
+            return repo.request(path, **kwargs)
+
+        with patch.dict(promotion.os.environ, {"GH_TOKEN": "offline-fixture"}), patch.object(promotion.sys, "argv", argv), \
+                patch.object(promotion, "api", side_effect=request), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            promotion.main()
+        self.assertEqual(out.getvalue(), "latest=v1.2.3\n")
+        self.assertTrue(tokens)
+        self.assertEqual(set(tokens), {"offline-fixture"})
 
 
 if __name__ == "__main__":

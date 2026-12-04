@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Promote numeric stable releases monotonically under the workflow's shared lock."""
 import argparse
+import functools
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 
@@ -16,11 +18,11 @@ def version(tag):
     return tuple(map(int, tag[1:].split(".")))
 
 
-def api(path, method="GET", data=None, missing=False):
+def api(path, method="GET", data=None, missing=False, *, token):
     request = urllib.request.Request(
         "https://api.github.com/" + path, method=method,
         data=None if data is None else json.dumps(data).encode(),
-        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+        headers={"Authorization": "Bearer " + token,
                  "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                  "Content-Type": "application/json", "User-Agent": "scenedeck-release"})
     try:
@@ -46,7 +48,7 @@ def stable(row):
     return True
 
 
-def promote(repository, tag, request=api):
+def promote(repository, tag, request):
     """Call only inside release-latest concurrency; it is not an API CAS lock.
 
     Scan all published versions so replacement of pending Actions promotion jobs
@@ -85,7 +87,10 @@ def main():
     parser.add_argument("--repository", required=True)
     parser.add_argument("--tag", required=True)
     args = parser.parse_args()
-    print("latest=" + promote(args.repository, args.tag))
+    token = os.environ.get("GH_TOKEN")
+    if not token:
+        sys.exit("GH_TOKEN is required to promote the latest release")
+    print("latest=" + promote(args.repository, args.tag, functools.partial(api, token=token)))
 
 
 if __name__ == "__main__":
