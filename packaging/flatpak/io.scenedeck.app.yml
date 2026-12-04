@@ -2,8 +2,6 @@ app-id: io.scenedeck.app
 runtime: org.gnome.Platform
 runtime-version: "50"
 sdk: org.gnome.Sdk
-sdk-extensions:
-  - org.freedesktop.Sdk.Extension.rust-stable
 command: scenedeck
 
 finish-args:
@@ -17,7 +15,8 @@ finish-args:
   - --talk-name=org.freedesktop.secrets
 
 build-options:
-  append-path: /usr/lib/sdk/rust-stable/bin
+  # The pinned Rust release, installed in the build directory and never shipped.
+  append-path: /run/build/scenedeck/rust/bin
   env:
     CARGO_HOME: /run/build/scenedeck/cargo-home
 
@@ -25,6 +24,8 @@ modules:
   - name: scenedeck
     buildsystem: simple
     build-commands:
+      - rust-dist/install.sh --prefix=/run/build/scenedeck/rust --disable-ldconfig
+        --components="rustc,cargo,rust-std-$(uname -m)-unknown-linux-gnu"
       - cargo build --release --locked
       - install -Dm755 target/release/scenedeck /app/bin/scenedeck
       - install -Dm644 data/io.scenedeck.app.desktop
@@ -36,3 +37,17 @@ modules:
     sources:
       - type: dir
         path: ../..
+      # rust-toolchain.toml pins this release. Flathub's rust-stable SDK
+      # extension moves to each new stable, so it would build with a compiler
+      # CI never tested. Bump these with the pin; the sha256 is the one
+      # static.rust-lang.org publishes next to each archive.
+      - type: archive
+        only-arches: [x86_64]
+        url: https://static.rust-lang.org/dist/rust-1.99.1-x86_64-unknown-linux-gnu.tar.xz
+        sha256: 231fcae47ee950621374725b5fc3b5441d2fbda2955ac45dd7dc816d8876cfe7
+        dest: rust-dist
+      - type: archive
+        only-arches: [aarch64]
+        url: https://static.rust-lang.org/dist/rust-1.99.1-aarch64-unknown-linux-gnu.tar.xz
+        sha256: a48fb1e853be56ce9b8e2751f5464dbd5e16440cd81e237920f3a5e7e806333e
+        dest: rust-dist

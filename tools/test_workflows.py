@@ -406,6 +406,24 @@ class WorkflowContracts(unittest.TestCase):
         package = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]
         self.assertEqual(package["rust-version"], channel.rsplit(".", 1)[0])
 
+    def test_flatpak_builds_with_the_pinned_rust_release(self):
+        # The SDK's rust-stable extension moves with Flathub, so the manifest fetches the pinned release itself.
+        channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+        manifest = yaml.safe_load((ROOT / "packaging/flatpak/io.scenedeck.app.yml").read_text())
+        self.assertNotIn("sdk-extensions", manifest)
+        module = next(module for module in manifest["modules"] if module["name"] == "scenedeck")
+        toolchains = {source["only-arches"][0]: source for source in module["sources"] if source["type"] == "archive"}
+        self.assertEqual(set(toolchains), {"x86_64", "aarch64"})
+        for arch, source in toolchains.items():
+            self.assertEqual(source["only-arches"], [arch])
+            self.assertEqual(source["url"], f"https://static.rust-lang.org/dist/rust-{channel}-{arch}-unknown-linux-gnu.tar.xz")
+            self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(source["dest"], "rust-dist")
+        install, build = module["build-commands"][:2]
+        self.assertTrue(install.startswith("rust-dist/install.sh --prefix=/run/build/scenedeck/rust "), install)
+        self.assertEqual(build, "cargo build --release --locked")
+        self.assertEqual(manifest["build-options"]["append-path"], "/run/build/scenedeck/rust/bin")
+
     def test_snap_bootstrap_pin_consistency(self):
         channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())

@@ -124,9 +124,10 @@ for. After a workflow change, run `actionlint` and `zizmor .` at the versions
 
 Every job that runs Cargo installs Rust through `.github/actions/setup-rust`,
 which reads the release from `rust-toolchain.toml`. To bump Rust, edit that
-file, the rustup bootstrap in `snap/snapcraft.yaml` and `rust-version` in
-`Cargo.toml` (the release without its patch number); a contract test fails if
-they differ or a workflow names a version itself. The dependency job
+file, the rustup bootstrap in `snap/snapcraft.yaml`, the two Rust archives
+(URL and sha256) in `packaging/flatpak/io.scenedeck.app.yml` and
+`rust-version` in `Cargo.toml` (the release without its patch number); a
+contract test fails if they differ or a workflow names a version itself. The dependency job
 builds cargo-audit and cargo-deny once per runner, toolchain and scanner
 version, then restores them from the Actions cache.
 

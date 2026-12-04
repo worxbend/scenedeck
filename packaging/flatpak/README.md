@@ -5,9 +5,12 @@ SceneDeck builds as a GNOME-runtime Flatpak.
 ## Prerequisites
 
 ```sh
-flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50 \
-    org.freedesktop.Sdk.Extension.rust-stable
+flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50
 ```
+
+No Rust SDK extension is needed. The manifest downloads the Rust release that
+`rust-toolchain.toml` pins, checks its sha256 and installs it in the build
+directory, so the bundle is built by the same compiler CI tests with.
 
 ## 1. Vendor Cargo dependencies
 
