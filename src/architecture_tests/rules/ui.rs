@@ -4,8 +4,9 @@ use crate::architecture_tests::scanner::{source_violations, violations, Forbidde
 
 /// Pages and widgets reach the controller only through `NavigationContext`.
 ///
-/// `NavigationContext` exposes exactly two things: switch to a page, and
-/// dispatch a command. That narrow surface is what keeps the pages from
+/// `NavigationContext` keeps the controller private: pages send commands
+/// through `dispatch`, which drops a command whose session or collection is
+/// gone. Keeping the controller behind that handle is what stops pages from
 /// growing their own opinions about connection lifecycles or OBS calls.
 ///
 /// `window.rs` and `navigation.rs` are exempt because they are where the

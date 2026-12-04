@@ -59,12 +59,34 @@ as placeholder controller variants.
 ```text
 GTK signal
   -> NavigationContext::dispatch(AppCommand)
+     (dropped when the callback's bound session or collection is gone)
   -> AppController::handle(command)
   -> optional Tokio task
   -> ObsClient request
   -> AppEvent sent through std::sync::mpsc
   -> GTK polling timer applies event
 ```
+
+`SwitchPrimaryScene` takes a local detour inside `dispatch`. It waits until
+the show curation is Ready, then reads the operating view's Studio Mode
+observation. While that observation is trusted, the activation goes through
+`ui::workspace::act`. Otherwise the click sends nothing and, unless a read or
+mutation is already running, starts an operating read through
+`ui::workspace::refresh`. `Connect`, `Disconnect` and a scene-collection
+switch also stop the desktop portal shortcut session before the controller
+sees them.
+
+`NavigationContext` is the one handle every page builder gets. Besides
+`switch_to_page` and `dispatch`, it binds callbacks to what was on screen
+when they were built (`scoped` and `is_current` for the OBS session and
+collection, `registry_scoped` and `registry_is_current` for the show
+workspace), owns the desktop portal shortcut manager, and offers `read` and
+`update` as the borrow boundary for `AppState`. A closure passed to `read` or
+`update` must not call `dispatch`, a persist function or another page's
+refresher: each of those borrows `AppState` again. `rules/ui.rs` keeps pages
+and widgets from naming `AppController`, so `dispatch` is their only way to
+the controller. The window also asks it, through `accepts_session_event`,
+whether a session event still belongs to the controller's current scope.
 
 Live scene shortcuts join this same path rather than bypassing it. A
 window-level `EventControllerKey` runs in the capture phase, so bare digits and
@@ -94,10 +116,11 @@ reconciliation and widget mutation stay on the main thread. Closing the shell
 removes its widget subscribers but leaves telemetry and disconnect observations
 live for a surviving Stats pop-out. Last-window removal or shutdown releases the
 pump. The widgets needed by event application are grouped in an `EventUiContext`,
-keeping the event adapter's dependency boundary explicit as the window grows. Connection and output event families are applied
-by focused handlers; the general handler owns scene, audio, graph, diagnostic,
-and statistics updates. Which page refreshers an event runs comes from
-`ui/window/refresh_plan.rs`, a pure function of the event; only the page on
+keeping the event adapter's dependency boundary explicit as the window grows.
+`ui::window::apply_event` matches every `AppEvent`. Output events go to the
+focused `apply_output_event`; connection, scene, audio, graph, diagnostic and
+statistics events are applied in `apply_event`'s own arms. Which page
+refreshers an event runs comes from `ui/window/refresh_plan.rs`, a pure function of the event; only the page on
 screen refreshes, plus an open stats pop-out when the plan reaches it. Transport ingress advances mutation/topology fences
 before GTK publication, using a 64-item handoff plus one selected publication;
 overflow retires the connection and reports incomplete evidence instead of
@@ -198,8 +221,11 @@ no layer under it imports it. The controller may not name the UI, the UI may
 not name the OBS adapter or `app`, and only `app` and `ui` use GTK. A new
 top-level module fails until it has a row. Inside the domain,
 `rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
-importing any other domain module. `rules/test_layout.rs` reads test files
-too: tests modules stay private, no module is mounted with `#[path]`, and a
+importing any other domain module, and its `domain_has_no_presentation`
+rule bans translated text and styling tokens under `src/domain/`
+(see `src/presentation/` below). That ban is a rule held at zero, not a
+ratchet: no file may hold a match, and there is no ceiling to lower.
+`rules/test_layout.rs` reads test files too: tests modules stay private, no module is mounted with `#[path]`, and a
 suite takes shared fixtures from its layer's `test_support` module, not from
 another module's tests (the suites that still do are held to a ratchet).
 Only `infra/test_support/isolated.rs` names `current_exe`: a test that needs
@@ -228,7 +254,7 @@ for an unlisted one, from the signature to the closing brace, keyed
 `file::name` such as `ui/window.rs::apply_event`), lines per test file (600
 for an unlisted one), lines of inline test modules per production file (200
 for an unlisted one), raw `AppState` borrows and `thread_local!` in the UI,
-translated text in the domain, and `PANIC_SITES`, the production lines per
+and `PANIC_SITES`, the production lines per
 file that call `unwrap`/`expect` or a raw `lock()` (a file without a row may
 hold none). Text ratchets ignore whitespace, so a borrow that rustfmt splits
 over lines still counts. Every ceiling equals its count: a count below its
@@ -386,6 +412,19 @@ lowercase string on disk but is represented as `ThemeMode` in Rust.
 
 `src/ui/` owns GTK widget construction, CSS loading, page layout, navigation,
 and action registration.
+
+`AppState` does not notify widgets; GTK timers poll it. The 50 ms event pump
+applies controller events, the shell's 200 ms workspace timer follows show
+workspace and operating-view revisions and starts operating reads, and each
+dialog or tool window redraws itself on its own timer (most every 250 ms)
+until it closes. [UI state updates](ui-state-updates.md#refresh-sources)
+lists every source and the rules a redraw follows. Three infrastructure
+modules carry local persistence: `ui::background_io` runs blocking work and
+the per-store FIFO write lanes and keeps the failure evidence,
+`ui::persist` holds the borrow-edit-clone-release protocol for config and
+registry saves, and `background_io::flush_pending` is the Close/Quit barrier
+that waits for every admitted write and blocks while a save failure is
+unresolved (`persist::retry_all_durable_writes` is its Retry).
 
 `src/ui/presenters/` holds the text formatters, icon names and style classes
 GTK surfaces use to show domain values, so those tokens stay out of the domain.

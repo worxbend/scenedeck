@@ -19,6 +19,46 @@ and widget replacement, rather than a browser reload or theme animation.
   inspector when media position or checkbox values changed. Live's scene-card
   signature included the whole registry, including unrelated input metadata.
 
+## Refresh sources
+
+`AppState` does not notify widgets. A widget learns about a change from one of
+three kinds of GTK timer, all on the main thread:
+
+1. **The event pump** (`ui/event_pump.rs`, every 50 ms). It drains up to 128
+   controller events per tick and applies each through
+   `ui::window::apply_event`. That reduces the event into `AppState` and runs
+   the page refreshers that `ui/window/refresh_plan.rs` names for it, but only
+   for the page on screen and an open Stats pop-out. After the batch, the
+   health tick evaluates audio health: at once for new evidence, otherwise at
+   most every 250 ms.
+2. **The shell's workspace timer** (`ui/window.rs`, every 200 ms). When the
+   show workspace's generation or revision changes, it rebuilds the Live scene
+   cards and refreshes Inventory, Doctor, Graph or Mixer if that page is on
+   screen. When the operating view's revision changes, it refreshes Sources
+   (if visible) and the Live scene cards. It starts an operating read while
+   connected when the view is dirty or ten seconds old and someone can see it
+   (Live or Sources mapped, a picker inspection open, or enabled action
+   bindings in the active window), unless a read or mutation is already
+   running.
+3. **Widget and window timers.** Each redraws one widget or window from
+   `AppState` and stops once its widget is gone or its window is hidden:
+   - every 250 ms: the transport bar, the output results tray, the command
+     palette, action shortcuts and their editor, the quick action editor,
+     audio presets, the preflight review and its editor, the health summary,
+     incident details and audio rule editor, session history and the desktop
+     shortcuts panel;
+   - every 200 ms: bookmarks;
+   - every 100 ms: the Studio controls, the scene preview scheduler and
+     Inventory's curation save status;
+   - every second: the status bar's output clock, and the Sources status line
+     and media progress while they are mapped.
+
+Session reports have no timer: the review window refreshes when asked.
+Blocking work started through `ui::background_io` is polled separately, every
+20 ms, until its result can be handed back to its GTK callback. A
+redraw follows the update rules below, so an unchanged value must not replace
+widgets.
+
 ## Update rules
 
 Audio echoes update all cached copies of the input and the existing audio cards.

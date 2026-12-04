@@ -4,14 +4,19 @@
 
 ```text
 assets/                 GTK CSS and the app icon
-data/                   desktop, metainfo, and GSettings metadata
+data/                   desktop entry and AppStream metainfo
 docs/                   project documentation
+examples/themes/        sample custom theme CSS files
+i18n/                   Fluent catalogs, one directory per locale
 packaging/appimage/     AppImage launcher and the release AppImage build
 packaging/flatpak/      Flatpak manifest, release bundle build and notes
 packaging/linux/        the installed file tree and the release tarball
 packaging/release/      release identity, SBOM, asset collection, transfer checks, publication
 resources/              GResource manifest and built-in theme CSS
+site/                   the static product site and its tests
+snap/                   the Snap recipe
 src/                    application source
+tools/                  native test runner, release verifiers and their tests
 ```
 
 ## Source Map
@@ -55,7 +60,9 @@ Test-only fitness functions that run with `cargo test`.
   layers (or modules inside one, such as `infra::i18n`) it may import and
   whether it may use GTK, and one test that reports every refused import; a
   top-level module without a row fails. `domain.rs` keeps the domain free of
-  presentation, with a kernel that imports no other domain module;
+  presentation (`domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`,
+  `css_class` and `-symbolic` under `src/domain/`, held at zero), with a
+  kernel that imports no other domain module;
   `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
   `src/obs/`; `ui.rs` keeps
   pages off `AppController`, toasts, status pages, preferences rows and
@@ -80,10 +87,11 @@ Test-only fitness functions that run with `cargo test`.
 - `ratchets.rs`: counts that may fall but never rise, with ceilings equal to
   today's counts and stale rows rejected: production lines per file (800 for
   unlisted files), lines per production function (80), lines per test file
-  (600) and lines of inline test modules per production file (200), raw `AppState` borrows and
-  `thread_local!` under `src/ui/`, `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
-  zero), and `PANIC_SITES`: production lines per file that call
-  `unwrap`/`expect` or a raw `lock()`.
+  (600) and lines of inline test modules per production file (200), raw
+  `AppState` borrows and `thread_local!` under `src/ui/`, and `PANIC_SITES`:
+  production lines per file that call `unwrap`/`expect` or a raw `lock()`.
+  The domain's presentation ban is a rule in `rules/domain.rs`, not a
+  ratchet.
 
 `src/controller/`
 
@@ -111,6 +119,21 @@ Application orchestration.
   bound collection's scene graph loading, ready or failed.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
+- `state/show_registry.rs`: the workspace selection, which follows the
+  observed connection and collection. `state/audio_presets.rs`: the preset
+  run AppState owns after the editor closes. `state/bookmarks.rs`: bookmark
+  admission and the sampled recording time. `state/session_reports.rs` and
+  `state/report_history.rs`: report collection after each publication, and
+  the desired and observed disk history.
+- `dependencies.rs`: the injected config and credential ports the controller
+  reads through, so it never names how they are stored.
+- `event_sender.rs`: `EventSender`, the bounded, scope-aware publication into
+  the GTK event queue, including `publish_refusal`.
+- `lifecycle.rs`: connection identity, `SessionScope` (the spawn scope that
+  session retirement cancels and joins), command cancellation and the client
+  slot, with its per-mutex poison policy.
+- `observations.rs`: merges transport echoes over reads that started before
+  them, including the bootstrap reads.
 - `app_controller.rs`: top-level command routing and small per-command task
   dispatch. It delegates session, refresh, and output lifecycles to focused
   controller components. `app_controller/tests/` (tests only) holds the
@@ -472,10 +495,23 @@ Persistence and local machine integration.
 - `config.rs`: JSON config load, save, defaults, and migrations.
   `config/tests/` (tests only) holds its tests: `startup.rs` (the startup
   read and the repairs only startup performs) and `mod.rs` (everything else).
+- `atomic.rs`: crash-safe whole-file replacement through a unique sibling
+  temporary, flushed and renamed over the target.
+- `small_file.rs`: bounded reads of regular files only, checked on the
+  opened inode, with the per-store size limits.
+- `show_workspaces.rs`: `show-workspaces.json`, the show curation for each
+  saved connection, endpoint and scene collection, and the one-time adoption
+  of the legacy registry.
+- `bookmarks.rs`, `report_history.rs`, `report_export.rs`: the bookmark file,
+  the optional session history (with conflict detection before each write),
+  and explicit report exports.
 - `lock.rs`: the inter-process store lock. Every store write holds it on a
   sibling `<stem>.lock` and fails at once as Busy when another process holds
   it.
-- `registry.rs`: local scene role registry. `registry/tests/` (tests only)
+- `registry.rs`: `SceneRegistry`, the serde form of show curation, and the
+  legacy registry file `registry.json`. `registry/decks.rs` holds the named
+  scene views, `registry/identity.rs` the scene-name reconciliation within
+  one connection and collection. `registry/tests/` (tests only)
   holds its tests: `curation.rs` (in-memory edits), `persistence.rs` (JSON
   and YAML files) and `snapshot.rs` (the domain snapshot and the golden
   fixtures).
@@ -512,26 +548,77 @@ GTK and libadwaita UI.
 - `sidebar.rs`: sidebar controls and header selectors. `sidebar/tests.rs`
   (tests only) holds its tests.
 - `hotkeys.rs`: window-level Live scene shortcut handling.
-- `navigation.rs`: page switching and command dispatch helper.
+- `navigation.rs`: `NavigationContext`, the handle every page builder gets:
+  `switch_to_page`, `dispatch` (dropped once the callback's session or
+  collection is gone), the scope bindings (`scoped`/`is_current` for the OBS
+  session and collection, `registry_scoped`/`registry_is_current` for the
+  show workspace), the `read`/`update` borrow boundary for `AppState`, and
+  the desktop portal shortcut manager.
+- `event_pump.rs`: the application-lifetime 50 ms timer that drains up to
+  128 controller events per tick into `window::apply_event`, then runs the
+  health tick. It outlives a closed shell while a detached Stats window is
+  open.
+- `event_reconciliation.rs`: operating-view reconciliation for workspace
+  events, without widget ownership; shell effects follow the state
+  publication.
+- `workspace.rs`: the GTK-side commands that start operating reads and
+  operator actions (`refresh`, `inspect_scene`, `inspect_input`, `act`,
+  `act_identified`, `save_text`).
 - `markup.rs`: the Pango markup boundary: `escape` and the only
   constructors for toasts (`plain_toast`), preferences rows (`plain_*_row`)
   and preferences groups (`literal_group` and its siblings), so OBS and
   network text shows as typed.
 - `actions.rs`: app-level actions; each accelerator is derived from its
   domain `AppShortcut`.
-- `background_io.rs`: runs blocking work off the GTK thread, with FIFO lanes
-  for ordered config and registry writes, and returns completion callbacks to
-  GTK. `background_io/tests.rs` (tests only) holds its tests.
-- `persist.rs`: saves local state from GTK callbacks: the registry write
-  journal, the import gate and the close-dialog retry. Children:
+- `background_io.rs`: runs blocking work off the GTK thread and hands each
+  result back to a GTK callback. One-off jobs (keyring reads, CSS files, YAML
+  parsing) get their own thread; whole-file writes go through one FIFO
+  `SerialLane` per store (`Config`, `Registry`, `Bookmarks`,
+  `ReportExports`, `ReportHistory`, `Secret`), so an older snapshot never
+  lands after a newer one. Config snapshots coalesce to one running and one
+  waiting write. It also keeps the durability evidence: `record_failure`
+  tickets for returned save errors and worker panics, and `flush_pending`,
+  the Close/Quit barrier that waits for every admitted job and fails while
+  an unresolved failure remains. `background_io/tests.rs` (tests only) holds
+  its tests.
+- `persist.rs`: saves local state from GTK callbacks: take the borrow, edit
+  the cached snapshot, clone it, and release the borrow before the write
+  starts. It keeps the registry write journal, the import gate and
+  `retry_all_durable_writes`, the close dialog's Retry. Children:
   `persist/config.rs` (config snapshot saves) and `persist/registry_scope.rs`
   (show workspace selection and the eviction notice). `persist/tests.rs`
   (tests only) holds its tests.
-- `pages/`: Live, Stats, Mixer, Graph, Inventory, Doctor, Settings, and Help pages.
-  The Live, Stats, Mixer, Inventory and Settings pages keep their tests in
-  `<page>/tests.rs` (tests only); Mixer's layout suite sits beside it in
-  `mixer/layout_tests.rs`, and `mixer/scene_row.rs` builds the Mixer scene
-  dropdown.
+- Operator tools, most of them windows that redraw from `AppState` on a
+  timer (see [UI state updates](ui-state-updates.md#refresh-sources)):
+  `command_palette.rs` (Ctrl+K commands, checked again when run),
+  `action_catalog.rs` (operator actions and navigation targets with their
+  observed state, no widgets of its own), `action_shortcuts.rs` (action key
+  bindings and their editor), `operator_picker.rs` (action target selection
+  with temporary source inspection), `quick_actions.rs` (Live pins),
+  `audio_presets.rs` (preset capture and review), `preflight.rs` (readiness
+  review, editor in `preflight/editor.rs`), `health_alerts.rs` (the
+  cross-page health summary and incident details, audio rule editor in
+  `health_alerts/audio_editor.rs`), `bookmarks.rs` (bookmarks and their
+  ordered saves), `session_reports.rs` (report review and exports, refreshed
+  only when asked) and `report_history.rs` (optional session history
+  checkpoints and retry).
+- `previews.rs`: the visible-only scene still scheduler and its bounded
+  texture cache.
+- `global_shortcuts.rs`: the window-scoped desktop portal shortcut session;
+  `global_shortcuts/portal.rs` is the GIO D-Bus adapter.
+- `theme.rs`: built-in theme families and user CSS loading.
+- `pages/`: Live, Sources, Stats, Mixer, Graph, Inventory, Doctor, Settings
+  and Help pages. Live, Stats, Mixer, Inventory and Settings keep their
+  suites in `<page>/tests.rs` (tests only); Doctor, Graph and Help keep
+  short inline suites, and Sources has none of its own (the Sources
+  inspector's tests are in `widgets/operating_panel/tests.rs`). Beside the
+  main suites: `inventory/reconcile_tests.rs` (when a refresh patches the
+  page instead of rebuilding it) and `mixer/layout_tests.rs`.
+  `mixer/scene_row.rs` builds the Mixer scene dropdown. Settings children:
+  `settings/connections.rs` (saved connections and credential editing, with
+  an inline suite) and its `connections/password_writes.rs` (ordered Secret
+  Service writes, with an inline suite), and `settings/startup_notices.rs`
+  (load problems shown once at startup).
 - `presenters/`: text formatters, icon names and style classes for domain
   values; `output_status` renders the stream and record labels and elapsed
   time; `save_error` renders the detail of a failed local save, including a
