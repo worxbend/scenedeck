@@ -40,8 +40,8 @@ Test-only fitness functions that run with `cargo test`.
   and argument count (inside macro arguments too) and string literals,
   optionally only inside named macros,
   `test_layout.rs` reads every file, test-only items included, for tests
-  modules that are not private, `#[path]` mounts and paths into another
-  module's tests, `functions.rs` names every production function and
+  modules that are not private, `#[path]` mounts, paths into another
+  module's tests and lines naming `current_exe`, `functions.rs` names every production function and
   counts its lines, and `budget.rs` checks text and forbidden-line ratchets,
   production, test-file and inline test-module line counts, and lines per
   production function against exact ceilings.
@@ -58,8 +58,9 @@ Test-only fitness functions that run with `cargo test`.
   pages off `AppController`, toasts and status pages on their literal helpers,
   and the inventory page off `ColumnView`;
   `state.rs` bans clock reads under `src/controller/state`;
-  `test_layout.rs` keeps tests modules private, bans `#[path]` mounts and
-  holds the suites that borrow another module's test fixtures to a ratchet;
+  `test_layout.rs` keeps tests modules private, bans `#[path]` mounts,
+  holds the suites that borrow another module's test fixtures to a ratchet
+  and lets only `infra/test_support/isolated.rs` start the test binary again;
   `security.rs` keeps the keyring behind the credential store, limits `ObsPassword::expose`
   to the keyring adapter, the OBS handshake and the Settings password field,
   keeps it out of every formatting and logging macro, lets only `src/storage/`

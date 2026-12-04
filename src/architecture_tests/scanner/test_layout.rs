@@ -23,6 +23,9 @@ pub(in crate::architecture_tests) struct TestLayout {
     /// Lines that name a tests module, or an item inside it, from outside
     /// that module and its owner.
     pub(in crate::architecture_tests) borrowed_fixtures: BTreeSet<usize>,
+    /// Lines that name `current_exe`, the way a test starts the test binary
+    /// again.
+    pub(in crate::architecture_tests) test_binary_re_execs: BTreeSet<usize>,
 }
 
 /// Read the test layout of `source`, the file at `file` relative to `src/`.
@@ -50,6 +53,9 @@ struct TestLayoutVisitor {
 
 impl TestLayoutVisitor {
     fn check_path(&mut self, segments: &[String], span: proc_macro2::Span) {
+        if segments.last().is_some_and(|name| name == "current_exe") {
+            self.layout.test_binary_re_execs.insert(span.start().line);
+        }
         let borrowed = match named_tests_module(&self.module, segments) {
             NamedTests::None => false,
             NamedTests::Unresolved => true,

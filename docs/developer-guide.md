@@ -110,9 +110,10 @@ need goes in its layer's tests-only `test_support` module:
 `architecture_tests/rules/test_layout.rs` enforces these rules: a tests
 module (`tests` or `<topic>_tests`) is declared without a visibility, no
 module carries `#[path]`, and only a tests module and the module that
-declares it name it. The suites that still share fixtures through a tests
-module are listed with exact counts; the counts only fall as the fixtures
-move to `test_support`. `ratchets.rs` holds both size caps; the files
+declares it name it. Only `infra/test_support/isolated.rs` names
+`current_exe`, so no test starts the test binary by hand. The suites that
+still share fixtures through a tests module are listed with exact counts;
+the counts only fall as the fixtures move to `test_support`. `ratchets.rs` holds both size caps; the files
 already over them are listed with exact counts that only fall.
 
 Isolated and native tests derive their own paths, so moving or renaming one

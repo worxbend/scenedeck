@@ -199,6 +199,9 @@ importing any other domain module. `rules/test_layout.rs` reads test files
 too: tests modules stay private, no module is mounted with `#[path]`, and a
 suite takes shared fixtures from its layer's `test_support` module, not from
 another module's tests (the suites that still do are held to a ratchet).
+Only `infra/test_support/isolated.rs` names `current_exe`: a test that needs
+its own process goes through `isolated_test!`, which derives its path and
+demands exactly one pass.
 `rules/concurrency.rs` keeps controller work on the session scope: a raw
 Tokio spawn (`tokio::spawn`, or `spawn` with one argument on a runtime
 handle) is allowed only in the task owners, `lifecycle.rs` (the scope

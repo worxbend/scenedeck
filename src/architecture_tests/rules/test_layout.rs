@@ -36,6 +36,10 @@ const BORROWED_FIXTURES: &[(&str, usize)] = &[
     ("ui/workspace.rs", 1),
 ];
 
+/// The one file that starts the test binary again, and the one line it
+/// does so on. Its exact count also proves the scanner still finds it.
+const TEST_BINARY_RE_EXECS: &[(&str, usize)] = &[("infra/test_support/isolated.rs", 1)];
+
 /// Every module file, production and test-only.
 fn every_source_file() -> Vec<PathBuf> {
     let mut files = source_files();
@@ -111,6 +115,27 @@ fn no_module_is_mounted_with_a_path_attribute() {
         offenders.is_empty(),
         "Move the file to the path its module name gives it instead of \
          mounting it with `#[path]`:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// Tests that need their own process go through `isolated_test!`.
+///
+/// A child started by hand with a literal `--exact` path passes without
+/// running once the test moves, because libtest exits 0 with `0 passed`.
+/// The shared runner derives the path and demands exactly one pass.
+#[test]
+fn only_the_isolated_runner_re_executes_the_test_binary() {
+    let offenders = layout_ratchet(
+        TEST_BINARY_RE_EXECS,
+        "lines naming `current_exe`",
+        |layout| &layout.test_binary_re_execs,
+    );
+
+    assert!(
+        offenders.is_empty(),
+        "Run the test in its own process with `crate::infra::isolated_test!` \
+         instead of starting the test binary yourself:\n{}",
         offenders.join("\n")
     );
 }
@@ -212,6 +237,19 @@ fn a_public_tests_module_without_a_row_fails() {
             "{expected} missing from {unlisted:?}"
         );
     }
+}
+
+#[test]
+fn every_way_of_naming_current_exe_is_a_re_exec() {
+    let source = "#[cfg(test)]\nmod tests {\n\
+                  use std::env::current_exe;\n\
+                  fn a() { std::env::current_exe(); }\n\
+                  fn b() { assert!(env::current_exe().is_ok()); }\n\
+                  fn c() { let _ = \"current_exe()\"; }\n}";
+    assert_eq!(
+        layout_of("ui/page.rs", source).test_binary_re_execs,
+        BTreeSet::from([3, 4, 5])
+    );
 }
 
 #[test]
