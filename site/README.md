@@ -90,7 +90,12 @@ skips frames; both renderers restore their own GPU state, and the layer
 repaints when the browser restores the context. Renderers and CSS composition retain the current design.
 
 Decorative intervals run only while their element intersects, the document is
-visible and reduced motion is off. Retained intersection state lets a hidden
+visible and motion is allowed: reduced motion is off and the visitor has not
+pressed the rail's pause toggle (stored as `scenedeck-motion` and applied before
+first paint). Infinite CSS loops live inside `[data-loops]` regions; activity.js
+sets `data-idle` on a region under the same policy, and base.css then holds its
+loops with `animation-play-state: paused`. Keep one-shot entrance animations
+out of those regions, because a held entrance stays on its first frame. Retained intersection state lets a hidden
 tab resume without another observer event. Hero meter subscriptions are disposed
 on screen swaps. The background also pauses on blur, including the sole Pixi renderer's own
 `Ticker.system` scheduler (not just our animation driver). Changing reduced motion

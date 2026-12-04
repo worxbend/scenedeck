@@ -39,13 +39,14 @@
     <link rel="stylesheet" href="./styles/components.css?v=dev" />
     <link rel="stylesheet" href="./styles/sections.css?v=dev" />
 
-    <!-- Resolve the stored colour scheme before first paint, so there is no flash. -->
+    <!-- Resolve the stored colour scheme and motion pause before first paint, so there is no flash. -->
     <script>
       (function () {
         try {
           var stored = localStorage.getItem("scenedeck-theme");
           var dark = stored ? stored === "dark" : !window.matchMedia("(prefers-color-scheme: light)").matches;
           if (dark) document.documentElement.dataset.theme = "dark";
+          if (localStorage.getItem("scenedeck-motion") === "off") document.documentElement.dataset.motion = "off";
         } catch (e) {
           /* Storage blocked. The system preference applies via CSS defaults. */
         }
@@ -122,6 +123,21 @@
               <path
                 d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-6a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V2a1 1 0 0 1 1-1Zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM1 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H2a1 1 0 0 1-1-1Zm18 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM4.2 4.2a1 1 0 0 1 1.42 0l1.4 1.4A1 1 0 0 1 5.6 7.03l-1.4-1.4a1 1 0 0 1 0-1.42Zm12.75 12.75a1 1 0 0 1 1.42 0l1.4 1.4a1 1 0 0 1-1.41 1.42l-1.41-1.4a1 1 0 0 1 0-1.42ZM19.8 4.2a1 1 0 0 1 0 1.42l-1.4 1.4A1 1 0 0 1 16.97 5.6l1.4-1.4a1 1 0 0 1 1.42 0ZM7.03 16.95a1 1 0 0 1 0 1.42l-1.4 1.4A1 1 0 0 1 4.2 18.36l1.4-1.41a1 1 0 0 1 1.42 0Z"
               />
+            </svg>
+          </button>
+
+          <button
+            class="icon-btn"
+            id="motion-toggle"
+            type="button"
+            aria-pressed="false"
+            aria-label="Pause animations"
+          >
+            <svg class="icon icon--pause" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm7 0h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+            </svg>
+            <svg class="icon icon--play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 4.6a1 1 0 0 1 1.52-.85l10.2 6.4a1 1 0 0 1 0 1.7l-10.2 6.4A1 1 0 0 1 8 17.4Z" />
             </svg>
           </button>
 
@@ -218,7 +234,7 @@
 
               <!-- The status bar rides on every page in the real app, so it
                    rides on every page of the mock too. -->
-              <div class="deck__status">
+              <div class="deck__status" data-loops>
                 <span class="deck__status-cell"><span class="pip pip--live"></span> STREAM</span>
                 <span class="deck__status-cell"><span class="pip pip--armed"></span> RECORD</span>
                 <span class="deck__status-cell mono" data-metric="fps">60.0 fps</span>
@@ -249,7 +265,7 @@
             </p>
           </div>
 
-          <div class="rig" data-reveal role="img"
+          <div class="rig" data-reveal data-loops role="img"
                aria-label="A diagram of two computers. On the left, your workstation running SceneDeck, showing scene cards with one on program. On the right, the streaming rig running OBS Studio, recording and encoding, with the stream leaving it for Twitch, YouTube or an RTMP target. Between the two machines a link labelled obs-websocket carries commands to the rig and scene, audio and telemetry updates back.">
 
             <!-- Your machine --------------------------------------------- -->
@@ -408,7 +424,7 @@
                 </p>
               </div>
 
-              <div class="live__cards" id="live-cards" role="group" aria-label="Primary scene cards"></div>
+              <div class="live__cards" id="live-cards" data-loops role="group" aria-label="Primary scene cards"></div>
 
               <!-- The retint. Picking an accent here re-tints the entire page,
                    the WebGL panels and the particle signal in one motion — the
@@ -789,7 +805,7 @@
               </p>
             </div>
 
-            <div class="marquee" aria-hidden="true">
+            <div class="marquee" data-loops aria-hidden="true">
               <div class="marquee__track">
                 <span>Rust 2021 · GTK4 · libadwaita · Tokio · OBS WebSocket · Fluent i18n · </span>
                 <span>Rust 2021 · GTK4 · libadwaita · Tokio · OBS WebSocket · Fluent i18n · </span>

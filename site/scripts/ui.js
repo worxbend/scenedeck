@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { RELEASE_API, normalizeRelease, applyRelease } from "./release.js";
-import { reducedMotion } from "./activity.js";
+import { reducedMotion, motionPaused, setMotionPaused } from "./activity.js";
 
 /** Shared scroll/pointer snapshot. Written once per frame, read by everything
  *  else — so nothing else is allowed to touch scrollY during a frame. */
@@ -61,6 +61,30 @@ export function initTheme() {
       /* ignore */
     }
     if (!stored) apply(event.matches);
+  });
+
+  sync();
+}
+
+/* ---- Motion pause -------------------------------------------------------- */
+/* The inline head script applies a stored pause before first paint; this only
+   wires the button. Like the theme toggle, the name stays fixed and
+   aria-pressed carries the state. */
+
+export function initMotion() {
+  const toggle = document.getElementById("motion-toggle");
+  const sync = () => toggle.setAttribute("aria-pressed", String(motionPaused()));
+
+  toggle.addEventListener("click", () => {
+    const paused = !motionPaused();
+    try {
+      if (paused) localStorage.setItem("scenedeck-motion", "off");
+      else localStorage.removeItem("scenedeck-motion");
+    } catch (e) {
+      /* Storage blocked; the choice just will not persist. */
+    }
+    setMotionPaused(paused);
+    sync();
   });
 
   sync();

@@ -115,6 +115,15 @@
   display: none;
 }
 
+.icon--play,
+:root[data-motion="off"] .icon--pause {
+  display: none;
+}
+
+:root[data-motion="off"] .icon--play {
+  display: block;
+}
+
 @media (max-width: 904px) {
   .rail__nav,
   .rail__version {

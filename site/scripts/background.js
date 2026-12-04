@@ -25,7 +25,7 @@
    ========================================================================== */
 
 import { frameState } from "./ui.js";
-import { reducedMotion, watchActivity } from "./activity.js";
+import { motionAllowed, watchActivity } from "./activity.js";
 import { SPRING, Spring } from "./spring.js";
 import { mesh, layout, nodeAt, parallaxShift } from "./mesh.js";
 
@@ -184,7 +184,7 @@ export function driveBackground(layers, shared) {
 
   // A program take pushes a burst of traffic across the network.
   window.addEventListener("scenedeck:take", () => {
-    if (document.hidden || reducedMotion.matches) return;
+    if (document.hidden || !motionAllowed()) return;
     shared.burst.velocity += 9;
     shared.burst.to(1);
     clearTimeout(shared.release);

@@ -442,6 +442,20 @@ a:hover {
   outline-color: var(--inst-signal);
 }
 
+/* ---- Held loops ---------------------------------------------------------- */
+/* activity.js sets data-idle on a [data-loops] region while it is off screen,
+   the tab is hidden or the visitor paused motion. The loops hold their frame
+   rather than restart, so the composition stays put. !important because each
+   loop's `animation` shorthand resets the play state, often at a higher
+   specificity than this rule. Regions hold only infinite loops: a one-shot
+   entrance held at its first frame would stay invisible. */
+
+[data-idle] *,
+[data-idle] *::before,
+[data-idle] *::after {
+  animation-play-state: paused !important;
+}
+
 /* ---- Reduced motion ------------------------------------------------------ */
 /* The page is complete and legible without a single animation. Entrance
    states are neutralised rather than skipped, so nothing is left invisible. */

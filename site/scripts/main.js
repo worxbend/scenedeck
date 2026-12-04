@@ -7,10 +7,12 @@
    hero for bandwidth or main thread.
    ========================================================================== */
 
-import { initTheme, initScroll, initPointer, initReveals, initCopy, initTabs, initLightbox, refreshRelease } from "./ui.js";
+import { initTheme, initMotion, initScroll, initPointer, initReveals, initCopy, initTabs, initLightbox, refreshRelease } from "./ui.js";
 import { initLive, initMixer, initStats, initGraph, initDeck } from "./demos.js";
+import { holdLoopsWhileIdle } from "./activity.js";
 
 initTheme();
+initMotion();
 initScroll();
 initPointer();
 initCopy();
@@ -22,6 +24,8 @@ initLive();
 initMixer();
 initStats();
 initGraph();
+
+document.querySelectorAll("[data-loops]").forEach(holdLoopsWhileIdle);
 
 // Reveals are wired after the demos so the nodes they create are observed too.
 initReveals();

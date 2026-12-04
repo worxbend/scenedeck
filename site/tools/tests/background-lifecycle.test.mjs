@@ -8,7 +8,7 @@ class Events {
 }
 test('background starts static, follows live motion changes, pauses hidden/blurred and resumes once', async () => {
   const motion = Object.assign(new Events(), { matches: true })
-  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: {} })
+  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: { dataset: {} } })
   globalThis.window = Object.assign(new Events(), { matchMedia: () => motion })
   const raf = new Map(); let id = 0
   globalThis.requestAnimationFrame = fn => { raf.set(++id, fn); return id }

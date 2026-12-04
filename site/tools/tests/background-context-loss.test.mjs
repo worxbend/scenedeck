@@ -9,7 +9,7 @@ class Events {
 
 test('a layer whose WebGL context is lost hides and stops rendering until the context returns', async () => {
   const motion = Object.assign(new Events(), { matches: false })
-  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: {} })
+  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: { dataset: {} } })
   globalThis.window = Object.assign(new Events(), { matchMedia: () => motion })
   const raf = new Map(); let id = 0; let now = 0
   globalThis.requestAnimationFrame = fn => { raf.set(++id, fn); return id }

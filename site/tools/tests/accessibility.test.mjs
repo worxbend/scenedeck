@@ -61,3 +61,45 @@ test('theme toggle keeps one accessible name and reports dark mode through aria-
   toggle.dispatchEvent({ type: 'click' })
   assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])
 })
+
+// WCAG 2.2.2: the decorative loops need a page-level pause that does not depend
+// on the OS reduced-motion setting, and the choice must survive a reload.
+test('motion toggle keeps one accessible name, reports the pause through aria-pressed and persists it', async () => {
+  const html = await read('index.html')
+  const button = html.match(/<button[^>]*id="motion-toggle"[^>]*>/)[0]
+  const attributes = new Map([...button.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]))
+  const staticLabel = attributes.get('aria-label')
+  assert.equal(staticLabel, 'Pause animations')
+  assert.match(html, /localStorage\.getItem\("scenedeck-motion"\) === "off"/, 'the stored pause applies before first paint')
+  const toggle = Object.assign(new Events(), { setAttribute: (name, value) => attributes.set(name, value) })
+  const root = { dataset: {} }
+  const media = Object.assign(new Events(), { matches: false })
+  const stored = new Map()
+  globalThis.window = Object.assign(new Events(), { matchMedia: () => media })
+  globalThis.document = { documentElement: root, getElementById: id => id === 'motion-toggle' ? toggle : null }
+  globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
+  globalThis.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) }
+  const { initMotion } = await import('../../scripts/ui.js?motion-toggle')
+
+  initMotion()
+  assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])
+  toggle.dispatchEvent({ type: 'click' })
+  assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'true'])
+  assert.equal(root.dataset.motion, 'off'); assert.equal(stored.get('scenedeck-motion'), 'off')
+  toggle.dispatchEvent({ type: 'click' })
+  assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])
+  assert.equal(root.dataset.motion, undefined); assert.equal(stored.has('scenedeck-motion'), false)
+})
+
+test('idle regions hold every CSS loop they contain, even against more specific animation rules', async () => {
+  const html = await read('index.html')
+  const css = cssRules(await read('styles/base.css'))
+  const hold = css.find(rule => rule.declarations.get('animation-play-state') === 'paused !important')
+  assert.ok(hold, 'base.css pauses animations in idle regions')
+  assert.deepEqual(hold.selector.split(',').map(part => part.trim()),
+    ['[data-idle] *', '[data-idle] *::before', '[data-idle] *::after'])
+  const regions = [...html.matchAll(/<[^>]*\bdata-loops\b[^>]*>/g)].map(([tag]) => tag)
+  for (const marker of ['class="deck__status"', 'class="rig"', 'id="live-cards"', 'class="marquee"']) {
+    assert.ok(regions.some(tag => tag.includes(marker)), `${marker} is a data-loops region`)
+  }
+})
