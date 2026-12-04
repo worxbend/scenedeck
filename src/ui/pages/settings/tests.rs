@@ -1,6 +1,9 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use crate::controller::state::AppState;
 use crate::controller::test_support::deps::NoPassword;
+use crate::domain::connection::status::ObsStatus;
+use crate::storage::{config::AppConfig, registry::SceneRegistry};
 
 #[test]
 #[ignore = "requires a disposable GTK display; no keyring or OBS access"]
@@ -47,8 +50,7 @@ fn native_settings_rows_render_external_status_and_notice_literally() {
         isolated.run_child();
         return;
     }
-    use crate::controller::{app_controller::AppController, state::AppState};
-    use crate::domain::connection::status::ObsStatus;
+    use crate::controller::app_controller::AppController;
     use adw::prelude::*;
     crate::ui::test_support::require_native_runner();
     adw::init().expect("native GTK display");
@@ -239,4 +241,129 @@ fn native_settings_page_keeps_every_group_and_row_in_order() {
             .collect();
         assert_eq!(outline, expected);
     });
+}
+
+fn state_with_status(status: ObsStatus) -> AppState {
+    let mut state = AppState::new(AppConfig::default(), SceneRegistry::default(), Vec::new());
+    state.obs_status = status;
+    state
+}
+
+fn connected(obs_version: &str) -> ObsStatus {
+    ObsStatus::Connected {
+        obs_version: obs_version.into(),
+    }
+}
+
+#[test]
+fn obs_status_text_names_each_connection_state() {
+    let status = |obs_status| super::obs_status_text(&state_with_status(obs_status));
+
+    assert_eq!(status(ObsStatus::Disconnected), "Not connected to OBS.");
+    assert_eq!(status(ObsStatus::Connecting), "Connecting to OBS…");
+    assert_eq!(status(connected("30.2.0")), "Connected — OBS 30.2.0");
+    assert_eq!(
+        status(ObsStatus::Error("auth failed".into())),
+        "Error: auth failed"
+    );
+}
+
+#[test]
+fn obs_status_text_names_the_saved_connection_and_its_endpoint() {
+    use crate::storage::config::{ObsConfig, SavedConnection};
+
+    let mut state = state_with_status(connected("30.2.0"));
+    state.config.connections = vec![SavedConnection {
+        id: "studio".into(),
+        name: "Studio PC".into(),
+        obs: ObsConfig::default(),
+    }];
+    state.connected_endpoint = Some("studio.local:4455".into());
+    state.connected_connection_id = Some("studio".into());
+
+    assert_eq!(
+        super::obs_status_text(&state),
+        "Connected to Studio PC (studio.local:4455), OBS 30.2.0"
+    );
+}
+
+#[test]
+fn obs_status_text_calls_an_unsaved_connection_obs() {
+    let mut state = state_with_status(connected("30.2.0"));
+    state.connected_endpoint = Some("event.local:4455".into());
+    state.connected_connection_id = Some("forgotten".into());
+
+    assert_eq!(
+        super::obs_status_text(&state),
+        "Connected to OBS (event.local:4455), OBS 30.2.0"
+    );
+}
+
+#[test]
+fn hotkey_preview_names_the_first_and_last_slot_bindings() {
+    use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle};
+
+    let direct = SceneHotkeyConfig::default();
+    assert_eq!(
+        super::hotkey_preview_text(&direct),
+        "Ctrl+1 … Ctrl+0 switch the first 10 scenes on Live."
+    );
+
+    let leader = SceneHotkeyConfig {
+        style: SceneHotkeyStyle::Leader,
+        leader: LeaderKey::Comma,
+        ..SceneHotkeyConfig::default()
+    };
+    assert_eq!(
+        super::hotkey_preview_text(&leader),
+        "Comma then 1 … Comma then 0 switch the first 10 scenes on Live."
+    );
+}
+
+#[test]
+fn hotkey_preview_says_when_hotkeys_are_off() {
+    use crate::domain::program::hotkey::SceneHotkeyConfig;
+
+    let disabled = SceneHotkeyConfig {
+        enabled: false,
+        ..SceneHotkeyConfig::default()
+    };
+
+    assert_eq!(
+        super::hotkey_preview_text(&disabled),
+        "Scene hotkeys are turned off."
+    );
+}
+
+#[test]
+fn theme_report_text_names_the_loaded_theme_or_lists_its_warnings() {
+    use crate::ui::theme::{ThemeApplyReport, ThemeVariant};
+
+    let loaded = ThemeApplyReport {
+        theme_id: "nord".into(),
+        variant: ThemeVariant::Dark,
+        custom_css_path: None,
+        warnings: Vec::new(),
+    };
+    assert_eq!(super::theme_report_text(&loaded), "Loaded nord (Dark).");
+
+    let warned = ThemeApplyReport {
+        warnings: vec!["light.css: unreadable".into(), "dark.css: missing".into()],
+        ..loaded
+    };
+    assert_eq!(
+        super::theme_report_text(&warned),
+        "light.css: unreadable\ndark.css: missing"
+    );
+}
+
+#[test]
+fn path_text_shows_a_set_path_and_leaves_an_unset_one_blank() {
+    let path = std::path::PathBuf::from("/home/op/.config/scenedeck/light.css");
+
+    assert_eq!(
+        super::path_text(Some(&path)),
+        "/home/op/.config/scenedeck/light.css"
+    );
+    assert_eq!(super::path_text(None), "");
 }
