@@ -32,6 +32,17 @@ test('static checker rejects all-broken generated font URLs', async () => {
   })
 })
 
+test('static checker rejects a theme-color that drifts from the surface token', async () => {
+  await withSite(async siteDir => {
+    const path = join(siteDir, 'styles/tokens.css')
+    const css = await readFile(path, 'utf8')
+    await writeFile(path, css.replace(/(--md-surface:\s*)#[0-9a-f]{6}/i, '$1#123456'))
+    const result = check(siteDir)
+    assert.notEqual(result.status, 0, result.stdout + result.stderr)
+    assert.match(result.stderr, /light theme-color differs from --md-surface #123456/)
+  })
+})
+
 test('predeploy checker rejects a syntactically broken module after stamping', async () => {
   await withSite(async siteDir => {
     await writeFile(join(siteDir, 'scripts/main.js'), 'export const broken = ;')

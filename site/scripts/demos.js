@@ -84,9 +84,12 @@ export function applyAccent(hex) {
   // The palette is generated, so it gets checked rather than trusted. If a hue
   // lands short of AA against the surface it is darkened (light) or lightened
   // (dark) until it clears — the accent still reads, the text stays legible.
-  const surface = cssVar("--md-surface") || (dark ? "#0e0c13" : "#faf9f8");
+  // Without the surface token there is nothing true to measure against, so the
+  // tone is left as derived rather than checked against a guessed colour.
+  const surface = cssVar("--md-surface");
+  if (!surface) console.warn("[scenedeck] --md-surface unset; accent contrast unchecked");
   let L = dark ? 0.82 : 0.48;
-  while (contrast(roles["--md-primary"], surface) < 4.5 && L > 0.1 && L < 0.98) {
+  while (surface && contrast(roles["--md-primary"], surface) < 4.5 && L > 0.1 && L < 0.98) {
     L += dark ? 0.02 : -0.02;
     roles["--md-primary"] = tone(L);
   }

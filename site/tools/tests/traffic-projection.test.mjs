@@ -36,7 +36,7 @@ async function withTrafficLayer(reduced, run) {
       return next(url, context)
     },
   })
-  const palette = new Map([['--mesh-edge','#112233'],['--mesh-node','#445566'],['--inst-ok','#778899'],['--packet-alpha','0.28']])
+  const palette = new Map([['--md-surface','#f4f6fb'],['--mesh-edge','#112233'],['--mesh-node','#445566'],['--inst-ok','#778899'],['--packet-alpha','0.28']])
   globalThis.getComputedStyle = () => ({ getPropertyValue: key => palette.get(key) || '' })
   const canvas = Object.assign(new Events(), { setAttribute() {} })
   const toggle = Object.assign(new Events(), { setAttribute() {} })

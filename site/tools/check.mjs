@@ -53,6 +53,16 @@ for (const path of scripts.filter(path => !path.includes('/tools/') && !path.inc
   }
 }
 
+// The browser chrome colour is duplicated into the HTML head, so it is checked
+// against the page surface token it has to match.
+const tokens = await readFile(join(SITE, 'styles/tokens.css'), 'utf8')
+for (const [scheme, selector] of [['light', ':root'], ['dark', ':root\\[data-theme="dark"\\]']]) {
+  const surface = tokens.match(new RegExp(`${selector}\\s*\\{[^}]*?--md-surface:\\s*(#[0-9a-f]{6})`, 'i'))?.[1]
+  assert.ok(surface, `missing ${scheme} --md-surface token`)
+  assert.ok(html.includes(`<meta name="theme-color" content="${surface}" media="(prefers-color-scheme: ${scheme})" />`),
+    `${scheme} theme-color differs from --md-surface ${surface}`)
+}
+
 const release = normalizeRelease(JSON.parse(await readFile(join(SITE, 'release.json'), 'utf8')))
 assert.equal(renderReleaseHTML(html, release), html, 'authored HTML differs from the reviewed release inventory')
 assert.ok(!html.includes('/latest/download/'), 'mutable fallback download')
@@ -73,4 +83,4 @@ for (const source of [...fontManifest.faces, ...fontManifest.licenses]) {
   const path = join(SITE, 'fonts', source.file.endsWith('.txt') ? 'licenses' : '', source.file)
   assert.equal(sha256(await readFile(path)), source.sha256)
 }
-console.log(`Passed: ${scripts.length} JS syntax checks, local HTML/module references, release fallback, vendor exports/hashes/licenses, six font subsets/OFL hashes, exact manifest-derived font CSS${build === undefined ? '' : `, deployment cache stamps (${build})`}`)
+console.log(`Passed: ${scripts.length} JS syntax checks, local HTML/module references, theme-color surfaces, release fallback, vendor exports/hashes/licenses, six font subsets/OFL hashes, exact manifest-derived font CSS${build === undefined ? '' : `, deployment cache stamps (${build})`}`)

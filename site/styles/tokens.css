@@ -263,8 +263,8 @@
   --md-inverse-surface: #eceff7;
   --md-inverse-on-surface: #0c1633;
 
-  /* The OBS accent lifted until it clears AA on the navy: #72a2ff is 7.56:1
-     where #256eff is only 4.31:1. */
+  /* The OBS accent lifted until it clears AA on the navy surface #080f22:
+     #a8c4ff is 10.90:1 where #256eff is only 4.31:1. */
   --md-primary: #a8c4ff;
   --md-on-primary: #002a6b;
   --md-primary-container: #16285c;
