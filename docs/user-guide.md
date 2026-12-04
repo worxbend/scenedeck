@@ -4,6 +4,17 @@ SceneDeck controls OBS from a native Linux desktop window. It is designed for
 day-to-day live operation: connect to OBS, switch prepared scenes, control audio
 inputs for the active scene, and start or stop stream/record outputs.
 
+SceneDeck keeps its own notes about your scenes on this computer, never in OBS.
+This guide uses these terms for them; the [glossary](ubiquitous-language.md)
+has the full list.
+
+- **Show workspace**: SceneDeck's saved setup for one saved connection, endpoint
+  (host and port) and OBS scene collection.
+- **Curation**: what a show workspace holds: scene roles, order, icons, accents,
+  tags, decks, shortcuts, pinned actions, audio rules and audio presets.
+- **Legacy registry**: `registry.json`, the single file that older SceneDeck
+  versions used. It is adopted once and then left alone.
+
 ## OBS Setup
 
 1. Open OBS Studio.
@@ -113,7 +124,7 @@ Media transport shows the last observed position, duration and remaining time,
 with a progress bar when both timing values are available. Times follow OBS
 readbacks, including when paused; SceneDeck does not advance a guessed playback
 clock. Unknown or indefinite duration has no progress percentage or countdown.
-Stale workspace data shows unavailable timing. Enter a position in seconds and
+Stale Sources data shows unavailable timing. Enter a position in seconds and
 press **Seek** to move playback; polling preserves a position you are editing.
 
 ## Stats Page
@@ -318,7 +329,7 @@ bar, next to the scope name.
 
 Both pickers offer the same thirty icons and a "no icon" entry that clears the
 choice. Icons are stored in the current show workspace alongside scene roles and accents,
-so they survive restarts and travel with an exported registry.
+so they survive restarts and travel with a Scene Registry YAML export.
 
 ### Collection-specific show workspaces
 
@@ -327,9 +338,9 @@ and scene collection. Switching the collection in OBS or SceneDeck loads its
 own roles, order, colors, and icons. Inventory shows loading or an error with
 Retry if the local data is unavailable. A pending save or import retains its
 original destination when you switch. YAML export contains the selected
-workspace’s registry.
+show workspace’s curation.
 
-On upgrade, the previous registry is adopted once by the original connection’s
+On upgrade, the legacy registry is adopted once by the original connection’s
 first confirmed collection, and the original file is retained. Other collections
 start without assigned roles; organize them in Inventory. Manage named connections
 in Settings, and use the Decks menu on Inventory or Live for saved views.
@@ -356,7 +367,7 @@ The topbar also provides the OBS Studio mode switch and Sources access.
 ## Inventory Page
 
 Inventory lists OBS scenes and lets you assign local roles. Roles are stored in
-SceneDeck's local registry and do not rename or modify scenes in OBS.
+the current show workspace and do not rename or modify scenes in OBS.
 Drag a scene by its handle to set the display order. The same persisted order is
 used for scene cards on the Live page.
 Scenes use a responsive list rather than a table. Names and role descriptions
@@ -366,7 +377,7 @@ are no column dividers or width settings to adjust.
 Choose an icon beside the scene name. Open the row options menu for accent
 color, clearing the accent and keyboard move-up/move-down actions. Accents are
 small secondary markers on Live cards. YAML export/import includes these local
-choices. No scene is renamed or reordered in OBS by changing the registry.
+choices. No scene is renamed or reordered in OBS by changing curation.
 
 Roles:
 
@@ -381,7 +392,7 @@ Open a scene's options menu in Inventory to mark it as a favorite or edit its
 tags. Separate tags with commas and choose **Apply tags**. Blank labels are
 removed, surrounding spaces are trimmed, and duplicate labels are combined
 without changing the spelling of the first one. The row shows the saved tags
-and favorite state. These are local settings for the selected workspace.
+and favorite state. These are local settings for the selected show workspace.
 
 Search on Inventory or Live matches scene names and tags without regard to
 letter case. Each word must match somewhere in the name or tags. **Favorites
@@ -396,7 +407,7 @@ Decks and the current view are saved separately for each connection/collection;
 they are also included in YAML exports. A deck is a dynamic filtered view, so
 new scenes with matching names or tags appear automatically.
 
-Inventory also shows stale registry entries when a locally remembered scene no
+Inventory also lists **Stale Registry Entries**: curation for a scene that no
 longer exists in OBS. You can remove stale entries from this page.
 
 SceneDeck follows OBS scene UUIDs within each connection and collection. Roles,
@@ -413,15 +424,22 @@ retired sessions cannot alter the current collection. YAML imports apply named
 curation to the destination collection and rebind UUIDs there. Retained conflicts
 remain visible but cannot attach themselves using an imported UUID.
 
-The Scene Registry YAML row exports or imports the local registry as a YAML
-file. This includes scene roles, accent colors, scene order, tags, protection
-flags, and graph rule fields.
-Use export to back up a scene setup or move it to another machine; use import to
-replace the local registry from a YAML file.
-Import reports malformed YAML without replacing the saved registry. It also
-refuses a file that exceeds an import limit: more than 2,000 scenes, 200 decks,
-200 shortcuts or Live controls, 500 audio inputs or audio alerts, 64 tags on one
-scene, or any single name or value longer than 512 bytes.
+The **Scene Registry YAML** row exports or imports the selected show workspace's
+curation as a YAML file: scene roles, accents, icons, tags, favorites,
+protection flags and order, source icons, decks, action shortcuts, pinned
+actions, audio rules, audio presets and graph rules. Settings, saved connections
+and passwords are never included.
+
+Use export to back up a scene setup or move it to another machine. Use import to
+replace the selected show workspace's curation; other show workspaces are not
+touched. Imported shortcuts, pinned actions and audio rules start disabled for
+review.
+
+Import reports malformed YAML without replacing the saved curation. It also
+refuses a file larger than 8 MiB, or one that exceeds an import limit: more than
+2,000 scenes, 200 decks, 200 shortcuts or pinned actions, 500 source icons or
+audio rules, 64 tags on one scene, 64 entries in one graph rule list, or any
+single name or value longer than 512 bytes.
 
 ## Graph Page
 
@@ -436,12 +454,12 @@ Use this page to find surprising dependencies before going live.
 Doctor runs structural diagnostics over:
 
 - OBS scene inventory.
-- SceneDeck role registry.
+- Scene roles in the current show workspace.
 - Scene dependency graph.
 
 It reports errors, warnings, and informational items. Examples include
-unassigned scene roles, stale registry entries, circular references, and role
-relationships that invert the intended hierarchy.
+unassigned scene roles, entries for scenes missing from OBS, circular
+references, and role relationships that invert the intended hierarchy.
 
 ## Help Page
 
@@ -518,7 +536,7 @@ Use the arrow keys to select a result, Enter to run it, and Escape to close.
 Page navigation works offline. OBS actions require current observations and
 supported server requests. Unavailable actions remain visible with guidance.
 Changing connection, collection or curation identity retires an open palette's
-OBS actions; close and reopen it to use the new workspace.
+OBS actions; close and reopen it to use the new show workspace.
 
 Source actions use the complete observed input inventory and are available across
 pages. They include opening a source, muting audio, restarting media, and changing
@@ -573,16 +591,17 @@ returned assignments, including when the desktop binds none or only some actions
 Those desktop keys replace the corresponding application keys while registered.
 The desktop controls conflicts with other applications and may choose different keys.
 
-Registration lasts until **Stop desktop shortcuts**, a connection/workspace or
-binding change, or closing the main window. Re-enable explicitly after reconnecting;
-there is no automatic registration or replay. The desktop may remember its own
-assignments; SceneDeck does not store a separate global key map. Hold/repeat events
-fire once until release. Visible SceneDeck modal dialogs suppress activation. Text editors suppress it
-while SceneDeck is the active window; switching to another application restores
-background activation. Actions still require current OBS observations and follow
-the same scope, identity and capability checks as the command palette. A revoked
-assignment or portal session cannot continue dispatching. If registration fails,
-application shortcuts remain available; check desktop portal support and retry.
+Registration lasts until **Stop desktop shortcuts**, a connection, show
+workspace or binding change, or closing the main window. Re-enable explicitly
+after reconnecting; there is no automatic registration or replay. The desktop
+may remember its own assignments; SceneDeck does not store a separate global key
+map. Hold/repeat events fire once until release. Visible SceneDeck modal dialogs
+suppress activation. Text editors suppress it while SceneDeck is the active
+window; switching to another application restores background activation. Actions
+still require current OBS observations and follow the same scope, identity and
+capability checks as the command palette. A revoked assignment or portal session
+cannot continue dispatching. If registration fails, application shortcuts remain
+available; check desktop portal support and retry.
 
 ### Live Quick Actions
 
@@ -640,7 +659,7 @@ connection or collection retires the pending start.
 
 ### Live Health Alerts
 
-A warning area above the main workspace stays visible across Live, Mixer, Sources
+A warning area above the page content stays visible across Live, Mixer, Sources
 and Stats when an incident needs attention. It shows the first warning and a count
 of any others. Use its warning button to read every incident and its suggested
 checks, or open Stats for more detail. The detached Stats window has the same
@@ -723,8 +742,8 @@ If SceneDeck cannot connect:
 If the Live page has no scene cards:
 
 - Connect to OBS.
-- If Live says it is loading curation or could not load the workspace, wait,
-  or use Retry in Inventory.
+- If Live says **Loading this collection’s curation…** or **Could not load
+  this workspace**, wait, or use Retry in Inventory.
 - Open Inventory.
 - Assign the `Primary` role to scenes you want on the Live page.
 

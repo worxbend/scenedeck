@@ -180,7 +180,7 @@ Fields:
 
 Scene hotkeys act only on the Live page. Slot `1` is the first scene card, `9`
 the ninth, and `0` the tenth; cards past the tenth have no shortcut. The card
-order — and therefore the slot numbers — comes from the current workspace registry’s
+order — and therefore the slot numbers — comes from the current show workspace’s
 `scene_order`, which the Inventory page writes, filtered to scenes whose role is
 live-switchable. Bindings that need no modifier (`plain`, and the leader key
 itself) stand down while a text field has focus.
@@ -272,26 +272,26 @@ A config from a newer SceneDeck gets none of these repairs.
 Current curation is stored in `$XDG_CONFIG_HOME/scenedeck/show-workspaces.json`
 (or `$HOME/.config/scenedeck/show-workspaces.json`). Its versioned entries are
 keyed by saved connection ID, connected endpoint, and OBS scene collection name.
-Each entry contains a registry with scene and audio-source metadata. Switching
-collections automatically selects the matching entry; identical scene names in
-other collections or connections do not share metadata. Changing the endpoint
-also selects separate curation.
+Each entry holds that show workspace's curation under a `registry` key.
+Switching collections automatically selects the matching entry; identical scene
+names in other collections or connections do not share metadata. Changing the
+endpoint also selects separate curation.
 
-The store keeps at most 64 workspaces and holds up to 16 MiB. Each entry
-records `last_used_unix_ms`. Saving a workspace updates it. Opening one updates
-it with the next store write, so reading never costs a write. Entries saved
-before this field existed read as `0`. Creating a workspace past the limit
-removes the least recently used one, but never the workspace being opened or
-the legacy owner. A notification names the collections whose curation was
-removed.
+The store keeps at most 64 show workspaces and holds up to 16 MiB. Each entry
+records `last_used_unix_ms`. Saving a show workspace updates it. Opening one
+updates it with the next store write, so reading never costs a write. Entries
+saved before this field existed read as `0`. Creating a show workspace past the
+limit removes the least recently used one, but never the one being opened or the
+one that adopted the legacy registry. A notification names the collections whose
+curation was removed.
 
 The legacy `registry.json` is adopted once, by the first confirmed collection of
 the `default` connection at the endpoint in `legacy_registry_endpoint` (or at
-the selected endpoint, when that key is unset). On a
-fresh installation there is no `registry.json`, so that first show workspace
-starts empty. The original file remains untouched. Other workspaces start
-empty. Corrupt or unsupported workspace data produces an error with Retry in
-Inventory; it is never overwritten with an empty fallback. Manage named connections in Settings.
+the selected endpoint, when that key is unset). On a fresh installation there is
+no `registry.json`, so that first show workspace starts empty. The original file
+remains untouched. Other show workspaces start empty. Corrupt or unsupported
+show workspace data produces an error with Retry in Inventory; it is never
+overwritten with an empty fallback. Manage named connections in Settings.
 
 `registry.json` carries a schema `version`, currently `1`; a file without one
 reads as version `1`. A file from a newer SceneDeck is read as far as this build
@@ -302,23 +302,24 @@ it, so the file stays as it was until you fix it.
 
 All writes and YAML imports capture their destination when accepted. Switching
 while an import is running does not redirect it, and controls from the previous
-workspace cannot edit the newly selected workspace. Loading disables curation
-edits until the selected registry is available.
+show workspace cannot edit the newly selected one. Loading disables curation
+edits until the selected show workspace is available.
 
 Edits appear immediately in the cached view, but persistence is confirmed
-separately. Inventory shows a failed-save message and Retry when a registry write
-fails. Repeating an unchanged dirty edit also retries retained intent; successful
-retry preserves newer accepted edits. Close/Quit keeps unresolved failures
-explicit rather than treating a later unrelated save as recovery.
+separately. Inventory shows a failed-save message and Retry when a curation
+write fails. Repeating an unchanged dirty edit also retries retained intent;
+successful retry preserves newer accepted edits. Close/Quit keeps unresolved
+failures explicit rather than treating a later unrelated save as recovery.
 
-Scene UUID bindings are stored with the workspace. Confirmed identities carry
-metadata and card order across renames, including changes made while disconnected
-and simultaneous name swaps. A replacement scene that reuses an old name does
-not inherit its curation. Conflicting entries remain in `retained_scenes`, outside
-active scene metadata, and appear for review/removal in Inventory. If the original
-UUID returns without conflicting curation, its retained entry can be restored.
-Unknown identities retain name-based behavior; duplicate identities do not infer
-moves. All changes use the same retryable registry writer.
+Scene UUID bindings are stored with the show workspace. Confirmed identities
+carry metadata and card order across renames, including changes made while
+disconnected and simultaneous name swaps. A replacement scene that reuses an old
+name does not inherit its curation. Conflicting entries remain in
+`retained_scenes`, outside active scene metadata, and appear for review/removal
+in Inventory. If the original UUID returns without conflicting curation, its
+retained entry can be restored. Unknown identities retain name-based behavior;
+duplicate identities do not infer moves. All changes use the same retryable
+curation writer.
 
 YAML imports are portable named intent: imported `scene_uuids` are cleared and
 rebound to this collection's current inventory. Retained entries remain in the
@@ -333,14 +334,14 @@ never removes a favorite or another metadata field.
 
 `scene_filter` stores the current `query` and `favorites_only` values. `decks`
 maps unique view names to filters of the same shape. Both belong to the selected
-workspace and are included in YAML. Applying a deck changes the current filter;
-removing one does not change the current filter or scene metadata. Names are
-trimmed and duplicate names are rejected without regard to letter case.
+show workspace and are included in YAML. Applying a deck changes the current
+filter; removing one does not change the current filter or scene metadata. Names
+are trimmed and duplicate names are rejected without regard to letter case.
 Typing in search changes the view at once but saves `scene_filter` only after
 the query has stayed unchanged for one second, as a single write; closing the
 window saves a query that has not settled yet.
 
-Registry payload within each workspace entry:
+Curation payload (the `registry` key) within each show workspace entry:
 
 ```json
 {
@@ -382,13 +383,13 @@ Roles:
 The UI edits scene roles, optional scene accent colors, scene and source icons,
 scene ordering, and stale entries. Accent colors use `#RRGGBB`; Live renders a small accent chip that stays separate
 from Program/Preview state and image shading. Tags, protected flags, and custom
-rule fields remain available in the file for registry metadata and Doctor logic.
+rule fields remain available in the file for curation metadata and Doctor logic.
 
 `icon` holds a key from SceneDeck's curated icon catalogue — `camera`,
 `microphone`, `game`, and so on — not a raw Nerd Fonts glyph name, so the
-underlying glyph can change without invalidating a registry. An unknown key is
-ignored and the scene or source simply shows no icon. Scene icons are chosen in
-Inventory; audio source icons come from the overflow button on an audio card.
+underlying glyph can change without invalidating saved curation. An unknown key
+is ignored and the scene or source simply shows no icon. Scene icons are chosen
+in Inventory; audio source icons come from the overflow button on an audio card.
 
 `inputs` holds per-audio-source metadata keyed by OBS input name. It currently
 carries only icons, and is omitted entirely when no source has one.
@@ -398,28 +399,30 @@ and Live use this order; newly discovered scenes not yet listed are appended.
 
 ### Explicit action bindings
 
-Each workspace registry stores `action_bindings`: an ordered list of an explicit
-`action`, an `enabled` flag and a `shortcut` containing a logical `key` and exact
-`ctrl`/`alt`/`shift`/`logo` modifiers. Configure these in Settings rather than
-editing the representation directly. Legacy registries default to an empty list.
-Bindings are independent of `scene_order`, saved decks and the first ten slots.
+Each show workspace's curation stores `action_bindings`: an ordered list of an
+explicit `action`, an `enabled` flag and a `shortcut` containing a logical `key`
+and exact `ctrl`/`alt`/`shift`/`logo` modifiers. Configure these in Settings
+rather than editing the representation directly. Older curation defaults to an
+empty list. Bindings are independent of `scene_order`, saved decks and the first
+ten slots.
 
-Known target UUIDs are preserved through local saves and renames and used for OBS
-mutation requests. A known UUID never falls back to a reused name. A target
+Known target UUIDs are preserved through local saves and renames and used for
+OBS mutation requests. A known UUID never falls back to a reused name. A target
 `uuid` is either `null` or a non-empty, non-nil UUID; an empty string or the nil
-UUID makes the file fail to load. YAML imports
-keep the target identity but disable every binding for review in the destination
-workspace. Invalid, duplicate or reserved keys cannot dispatch a custom action.
-Changing the scene-slot configuration can disable a conflicting custom binding
-without discarding it. Disabling slot hotkeys does not disable explicit bindings.
+UUID makes the file fail to load. YAML imports keep the target identity but
+disable every binding for review in the destination show workspace. Invalid,
+duplicate or reserved keys cannot dispatch a custom action. Changing the
+scene-slot configuration can disable a conflicting custom binding without
+discarding it. Disabling slot hotkeys does not disable explicit bindings.
 
 ### Live quick actions
 
-`quick_actions` is an ordered list of `{ action, enabled }` pins in each workspace
-registry. Old registries default to an empty list. Configure pins through the
-Live strip's add button and each pin's menu. Local JSON saves preserve order,
-identity and enabled state. YAML imports preserve action identity and order but
-disable every pin for review. No keyboard assignment or scene slot is implied.
+`quick_actions` is an ordered list of `{ action, enabled }` pins in each show
+workspace's curation. Older curation defaults to an empty list. Configure pins
+through the Live strip's add button and each pin's menu. Local JSON saves
+preserve order, identity and enabled state. YAML imports preserve action
+identity and order but disable every pin for review. No keyboard assignment or
+scene slot is implied.
 
 Pins and action bindings share the operator-action representation. Explicit mute
 and filter setters retain their requested values; mute/filter toggles resolve to
@@ -486,9 +489,10 @@ new ID and default endpoint; they do not copy another connection’s password.
 
 The existing setup becomes the `default` connection named OBS. Config writes
 materialize this profile before reconnect reads settings, and migration retains
-the original endpoint used for one-time registry adoption. Renaming a connection
-preserves its credential identity and curation. Choosing a different endpoint
-selects separate curation once that endpoint and collection are observed.
+the original endpoint used for the one-time adoption of the legacy registry.
+Renaming a connection preserves its credential identity and curation. Choosing a
+different endpoint selects separate curation once that endpoint and collection
+are observed.
 
 Selecting a saved setup does not change the current OBS session. **Connect saved
 setup** waits for its configuration save to succeed before requesting a new
@@ -498,7 +502,7 @@ actually using. A failed save does not trigger reconnect.
 ## Secrets
 
 Each connection’s OBS password is stored through the system Secret Service keyring. It is not
-written to configuration, registries, or workspace exports.
+written to configuration, show workspaces, or YAML exports.
 
 Startup does not read the keyring. Settings reads the selected connection's
 password in the background, and the connection fields stay disabled until that
@@ -535,7 +539,7 @@ and can be retried. This data contains no OBS credentials.
 
 ### Audio health rules
 
-Each connection/collection registry has an additive `audio_alerts` array, empty by
+Each show workspace's curation has an additive `audio_alerts` array, empty by
 default. A rule contains `target: { name, uuid }`, `enabled`, `silence`, and
 `clipping`. All three booleans default to false when omitted. Targets preserve
 identity across renames; a known UUID never falls back to a reused name. Portable
@@ -543,16 +547,18 @@ YAML imports retain targets and warning choices but force `enabled: false` for
 review. Rules are separate from `preflight_plans`.
 
 Live or Stats → Live health alerts → Audio monitoring manages these rules. The
-editor preserves missing targets, uses the actual connected workspace rather than
-the profile selected in Settings, and saves on the ordered registry lane. Save
-failures retain their intended writes for retry. Scope or external rule changes
-retire an open editor. Runtime meter evidence is not serialized. Optional session history retains alert transitions.
+editor preserves missing targets, uses the actual connected show workspace
+rather than the profile selected in Settings, and saves on the ordered curation
+lane. Save failures retain their intended writes for retry. Scope or external
+rule changes retire an open editor. Runtime meter evidence is not serialized.
+Optional session history retains alert transitions.
 
 Built-in audio thresholds are fifteen seconds at/below −50 dBFS post-fader (or
 muted) for silence and one second at full scale pre-fader for clipping while
-unmuted. Both require fresh, valid meters (at most two seconds old) and ten seconds
-of clear readings to recover. Rules run whenever that workspace is connected,
-independently of output activity. Disable a rule for intentional silence.
+unmuted. Both require fresh, valid meters (at most two seconds old) and ten
+seconds of clear readings to recover. Rules run whenever that show workspace is
+connected, independently of output activity. Disable a rule for intentional
+silence.
 
 
 ## Explicit bookmarks
@@ -617,9 +623,9 @@ cancel or informed abandonment decision available before application exit.
 
 ### Audio presets
 
-Each workspace registry may contain `audio_presets`, a map from preset name to
-selected-input settings. Existing registries default to an empty map. Names must
-be nonempty, trimmed, contain no control characters and contain at most 80
+Each show workspace's curation may contain `audio_presets`, a map from preset
+name to selected-input settings. Older curation defaults to an empty map. Names
+must be nonempty, trimmed, contain no control characters and contain at most 80
 characters. At most 64 presets with 1–64 unique inputs each are accepted.
 
 ```json
@@ -640,19 +646,22 @@ characters. At most 64 presets with 1–64 unique inputs each are accepted.
 
 `gain` is a finite linear multiplier in OBS's supported range 0–20; zero means
 digital silence. This preserves observed gain independently of the fader's dB
-range. See [OBS SetInputVolume](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md#setinputvolume).
+range. See
+[OBS SetInputVolume](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md#setinputvolume).
 The editor stores a UUID whenever one was observed. A saved UUID never resolves
 to a different input merely because its name was reused. Invalid gain, duplicate
 targets, unknown preset fields or exceeded limits fail parsing without replacing
-the original file. Workspace writes and imports use the existing registry lane.
+the original file. Show workspace writes and imports use the existing curation
+lane.
 
 
 ### Desktop shortcut registration
 
-Global shortcuts reuse the current workspace's enabled `action_bindings`.
+Global shortcuts reuse the current show workspace's enabled `action_bindings`.
 Registration is explicitly enabled for the current connection session in the
-shortcut manager and is not written to config or workspace files. Desktop-selected
-keys and permissions belong to the GlobalShortcuts portal. Re-enable after
-connection/workspace/binding changes or reopening the main window. App-local
-bindings continue to persist normally; registered desktop actions temporarily
-suppress their corresponding local keys to avoid duplicate dispatch.
+shortcut manager and is not written to config or show workspace files.
+Desktop-selected keys and permissions belong to the GlobalShortcuts portal.
+Re-enable after connection, show workspace or binding changes or reopening the
+main window. App-local bindings continue to persist normally; registered desktop
+actions temporarily suppress their corresponding local keys to avoid duplicate
+dispatch.

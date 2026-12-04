@@ -69,8 +69,8 @@ settings.
 
 Use the scene icon picker beside its name. The row options menu holds accent
 color and keyboard move-up/move-down actions; the drag handle changes the same
-persisted scene order. YAML import/export retains registry roles, order, icons,
-accents and other supported registry metadata. These are local preferences, not
+persisted scene order. YAML import/export retains curated roles, order, icons,
+accents and other supported curation metadata. These are local preferences, not
 OBS scene mutations.
 
 ## Output evidence and Stats
@@ -94,7 +94,7 @@ the OBS recording volume. Activity and output evidence are session-only.
 
 ## Scope, freshness and local data
 
-Workspace requests carry endpoint/collection scope, session epoch and request
+Operating reads carry endpoint/collection scope, session epoch and request
 sequence. The controller checks scope before acting and collection after reads;
 GTK rejects obsolete responses. Relevant OBS events dirty the observations.
 Native actions require a non-dirty observation within the 30-second freshness

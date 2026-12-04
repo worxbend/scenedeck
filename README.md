@@ -28,8 +28,9 @@ keep local metadata about how scenes are used.
   topbar. Inspect visibility, shared-source usage, media, built-in text, filters
   and advanced audio without switching Program.
 - **Organization and telemetry:** a responsive Inventory list, local
-  roles/icons/accents, keyboard or drag ordering, registry YAML import/export,
-  nested-scene Graph, structural Doctor checks, and bounded Stats history.
+  roles/icons/accents, keyboard or drag ordering, Scene Registry YAML
+  import/export, nested-scene Graph, structural Doctor checks, and bounded Stats
+  history.
 - **Show workspaces:** saved OBS connections with separate credentials and
   collection-specific curation, UUID-aware renames, tags, favorites, search and
   named deck views.
@@ -88,9 +89,9 @@ controls. Inventory stores local scene roles, order, icons and accent colors;
 Doctor checks structural scene/role/dependency issues.
 
 SceneDeck does not require you to rename or restructure OBS scenes. The app
-keeps its own local registry for role metadata, then uses that registry to
-decide which scenes are shown as Live page cards and how scene dependencies are
-classified.
+keeps its own curation for each show workspace (one saved connection and OBS
+scene collection), then uses the scene roles in it to decide which scenes are
+shown as Live page cards and how scene dependencies are classified.
 
 ## User Guide
 
