@@ -173,8 +173,17 @@ jobs:
       - name: Run clippy on the shipped default feature set
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      - name: Run default tests
+      # Private items too: module docs link across internal boundaries.
+      - name: Build rustdoc and deny broken intra-doc links
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --all-features --locked --document-private-items
+
+      - name: Run tests with every feature
         run: cargo test --workspace --all-features --locked
+
+      - name: Run tests on the shipped default feature set
+        run: cargo test --workspace --locked
 
       # Fluent mutates global state; select only this test, never all ignored tests.
       - name: Run exact locale parity test

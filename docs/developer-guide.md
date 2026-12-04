@@ -35,10 +35,12 @@ Run these before committing:
 cargo fmt --all -- --check
 cargo check --workspace --all-features --locked
 cargo test --workspace --all-features --locked
+cargo test --workspace --locked   # default (shipped) features
 cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_shipped_locale_parses_and_loads -- --exact --ignored --test-threads=1
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo clippy --workspace --all-targets --locked -- -D warnings   # default (shipped) features
 cargo build --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked --document-private-items
 cargo audit &&
   cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
 ```

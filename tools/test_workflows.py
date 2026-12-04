@@ -130,6 +130,17 @@ class WorkflowContracts(unittest.TestCase):
         self.assertIn("github.event_name == 'push'", workflow("release.yml")["jobs"]["publish-release"]["if"])
         self.assertIn("github.event_name != 'pull_request'", workflow("snap.yml")["jobs"]["publish"]["if"])
 
+    def test_rust_job_denies_rustdoc_warnings_and_tests_both_feature_sets(self):
+        steps = workflow("ci.yml")["jobs"]["rust"]["steps"]
+        runs = [step.get("run", "") for step in steps]
+        doc = steps[runs.index("cargo doc --workspace --no-deps --all-features --locked --document-private-items")]
+        self.assertEqual(doc["env"], {"RUSTDOCFLAGS": "-D warnings"})
+        # Releases build the default features; perf-trace code exists only with --all-features.
+        for command in ["cargo test --workspace --all-features --locked", "cargo test --workspace --locked"]:
+            self.assertEqual(runs.count(command), 1, command)
+        for step in steps:
+            self.assertNotIn("continue-on-error", step)
+
     def test_dependency_scanners_cannot_be_skipped(self):
         ci = workflow("ci.yml")
         dependencies = ci["jobs"]["dependencies"]
