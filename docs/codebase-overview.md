@@ -102,6 +102,8 @@ Application orchestration.
   of live state at the caller's `now` that operator actions resolve against.
 - `state/scene_inventory.rs`: `AppState::apply_scene_inventory`, the scene
   list OBS reported for the bound collection and the Previous scene it keeps.
+- `state/topology.rs`: `TopologyStatus` and the reducers that mark the
+  bound collection's scene graph loading, ready or failed.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
 - `app_controller.rs`: top-level command routing and small per-command task

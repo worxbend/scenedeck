@@ -31,6 +31,7 @@ mod report_history;
 mod scene_inventory;
 mod session_reports;
 mod show_registry;
+mod topology;
 
 pub(crate) use bookmarks::{BookmarkError, BookmarksState};
 pub(crate) use mixer::{
@@ -43,17 +44,7 @@ pub(crate) use page::Page;
 pub(crate) use report_history::ReportHistoryState;
 pub(crate) use session_reports::{ReportExit, ReportsState};
 pub(crate) use show_registry::{RegistryStatus, ShowRegistryState};
-
-/// Completeness of the current collection's topology, independent of edge count.
-/// The OBS adapter fails a scan if any scene/group cannot be read completely.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum TopologyStatus {
-    #[default]
-    Missing,
-    Loading,
-    Ready,
-    Failed(String),
-}
+pub use topology::TopologyStatus;
 
 #[derive(Debug, Clone, Default)]
 pub enum ActiveAudioStatus {
@@ -666,21 +657,6 @@ impl AppState {
     }
     pub fn set_obs_status(&mut self, status: ObsStatus) {
         self.obs_status = status;
-    }
-
-    pub fn set_topology_loading(&mut self) {
-        self.scene_graph = SceneGraph::default();
-        self.topology_status = TopologyStatus::Loading;
-    }
-
-    pub fn set_topology_ready(&mut self, graph: SceneGraph) {
-        self.scene_graph = graph;
-        self.topology_status = TopologyStatus::Ready;
-    }
-
-    pub fn set_topology_failed(&mut self, message: String) {
-        self.scene_graph = SceneGraph::default();
-        self.topology_status = TopologyStatus::Failed(message);
     }
 
     /// Retire observations whose scene/input names belong to one collection.
