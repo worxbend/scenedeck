@@ -17,6 +17,5 @@ pub(crate) mod session_controller;
 pub(crate) mod state;
 #[cfg(test)]
 pub(crate) mod test_support;
-pub(crate) mod workspace;
-
 pub(crate) mod thumbnails;
+pub(crate) mod workspace;
