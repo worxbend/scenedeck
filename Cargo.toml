@@ -3,7 +3,8 @@ name = "scenedeck"
 version = "0.5.3"
 edition = "2021"
 # CI builds only with the rust-toolchain.toml release, so that is the oldest
-# Rust proven to work; tools/tests/test_workflows.py keeps the two in step.
+# Rust proven to work; tools/tests/test_packaging_builds.py keeps the two in
+# step.
 rust-version = "1.99"
 license = "MIT"
 description = "Role-aware OBS scene and audio controller"

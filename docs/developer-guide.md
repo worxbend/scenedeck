@@ -103,12 +103,15 @@ The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout
 required for workflow/Snap parsing, and `squashfs-tools` for the AppImage
 fixtures, which `mksquashfs` builds and `unsquashfs` reads back). `tools/tests/`
 holds one test module per tool and the shared offline fixtures in
-`fixtures.py`. The tests that build and inspect real Flatpak bundles need
-`flatpak` and `ostree`; without them they skip, unless
-`SCENEDECK_REQUIRE_NATIVE_FLATPAK=1` is set, as the CI `tools` job does, which
-makes them fail instead. For the static site, run
-`npm ci --ignore-scripts` in `site/tools/`, then `npm test`, `npm run check`,
-and `npm audit`.
+`fixtures.py`. The static workflow contracts are split by topic:
+`test_workflows.py` (CI), `test_release_workflow.py` (release jobs and
+scripts) and `test_packaging_builds.py` (toolchain pins, resources, Flatpak
+and Snap recipes), with their YAML loaders in `actions_support.py`. The
+tests that build and inspect real Flatpak bundles need `flatpak` and
+`ostree`; without them they skip, unless `SCENEDECK_REQUIRE_NATIVE_FLATPAK=1`
+is set, as the CI `tools` job does, which makes them fail instead. For the
+static site, run `npm ci --ignore-scripts` in `site/tools/`, then `npm test`,
+`npm run check`, and `npm audit`.
 
 In GitHub Actions, `ci.yml` runs once for each pull request and main push.
 Changes that touch only `docs/**` or `README.md` skip it. The Snap workflow
