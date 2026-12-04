@@ -1,19 +1,16 @@
 """Offline latest-pointer state-machine tests; no GitHub requests are issued."""
 import copy
 from email.message import Message
-import importlib.util
 import io
 import itertools
 import json
 import unittest
 import urllib.error
-from pathlib import Path
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location("promote_latest", Path(__file__).with_name("promote-latest.py"))
-assert spec and spec.loader
-promotion = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(promotion)
+from fixtures import load
+
+promotion = load("promote-latest")
 
 
 def release(tag, identity=1, **status):

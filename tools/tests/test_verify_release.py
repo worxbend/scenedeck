@@ -1,0 +1,239 @@
+"""Release inventory, payload, SBOM, Flatpak and transfer verification against offline fixtures."""
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fixtures import (COMMIT, NATIVE_FLATPAK, TOOLS, VERSION, elf, fixture, flatpak_metadata, native_flatpak,
+                      native_flatpak_tests_enabled, payloads, release, sbom, tarball)
+
+
+class ReleaseVerification(unittest.TestCase):
+    def test_native_flatpak_fixture_isolates_build_state(self):
+        calls = []
+
+        def inspect(command, **kwargs):
+            env = kwargs.get("env", {})
+            root = Path(command[-1]).parent if command[1] == "build-export" else Path(command[-3]).parent
+            for key in ("FLATPAK_USER_DIR", "FLATPAK_SYSTEM_DIR", "FLATPAK_CONFIG_DIR",
+                        "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"):
+                self.assertIn(key, env)
+                self.assertTrue(Path(env[key]).is_relative_to(root))
+                self.assertTrue(Path(env[key]).is_dir())
+            calls.append(command[1])
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "run", side_effect=inspect):
+            native_flatpak(Path(tmp) / "fixture.flatpak")
+        self.assertEqual(calls, ["build-export", "build-bundle"])
+
+    def test_flatpak_text_is_rejected_before_inventory_creation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            base = fixture(directory)
+            (directory / (base + ".flatpak")).write_text("not a native bundle")
+            with self.assertRaises(ValueError):
+                release.manifest(directory, VERSION, "amd64", COMMIT,
+                                 {"flatpak": True, "zsync": False}, True)
+            self.assertFalse((directory / (base + ".manifest.json")).exists())
+
+    def test_flatpak_metadata_readback_seam_rejects_wrong_and_malformed_identity(self):
+        ref, metadata, xml = flatpak_metadata()
+        release.flatpak_identity(ref, metadata, xml, VERSION, "amd64")
+        for changed in [
+            (ref.replace(release.APP_ID, "io.other.app"), metadata, xml),
+            (ref.replace("x86_64", "aarch64"), metadata, xml),
+            (ref, metadata.replace(release.APP_ID, "io.other.app"), xml),
+            (ref, metadata.replace("x86_64", "aarch64"), xml),
+            (ref, metadata, xml.replace(VERSION, "0.0.1")),
+            (ref, metadata, xml.replace(release.APP_ID, "io.other.app")),
+            (ref, "malformed", xml), (ref, metadata, "<malformed"),
+        ]:
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                release.flatpak_identity(*changed, VERSION, "amd64")
+
+    def test_native_flatpak_tests_skip_only_when_nothing_requires_them(self):
+        def which(tool):
+            return "/usr/bin/" + tool
+
+        self.assertFalse(native_flatpak_tests_enabled({}, lambda _tool: None))
+        self.assertFalse(native_flatpak_tests_enabled({}, lambda tool: which(tool) if tool == "flatpak" else None))
+        self.assertTrue(native_flatpak_tests_enabled({}, which))
+        self.assertTrue(native_flatpak_tests_enabled({"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "1"}, lambda _tool: None))
+        self.assertFalse(native_flatpak_tests_enabled({"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "0"}, lambda _tool: None))
+
+    def test_flatpak_missing_tools_fail_closed(self):
+        with patch.object(release.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "requires native flatpak and ostree"):
+                release.inspect_flatpak(Path("untrusted.flatpak"), VERSION, "amd64")
+
+    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; set SCENEDECK_REQUIRE_NATIVE_FLATPAK=1 to fail instead")
+    def test_native_flatpak_wrong_identity_arch_version_and_corruption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fixture.flatpak"
+            native_flatpak(path)
+            release.inspect_flatpak(path, VERSION, "amd64")
+            with self.assertRaisesRegex(ValueError, "ref identity mismatch"):
+                release.inspect_flatpak(path, VERSION, "arm64")
+            with self.assertRaisesRegex(ValueError, "version mismatch"):
+                release.inspect_flatpak(path, "0.0.1", "amd64")
+            original = path.read_bytes()
+            path.write_bytes(original[:64])
+            with self.assertRaisesRegex(ValueError, "native Flatpak bundle inspection failed"):
+                release.inspect_flatpak(path, VERSION, "amd64")
+            native_flatpak(path, app="io.other.app")
+            with self.assertRaisesRegex(ValueError, "ref identity mismatch"):
+                release.inspect_flatpak(path, VERSION, "amd64")
+
+    def test_cli_all_architectures_and_optional_combinations(self):
+        self.check_cli_combinations((False,))
+
+    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; set SCENEDECK_REQUIRE_NATIVE_FLATPAK=1 to fail instead")
+    def test_cli_native_flatpak_combinations(self):
+        self.check_cli_combinations((True,))
+
+    def check_cli_combinations(self, flatpaks):
+        for flatpak in flatpaks:
+            for zsync in (False, True):
+                with self.subTest(flatpak=flatpak, zsync=zsync), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    for arch in release.MACHINES:
+                        arch_dir = directory / arch
+                        arch_dir.mkdir()
+                        fixture(arch_dir, arch, {"flatpak": flatpak, "zsync": zsync})
+                        args = [sys.executable, str(TOOLS / "verify-release.py"), "create", "--directory", str(arch_dir),
+                                "--version", VERSION, "--commit", COMMIT, "--arch", arch]
+                        subprocess.run(args + (["--flatpak"] if flatpak else []) + (["--zsync"] if zsync else []), check=True)
+                        for path in arch_dir.iterdir():
+                            path.rename(directory / path.name)
+                        arch_dir.rmdir()
+                    names = release.verify(directory, VERSION, list(release.MACHINES), COMMIT)
+                    self.assertEqual(len(names), 12 + 2 * (flatpak + zsync))
+                    for arch in release.MACHINES:
+                        sums = (directory / (release.prefix(VERSION, arch) + ".SHA256SUMS")).read_text()
+                        self.assertEqual(len(sums.splitlines()), 5 + flatpak + zsync)
+                    if flatpak:
+                        bundle = directory / (release.prefix(VERSION, "amd64") + ".flatpak")
+                        bundle.write_bytes(b"not a native bundle")
+                        with self.assertRaisesRegex(ValueError, "native Flatpak bundle inspection failed"):
+                            release.verify(directory, VERSION, list(release.MACHINES), COMMIT)
+
+    def test_missing_empty_extra_link_corruption_modes_identity(self):
+        def mutate(directory, base, case):
+            if case == "missing": (directory / base).unlink()
+            elif case == "empty": (directory / base).write_bytes(b"")
+            elif case == "extra": (directory / "unexpected").write_text("extra")
+            elif case == "symlink": (directory / (base + ".AppImage")).unlink(); (directory / (base + ".AppImage")).symlink_to(directory / base)
+            elif case == "hardlink": os.link(directory / base, directory / "hardlink")
+            elif case == "corrupt": (directory / (base + ".AppImage")).write_bytes(elf("arm64", True))
+            elif case == "not-executable": (directory / base).chmod(0o644)
+            elif case == "checksum": (directory / (base + ".SHA256SUMS")).write_text("incorrect checksum")
+            elif case == "optional-tamper": (directory / (base + ".AppImage.zsync")).write_bytes(b"tampered")
+        for case in ("missing", "empty", "extra", "symlink", "hardlink", "corrupt", "not-executable", "checksum", "optional-tamper"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                optional = {"flatpak": False, "zsync": True}
+                base = fixture(directory, optional=optional)
+                release.manifest(directory, VERSION, "amd64", COMMIT, optional, True)
+                mutate(directory, base, case)
+                with self.assertRaises((ValueError, FileNotFoundError)):
+                    release.verify(directory, VERSION, ["amd64"], COMMIT)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            fixture(directory)
+            release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+            with self.assertRaises(ValueError): release.verify(directory, VERSION, ["amd64"], "b" * 40)
+            with self.assertRaises(FileNotFoundError): release.verify(directory, VERSION, ["amd64", "arm64"], COMMIT)
+
+    def test_tarball_payload_rejections_before_checksum_creation(self):
+        for case in ("missing", "unexpected", "wrong-version", "not-executable", "different-binary", "symlink", "duplicate"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                base = fixture(directory)
+                files = payloads(base, "amd64")
+                binary = base + "/usr/bin/scenedeck"
+                metadata = base + f"/usr/share/metainfo/{release.APP_ID}.metainfo.xml"
+                if case == "missing": files.pop(binary)
+                elif case == "unexpected": files[base + "/extra"] = (b"extra", 0o644)
+                elif case == "wrong-version": files[metadata] = (b'<component><releases><release version="0.0.1"/></releases></component>', 0o644)
+                elif case == "not-executable": files[binary] = (elf("amd64"), 0o644)
+                elif case == "different-binary": files[binary] = (elf("arm64"), 0o755)
+                tarball(directory / (base + ".tar.gz"), files)
+                if case in ("symlink", "duplicate"):
+                    with tarfile.open(directory / (base + ".tar.gz"), "w:gz") as archive:
+                        info = tarfile.TarInfo(binary)
+                        if case == "symlink": info.type = tarfile.SYMTYPE; info.linkname = "/etc/passwd"
+                        archive.addfile(info)
+                        if case == "duplicate": archive.addfile(info)
+                with self.assertRaises(ValueError):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+
+    def test_sbom_rejections_before_checksum_creation(self):
+        def without_target(bom):
+            bom["metadata"].pop("properties")
+            return bom
+        cases = {
+            "missing": None,
+            "not-json": "{",
+            "not-an-object": "[]",
+            "not-cyclonedx": json.dumps({**sbom("amd64"), "bomFormat": "SPDX"}),
+            "other-package": json.dumps(sbom("amd64", name="obs-studio")),
+            "other-version": json.dumps(sbom("amd64", version="0.0.1")),
+            "other-architecture": json.dumps(sbom("arm64")),
+            "no-target": json.dumps(without_target(sbom("amd64"))),
+        }
+        for case, text in cases.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                base = fixture(directory)
+                path = directory / (base + ".cdx.json")
+                if text is None: path.unlink()
+                else: path.write_text(text)
+                with self.assertRaisesRegex(ValueError, "SBOM|missing"):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+                self.assertFalse((directory / (base + ".manifest.json")).exists(), case)
+
+    def test_optional_inventory_and_zsync_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            base = fixture(directory)
+            with self.assertRaises(ValueError):
+                release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": True, "zsync": False}, True)
+            (directory / (base + ".AppImage.zsync")).write_text("Filename: wrong.AppImage\n\n")
+            with self.assertRaises(ValueError):
+                release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": True}, True)
+
+    def test_transfer_preserves_modes_and_rejects_traversal_links_duplicates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "source"
+            directory.mkdir()
+            base = fixture(directory)
+            release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+            transfer = root / "transfer.tar"
+            with tarfile.open(transfer, "w:") as archive:
+                for path in directory.iterdir(): archive.add(path, arcname=path.name)
+            target = root / "target"
+            release.extract(transfer, target, VERSION, "amd64")
+            release.verify(target, VERSION, ["amd64"], COMMIT)
+            (target / base).chmod(0o644)
+            (target / (base + ".AppImage")).chmod(0o644)
+            # HTTP downloads have no mode bits; embedded tar modes remain mandatory.
+            release.verify(target, VERSION, ["amd64"], COMMIT, check_modes=False)
+            for case in ("traversal", "symlink", "duplicate"):
+                with self.subTest(case=case), tarfile.open(transfer, "w:") as archive:
+                    info = tarfile.TarInfo("../escape" if case == "traversal" else base)
+                    info.size = 1
+                    if case == "symlink": info.type = tarfile.SYMTYPE; info.linkname = "/etc/passwd"
+                    archive.addfile(info, io.BytesIO(b"x"))
+                    if case == "duplicate": archive.addfile(info, io.BytesIO(b"x"))
+                with self.assertRaises(ValueError): release.extract(transfer, root / case, VERSION, "amd64")
+
+
+if __name__ == "__main__":
+    unittest.main()

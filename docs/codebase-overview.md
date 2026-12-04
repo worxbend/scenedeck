@@ -556,7 +556,7 @@ GTK and libadwaita UI.
 `assets/scenedeck.css` is loaded by the UI at startup. `assets/` also holds
 the one app icon source, `io.scenedeck.app.svg`: packaging installs it and the
 GResource embeds it. The site keeps a byte-identical copy in
-`site/assets/icon.svg`, checked by `tools/test_workflows.py`. The README logo
+`site/assets/icon.svg`, checked by `tools/tests/test_workflows.py`. The README logo
 lives in `docs/`.
 
 `resources/scenedeck.gresource.xml` declares embedded GTK resources, resolved

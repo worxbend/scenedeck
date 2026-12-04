@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 STRICT_BASH = "bash --noprofile --norc -euo pipefail {0}"
 DOCS_ONLY = ["docs/**", "README.md"]
 SETUP_RUST = "./.github/actions/setup-rust"
@@ -152,7 +152,7 @@ class WorkflowContracts(unittest.TestCase):
     def test_release_tooling_fixtures_run_once_and_require_native_flatpak(self):
         # Tests that build and inspect real Flatpak bundles must fail, not skip, when the tools are missing.
         ci = workflow("ci.yml")
-        unittest_command = "/usr/bin/python3 -m unittest discover -s tools -p 'test_*.py' -v"
+        unittest_command = "/usr/bin/python3 -m unittest discover -s tools/tests -p 'test_*.py' -v"
         runs = [(name, step) for name, job in ci["jobs"].items() for step in job["steps"] if step.get("run") == unittest_command]
         self.assertEqual([name for name, _ in runs], ["tools"])
         tools = ci["jobs"]["tools"]
