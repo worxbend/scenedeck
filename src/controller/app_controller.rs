@@ -283,13 +283,16 @@ impl AppController {
 
     fn refresh_stats(&self) {
         let bitrate_sample = Arc::clone(&self.bitrate_sample);
+        // A best-effort sample on page open. The session's own poll keeps the
+        // stats current and warns when they stop, so neither a refusal nor a
+        // failed read here is worth a warning.
         let admission = self.spawn_with_client(|c, tx| async move {
-            refresh_obs_stats(&c, &tx, &bitrate_sample).await;
+            if let Err(error) = refresh_obs_stats(&c, &tx, &bitrate_sample).await {
+                tracing::debug!(%error, "stats sample failed");
+            }
         });
-        // A best-effort sample on page open; the session's own poll keeps
-        // the stats current, so a refusal is not worth a warning.
         if let Err(error) = admission {
-            tracing::debug!(%error, "stats refresh skipped");
+            tracing::debug!(%error, "stats sample skipped");
         }
     }
 

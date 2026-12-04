@@ -104,21 +104,20 @@ pub(crate) async fn refresh_profile_and_collection_lists(client: &ObsClient, tx:
     }
 }
 
-/// against the previous sample, so it is `None` until a second sample lands
-/// and whenever the byte counter resets (e.g. the stream just (re)started).
+/// Read OBS statistics and stream health once and publish them. The bitrate
+/// is derived against the previous sample, so it is `None` until a second
+/// sample lands and whenever the byte counter resets (e.g. the stream just
+/// (re)started).
+///
+/// Returns the `GetStats` failure, so the caller picks how loudly to log it;
+/// a failed stream-health read publishes the sample without stream health.
 pub(crate) async fn refresh_obs_stats(
     client: &ObsClient,
     tx: &EventSender,
     bitrate_sample: &BitrateSample,
-) {
+) -> Result<(), AppError> {
     let observed_at = std::time::Instant::now();
-    let stats = match client.get_obs_stats().await {
-        Ok(stats) => stats,
-        Err(e) => {
-            tracing::warn!(%e, "obs stats refresh failed");
-            return;
-        }
-    };
+    let stats = client.get_obs_stats().await?;
 
     let stream = match client.get_stream_health().await {
         Ok(health) => Some(health),
@@ -131,6 +130,8 @@ pub(crate) async fn refresh_obs_stats(
     let bitrate_kbps =
         stream.and_then(|health| bitrate_kbps_since_last_sample(bitrate_sample, health.bytes));
 
+    // A refused send means the session or collection moved on; the next
+    // poll samples the new one.
     let _ = tx
         .send(AppEvent::StatsUpdated {
             observed_at,
@@ -139,6 +140,26 @@ pub(crate) async fn refresh_obs_stats(
             stream,
         })
         .await;
+    Ok(())
+}
+
+/// Whether the session's stats poll is failing, so a stats source that stays
+/// broken warns once instead of once a second, and its recovery is logged.
+#[derive(Default)]
+struct StatsPollHealth {
+    failing: bool,
+}
+
+impl StatsPollHealth {
+    fn record(&mut self, outcome: Result<(), AppError>) {
+        let was_failing = std::mem::replace(&mut self.failing, outcome.is_err());
+        match (outcome, was_failing) {
+            (Err(error), false) => tracing::warn!(%error, "obs stats poll failing"),
+            (Err(error), true) => tracing::debug!(%error, "obs stats poll still failing"),
+            (Ok(()), true) => tracing::info!("obs stats poll recovered"),
+            (Ok(()), false) => {}
+        }
+    }
 }
 
 /// Poll OBS statistics for as long as the session lives.
@@ -159,9 +180,10 @@ pub(crate) async fn run_stats_poll_loop(
     // A slow OBS response should not queue up a burst of catch-up polls.
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
+    let mut health = StatsPollHealth::default();
     loop {
         ticker.tick().await;
-        refresh_obs_stats(&client, &tx.fresh(), &bitrate_sample).await;
+        health.record(refresh_obs_stats(&client, &tx.fresh(), &bitrate_sample).await);
     }
 }
 
@@ -658,6 +680,68 @@ mod tests {
             "no readback request reaches OBS"
         );
         server.finish().await;
+    }
+
+    /// The level of every event `record` logs.
+    fn levels_logged(record: impl FnOnce()) -> Vec<tracing::Level> {
+        use tracing_subscriber::layer::{Context, SubscriberExt};
+
+        struct LevelLog(Arc<Mutex<Vec<tracing::Level>>>);
+
+        impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for LevelLog {
+            fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+                self.0.lock().unwrap().push(*event.metadata().level());
+            }
+        }
+
+        let levels = Arc::new(Mutex::new(Vec::new()));
+        let subscriber = tracing_subscriber::registry().with(LevelLog(Arc::clone(&levels)));
+        tracing::subscriber::with_default(subscriber, record);
+        let levels = levels.lock().unwrap().clone();
+        levels
+    }
+
+    fn failed_poll() -> Result<(), AppError> {
+        Err(AppError::Request("GetStats timed out".into()))
+    }
+
+    #[test]
+    fn five_failed_stats_polls_warn_once() {
+        use tracing::Level;
+        let mut health = StatsPollHealth::default();
+
+        let levels = levels_logged(|| {
+            for _ in 0..5 {
+                health.record(failed_poll());
+            }
+        });
+
+        assert_eq!(
+            levels,
+            [
+                Level::WARN,
+                Level::DEBUG,
+                Level::DEBUG,
+                Level::DEBUG,
+                Level::DEBUG
+            ]
+        );
+    }
+
+    #[test]
+    fn a_recovered_stats_poll_logs_once_and_a_new_failure_warns_again() {
+        use tracing::Level;
+        let mut health = StatsPollHealth::default();
+
+        let levels = levels_logged(|| {
+            health.record(Ok(()));
+            health.record(failed_poll());
+            health.record(Ok(()));
+            health.record(Ok(()));
+            health.record(failed_poll());
+        });
+
+        assert_eq!(levels, [Level::WARN, Level::INFO, Level::WARN]);
     }
 
     #[test]

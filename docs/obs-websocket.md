@@ -168,6 +168,12 @@ backs both the permanent status-bar counters and the Stats page charts. Deriving
 the rolling bitrate needs two consecutive byte-counter reads, so bitrate stays
 empty for the first sample after the stream (re)starts.
 
+A failed `GetStats` read skips that sample. The poll warns once when it starts
+failing, logs further failures at debug level, and logs at info level when a
+read succeeds again, so a stuck stats source does not flood the log once a
+second. A failed `GetStreamStatus` read still publishes the sample, without
+stream health or bitrate.
+
 ## Active Scene Audio Discovery
 
 For the active scene, SceneDeck returns audio cards in this order:
