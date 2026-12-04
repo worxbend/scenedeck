@@ -85,7 +85,7 @@
 
 .slab .btn--filled {
   background: var(--inst-signal);
-  color: #241a00;
+  color: var(--inst-on-signal);
 }
 
 .btn--sm {
@@ -116,7 +116,7 @@
 }
 
 .icon-btn:hover {
-  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+  background: var(--state-hover-layer);
   color: var(--md-on-surface);
 }
 

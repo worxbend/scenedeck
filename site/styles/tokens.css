@@ -94,12 +94,21 @@
   /* The slab is theme-invariant: #0a1129, straight off obsproject.com. */
   --inst-slab: #0a1129;
   --inst-on-slab: #eceff7;
+  /* The slab's white hairline edge, and the faint white lift of the panels
+     set into it. */
+  --slab-surface-1: rgba(255, 255, 255, 0.04);
+  --slab-surface-2: rgba(255, 255, 255, 0.05);
+  --slab-hairline: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   --inst-rail: #1b52d6; /* structural rails and the focus ring */
   --inst-signal: #f39c12; /* the OBS amber: one word per section, max */
   --inst-live: #e74c3c; /* tally / on-air, OBS's own red */
   --inst-armed: #ffbe6f;
   --inst-ok: #2ec27e;
   --inst-warn: #f39c12;
+  /* Ink on the instrument fills. Theme-invariant, like the fills. */
+  --inst-on-signal: #241a00; /* on the amber signal and the armed fill */
+  --inst-on-live: #ffffff;
+  --inst-on-ok: #04140b;
 
   /* ---- The feed ---------------------------------------------------------- */
   /* The OBS hero gradient, linear-gradient(45deg, #280f83, #065dac), spans the
@@ -124,8 +133,10 @@
 
   /* ---- State layers (M3) ------------------------------------------------- */
   --state-hover: 0.08;
-  --state-focus: 0.1;
   --state-press: 0.1;
+  /* The hover layer for controls that tint their own background rather
+     than carry a .btn state overlay. */
+  --state-hover-layer: color-mix(in oklab, var(--md-on-surface) calc(var(--state-hover) * 100%), transparent);
 
   /* ---- Canvas ------------------------------------------------------------ */
   /* In light the packets are ink printed on paper; in dark they are emissive. */
@@ -150,6 +161,13 @@
   --r-xl: 28px;
   --r-xxl: clamp(24px, 5vw, 40px); /* the full-bleed slab */
   --r-full: 9999px;
+
+  /* ---- Hover lift -------------------------------------------------------- */
+  /* How far a card rises under the pointer. Like radius, it encodes scale:
+     a tile inside a panel, a card, a wide link card. */
+  --lift-sm: -2px;
+  --lift-md: -3px;
+  --lift-lg: -4px;
 
   /* ---- Spacing ----------------------------------------------------------- */
   --s-1: 4px;

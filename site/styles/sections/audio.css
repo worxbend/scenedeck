@@ -137,12 +137,12 @@
 
 .strip__btn[aria-pressed="true"] {
   background: var(--inst-live);
-  color: #fff;
+  color: var(--inst-on-live);
 }
 
 .strip__btn.strip__lock[aria-pressed="true"] {
   background: var(--inst-armed);
-  color: #241a00;
+  color: var(--inst-on-signal);
 }
 
 .audio__points {

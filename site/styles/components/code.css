@@ -16,7 +16,7 @@
 
 .slab .code {
   background: rgba(0, 0, 0, 0.4);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: var(--slab-hairline);
 }
 
 .code code {
@@ -65,7 +65,7 @@
 .copy[data-copied="true"] {
   background: var(--inst-ok);
   border-color: var(--inst-ok);
-  color: #04140b;
+  color: var(--inst-on-ok);
 }
 
 .copy .icon {

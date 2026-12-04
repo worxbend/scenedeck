@@ -25,7 +25,7 @@
 }
 
 .tui:hover {
-  transform: translateY(-4px);
+  transform: translateY(var(--lift-lg));
   box-shadow: var(--shadow-3), var(--bevel);
 }
 

@@ -27,8 +27,8 @@
   gap: var(--s-3);
   padding: var(--s-5);
   border-radius: var(--r-l);
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--slab-surface-1);
+  box-shadow: var(--slab-hairline);
 }
 
 .gauge svg {
@@ -85,7 +85,7 @@
   padding: var(--s-4);
   border-radius: var(--r-l);
   background: rgba(0, 0, 0, 0.32);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  box-shadow: var(--slab-hairline);
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
@@ -128,8 +128,8 @@
 .counter {
   padding: var(--s-4);
   border-radius: var(--r-m);
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  background: var(--slab-surface-1);
+  box-shadow: var(--slab-hairline);
   display: flex;
   flex-direction: column;
   gap: var(--s-2);

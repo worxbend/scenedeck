@@ -142,7 +142,7 @@
 }
 
 .snapbadge:hover {
-  transform: translateY(-2px);
+  transform: translateY(var(--lift-sm));
 }
 
 .install__verify {

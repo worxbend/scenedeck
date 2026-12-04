@@ -26,8 +26,8 @@
 .plate {
   padding: var(--s-4);
   border-radius: var(--r-m);
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--slab-surface-2);
+  box-shadow: var(--slab-hairline);
 }
 
 .plate dd {

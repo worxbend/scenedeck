@@ -136,7 +136,7 @@
 }
 
 .deck__page:hover {
-  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+  background: var(--state-hover-layer);
 }
 
 .deck__page.is-active {
@@ -229,7 +229,7 @@
 }
 
 .deck-scene:hover {
-  transform: translateY(-2px);
+  transform: translateY(var(--lift-sm));
 }
 
 .deck-scene[data-program] {

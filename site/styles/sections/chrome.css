@@ -92,7 +92,7 @@
 }
 
 .rail__nav a:hover {
-  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+  background: var(--state-hover-layer);
   color: var(--md-on-surface);
 }
 

@@ -34,7 +34,7 @@
 }
 
 .shot__open:hover {
-  transform: translateY(-3px);
+  transform: translateY(var(--lift-md));
   box-shadow: var(--shadow-3);
 }
 

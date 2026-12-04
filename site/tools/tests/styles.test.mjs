@@ -87,3 +87,20 @@ test('each stylesheet has at most one reduced-motion block', async () => {
     assert.ok(blocks.length <= 1, `${relative(SITE, path)} has ${blocks.length} reduced-motion blocks`)
   }
 })
+
+// Colours live in tokens.css, where both schemes and the retint can see them.
+// The one exception is the opaque stop of a mask, whose colour never shows.
+test('stylesheets outside tokens.css use colour tokens, not hex literals', async () => {
+  const literals = []
+  for (const path of await cssFiles(STYLES)) {
+    const file = relative(SITE, path)
+    if (file === 'styles/tokens.css') continue
+    const css = (await readFile(path, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const [, property, value] of css.matchAll(/([\w-]+)\s*:([^;{}]+);/g)) {
+      const hexes = value.match(/#[0-9a-f]{3,8}\b/gi) ?? []
+      const maskStops = property === 'mask-image' && hexes.every(hex => hex === '#000')
+      if (hexes.length && !maskStops) literals.push(`${file}: ${property}:${value}`)
+    }
+  }
+  assert.deepEqual(literals, [])
+})
