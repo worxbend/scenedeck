@@ -52,7 +52,15 @@ requirements; run each in an isolated process with:
 ```sh
 python3 tools/test-native.py
 python3 tools/test-native.py --filter mixer   # subset by test-path substring; `a|b` for either
+python3 tools/test-native.py --jobs 4         # four tests at once, each on its own display
 ```
+
+The runner builds the library tests with one `cargo test --no-run` and runs
+each native test straight from that binary. A failing test does not stop the
+run. At the end it prints the passed, failed and filtered-out counts and names
+each failed test, and it exits non-zero if any test failed. Each test's output
+is printed in one block when it finishes, so `--jobs` output does not
+interleave.
 
 A native test is an `#[ignore]` test whose fn name starts with `native_`. The
 runner also accepts `measure_` timing harnesses (see Performance Measurement)
