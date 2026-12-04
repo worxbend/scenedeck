@@ -1,18 +1,6 @@
-//! The OBS adapter boundary: `obws`, request names and the adapter's own imports.
+//! The OBS adapter boundary: `obws` and OBS request names stay inside it.
 
 use crate::architecture_tests::scanner::{violations, Forbidden};
-
-use super::crate_modules;
-
-#[test]
-fn ui_never_reaches_the_obs_adapter_directly() {
-    let offenders = violations("ui", &[Forbidden::PathPrefix("crate::obs")], &[]);
-    assert!(
-        offenders.is_empty(),
-        "UI must dispatch an AppCommand through NavigationContext, not call src/obs/ directly:\n{}",
-        offenders.join("\n")
-    );
-}
 
 /// The OBS WebSocket library stays inside the OBS adapter.
 ///
@@ -110,32 +98,4 @@ fn obs_request_shape_matches_requests_but_not_other_names() {
     ] {
         assert!(!looks_like_obs_request(other), "{other}");
     }
-}
-
-/// The OBS adapter sits under the application, not beside it.
-///
-/// `src/obs/` translates the protocol into domain types. If it reaches up
-/// into the controller, the UI, storage or a service, the protocol layer
-/// starts deciding application policy, and no fake OBS can stand in for it
-/// without dragging that policy along.
-#[test]
-fn obs_adapter_depends_only_on_domain_and_infra() {
-    let offenders = violations(
-        "obs",
-        &crate_modules(&[
-            "crate::controller",
-            "crate::ui",
-            "crate::storage",
-            "crate::services",
-            "crate::state",
-        ]),
-        &[],
-    );
-
-    assert!(
-        offenders.is_empty(),
-        "src/obs/ may depend on src/domain/ and src/infra/ only. Map to a \
-         domain type and let the controller decide what to do with it:\n{}",
-        offenders.join("\n")
-    );
 }

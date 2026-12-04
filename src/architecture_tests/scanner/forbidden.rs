@@ -8,9 +8,13 @@
 pub(in crate::architecture_tests) enum Forbidden<'a> {
     /// The path starts with this `::` prefix. A trailing `::` is ignored.
     PathPrefix(&'a str),
-    /// The path starts with `prefix` but not with `allowed`, which lies
-    /// inside it. A trailing `::` on either is ignored.
-    PathPrefixExcept { prefix: &'a str, allowed: &'a str },
+    /// The path starts with `prefix` but with none of `allowed`, the
+    /// subtrees spared inside it. An `allowed` entry outside `prefix` spares
+    /// nothing. A trailing `::` on any of them is ignored.
+    PathPrefixExcept {
+        prefix: &'a str,
+        allowed: &'a [&'a str],
+    },
     /// Any segment of the path is exactly this name.
     AnySegment(&'a str),
     /// The path ends with these `::` segments, however it is qualified.
@@ -27,7 +31,8 @@ impl Forbidden<'_> {
         match self {
             Self::PathPrefix(prefix) => starts_with(segments, prefix),
             Self::PathPrefixExcept { prefix, allowed } => {
-                starts_with(segments, prefix) && !starts_with(segments, allowed)
+                starts_with(segments, prefix)
+                    && !allowed.iter().any(|allowed| starts_with(segments, allowed))
             }
             Self::AnySegment(name) => segments.iter().any(|segment| segment == name),
             Self::PathSuffix(suffix) => {

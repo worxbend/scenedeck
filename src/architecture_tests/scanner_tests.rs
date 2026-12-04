@@ -263,7 +263,7 @@ fn scanner_does_not_resolve_receivers_visibilities_or_other_modules() {
 fn path_prefix_except_spares_only_the_allowed_subtree() {
     let kernel_only = [Forbidden::PathPrefixExcept {
         prefix: "crate::domain",
-        allowed: "crate::domain::kernel",
+        allowed: &["crate::domain::kernel"],
     }];
     let file = Path::new("domain/kernel/label.rs");
     for source in [
@@ -282,6 +282,35 @@ fn path_prefix_except_spares_only_the_allowed_subtree() {
     ] {
         assert!(
             source_violations_in(file, source, &kernel_only).is_empty(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn path_prefix_except_spares_every_listed_subtree_and_nothing_outside() {
+    let two_infra_modules = [Forbidden::PathPrefixExcept {
+        prefix: "crate::infra",
+        allowed: &["crate::domain", "crate::infra::i18n", "crate::infra::error"],
+    }];
+    let file = Path::new("presentation/audio.rs");
+    for source in [
+        "use crate::infra::sync::lock_or_recover;",
+        "use crate::infra::{error::AppError, clock::Now};",
+    ] {
+        assert_eq!(
+            source_violations_in(file, source, &two_infra_modules).len(),
+            1,
+            "{source}"
+        );
+    }
+    for source in [
+        "use crate::infra::i18n::LANGUAGE_LOADER;",
+        "use crate::infra::{error::AppError, i18n::LANGUAGE_LOADER};",
+        "use crate::domain::audio::Level;",
+    ] {
+        assert!(
+            source_violations_in(file, source, &two_infra_modules).is_empty(),
             "{source}"
         );
     }

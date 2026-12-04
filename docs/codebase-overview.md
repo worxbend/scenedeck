@@ -40,11 +40,13 @@ Test-only fitness functions that run with `cargo test`.
   counts against exact ceilings.
 - `scanner_tests.rs`: self-tests for the scanner.
 - `rules.rs` (+ `rules/`): module dependency rules, one topic per file.
-  `layers.rs` says which `crate::` paths each layer around the domain may
-  name; `domain.rs` keeps the domain innermost, free of presentation, with a
-  kernel that imports no other domain module; `obs_boundary.rs` keeps `obws`
-  and OBS request-name string literals inside `src/obs/`, keeps the UI off the
-  adapter, and limits the adapter to the domain and `infra`; `ui.rs` keeps
+  `layers.rs` holds `LAYER_RULES`, one row per top-level module listing the
+  layers (or modules inside one, such as `infra::i18n`) it may import and
+  whether it may use GTK, and one test that reports every refused import; a
+  top-level module without a row fails. `domain.rs` keeps the domain free of
+  presentation, with a kernel that imports no other domain module;
+  `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
+  `src/obs/`; `ui.rs` keeps
   pages off `AppController`, toasts and status pages on their literal helpers,
   and the inventory page off `ColumnView`;
   `state.rs` bans clock reads under `src/controller/state`; `security.rs`

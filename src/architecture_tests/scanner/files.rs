@@ -33,7 +33,7 @@ pub(super) fn file_module(file: &Path) -> Vec<String> {
 }
 
 /// Production module files, including modules declared after test-only items.
-pub(super) fn source_files() -> Vec<PathBuf> {
+pub(in crate::architecture_tests) fn source_files() -> Vec<PathBuf> {
     let root = src_root();
     let mut pending = vec![PathBuf::from("lib.rs"), PathBuf::from("main.rs")];
     let mut files = BTreeSet::new();

@@ -116,20 +116,25 @@ These are not built yet. The plan tasks named here build them.
 
 A module may import only the `crate::` paths listed. `src/architecture_tests/`
 checks each rule by scanning imports; a rule lands in the change that makes it
-true.
+true. The layer rows live in one table, `LAYER_RULES` in
+`rules/layers.rs`, checked by `layers_import_only_what_their_row_allows`; a
+top-level module without a row fails `every_top_level_module_has_one_layer_row`.
+Only `app` and `ui` may name GTK (`gtk4`, `adw`, `glib`, `gio`), and only `obs`
+names `obws` (`only_the_obs_adapter_imports_obws`).
 
 | From | May import | Checked today by |
 |---|---|---|
-| `infra` | `infra` only | `infra_is_a_leaf` |
-| `domain` | `domain`, `infra::{error, clock}` | `domain_is_innermost` (outer modules only; the `infra` sub-path limit is not checked); `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic` |
-| `services` | `domain`, `infra` | `services_depend_only_on_domain` |
-| `presentation` | `domain`, `infra::i18n` | `presentation_is_gtk_free` (outer modules and GTK; the `infra` sub-path limit is not checked); `nothing_below_presentation_uses_it` keeps `services`, `storage` and `obs` off it |
-| `storage` | `domain`, `infra` | `storage_depends_only_on_domain_and_infra` |
-| `obs` | `domain`, `infra` | `obs_adapter_depends_only_on_domain_and_infra` |
-| `controller` | `domain`, `services`, `storage`, `obs`, `infra`, `presentation` | not yet (P8-T16 forbids `state` and `ui`) |
+| `app_info` | `app_info` only | `LAYER_RULES` |
+| `infra` | `infra` only | `LAYER_RULES` |
+| `domain` | `domain`, `infra::{error, clock}` | `LAYER_RULES`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic` |
+| `services` | `domain`, `infra` | `LAYER_RULES` |
+| `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
+| `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
+| `obs` | `domain`, `infra` | `LAYER_RULES` |
+| `controller` | `domain`, `services`, `storage`, `obs`, `infra`, `presentation` | `LAYER_RULES` |
 | `state` | `domain`, `services`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | not yet (P8-T01, P8-T09) |
-| `ui` | everything except `obs` and `obws`; `controller::AppController` only from the window and `ui/navigation.rs` | `ui_never_reaches_the_obs_adapter_directly`, `pages_reach_the_controller_only_through_navigation` |
-| `app` | everything | composition root |
+| `ui` | everything except `obs`, `obws` and `app`; `controller::AppController` only from the window and `ui/navigation.rs` | `LAYER_RULES`, `pages_reach_the_controller_only_through_navigation` |
+| `app` | everything | `LAYER_RULES` (composition root) |
 
 `state` is `src/controller/state/` until P8-T01 moves it to `src/state/`.
 

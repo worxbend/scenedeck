@@ -183,13 +183,18 @@ On disconnect or event-stream end, the client slot is cleared and a
 `src/architecture_tests/` enforces these boundaries on every `cargo test`.
 Its scanner resolves `self::` and `super::` paths to the `crate::` path they
 name before it matches them, so a relative path meets the same rules.
-`rules.rs` and its topic files under `rules/` hold the dependency directions:
-the domain is innermost, services see only the domain, storage and the OBS
-adapter see only the domain and `infra`, and `infra` is a leaf that imports no
-application module (so `i18n::init` takes a locale tag, not a domain
-`Language`). `src/presentation/` sees only the domain and `infra`, and no layer
-under it (domain, services, storage, the OBS adapter) imports it. Inside the
-domain, `rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
+`rules/layers.rs` holds the dependency directions in one table,
+`LAYER_RULES`: one row per top-level module lists the layers it may import
+and whether it may use GTK, and every other layer is refused. The domain is
+innermost and names only `infra::error` and `infra::clock`; services, storage
+and the OBS adapter see only the domain and `infra` (storage also reads
+`app_info`); `infra` is a leaf that imports no application module (so
+`i18n::init` takes a locale tag, not a domain `Language`).
+`src/presentation/` sees only the domain, `infra::i18n` and `infra::error`, and
+no layer under it imports it. The controller may not name the UI, the UI may
+not name the OBS adapter or `app`, and only `app` and `ui` use GTK. A new
+top-level module fails until it has a row. Inside the domain,
+`rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
 importing any other domain module. `rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the

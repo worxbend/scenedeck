@@ -1,56 +1,6 @@
-//! What the domain may depend on, inside and out.
+//! What the domain may name inside itself, and the text it may not hold.
 
 use crate::architecture_tests::scanner::{ratchet, violations, Forbidden};
-
-use super::{crate_modules, GTK};
-
-/// Domain types stay free of GTK and of the OBS protocol.
-///
-/// `src/domain/` holds what the app is about — scenes, roles, audio levels,
-/// output state. If a widget type or a protocol type reaches in there, the
-/// concepts stop being testable without a display or a running OBS, and
-/// the app's own vocabulary starts being shaped by its dependencies.
-#[test]
-fn domain_types_depend_on_neither_gtk_nor_obs() {
-    let mut forbidden = GTK.to_vec();
-    forbidden.push(Forbidden::PathPrefix("obws"));
-    let offenders = violations("domain", &forbidden, &[]);
-
-    assert!(
-        offenders.is_empty(),
-        "src/domain/ must not depend on GTK or on `obws`; convert at the \
-         adapter boundary instead:\n{}",
-        offenders.join("\n")
-    );
-}
-
-/// The domain is the innermost layer.
-///
-/// Every other module may use domain types; the domain uses none of them.
-/// That is what lets a rule about scenes or audio be tested by calling it.
-#[test]
-fn domain_is_innermost() {
-    let offenders = violations(
-        "domain",
-        &crate_modules(&[
-            "crate::controller",
-            "crate::ui",
-            "crate::obs",
-            "crate::storage",
-            "crate::services",
-            "crate::state",
-            "crate::presentation",
-        ]),
-        &[],
-    );
-
-    assert!(
-        offenders.is_empty(),
-        "src/domain/ must not depend on any outer module. Move the shared \
-         concept into the domain, or pass the value in:\n{}",
-        offenders.join("\n")
-    );
-}
 
 /// Source text that formats or styles a value rather than naming it.
 const PRESENTATION_TOKENS: &[&str] = &["fl!(", "LANGUAGE_LOADER", "css_class", "-symbolic"];
@@ -90,7 +40,7 @@ fn domain_has_no_presentation() {
 fn the_domain_kernel_depends_on_no_other_domain_module() {
     let outside_the_kernel = [Forbidden::PathPrefixExcept {
         prefix: "crate::domain",
-        allowed: "crate::domain::kernel",
+        allowed: &["crate::domain::kernel"],
     }];
     let mut offenders = violations("domain/kernel.rs", &outside_the_kernel, &[]);
     offenders.extend(violations("domain/kernel", &outside_the_kernel, &[]));
