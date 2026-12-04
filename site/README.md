@@ -44,8 +44,14 @@ package integrity, exports and generated output/notice digests; `*.meta.json`
 records esbuild's inputs and output contributions. The npm tarball for
 `@pixi/colord` omits its license file: `tools/licenses/` retains the upstream
 notice from that package's exact gitHead, with its URL and digest recorded by
-the generator. These records describe a reproducible build, not a signed
-supply-chain attestation or proof that dependencies are vulnerability-free.
+the generator. The provenance record is written by the same run as the bundles,
+so it cannot vouch for them on its own: `tests/vendor-reproducible.test.mjs`
+rebuilds the tree into a scratch directory (`node site/tools/vendor.mjs OUT_DIR`)
+from the integrity-checked lock and requires every file under `vendor/` to match
+byte for byte, so a bundle edited together with its provenance fails `npm test`.
+The test skips locally until `npm ci` has run; under CI it never skips. This is a
+reproducible build, not a signed supply-chain attestation or proof that
+dependencies are vulnerability-free.
 
 `fonts.mjs` downloads only the reviewed, exact URLs in `tools/font-sources.json`.
 It checks HTTP status, font content type, WOFF2 magic/header length and SHA-256,

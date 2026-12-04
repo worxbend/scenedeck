@@ -2,13 +2,17 @@
 // never installs packages or invokes lifecycle scripts. Do not edit vendor/.
 import { build, version as esbuildVersion } from 'esbuild'
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises'
-import { join, basename } from 'node:path'
+import { join, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { replaceDirectory, sha256 } from './generation.mjs'
 
 const TOOLS = fileURLToPath(new URL('.', import.meta.url))
-const OUT = fileURLToPath(new URL('../vendor', import.meta.url))
+// The output directory is replaced wholesale, so it is only ever named
+// explicitly; the reproducibility test passes a scratch directory here.
+const args = process.argv.slice(2)
+if (args.length > 1) throw new Error('Usage: node site/tools/vendor.mjs [OUT_DIR]')
+const OUT = args.length === 1 ? resolve(args[0]) : fileURLToPath(new URL('../vendor', import.meta.url))
 const lockBytes = await readFile(join(TOOLS, 'package-lock.json'))
 const lock = JSON.parse(lockBytes)
 if (esbuildVersion !== lock.packages['node_modules/esbuild'].version) throw new Error('esbuild differs from the lock; run npm ci --ignore-scripts')
