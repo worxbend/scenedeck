@@ -43,32 +43,42 @@ export function hexToOklch(hex) {
   };
 }
 
+const CHROMA_STEP = 0.005;
+
+/** OKLab -> gamma-encoded sRGB channels, possibly outside 0..1. */
+function oklabToSrgb(L, a, b) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+
+  return [
+    linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+}
+
+function srgbToHex(channels) {
+  const [r, g, b] = channels.map((v) => Math.round(clamp01(v) * 255));
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+}
+
 /** {L, C, H} -> #rrggbb, clipped into sRGB by reducing chroma. */
 export function oklchToHex(L, C, H) {
+  const lightness = clamp01(L);
   const rad = (H * Math.PI) / 180;
 
   // Out-of-gamut colours are pulled back by desaturating rather than by
-  // clipping each channel, which would shift the hue.
-  for (let chroma = C; chroma >= 0; chroma -= 0.005) {
-    const a = Math.cos(rad) * chroma;
-    const b = Math.sin(rad) * chroma;
-
-    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-
-    const r = linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
-    const g = linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
-    const bl = linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
-
-    const inGamut = [r, g, bl].every((v) => v >= -0.001 && v <= 1.001);
-    if (inGamut || chroma <= 0) {
-      const to255 = (v) => Math.round(clamp01(v) * 255);
-      return `#${((to255(r) << 16) | (to255(g) << 8) | to255(bl)).toString(16).padStart(6, "0")}`;
-    }
+  // clipping each channel, which would shift the hue. The ladder is indexed
+  // by an integer so float drift cannot step past zero and skip the grey.
+  for (let step = 0; C - step * CHROMA_STEP > 0; step++) {
+    const chroma = C - step * CHROMA_STEP;
+    const channels = oklabToSrgb(lightness, Math.cos(rad) * chroma, Math.sin(rad) * chroma);
+    if (channels.every((v) => v >= -0.001 && v <= 1.001)) return srgbToHex(channels);
   }
 
-  return "#000000";
+  // Every grey with lightness in 0..1 lies inside sRGB.
+  return srgbToHex(oklabToSrgb(lightness, 0, 0));
 }
 
 /** Relative luminance, for contrast checks. */
