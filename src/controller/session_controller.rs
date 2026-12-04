@@ -804,7 +804,7 @@ mod tests {
         let events: Vec<_> = rx.try_iter().collect();
         assert!(events.iter().any(|event| matches!(event,
             AppEvent::SessionEvent { event, .. }
-                if matches!(&**event, AppEvent::Error(error) if error.to_string().contains("output shutdown unconfirmed"))
+                if matches!(&**event, AppEvent::Error(error) if error.to_string().contains("could not confirm that the stream and recording stopped"))
         )), "{events:?}");
         // A late reply cannot restart cleanup after the bounded teardown.
         wire.release.send(()).unwrap();

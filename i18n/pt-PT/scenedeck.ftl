@@ -59,7 +59,7 @@ role-secondary-desc = Cena válida, oculta do Direto por predefinição
 role-module-desc = Cena aninhada reutilizável, não comutável diretamente
 role-raw-desc = Cena invólucro de hardware ou de fonte
 role-debug-desc = Cena de teste temporária
-role-archive-desc = Preservada mas excluída de todos os fluxos de trabalho
+role-archive-desc = Guardada para mais tarde, oculta do Direto
 
 ## domain/mixer.rs — MixerMode / MixerGrouping labels
 mixer-mode-active = Ativo
@@ -93,10 +93,10 @@ diag-count-error = { $count ->
 inventory-no-role-assigned = Sem função atribuída
 
 ## ui/presenters/diagnostics.rs — diagnostic message/suggestion templates
-doctor-no-role = A cena não tem função atribuída no registo local.
+doctor-no-role = Esta cena ainda não tem função.
 doctor-no-role-suggestion = Abra o Inventário e atribua uma função.
-doctor-stale-entry = A entrada do registo refere-se a uma cena não encontrada no OBS.
-doctor-stale-entry-suggestion = Remova a entrada do Inventário.
+doctor-stale-entry = O SceneDeck tem definições guardadas para uma cena que já não está no OBS.
+doctor-stale-entry-suggestion = Remova-as no Inventário, em «Cenas que já não estão no OBS».
 doctor-protected-switchable = A cena protegida está na função comutável '{ $role }'.
 doctor-protected-switchable-suggestion = As cenas protegidas são normalmente blocos de construção; considere Módulo ou Bruta.
 doctor-cycle = Referência circular de cenas envolvendo '{ $parent }' e '{ $child }'.
@@ -111,7 +111,7 @@ doctor-edge-raw-nests = A cena Bruta aninha outra cena. (→ '{ $child }')
 doctor-edge-raw-nests-suggestion = As cenas Brutas devem ser invólucros de fonte finais, sem cenas aninhadas.
 doctor-edge-forbidden = A dependência de cena é proibida pela política do grafo. (→ '{ $child }')
 doctor-edge-outside-policy = A dependência de cena está fora da política do grafo configurada. (→ '{ $child }')
-doctor-edge-adjust-suggestion = Ajuste a relação de cena aninhada ou atualize as regras do grafo no registo.
+doctor-edge-adjust-suggestion = Altere a forma como estas cenas estão aninhadas, ou altere as regras do grafo no ficheiro de configuração de cenas e volte a importá-lo.
 
 ## controller/app_controller.rs
 controller-not-connected = Sem ligação ao OBS
@@ -204,7 +204,7 @@ mixer-summary-pinned-active-fallback = Cenas fixada e selecionada não definidas
 doctor-page-title = Diagnóstico
 doctor-summary-row-title = Diagnósticos
 doctor-all-clear-title = Nenhum problema encontrado
-doctor-all-clear-detail = A arquitetura de cenas satisfaz todas as verificações.
+doctor-all-clear-detail = A sua configuração de cenas passa em todas as verificações.
 
 ## inventory.rs — page chrome, group titles, YAML import/export UI, and
 ## status messages. Role names/descriptions themselves are NOT redefined
@@ -216,10 +216,10 @@ inventory-empty-state-title = Sem Cenas
 inventory-empty-state-description = Ligue-se ao OBS para carregar a lista de cenas.
 inventory-scenes-group-title = Cenas do OBS
 inventory-scenes-group-description = Atribua funções para controlar quais as cenas apresentadas na página Direto.
-inventory-stale-group-title = Entradas de Registo Desatualizadas
-inventory-stale-group-description = Reveja as entradas de cenas em falta ou com conflitos de identidade. As entradas guardadas não se aplicam às cenas atuais.
-inventory-remove-stale-tooltip = Remover entrada desatualizada
-inventory-yaml-row-title = YAML do Registo de Cenas
+inventory-stale-group-title = Cenas que já não estão no OBS
+inventory-stale-group-description = O SceneDeck tem definições guardadas para estas cenas, mas o OBS já não as tem, ou uma cena renomeada já usa o nome delas. As definições não são aplicadas. Remova as que já não precisa.
+inventory-remove-stale-tooltip = Remover definições guardadas
+inventory-yaml-row-title = Ficheiro de configuração de cenas (YAML)
 inventory-yaml-row-subtitle = Exporte ou importe funções de cenas, etiquetas, sinalizadores de proteção e regras do grafo.
 inventory-yaml-filter-name = Ficheiros YAML
 inventory-accent-clear-tooltip = Limpar a cor de destaque da cena
@@ -230,18 +230,18 @@ inventory-accent-choose-tooltip = Escolha a cor de destaque da cena
 # Shared between the row's Export button, the export FileChooserNative's
 # accept label, and (for Cancel) both the export and import dialogs.
 inventory-export-button-label = Exportar
-inventory-export-tooltip = Exportar registo de cenas para YAML
+inventory-export-tooltip = Exportar a configuração de cenas para um ficheiro YAML
 inventory-import-button-label = Importar
-inventory-import-tooltip = Importar registo de cenas a partir de YAML
+inventory-import-tooltip = Importar a configuração de cenas de um ficheiro YAML
 inventory-dialog-cancel-label = Cancelar
 
-inventory-export-dialog-title = Exportar Registo de Cenas
-inventory-export-success = Registo de cenas exportado para { $path }.
-inventory-export-error = Falha na exportação: { $error }
+inventory-export-dialog-title = Exportar configuração de cenas
+inventory-export-success = Configuração de cenas exportada para { $path }.
+inventory-export-error = Falha na exportação. Verifique se pode escrever na pasta escolhida e tente novamente. Detalhes: { $error }
 inventory-export-no-file = Falha na exportação: nenhum ficheiro foi selecionado.
 
-inventory-import-dialog-title = Importar Registo de Cenas
-inventory-import-error = Falha na importação: { $error }
+inventory-import-dialog-title = Importar configuração de cenas
+inventory-import-error = Falha na importação. Verifique se o ficheiro é uma exportação da configuração de cenas do SceneDeck e tente novamente. Detalhes: { $error }
 inventory-import-no-file = Falha na importação: nenhum ficheiro foi selecionado.
 
 ## window.rs
@@ -549,7 +549,7 @@ config-parse-failed-backed-up = Não foi possível processar as definições: { 
 config-newer-version = As definições foram guardadas por uma versão mais recente do SceneDeck (versão das definições { $version }). Foram carregadas, mas as alterações não serão guardadas, para que as definições mais recentes fiquem intactas.
 config-symlinked = config.json é uma ligação simbólica. O SceneDeck não segue ligações simbólicas, por isso foram carregadas as predefinições e as alterações não serão guardadas. Substitua a ligação por um ficheiro normal para manter as definições.
 registry-startup-failed = Não foi possível ler a organização de cenas guardada: { $detail } — são mostradas as predefinições e o ficheiro não é alterado.
-app-startup-reader-failed = a leitura no arranque parou inesperadamente
+app-startup-reader-failed = a leitura dos ficheiros guardados parou inesperadamente
 stats-popout-button = Abrir as estatísticas numa janela separada
 
 ## ui/pages/help.rs — guia de integração inicial. Os corpos têm várias linhas
@@ -580,7 +580,7 @@ help-quickstart-body =
     5. Abra o Inventário e atribua a função «Principal» às cenas que pretende utilizar durante uma transmissão. Essas cenas —e apenas essas— tornam-se cartões na página Direto.
 
 help-concepts-title = Como o SceneDeck interpreta a sua configuração
-help-concepts-subtitle = Funções, o registo e aquilo em que nunca toca no OBS
+help-concepts-subtitle = Funções, a organização guardada e aquilo em que nunca toca no OBS
 help-concepts-body =
     As ligações guardadas têm credenciais separadas. Cada ligação, endereço e coleção de cenas tem o seu espaço de trabalho.
     Funções, etiquetas, favoritos, ordem, cores, ícones e vistas nomeadas são organização local; não alteram cenas OBS. A pesquisa e as vistas guardadas não mudam as ações atribuídas.
@@ -613,7 +613,7 @@ help-connect-share-subtitle = Um segundo SceneDeck ligado à mesma régie
 help-connect-share-body =
     O servidor WebSocket do OBS aceita vários clientes em simultâneo, pelo que uma segunda pessoa noutro computador pode executar a sua própria cópia do SceneDeck com a mesma régie: é a configuração do tópico anterior feita duas vezes.
     Não existem inícios de sessão individuais: quem tiver o Anfitrião, a Porta e a palavra-passe nas suas Definições tem exatamente o mesmo controlo que o utilizador, incluindo iniciar e parar a transmissão. Partilhe-os apenas com alguém a quem confiaria a sua sessão do OBS.
-    Limite primeiro aquilo que a outra pessoa verá. As funções e as cenas ocultas ficam no Inventário local, não no OBS; configure-as no seu computador e peça ao colaborador que exporte ou recrie o YAML do Registo de Cenas em vez de começar com uma lista completa e não filtrada.
+    Limite primeiro aquilo que a outra pessoa verá. As funções e as cenas ocultas ficam no Inventário local, não no OBS; configure-as no seu computador, exporte o ficheiro de configuração de cenas no Inventário e peça ao colaborador que o importe em vez de começar com uma lista completa e não filtrada.
     Não encaminhe a porta WebSocket para a Internet para dar acesso a um colaborador remoto. Coloquem ambos os computadores na mesma VPN ou rede Tailscale, ou criem um túnel SSH e indiquem como Anfitrião o endereço do túnel.
     Todas as pessoas ligadas veem o mesmo estado em direto: uma mudança de cena ou de regulador feita de qualquer lado aparece imediatamente em ambos, tal como se estivessem ao mesmo teclado.
 
@@ -645,13 +645,13 @@ help-scenes-order-body =
     Arraste uma cena pela pega à esquerda da respetiva linha no Inventário para definir a ordem. Os cartões de Direto e os atalhos numéricos seguem essa ordem, pelo que o cartão ativado com 1 é o primeiro.
     O seletor da cor de destaque tinge o cartão da cena em Direto. Reserve uma cor forte para as cenas importantes —a cena «estamos em direto» ou a leitura do patrocinador— para que sejam imediatamente visíveis.
     O seletor de ícones à esquerda de cada linha coloca um símbolo no cartão da cena em Direto. Estão disponíveis trinta ícones, além de uma opção «sem ícone» para o remover.
-    A ordem, as cores e os ícones são guardados no registo local, não no OBS.
+    A ordem, as cores e os ícones são guardados no SceneDeck, não no OBS.
 
 help-scenes-registry-title = Cópia de segurança e transferência da configuração
-help-scenes-registry-subtitle = A linha YAML do Registo de Cenas no Inventário
+help-scenes-registry-subtitle = A linha do ficheiro de configuração de cenas no Inventário
 help-scenes-registry-body =
-    O Inventário exporta o registo do espaço atual para YAML, incluindo vistas, ações, regras de verificação e predefinições de áudio. Importar substitui a organização deste espaço, não de outros nem as credenciais OBS.
-    Atalhos e ações rápidas importados começam desativados. Reveja as identidades antes de os ativar. Os UUID acompanham mudanças de nome; o mesmo nome com outro UUID é outro alvo. Pode remover entradas antigas no Inventário.
+    O Inventário exporta o espaço de trabalho do programa selecionado para um ficheiro de configuração de cenas (YAML), incluindo vistas, ações, regras de verificação e predefinições de áudio. Importar substitui a organização deste espaço, não de outros nem as credenciais OBS.
+    Atalhos e ações rápidas importados começam desativados. Reveja as identidades antes de os ativar. Os UUID acompanham mudanças de nome; o mesmo nome com outro UUID é outro alvo. Pode remover no Inventário as definições de cenas que já não estão no OBS.
 
 help-group-operate-title = Durante uma transmissão
 help-group-operate-description = As páginas que realmente utiliza enquanto está no ar.
@@ -728,7 +728,7 @@ help-appearance-body =
     Movimento controla quanto a interface é animada; defina-o como Reduzido ou Desligado se o movimento distrair ou o computador estiver ocupado.
 
 help-files-title = Onde o SceneDeck guarda os dados
-help-files-subtitle = Configuração, registo e palavra-passe do OBS
+help-files-subtitle = Configuração, organização guardada e palavra-passe do OBS
 help-files-body =
     config.json guarda definições e ligações em $XDG_CONFIG_HOME/scenedeck (normalmente ~/.config/scenedeck). show-workspaces.json guarda os espaços; o antigo registry.json é preservado e adotado uma vez.
     bookmarks.json guarda notas. O histórico opcional session-history.json fica em $XDG_STATE_HOME/scenedeck (normalmente ~/.local/state/scenedeck).
@@ -950,31 +950,31 @@ workspace-warning-omitted = { $count ->
     [one] Foi omitido mais 1 aviso sobre fontes
    *[other] Foram omitidos mais { $count } avisos sobre fontes
 }
-controller-workspace-superseded = Pedido da área de trabalho substituído antes da alteração
-controller-workspace-admission-full = Operação da área de trabalho recusada: fila cheia ou retirada
+controller-workspace-superseded = Uma alteração ou atualização mais recente substituiu esta alteração da fonte antes de chegar ao OBS. Verifique a fonte e tente novamente, se necessário.
+controller-workspace-admission-full = Há demasiadas alterações de fontes à espera do OBS. Aguarde um momento e tente novamente.
 controller-workspace-text-changed = O texto mudou no OBS. Atualize antes de guardar
-controller-workspace-action-cancelled = Ação da área de trabalho cancelada antes da alteração
+controller-workspace-action-cancelled = O SceneDeck parou esta alteração porque a ligação ou a coleção de cenas mudou. Atualize, verifique o resultado e tente novamente, se necessário.
 controller-endpoint-changed = O endpoint do OBS mudou; volte a ligar e atualize
 controller-collection-changed = A coleção do OBS mudou; atualize antes de continuar
-controller-collection-changed-during-read = A coleção do OBS mudou durante a leitura; resultados descartados
-controller-audio-changed = O áudio mudou durante a observação; é necessário atualizar
-controller-outputs-still-active = As saídas do OBS continuam ativas após a paragem
-controller-shutdown-unconfirmed = Desligado; paragem das saídas não confirmada: { $detail }; os comandos não foram repetidos
-controller-stop-deadline = prazo de paragem ordenada excedido
-controller-connection-deadline = Prazo de ligação ao OBS excedido
+controller-collection-changed-during-read = A coleção de cenas do OBS mudou durante a leitura. Atualize para ler a nova coleção.
+controller-audio-changed = O áudio mudou no OBS durante a leitura. Tente novamente para ver os valores atuais.
+controller-outputs-still-active = A transmissão ou a gravação continuava ativa após o pedido de paragem
+controller-shutdown-unconfirmed = Desligado, mas o SceneDeck não conseguiu confirmar que a transmissão e a gravação pararam ({ $detail }). Nada foi repetido; verifique o OBS e pare lá as saídas que continuem ativas.
+controller-stop-deadline = o OBS não respondeu a tempo
+controller-connection-deadline = O OBS não respondeu a tempo. Verifique se o OBS está em execução e se o anfitrião e a porta nas Definições estão corretos e volte a ligar.
 controller-endpoint-invalid = O endereço ou a porta do OBS guardados não são válidos; corrija-os nas Definições
-controller-publication-backlog = A fila de notificações do OBS excedeu o limite; volte a ligar e atualize; o histórico de saídas pode estar incompleto
-controller-event-connection-ended = A ligação de eventos do OBS terminou; é necessário atualizar
+controller-publication-backlog = O SceneDeck ficou para trás nas notificações do OBS. Volte a ligar e atualize; o histórico de saídas pode estar incompleto.
+controller-event-connection-ended = O OBS deixou de enviar atualizações. Volte a ligar para ver o estado atual.
 
 # Scene identity changes
 registry-scene-rename-conflict = A cena «{ $old }» foi renomeada para «{ $new }», mas esse nome já tem metadados locais. Ambas as entradas foram mantidas; consulte o Inventário.
-registry-scene-rename-backlog = Foram recebidas demasiadas atualizações do registo durante a importação. Consulte o Inventário após a conclusão.
+registry-scene-rename-backlog = Chegaram demasiadas alterações de cenas durante a importação. Quando terminar, verifique as funções das cenas no Inventário.
 
 # Collection-specific curation
 workspace-curation-title = Espaço de trabalho do programa
 workspace-curation-loading = A carregar a organização desta coleção…
 workspace-curation-unavailable = Ligue-se ao OBS e aguarde pela coleção de cenas.
-workspace-curation-failed = Não foi possível carregar este espaço de trabalho: { $error }
+workspace-curation-failed = Não foi possível carregar o espaço de trabalho do programa para esta coleção. Atualize para tentar novamente ou volte a ligar ao OBS. Detalhes: { $error }
 workspace-curation-retry = Tentar novamente
 workspace-evicted = São guardados no máximo { $limit } espaços de trabalho. Foram removidos os usados há mais tempo: { $collections }
 

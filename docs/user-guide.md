@@ -330,7 +330,7 @@ bar, next to the scope name.
 
 Both pickers offer the same thirty icons and a "no icon" entry that clears the
 choice. Icons are stored in the current show workspace alongside scene roles and accents,
-so they survive restarts and travel with a Scene Registry YAML export.
+so they survive restarts and travel with a scene setup file export.
 
 ### Collection-specific show workspaces
 
@@ -408,8 +408,8 @@ Decks and the current view are saved separately for each connection/collection;
 they are also included in YAML exports. A deck is a dynamic filtered view, so
 new scenes with matching names or tags appear automatically.
 
-Inventory also lists **Stale Registry Entries**: curation for a scene that no
-longer exists in OBS. You can remove stale entries from this page.
+Inventory also lists **Scenes no longer in OBS**: saved curation for a scene
+that no longer exists in OBS. You can remove it from this page.
 
 SceneDeck follows OBS scene UUIDs within each connection and collection. Roles,
 tags, protection flags, icons, accents and card order survive renames, including
@@ -425,7 +425,7 @@ retired sessions cannot alter the current collection. YAML imports apply named
 curation to the destination collection and rebind UUIDs there. Retained conflicts
 remain visible but cannot attach themselves using an imported UUID.
 
-The **Scene Registry YAML** row exports or imports the selected show workspace's
+The **Scene setup file (YAML)** row exports or imports the selected show workspace's
 curation as a YAML file: scene roles, accents, icons, tags, favorites,
 protection flags and order, source icons, decks, action shortcuts, pinned
 actions, audio rules, audio presets and graph rules. Settings, saved connections

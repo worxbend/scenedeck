@@ -171,6 +171,7 @@ Today: `SceneRegistry` (the storage DTO, also used as the aggregate) and
 `domain::curation::snapshot::SceneRegistrySnapshot`.
 Target: `ShowCuration` in the domain, `SceneRegistryDto` in storage
 *(planned)*.
+User text calls its YAML export and import the **scene setup file**.
 _Avoid_: registry, scene registry.
 
 **Legacy registry**:
@@ -203,6 +204,7 @@ _Avoid_: generation, sequence (in new names).
 
 ## Known leftovers
 
-Some user-visible strings use "workspace" for the operating view, for example
-the `controller-workspace-*` messages. Their ids and texts stay until a change
-updates all eight locales together.
+The `controller-workspace-*` message ids still say "workspace" for the
+operating view. Their texts say "source change" instead, so every "workspace"
+a user reads means a show workspace. Renaming the ids changes no text, so it
+can wait for an id-only change across all eight catalogs.

@@ -56,7 +56,7 @@ role-secondary-desc = Valid scene, hidden from Live by default
 role-module-desc = Reusable nested scene, not directly switchable
 role-raw-desc = Hardware or source wrapper scene
 role-debug-desc = Temporary test scene
-role-archive-desc = Preserved but excluded from all workflows
+role-archive-desc = Kept for later, hidden from Live
 
 ## domain/mixer.rs — MixerMode / MixerGrouping labels
 mixer-mode-active = Active
@@ -90,10 +90,10 @@ diag-count-error = { $count ->
 inventory-no-role-assigned = No role assigned
 
 ## ui/presenters/diagnostics.rs — diagnostic message/suggestion templates
-doctor-no-role = Scene has no role assigned in the local registry.
+doctor-no-role = This scene has no role yet.
 doctor-no-role-suggestion = Open Inventory and assign a role.
-doctor-stale-entry = Registry entry references a scene not found in OBS.
-doctor-stale-entry-suggestion = Remove the entry from Inventory.
+doctor-stale-entry = SceneDeck has saved settings for a scene that is no longer in OBS.
+doctor-stale-entry-suggestion = Remove them in Inventory, under Scenes no longer in OBS.
 doctor-protected-switchable = Protected scene is in the switchable '{ $role }' role.
 doctor-protected-switchable-suggestion = Protected scenes are usually building blocks; consider Module or Raw.
 doctor-cycle = Circular scene reference involving '{ $parent }' and '{ $child }'.
@@ -108,7 +108,7 @@ doctor-edge-raw-nests = Raw scene nests another scene. (→ '{ $child }')
 doctor-edge-raw-nests-suggestion = Raw scenes should be leaf source wrappers with no nested scenes.
 doctor-edge-forbidden = Scene dependency is forbidden by the graph policy. (→ '{ $child }')
 doctor-edge-outside-policy = Scene dependency is outside the configured graph policy. (→ '{ $child }')
-doctor-edge-adjust-suggestion = Adjust the nested scene relationship or update the registry graph rules.
+doctor-edge-adjust-suggestion = Change how these scenes nest, or change the graph rules in the scene setup file and import it again.
 
 ## controller/app_controller.rs
 controller-not-connected = Not connected to OBS
@@ -137,7 +137,7 @@ config-parse-failed-backed-up = Settings could not be parsed: { $detail } — th
 config-newer-version = Settings were saved by a newer SceneDeck (settings version { $version }). They are loaded, but changes will not be saved, so the newer settings stay intact.
 config-symlinked = config.json is a symbolic link. SceneDeck does not follow symbolic links, so defaults were loaded and changes will not be saved. Replace the link with a regular file to keep your settings.
 registry-startup-failed = Saved scene curation could not be read: { $detail } — defaults are shown and the file is left unchanged.
-app-startup-reader-failed = the startup reader stopped unexpectedly
+app-startup-reader-failed = reading the saved files stopped unexpectedly
 
 ## graph.rs
 
@@ -207,7 +207,7 @@ mixer-summary-pinned-active-fallback = Pinned and selected scenes not set; using
 doctor-page-title = Doctor
 doctor-summary-row-title = Diagnostics
 doctor-all-clear-title = No problems found
-doctor-all-clear-detail = The scene architecture satisfies all checks.
+doctor-all-clear-detail = Your scene setup passes every check.
 
 ## inventory.rs — page chrome, group titles, YAML import/export UI, and
 ## status messages. Role names/descriptions themselves are NOT redefined
@@ -219,10 +219,10 @@ inventory-empty-state-title = No Scenes
 inventory-empty-state-description = Connect to OBS to load the scene list.
 inventory-scenes-group-title = OBS Scenes
 inventory-scenes-group-description = Drag scenes to order them, and assign roles to control which appear on Live.
-inventory-stale-group-title = Stale Registry Entries
-inventory-stale-group-description = Entries whose scenes are missing or whose identity conflicts need review. Retained entries are not applied to current scenes.
-inventory-remove-stale-tooltip = Remove stale entry
-inventory-yaml-row-title = Scene Registry YAML
+inventory-stale-group-title = Scenes no longer in OBS
+inventory-stale-group-description = SceneDeck has saved settings for these scenes, but OBS no longer has them, or a renamed scene already uses their name. The settings are not applied. Remove the ones you no longer need.
+inventory-remove-stale-tooltip = Remove saved settings
+inventory-yaml-row-title = Scene setup file (YAML)
 inventory-yaml-row-subtitle = Export or import scene roles, colors, order, tags, protection flags, and graph rules.
 inventory-yaml-filter-name = YAML files
 inventory-accent-clear-tooltip = Clear scene accent color
@@ -233,18 +233,18 @@ inventory-accent-choose-tooltip = Choose scene accent color
 # Shared between the row's Export button, the export FileChooserNative's
 # accept label, and (for Cancel) both the export and import dialogs.
 inventory-export-button-label = Export
-inventory-export-tooltip = Export scene registry to YAML
+inventory-export-tooltip = Export the scene setup to a YAML file
 inventory-import-button-label = Import
-inventory-import-tooltip = Import scene registry from YAML
+inventory-import-tooltip = Import the scene setup from a YAML file
 inventory-dialog-cancel-label = Cancel
 
-inventory-export-dialog-title = Export Scene Registry
-inventory-export-success = Exported scene registry to { $path }.
-inventory-export-error = Export failed: { $error }
+inventory-export-dialog-title = Export scene setup
+inventory-export-success = Exported the scene setup to { $path }.
+inventory-export-error = Export failed. Check that you can write to the chosen folder, then try again. Details: { $error }
 inventory-export-no-file = Export failed: no file was selected.
 
-inventory-import-dialog-title = Import Scene Registry
-inventory-import-error = Import failed: { $error }
+inventory-import-dialog-title = Import scene setup
+inventory-import-error = Import failed. Check that the file is a scene setup export from SceneDeck, then try again. Details: { $error }
 inventory-import-no-file = Import failed: no file was selected.
 
 ## window.rs
@@ -572,7 +572,7 @@ help-quickstart-body =
     5. Open Inventory and give the role "Primary" to the scenes you want to switch during a show. Those — and only those — become cards on the Live page.
 
 help-concepts-title = How SceneDeck thinks about your setup
-help-concepts-subtitle = Roles, the registry, and what never touches OBS
+help-concepts-subtitle = Roles, saved curation, and what never touches OBS
 help-concepts-body =
     Saved connections have separate credentials. Each connection, endpoint and scene collection has its own show workspace.
     Roles, tags, favorites, order, colors, icons and named deck views are local curation; changing them does not edit OBS scenes. Search and saved views do not retarget explicit action bindings.
@@ -605,7 +605,7 @@ help-connect-share-subtitle = A second SceneDeck, pointed at the same rig
 help-connect-share-body =
     OBS's WebSocket server accepts more than one client at once, so a second person on a second computer can run their own copy of SceneDeck against the same rig — the same setup as the previous topic, done twice.
     There is no per-person login: whoever has the Host, Port, and password in their Settings has exactly the same control you do, including starting and stopping the stream. Only hand it to someone you would hand your OBS session to.
-    Trim their view first. Roles and hidden scenes live in your local Inventory, not in OBS, so set those up on your own machine and have your collaborator export or recreate the Scene Registry YAML rather than starting from a full, unfiltered scene list.
+    Trim their view first. Roles and hidden scenes live in your local Inventory, not in OBS, so set those up on your own machine, export the scene setup file from Inventory, and have your collaborator import it rather than starting from a full, unfiltered scene list.
     Do not forward the WebSocket port to the internet so a remote collaborator can reach it. Put both of you on the same VPN or Tailscale network, or tunnel the connection over SSH, and point Host at the tunnel's address instead.
     Everyone connected sees the same live state — a scene switch or fader move from either side shows up for both, immediately, the same way it would if you were sitting at the same keyboard.
 
@@ -637,13 +637,13 @@ help-scenes-order-body =
     Drag a scene by the handle at the left of its Inventory row to set the order. Live cards follow that order, and so do the number shortcuts, so the card you press 1 for is the one at the top.
     The accent colour picker tints that scene's Live card. Reserve a strong colour for the scenes with consequences — the "we are live" scene, the sponsor read — so your eye lands on them.
     The icon picker at the left of each row puts a symbol on the scene's Live card. Thirty icons are available, plus a "no icon" entry that clears it.
-    Order, colours and icons are stored in the local registry, not in OBS.
+    Order, colours and icons are saved in SceneDeck, not in OBS.
 
 help-scenes-registry-title = Backing up and moving your setup
-help-scenes-registry-subtitle = The Scene Registry YAML row in Inventory
+help-scenes-registry-subtitle = The scene setup file row in Inventory
 help-scenes-registry-body =
-    Inventory exports the current workspace registry to YAML, including deck views, actions, preflight rules and audio presets. Import replaces this workspace’s curation; it does not overwrite other workspaces or OBS credentials.
-    Imported bindings and quick actions start disabled. Review identities before enabling them. Known UUIDs follow renames; a reused name with a different UUID is a different target. Stale entries can be removed in Inventory.
+    Inventory exports the selected show workspace to a scene setup file (YAML), including deck views, actions, preflight rules and audio presets. Import replaces this show workspace’s curation; it does not overwrite other show workspaces or OBS credentials.
+    Imported bindings and quick actions start disabled. Review identities before enabling them. Known UUIDs follow renames; a reused name with a different UUID is a different target. Settings for scenes no longer in OBS can be removed in Inventory.
 
 help-group-operate-title = Running a show
 help-group-operate-description = The pages you actually use while the stream is up.
@@ -720,7 +720,7 @@ help-appearance-body =
     Motion controls how much the interface animates — set it to Reduced or Off if movement is distracting or the machine is busy.
 
 help-files-title = Where SceneDeck keeps things
-help-files-subtitle = Config, registry, and your OBS password
+help-files-subtitle = Settings, saved curation, and your OBS password
 help-files-body =
     config.json stores settings and saved connections under $XDG_CONFIG_HOME/scenedeck (usually ~/.config/scenedeck). show-workspaces.json stores scoped curation; the legacy registry.json is preserved and adopted once.
     bookmarks.json stores operator notes. Optional session-history.json lives under $XDG_STATE_HOME/scenedeck (usually ~/.local/state/scenedeck).
@@ -941,31 +941,31 @@ workspace-warning-omitted = { $count ->
     [one] 1 more source scan warning omitted
    *[other] { $count } more source scan warnings omitted
 }
-controller-workspace-superseded = Workspace request superseded before mutation
-controller-workspace-admission-full = Workspace operation admission full or retired
+controller-workspace-superseded = A newer change or refresh replaced this source change before it reached OBS. Check the source, then try again if needed.
+controller-workspace-admission-full = Too many source changes are waiting for OBS. Wait a moment, then try again.
 controller-workspace-text-changed = Text changed in OBS. Refresh before saving
-controller-workspace-action-cancelled = Workspace action cancelled before mutation
+controller-workspace-action-cancelled = SceneDeck stopped this change because the connection or scene collection changed. Refresh, check the result, then try again if needed.
 controller-endpoint-changed = The OBS endpoint changed; reconnect and refresh
 controller-collection-changed = The OBS collection changed; refresh before continuing
-controller-collection-changed-during-read = The OBS collection changed during the read; results discarded
-controller-audio-changed = Audio changed during observation; refresh required
-controller-outputs-still-active = OBS outputs remain active after stop
-controller-shutdown-unconfirmed = Disconnected; output shutdown unconfirmed: { $detail }; commands were not retried
-controller-stop-deadline = graceful stop deadline exceeded
-controller-connection-deadline = OBS connection deadline exceeded
+controller-collection-changed-during-read = The OBS scene collection changed during the read. Refresh to read the new collection.
+controller-audio-changed = Audio changed in OBS during the read. Try again to see the current values.
+controller-outputs-still-active = The stream or recording was still running after the stop request
+controller-shutdown-unconfirmed = Disconnected, but SceneDeck could not confirm that the stream and recording stopped ({ $detail }). Nothing was retried; check OBS and stop any output still running there.
+controller-stop-deadline = OBS did not answer in time
+controller-connection-deadline = OBS did not answer in time. Check that OBS is running and that the host and port in Settings are right, then connect again.
 controller-endpoint-invalid = The saved OBS host or port is not valid; correct it in Settings
-controller-publication-backlog = OBS notification publication backlog exceeded its bound; reconnect and refresh; output evidence may be incomplete
-controller-event-connection-ended = OBS event connection ended; refresh required
+controller-publication-backlog = SceneDeck fell behind on OBS notifications. Reconnect and refresh; output history may be incomplete.
+controller-event-connection-ended = OBS stopped sending updates. Reconnect to see the current state.
 
 # Scene identity changes
 registry-scene-rename-conflict = Scene “{ $old }” was renamed to “{ $new }”, but that name already has local metadata. Both entries were kept; review Inventory.
-registry-scene-rename-backlog = Too many registry updates arrived during import. Review Inventory after the import finishes.
+registry-scene-rename-backlog = Too many scene changes arrived during the import. When the import finishes, check the scene roles in Inventory.
 
 # Collection-specific curation
 workspace-curation-title = Show workspace
 workspace-curation-loading = Loading this collection’s curation…
 workspace-curation-unavailable = Connect to OBS and wait for its scene collection.
-workspace-curation-failed = Could not load this workspace: { $error }
+workspace-curation-failed = Could not load the show workspace for this collection. Refresh to try again, or reconnect to OBS. Details: { $error }
 workspace-curation-retry = Retry
 workspace-evicted = Show workspaces are limited to { $limit }. Removed the least recently used: { $collections }
 

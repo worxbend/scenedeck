@@ -28,9 +28,9 @@ keep local metadata about how scenes are used.
   topbar. Inspect visibility, shared-source usage, media, built-in text, filters
   and advanced audio without switching Program.
 - **Organization and telemetry:** a responsive Inventory list, local
-  roles/icons/accents and tags, keyboard or drag ordering, Scene Registry YAML
-  import/export, nested-scene Graph, structural Doctor checks, and bounded Stats
-  history.
+  roles/icons/accents and tags, keyboard or drag ordering, scene setup file
+  (YAML) import/export, nested-scene Graph, structural Doctor checks, and
+  bounded Stats history.
 - **Desktop appearance:** 12 light/dark theme families, custom CSS, motion
   preferences, eight Fluent catalogs, XDG settings and Secret Service passwords.
 

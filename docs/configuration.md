@@ -432,7 +432,7 @@ observations never imply an off state, and refreshing never queues a future writ
 
 ## YAML Import and Export
 
-The **Scene Registry YAML** row in Inventory exports the selected show
+The **Scene setup file (YAML)** row in Inventory exports the selected show
 workspace's curation to a YAML file and imports one back. The file holds the
 same keys as the curation payload above: scenes with their roles, accents,
 icons, tags, favorites and protected flags, `scene_order`, retained scenes,
