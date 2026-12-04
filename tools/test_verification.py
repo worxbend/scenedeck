@@ -497,6 +497,19 @@ class NativeAndSourceVerification(unittest.TestCase):
         self.assertEqual(len(set(displays)), 2)
         self.assertTrue(all(not Path(path).exists() for path in runtime_dirs))
 
+    def test_fresh_displays_skip_numbers_with_a_lock_socket_or_leftover_temporary_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # An Xvfb killed while it took its lock leaves `.tX<n>-lock`; a
+            # new server on that number waits on it and never listens.
+            (root / f".tX{native.FIRST_DISPLAY}-lock").touch()
+            (root / f".X{native.FIRST_DISPLAY + 1}-lock").touch()
+            (root / ".X11-unix").mkdir()
+            (root / ".X11-unix" / f"X{native.FIRST_DISPLAY + 2}").touch()
+            displays = native.FreshDisplays(root)
+            self.assertEqual(displays.take(), native.FIRST_DISPLAY + 3)
+            self.assertEqual(displays.take(), native.FIRST_DISPLAY + 4)
+
     def test_source_rejects_malformed_mismatched_or_moved_identity(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
             Path("Cargo.toml").write_text(f'[package]\nname="scenedeck"\nversion="{VERSION}"\n')

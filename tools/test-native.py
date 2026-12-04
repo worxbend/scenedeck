@@ -169,18 +169,27 @@ def wrapped_command(built, test, bus_config, display):
 
 
 class FreshDisplays:
-    """Hand each test an X display number with no server lock or socket, and
-    never the same number twice: the previous test's server may still be
-    shutting down on its number, and parallel tests need distinct ones."""
+    """Hand each test an X display number with no server lock, socket or
+    leftover temporary lock, and never the same number twice: the previous
+    test's server may still be shutting down on its number, and parallel tests
+    need distinct ones. An Xvfb killed while it took its lock leaves
+    `.tX<n>-lock` behind; a new server on that number waits on it and never
+    listens, so GTK fails to start."""
 
-    def __init__(self):
+    def __init__(self, root=Path("/tmp")):
+        self._root = root
         self._candidates = count(FIRST_DISPLAY)
         self._lock = threading.Lock()
+
+    def _taken(self, number):
+        return any(path.exists() for path in (self._root / f".X{number}-lock",
+                                              self._root / f".tX{number}-lock",
+                                              self._root / ".X11-unix" / f"X{number}"))
 
     def take(self):
         with self._lock:
             for candidate in self._candidates:
-                if not (Path(f"/tmp/.X{candidate}-lock").exists() or Path(f"/tmp/.X11-unix/X{candidate}").exists()):
+                if not self._taken(candidate):
                     return candidate
 
 
