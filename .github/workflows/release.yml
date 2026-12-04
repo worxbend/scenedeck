@@ -98,8 +98,8 @@ jobs:
 
       - name: Install Linux packaging dependencies
         run: |
-          # Use distro packages. Flatpak SDK availability is optional and is
-          # reported from the actual build outcome, not an unverified PPA claim.
+          # Distro packages only, not an unverified PPA. The Flatpak runtime
+          # and SDK come from Flathub inside packaging/flatpak/build-bundle.sh.
           sudo apt-get update
           sudo apt-get install -y \
             appstream \
@@ -147,40 +147,22 @@ jobs:
       - name: Build AppImage
         run: packaging/appimage/build-appimage.sh
 
-      # Flathub runtimes/SDKs may be unavailable. Never disguise this as a
-      # mandatory format: record the real outcome in the release manifest.
-      - name: Build optional Flatpak bundle
-        id: flatpak
+      - name: Build Flatpak bundle
         timeout-minutes: 20
-        continue-on-error: true
         run: packaging/flatpak/build-bundle.sh
 
-      - name: Report a skipped Flatpak bundle
-        if: steps.flatpak.outcome != 'success'
-        run: |
-          echo "::warning::Flatpak unavailable for $ARTIFACT_ARCH; no bundle is shipped for this architecture."
-          echo "Flatpak ($ARTIFACT_ARCH): unavailable; see build log." >> "$GITHUB_STEP_SUMMARY"
-
       - name: Verify and checksum the exact artifact set before upload
-        env:
-          FLATPAK_OUTCOME: ${{ steps.flatpak.outcome }}
         run: |
           base="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
           mkdir release-assets
           args=()
-          mv "$base" "$base.tar.gz" "$base.AppImage" release-assets/
-          if [[ "$FLATPAK_OUTCOME" == success ]]; then
-            mv "$base.flatpak" release-assets/
-            args+=(--flatpak)
-          else
-            rm -f "$base.flatpak"
-          fi
+          mv "$base" "$base.tar.gz" "$base.AppImage" "$base.flatpak" release-assets/
           if [[ -e "$base.AppImage.zsync" ]]; then
             mv "$base.AppImage.zsync" release-assets/
             args+=(--zsync)
           fi
           python3 tools/verify-release.py create --directory release-assets \
-            --version "$VERSION" --commit "$COMMIT" --arch "$ARTIFACT_ARCH" "${args[@]}"
+            --version "$VERSION" --commit "$COMMIT" --arch "$ARTIFACT_ARCH" --flatpak "${args[@]}"
           # GitHub artifact ZIPs reset file modes. Transfer a tar to retain them.
           (cd release-assets && tar -cf "../release-${ARTIFACT_ARCH}.tar" -- *)
 

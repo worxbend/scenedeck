@@ -368,6 +368,18 @@ class WorkflowContracts(unittest.TestCase):
             self.assertIn("flatpak", commands)
             self.assertIn("ostree", commands)
 
+    def test_a_failed_flatpak_build_fails_the_release(self):
+        # The bundle is built with the pinned toolchain and verified like every other asset; none ships without it.
+        steps = workflow("release.yml")["jobs"]["build-linux"]["steps"]
+        for step in steps:
+            self.assertNotIn("continue-on-error", step, step.get("name"))
+            self.assertNotIn("steps.flatpak", str(step), step.get("name"))
+        build = next(step for step in steps if step.get("run") == "packaging/flatpak/build-bundle.sh")
+        self.assertNotIn("if", build)
+        create = next(step["run"] for step in steps if "verify-release.py create" in step.get("run", ""))
+        self.assertIn('mv "$base" "$base.tar.gz" "$base.AppImage" "$base.flatpak" release-assets/', create)
+        self.assertIn('--arch "$ARTIFACT_ARCH" --flatpak', create)
+
     def test_shipped_builds_leave_development_features_off(self):
         # Opt-in features such as perf-trace exist for local measurement only.
         release = "\n".join(step.get("run", "") for step in workflow("release.yml")["jobs"]["build-linux"]["steps"])
