@@ -5,15 +5,48 @@ use crate::{
     obs::client::ObsClient,
 };
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    mpsc::SyncSender,
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    mpsc::{SyncSender, TrySendError},
     Arc, Mutex,
 };
 use tokio::{runtime::Handle, task::JoinHandle};
 
+/// Puts capture completions on the bounded GTK event queue.
+///
+/// Stills are lossy by design: a completion never waits for queue capacity,
+/// so control results keep their place. One that finds the queue full is
+/// dropped, counted and logged; `ui::previews` recovers by expiring the
+/// pending request and asking again.
+#[derive(Clone)]
+struct CompletionPublisher {
+    tx: SyncSender<AppEvent>,
+    dropped: Arc<AtomicU64>,
+}
+impl CompletionPublisher {
+    fn publish(&self, request: ThumbnailRequest, result: Result<String, String>) {
+        match self
+            .tx
+            .try_send(AppEvent::ThumbnailLoaded { request, result })
+        {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => {
+                let dropped = self.dropped.fetch_add(1, Ordering::Relaxed) + 1;
+                tracing::debug!(
+                    dropped,
+                    "thumbnail completion dropped: GTK event queue is full"
+                );
+            }
+            // GTK dropped the receiver at shutdown; nobody is left to show the still.
+            Err(TrySendError::Disconnected(_)) => {
+                tracing::debug!("thumbnail completion dropped: GTK event queue is closed");
+            }
+        }
+    }
+}
+
 pub(crate) struct ThumbnailController {
     runtime: Handle,
-    tx: SyncSender<AppEvent>,
+    publisher: CompletionPublisher,
     slot: Arc<Mutex<Option<ObsClient>>>,
     task: Option<JoinHandle<()>>,
     cancelled: Arc<AtomicBool>,
@@ -27,7 +60,10 @@ impl ThumbnailController {
     ) -> Self {
         Self {
             runtime,
-            tx,
+            publisher: CompletionPublisher {
+                tx,
+                dropped: Arc::new(AtomicU64::new(0)),
+            },
             slot,
             task: None,
             cancelled: Arc::new(AtomicBool::new(false)),
@@ -47,10 +83,10 @@ impl ThumbnailController {
                 .zip(client.as_ref())
                 .is_some_and(|(old, current)| old.same_connection(current))
             {
-                let _ = self.tx.try_send(AppEvent::ThumbnailLoaded {
+                self.publisher.publish(
                     request,
-                    result: Err("A previous thumbnail is still awaiting OBS".into()),
-                });
+                    Err("A previous thumbnail is still awaiting OBS".into()),
+                );
                 return;
             }
             // The retired receiver list belongs to another socket, never the active controls.
@@ -60,20 +96,29 @@ impl ThumbnailController {
             }
         }
         self.worker_client = client.clone();
-        let tx = self.tx.clone();
+        let publisher = self.publisher.clone();
         self.cancelled = Arc::new(AtomicBool::new(false));
         let cancelled = self.cancelled.clone();
         self.task = Some(self.runtime.spawn(async move {
             let capture = async {
-                if cancelled.load(Ordering::Relaxed) { return Err("Thumbnail cancelled".into()); }
+                if cancelled.load(Ordering::Relaxed) {
+                    return Err("Thumbnail cancelled".into());
+                }
                 let client = client.ok_or_else(|| "OBS is disconnected".to_string())?;
                 if client.endpoint() != request.scope.endpoint {
                     return Err("Thumbnail endpoint changed".to_string());
                 }
                 check_collection(&client, &request.scope).await?;
-                if cancelled.load(Ordering::Relaxed) { return Err("Thumbnail cancelled".into()); }
-                let image = client.get_scene_thumbnail(&request.scene, &cancelled).await.map_err(|error| error.to_string())?;
-                if cancelled.load(Ordering::Relaxed) { return Err("Thumbnail cancelled".into()); }
+                if cancelled.load(Ordering::Relaxed) {
+                    return Err("Thumbnail cancelled".into());
+                }
+                let image = client
+                    .get_scene_thumbnail(&request.scene, &cancelled)
+                    .await
+                    .map_err(|error| error.to_string())?;
+                if cancelled.load(Ordering::Relaxed) {
+                    return Err("Thumbnail cancelled".into());
+                }
                 check_collection(&client, &request.scope).await?;
                 Ok(image)
             };
@@ -81,14 +126,12 @@ impl ThumbnailController {
             tokio::select! {
                 result = &mut capture => {
                     if !cancelled.load(Ordering::Relaxed) {
-                        let _ = tx.try_send(AppEvent::ThumbnailLoaded { request: request.clone(), result });
+                        publisher.publish(request.clone(), result);
                     }
                 }
                 _ = tokio::time::sleep(THUMBNAIL_BUDGET) => {
                     if !cancelled.swap(true, Ordering::Relaxed) {
-                        let _ = tx.try_send(AppEvent::ThumbnailLoaded {
-                            request: request.clone(), result: Err("Thumbnail timed out".into()),
-                        });
+                        publisher.publish(request.clone(), Err("Thumbnail timed out".into()));
                     }
                     // Drain this one transaction; retries must not accumulate obws receivers.
                     let _ = capture.await;

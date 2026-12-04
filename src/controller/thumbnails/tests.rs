@@ -215,6 +215,27 @@ async fn thumbnail_rejects_a_new_endpoint_before_requesting_pixels() {
 }
 
 #[tokio::test]
+async fn a_completion_that_finds_the_gtk_queue_full_is_counted_as_dropped() {
+    let mock = mock_obs("Expected", "Expected", false).await;
+    let (tx, events) = mpsc::sync_channel(1);
+    tx.send(AppEvent::GraphInvalidated).unwrap();
+    let slot = Arc::new(Mutex::new(Some(mock.client.clone())));
+    let mut controller = ThumbnailController::new(Handle::current(), tx, slot);
+    let mut request = request(&mock.client);
+    request.scope.endpoint = "other:4455".into();
+    controller.request(request);
+    timeout(Duration::from_secs(3), controller.task.take().unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(controller.publisher.dropped.load(Ordering::Relaxed), 1);
+    assert!(matches!(events.try_recv(), Ok(AppEvent::GraphInvalidated)));
+    assert!(events.try_recv().is_err());
+    mock.finish.send(()).unwrap();
+    assert_eq!(mock.server.await.unwrap(), ["GetVersion"]);
+}
+
+#[tokio::test]
 async fn thumbnail_rejects_a_changed_collection_before_requesting_pixels() {
     let mock = mock_obs("Other", "Other", false).await;
     let (mut controller, events) = controller(&mock.client);

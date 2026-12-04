@@ -545,7 +545,10 @@ prevent obsolete captures from being attached to current cards. Disabling the
 preference, leaving visible Live or disconnecting suppresses thumbnail delivery
 and follow-up requests. Cancellation is checked after delayed canvas settings
 before sending a screenshot. An already sent request drains silently.
-Control results take priority over stills in the bounded event channel. Each
+Control results take priority over stills in the bounded event channel: a
+still never waits for capacity, and one that finds the queue full is dropped,
+counted and logged at debug level. `ui::previews` recovers by expiring the
+pending request and asking again. Each
 capture checks collection before/after the screenshot and reads video settings
 for aspect-fit dimensions. Failed scenes back off for 15 seconds independently;
 an unanswered transaction temporarily blocks other images while controls remain
