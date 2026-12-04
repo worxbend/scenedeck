@@ -633,7 +633,7 @@ mod tests {
     async fn unusable_audio_filter_fails_collection_readback_without_querying_obs() {
         let obs = crate::obs::testing::scripted::ScriptedObs::by_type([]);
         let requests = obs.counts();
-        let (client, _server) = obs.connect().await;
+        let (client, server) = obs.connect().await;
         let (tx, rx) = std::sync::mpsc::sync_channel(8);
 
         refresh_after_collection_change(
@@ -657,6 +657,7 @@ mod tests {
             ["GetVersion"],
             "no readback request reaches OBS"
         );
+        server.finish().await;
     }
 
     #[test]

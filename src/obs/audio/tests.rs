@@ -33,7 +33,7 @@ async fn definite_non_audio_is_omitted_but_complete_audio_is_retained() {
     );
     assert!(!inputs[0].muted);
     assert_eq!(inputs[0].volume_mul, 0.5);
-    assert_eq!(server.await.unwrap().len(), 5);
+    assert_eq!(server.finish().await.len(), 5);
 }
 
 #[tokio::test]
@@ -50,11 +50,11 @@ async fn transient_and_ambiguous_audio_rejections_never_become_empty_success() {
         .await;
         let error = client.get_all_audio_inputs().await.unwrap_err().to_string();
         assert!(error.contains("Failed mic mute unavailable"));
-        assert_eq!(server.await.unwrap().len(), 3);
+        assert_eq!(server.finish().await.len(), 3);
     }
     let (client, server) = mock_client(vec![("GetInputList", json!({"inputs":[]}))]).await;
     assert!(client.get_all_audio_inputs().await.unwrap().is_empty());
-    assert_eq!(server.await.unwrap().len(), 2);
+    assert_eq!(server.finish().await.len(), 2);
 }
 
 #[tokio::test]
@@ -72,7 +72,7 @@ async fn volume_failure_invalidates_audio_snapshot_instead_of_losing_the_row() {
         .unwrap_err()
         .to_string()
         .contains("Mic volume unavailable"));
-    assert_eq!(server.await.unwrap().len(), 4);
+    assert_eq!(server.finish().await.len(), 4);
 }
 
 #[tokio::test]
@@ -93,7 +93,7 @@ async fn unknown_active_scene_visibility_fails_closed() {
         .unwrap_err()
         .to_string()
         .contains("visibility unavailable"));
-    assert_eq!(server.await.unwrap().len(), 4);
+    assert_eq!(server.finish().await.len(), 4);
 }
 
 #[tokio::test]
@@ -120,7 +120,7 @@ async fn partial_audio_failure_is_explicit_and_drains_other_admitted_reads() {
         .to_string()
         .contains("Failed mute unavailable"));
     client.set_current_program_scene("Program").await.unwrap();
-    assert_eq!(server.await.unwrap().len(), 6);
+    assert_eq!(server.finish().await.len(), 6);
 }
 
 #[tokio::test]
@@ -139,5 +139,5 @@ async fn audio_nil_identity_stays_unknown_without_an_extra_read() {
     let inputs = client.get_all_audio_inputs().await.unwrap();
     assert_eq!(inputs.len(), 1);
     assert_eq!(inputs[0].uuid, None);
-    assert_eq!(server.await.unwrap().len(), 4);
+    assert_eq!(server.finish().await.len(), 4);
 }

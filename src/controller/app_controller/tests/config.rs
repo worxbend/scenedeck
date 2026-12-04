@@ -16,6 +16,7 @@ use crate::controller::test_support::deps::NoPassword;
 use crate::controller::test_support::events::recv_event;
 use crate::controller::test_support::state::app_state;
 use crate::infra::error::AppError;
+use crate::obs::testing::scripted::{MockServer, ScriptedObs};
 
 struct ThreadRecordingConfigProvider {
     caller: ThreadId,
@@ -74,15 +75,11 @@ fn a_crashed_config_worker_is_a_storage_error_not_default_settings() {
 }
 
 /// A controller whose installed client talks to an OBS that answers only
-/// the handshake, while `config.json` cannot be used.
-async fn connected_controller_with_unusable_config() -> (
-    AppController,
-    mpsc::Receiver<AppEvent>,
-    crate::obs::testing::scripted::RequestCounts,
-) {
-    let obs = crate::obs::testing::scripted::ScriptedObs::by_type([]);
-    let requests = obs.counts();
-    let (client, _server) = obs.connect().await;
+/// the handshake, while `config.json` cannot be used. Finishing the returned
+/// server fails the test if any other request reached OBS.
+async fn connected_controller_with_unusable_config(
+) -> (AppController, mpsc::Receiver<AppEvent>, MockServer) {
+    let (client, obs) = ScriptedObs::by_type([]).connect().await;
     let (tx, rx) = mpsc::sync_channel(16);
     let controller = AppController::with_dependencies(
         Handle::current(),
@@ -93,12 +90,12 @@ async fn connected_controller_with_unusable_config() -> (
         ),
     );
     assert!(controller.session.scope().install(client));
-    (controller, rx, requests)
+    (controller, rx, obs)
 }
 
 #[tokio::test]
 async fn graph_refresh_with_an_unusable_config_is_rejected_without_querying_obs() {
-    let (mut controller, rx, requests) = connected_controller_with_unusable_config().await;
+    let (mut controller, rx, obs) = connected_controller_with_unusable_config().await;
 
     controller.handle(AppCommand::RefreshData);
 
@@ -107,16 +104,13 @@ async fn graph_refresh_with_an_unusable_config_is_rejected_without_querying_obs(
         matches!(&event, AppEvent::GraphRefreshRejected(AppError::Storage(_))),
         "expected a storage rejection, got {event:?}"
     );
-    assert_eq!(
-        requests.snapshot().keys().collect::<Vec<_>>(),
-        ["GetVersion"]
-    );
+    obs.finish().await;
     controller.shutdown().await.unwrap();
 }
 
 #[tokio::test]
 async fn mixer_refresh_with_an_unusable_config_fails_without_querying_obs() {
-    let (mut controller, rx, requests) = connected_controller_with_unusable_config().await;
+    let (mut controller, rx, obs) = connected_controller_with_unusable_config().await;
     let request = app_state().set_mixer_audio_loading("Scene A".into());
 
     controller.handle(AppCommand::RefreshMixerSceneAudio(request.clone()));
@@ -131,9 +125,6 @@ async fn mixer_refresh_with_an_unusable_config_fails_without_querying_obs() {
     };
     assert_eq!(failed, request);
     assert!(message.contains("config.json is corrupt"), "got {message}");
-    assert_eq!(
-        requests.snapshot().keys().collect::<Vec<_>>(),
-        ["GetVersion"]
-    );
+    obs.finish().await;
     controller.shutdown().await.unwrap();
 }

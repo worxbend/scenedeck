@@ -1,16 +1,23 @@
 //! Scripted loopback OBS: answers requests from a script and counts them.
+//!
+//! A request the script does not expect gets an error reply naming the
+//! mismatch, and the test's [`MockServer`] fails with that text.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 
 use super::wire::{self, MockSocket, Reply};
 use crate::infra::sync::lock_or_recover;
 use crate::obs::client::ObsClient;
 use crate::obs::event::ObsEventStream;
+
+/// The status a mismatch reply carries (`GenericError`).
+const MISMATCH_STATUS: u64 = 205;
 
 /// Requests the mock OBS received, keyed by `requestType`.
 #[derive(Clone, Default)]
@@ -28,6 +35,26 @@ impl RequestCounts {
     }
 }
 
+/// The first way the client strayed from the script, shared by the server
+/// task and the test's [`MockServer`].
+#[derive(Clone, Default)]
+struct ScriptMismatch(Arc<Mutex<Option<String>>>);
+
+impl ScriptMismatch {
+    /// Keeps only the first mismatch; later ones usually follow from it.
+    fn record(&self, mismatch: String) {
+        lock_or_recover(&self.0).get_or_insert(mismatch);
+    }
+
+    fn is_recorded(&self) -> bool {
+        lock_or_recover(&self.0).is_some()
+    }
+
+    fn take(&self) -> Option<String> {
+        lock_or_recover(&self.0).take()
+    }
+}
+
 enum Script {
     /// Each request must match the next entry; the server stops after the last.
     Ordered(VecDeque<(&'static str, Reply)>),
@@ -36,17 +63,27 @@ enum Script {
 }
 
 impl Script {
-    fn next_reply(&mut self, request_type: &str) -> Reply {
+    /// The scripted reply, or the mismatch. A mismatched ordered step stays
+    /// next, so a later request can still match it.
+    fn next_reply(&mut self, request_type: &str) -> Result<Reply, String> {
         match self {
-            Self::Ordered(steps) => {
-                let (expected, reply) = steps.pop_front().unwrap();
-                assert_eq!(request_type, expected);
-                reply
-            }
+            Self::Ordered(steps) => match steps.pop_front() {
+                Some((expected, reply)) if expected == request_type => Ok(reply),
+                Some(step) => {
+                    let expected = step.0;
+                    steps.push_front(step);
+                    Err(format!(
+                        "scripted OBS expected {expected}, got {request_type}"
+                    ))
+                }
+                None => Err(format!(
+                    "unscripted OBS request {request_type} after the script ended"
+                )),
+            },
             Self::ByType(responders) => responders
                 .get(request_type)
-                .unwrap_or_else(|| panic!("unscripted OBS request {request_type}"))
-                .clone(),
+                .cloned()
+                .ok_or_else(|| format!("unscripted OBS request {request_type}")),
         }
     }
 
@@ -54,41 +91,96 @@ impl Script {
         matches!(self, Self::Ordered(steps) if steps.is_empty())
     }
 
-    /// A disconnect ends a by-type script; an ordered one must be used up.
-    fn assert_complete(&self) {
-        if let Self::Ordered(steps) = self {
-            let left: Vec<_> = steps
-                .iter()
-                .map(|(request_type, _)| *request_type)
-                .collect();
-            assert!(
-                left.is_empty(),
-                "client disconnected before requesting {left:?}"
-            );
+    /// A by-type script has no last step, so [`MockServer::finish`] ends it.
+    fn ends_on_finish(&self) -> bool {
+        matches!(self, Self::ByType(_))
+    }
+
+    /// The ordered steps a disconnecting client never requested.
+    fn unrequested(&self) -> Option<String> {
+        match self {
+            Self::Ordered(steps) if !steps.is_empty() => {
+                let left: Vec<_> = steps
+                    .iter()
+                    .map(|(request_type, _)| *request_type)
+                    .collect();
+                Some(format!("client disconnected before requesting {left:?}"))
+            }
+            Self::Ordered(_) | Self::ByType(_) => None,
         }
     }
 }
 
-/// Sends OBS event frames (see [`wire::event`]) to the connected client,
-/// in push order, between request replies.
-pub(crate) struct EventFeed(UnboundedSender<Value>);
+/// The running server of a [`ScriptedObs`]. [`Self::finish`] fails the test
+/// on a script mismatch; dropping it unfinished reports only a mismatch the
+/// server already saw.
+#[must_use = "call `finish` so a script mismatch fails the test"]
+pub(crate) struct MockServer {
+    task: JoinHandle<Vec<Value>>,
+    feed: UnboundedSender<Value>,
+    stop: Arc<Notify>,
+    mismatch: MismatchGuard,
+}
 
-impl EventFeed {
+impl MockServer {
+    /// Send an OBS event frame (see [`wire::event`]) to the connected
+    /// client, in push order, between request replies.
     pub(crate) fn push(&self, frame: Value) {
-        self.0
+        self.feed
             .send(frame)
             .expect("scripted OBS stopped before the event was pushed");
+    }
+
+    /// Wait until the server stops and return every request frame it
+    /// answered. An ordered script stops once used up or when the client
+    /// disconnects; a by-type script stops now. Panics with the first
+    /// mismatch, including script steps the client never requested. After a
+    /// mismatch, an ordered script also stops now.
+    pub(crate) async fn finish(self) -> Vec<Value> {
+        let Self {
+            task,
+            stop,
+            mismatch,
+            ..
+        } = self;
+        stop.notify_one();
+        let requests = match task.await {
+            Ok(requests) => requests,
+            Err(error) => match error.try_into_panic() {
+                Ok(panic) => std::panic::resume_unwind(panic),
+                Err(error) => panic!("scripted OBS task failed: {error}"),
+            },
+        };
+        // Panics with the recorded mismatch, if any.
+        drop(mismatch);
+        requests
+    }
+}
+
+/// Fails the test with the recorded mismatch when dropped.
+struct MismatchGuard(ScriptMismatch);
+
+impl Drop for MismatchGuard {
+    fn drop(&mut self) {
+        let Some(mismatch) = self.0.take() else {
+            return;
+        };
+        if std::thread::panicking() {
+            // A second panic would abort the test binary; keep the cause
+            // in the failing test's output instead.
+            eprintln!("{mismatch}");
+        } else {
+            panic!("{mismatch}");
+        }
     }
 }
 
 /// A client connected to a [`ScriptedObs`], with the client's OBS event
-/// stream and a feed that pushes events into it.
+/// stream and the server that pushes events into it.
 pub(crate) struct ScriptedSession {
     pub(crate) client: ObsClient,
     pub(crate) events: ObsEventStream,
-    pub(crate) feed: EventFeed,
-    /// Yields every request frame once the server stops.
-    pub(crate) server: JoinHandle<Vec<Value>>,
+    pub(crate) server: MockServer,
 }
 
 /// A loopback OBS that answers `GetVersion` (with PNG support) and then
@@ -96,6 +188,7 @@ pub(crate) struct ScriptedSession {
 pub(crate) struct ScriptedObs {
     script: Script,
     counts: RequestCounts,
+    mismatch: ScriptMismatch,
 }
 
 impl ScriptedObs {
@@ -117,6 +210,7 @@ impl ScriptedObs {
         Self {
             script,
             counts: RequestCounts::default(),
+            mismatch: ScriptMismatch::default(),
         }
     }
 
@@ -125,22 +219,24 @@ impl ScriptedObs {
         self.counts.clone()
     }
 
-    /// Start the server and connect a real client to it. The handle yields
-    /// every request frame once the server stops.
-    pub(crate) async fn connect(self) -> (ObsClient, JoinHandle<Vec<Value>>) {
+    /// Start the server and connect a real client to it.
+    pub(crate) async fn connect(self) -> (ObsClient, MockServer) {
         let session = self.connect_with_events().await;
         (session.client, session.server)
     }
 
-    /// [`Self::connect`], keeping the client's event stream and a feed that
-    /// pushes OBS events into it.
+    /// [`Self::connect`], keeping the client's event stream for events the
+    /// server pushes.
     pub(crate) async fn connect_with_events(self) -> ScriptedSession {
         let (listener, port) = wire::listen().await;
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
         let (feed, pushed) = unbounded_channel();
-        let server = tokio::spawn(async move {
+        let mismatch = MismatchGuard(self.mismatch.clone());
+        let stop = Arc::new(Notify::new());
+        let stopped = Arc::clone(&stop);
+        let task = tokio::spawn(async move {
             let mut socket = wire::accept(listener).await;
-            let requests = self.serve(&mut socket, pushed).await;
+            let requests = self.serve(&mut socket, pushed, &stopped).await;
             // Keep the socket open until `connect` returned, even for an empty
             // script; an error only means the test already dropped the client.
             let _ = ready_rx.await;
@@ -154,8 +250,12 @@ impl ScriptedObs {
         ScriptedSession {
             client,
             events,
-            feed: EventFeed(feed),
-            server,
+            server: MockServer {
+                task,
+                feed,
+                stop,
+                mismatch,
+            },
         }
     }
 
@@ -163,9 +263,14 @@ impl ScriptedObs {
         mut self,
         socket: &mut MockSocket,
         mut pushed: UnboundedReceiver<Value>,
+        stop: &Notify,
     ) -> Vec<Value> {
+        let ends_on_finish = self.script.ends_on_finish();
         let mut requests = Vec::new();
         while !self.script.is_exhausted() {
+            // A mismatched ordered script may never be used up, so `finish`
+            // must be able to end it while the client is still connected.
+            let stops_on_finish = ends_on_finish || self.mismatch.is_recorded();
             // A dropped feed disables its branch; requests keep being served.
             let request = tokio::select! {
                 request = wire::next_request(socket) => request,
@@ -173,18 +278,37 @@ impl ScriptedObs {
                     wire::send_json(socket, &frame).await;
                     continue;
                 }
+                () = stop.notified(), if stops_on_finish => break,
             };
             let Some(request) = request else {
-                self.script.assert_complete();
+                if let Some(unrequested) = self.script.unrequested() {
+                    self.mismatch.record(unrequested);
+                }
                 break;
             };
-            let request_type = request["d"]["requestType"].as_str().unwrap().to_owned();
-            self.counts.record(&request_type);
-            let reply = self.script.next_reply(&request_type);
+            let reply = self.answer(&request);
             wire::send_json(socket, &wire::response(&request, &reply)).await;
             requests.push(request);
         }
         requests
+    }
+
+    /// Counts `request` and picks its reply. A mismatch is recorded before
+    /// its error reply goes out, so a client that saw the reply can rely on
+    /// the record.
+    fn answer(&mut self, request: &Value) -> Reply {
+        let request_type = request["d"]["requestType"].as_str().unwrap();
+        self.counts.record(request_type);
+        self.script
+            .next_reply(request_type)
+            .unwrap_or_else(|mismatch| {
+                let reply = Reply::Err {
+                    code: MISMATCH_STATUS,
+                    comment: mismatch.clone(),
+                };
+                self.mismatch.record(mismatch);
+                reply
+            })
     }
 }
 
@@ -194,9 +318,7 @@ fn handshake() -> (&'static str, Reply) {
 }
 
 /// [`ScriptedObs::ordered`] for a script where every request succeeds.
-pub(crate) async fn mock_client(
-    script: Vec<(&'static str, Value)>,
-) -> (ObsClient, JoinHandle<Vec<Value>>) {
+pub(crate) async fn mock_client(script: Vec<(&'static str, Value)>) -> (ObsClient, MockServer) {
     let script = script
         .into_iter()
         .map(|(request_type, data)| (request_type, Reply::Ok(data)));
@@ -251,7 +373,7 @@ mod tests {
             ),
         ]);
         let counts = obs.counts();
-        let (client, _server) = obs.connect().await;
+        let (client, server) = obs.connect().await;
         let not_cancelled = std::sync::atomic::AtomicBool::new(false);
 
         client
@@ -263,5 +385,78 @@ mod tests {
         assert_eq!(counts["GetVersion"], 1);
         assert_eq!(counts["GetVideoSettings"], 1);
         assert_eq!(counts["GetSourceScreenshot"], 1);
+        server.finish().await;
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "scripted OBS expected GetSceneList, got SetCurrentProgramScene")]
+    async fn finish_fails_on_an_out_of_order_request() {
+        let (client, server) = ScriptedObs::ordered([("GetSceneList", Reply::Ok(json!({})))])
+            .connect()
+            .await;
+
+        // The mismatch reply fails the call; `finish` is what must report it.
+        let _ = client.set_current_program_scene("Program").await;
+        drop(client);
+
+        server.finish().await;
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "scripted OBS expected GetSceneList, got SetCurrentProgramScene")]
+    async fn finish_fails_on_an_out_of_order_request_while_the_client_is_connected() {
+        let (client, server) = ScriptedObs::ordered([("GetSceneList", Reply::Ok(json!({})))])
+            .connect()
+            .await;
+
+        assert!(client.set_current_program_scene("Program").await.is_err());
+
+        // The script is never used up; `finish` must still end the server.
+        server.finish().await;
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "unscripted OBS request SetCurrentProgramScene")]
+    async fn finish_fails_on_an_unscripted_request_while_the_client_is_connected() {
+        let (client, server) = ScriptedObs::by_type([]).connect().await;
+
+        assert!(client.set_current_program_scene("Program").await.is_err());
+
+        server.finish().await;
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "client disconnected before requesting [\"GetSceneList\"]")]
+    async fn finish_fails_when_the_client_leaves_script_steps_unrequested() {
+        let (client, server) = ScriptedObs::ordered([("GetSceneList", Reply::Ok(json!({})))])
+            .connect()
+            .await;
+
+        drop(client);
+
+        server.finish().await;
+    }
+
+    #[tokio::test]
+    #[should_panic(expected = "unscripted OBS request SetCurrentProgramScene")]
+    async fn dropping_the_server_reports_a_mismatch_already_seen() {
+        let (client, server) = ScriptedObs::by_type([]).connect().await;
+
+        let _ = client.set_current_program_scene("Program").await;
+
+        drop(server);
+    }
+
+    #[tokio::test]
+    async fn finish_returns_every_answered_request_when_the_script_matches() {
+        let (client, server) =
+            ScriptedObs::ordered([("SetCurrentProgramScene", Reply::Ok(json!({})))])
+                .connect()
+                .await;
+
+        client.set_current_program_scene("Program").await.unwrap();
+
+        let requests = server.finish().await;
+        assert_eq!(requests.len(), 2);
     }
 }

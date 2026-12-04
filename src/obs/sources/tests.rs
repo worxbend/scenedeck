@@ -45,7 +45,7 @@ async fn recursive_inventory_keeps_disabled_group_owner_and_input_identity() {
     assert!(items[1].enabled);
     assert!(!items[1].ancestor_enabled);
     assert_eq!(items[1].input_uuid, "00000000-0000-0000-0000-000000000001");
-    assert_eq!(server.await.unwrap().len(), 6);
+    assert_eq!(server.finish().await.len(), 6);
 }
 
 #[tokio::test]
@@ -62,7 +62,7 @@ async fn source_inventory_budget_stops_extra_visibility_requests_and_reports_par
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].input, "First");
     assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
-    assert_eq!(server.await.unwrap().len(), 4);
+    assert_eq!(server.finish().await.len(), 4);
 }
 
 #[tokio::test]
@@ -87,7 +87,7 @@ async fn missing_nested_scene_reports_partial_coverage_without_losing_other_item
         &warnings[0],
         InventoryReadWarning::ContainerUnavailable { path, .. } if path.contains("Missing nested scene")
     ));
-    server.await.unwrap();
+    server.finish().await;
 }
 
 #[tokio::test]
@@ -115,7 +115,7 @@ async fn source_usage_shares_attempts_across_failure_heavy_roots() {
         scenes: 64,
         items: 2
     }));
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         requests
             .iter()
@@ -145,7 +145,7 @@ async fn source_budget_counts_failed_visibility_before_nested_cycle_scan() {
     let (items, warnings) = client.scan_source_items("Program", 2).await;
     assert_eq!(items.len(), 1);
     assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
-    assert_eq!(server.await.unwrap().len(), 5);
+    assert_eq!(server.finish().await.len(), 5);
 }
 
 #[tokio::test]
@@ -171,7 +171,7 @@ async fn graph_flattens_groups_including_disabled_and_repeated_membership() {
         .unwrap();
     assert_eq!(graph.children("Program"), &["Debug"]);
     assert!(graph.edges().all(|(parent, _)| parent.as_str() != "Group"));
-    assert_eq!(server.await.unwrap().len(), 4); // no visibility reads: topology includes disabled groups
+    assert_eq!(server.finish().await.len(), 4); // no visibility reads: topology includes disabled groups
 }
 
 #[tokio::test]
@@ -189,7 +189,7 @@ async fn failed_group_lookup_never_publishes_complete_looking_graph() {
         .unwrap_err()
         .to_string()
         .contains("Group"));
-    assert_eq!(server.await.unwrap().len(), 3);
+    assert_eq!(server.finish().await.len(), 3);
 }
 
 #[tokio::test]
@@ -205,5 +205,5 @@ async fn failure_warning_samples_are_bounded_without_losing_omitted_count() {
     assert!(items.is_empty());
     assert_eq!(warnings.len(), 33);
     assert_eq!(warnings.last(), Some(&InventoryReadWarning::Omitted(8)));
-    assert_eq!(server.await.unwrap().len(), 43);
+    assert_eq!(server.finish().await.len(), 43);
 }

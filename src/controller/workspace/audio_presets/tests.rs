@@ -91,7 +91,7 @@ async fn run(
             other => panic!("unexpected event {other:?}"),
         })
         .collect();
-    (outcomes, server.await.unwrap())
+    (outcomes, server.finish().await)
 }
 
 #[tokio::test]
@@ -465,7 +465,7 @@ async fn all_64_selected_inputs_receive_results_without_the_single_input_task_li
 
 #[tokio::test]
 async fn a_preset_refused_by_a_retired_scope_is_rejected() {
-    let (client, _server) = ScriptedObs::ordered(Vec::new()).connect().await;
+    let (client, server) = ScriptedObs::ordered(Vec::new()).connect().await;
     let (tx, rx) = std::sync::mpsc::sync_channel(8);
     let slot = Arc::new(Mutex::new(None));
     let mut controller = WorkspaceController::new(Handle::current(), tx, slot.clone());
@@ -483,4 +483,5 @@ async fn a_preset_refused_by_a_retired_scope_is_rejected() {
         "expected the preset to be rejected, got {event:?}"
     );
     assert!(controller.preset_task.is_none());
+    server.finish().await;
 }

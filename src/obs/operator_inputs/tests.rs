@@ -57,7 +57,7 @@ async fn operator_reads_share_catalog_and_retain_independent_property_errors() {
         Some(1000)
     );
     assert!(observed[0].filters.as_ref().unwrap().is_err());
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         requests.len(),
         4,
@@ -112,5 +112,5 @@ async fn operator_read_failure_cannot_hide_filters_or_dispatch_invalid_identity(
         .await;
     assert!(observed[0].media.as_ref().unwrap().is_err());
     assert!(observed[0].filters.as_ref().unwrap().is_err());
-    assert_eq!(server.await.unwrap().len(), 4);
+    assert_eq!(server.finish().await.len(), 4);
 }

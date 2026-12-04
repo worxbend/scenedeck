@@ -96,7 +96,7 @@ async fn assert_sends(case: WireCase) {
         .await
         .unwrap_or_else(|error| panic!("{label}: {error}"));
 
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     let write = requests.last().unwrap();
     assert_eq!(write["d"]["requestType"], case.request_type, "{label}");
     assert_eq!(*request_data(write), case.request_data, "{label}");
@@ -409,7 +409,7 @@ async fn profile_and_scene_collection_switches_send_the_chosen_name() {
     client.set_current_profile("Show").await.unwrap();
     client.set_current_scene_collection("Main").await.unwrap();
 
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(*request_data(&requests[1]), json!({"profileName":"Show"}));
     assert_eq!(
         *request_data(&requests[2]),

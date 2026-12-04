@@ -51,7 +51,7 @@ async fn directional_actions_preserve_scene_item_owner_and_explicit_state() {
         }))
         .await
         .unwrap();
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         *request_data(&requests[1]),
         json!({"sceneName":"Nested group","sceneItemId":42,"sceneItemEnabled":false})
@@ -68,7 +68,7 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
         let uuid = format!("00000000-0000-0000-0000-00000000000{index}");
         json!({"sceneIndex": index, "sceneName": name, "sceneUuid": uuid})
     };
-    let (client, _server) = ScriptedObs::by_type([
+    let (client, server) = ScriptedObs::by_type([
         (
             "GetSceneList",
             Reply::Ok(json!({
@@ -98,6 +98,7 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
     assert_eq!(snapshot.studio.program.as_deref(), Some("Top"));
     assert_eq!(snapshot.studio.preview.as_deref(), Some("Middle"));
     assert_eq!(snapshot.scene.as_deref(), Some("Top"));
+    server.finish().await;
 }
 
 #[tokio::test]
@@ -115,7 +116,7 @@ async fn seeking_checks_fresh_duration_before_sending_cursor() {
         .await
         .unwrap_err();
     assert!(error.to_string().contains("outside current duration"));
-    assert_eq!(server.await.unwrap().len(), 2);
+    assert_eq!(server.finish().await.len(), 2);
 }
 
 #[tokio::test]
@@ -132,7 +133,7 @@ async fn text_edit_only_overlays_text_and_preserves_other_properties() {
         }))
         .await
         .unwrap();
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         *request_data(&requests[3]),
         json!({"inputName":"Caption","inputSettings":{"text":"New"},"overlay":true})
@@ -159,7 +160,7 @@ async fn file_backed_text_never_sends_write() {
         }))
         .await
         .is_err());
-    assert_eq!(server.await.unwrap().len(), 3);
+    assert_eq!(server.finish().await.len(), 3);
 }
 
 #[tokio::test]
@@ -173,7 +174,7 @@ async fn filter_enabled_action_retains_source_and_filter_identity() {
         }))
         .await
         .unwrap();
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         *request_data(&requests[1]),
         json!({"sourceName":"Mic","filterName":"Noise suppression","filterEnabled":false})
@@ -196,7 +197,7 @@ async fn cancelled_thumbnail_does_not_request_canvas_settings() {
         .get_scene_thumbnail("Portrait", &std::sync::atomic::AtomicBool::new(true))
         .await
         .is_err());
-    assert_eq!(server.await.unwrap().len(), 1);
+    assert_eq!(server.finish().await.len(), 1);
 }
 
 #[tokio::test]
@@ -209,7 +210,7 @@ async fn thumbnail_request_is_bounded_and_preserves_portrait_canvas() {
         .get_scene_thumbnail("Portrait", &std::sync::atomic::AtomicBool::new(false))
         .await
         .unwrap();
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(
         *request_data(&requests[2]),
         json!({"sourceName":"Portrait","imageFormat":"png","imageWidth":122,"imageHeight":216,"imageCompressionQuality":-1})
@@ -233,7 +234,7 @@ async fn fader_silence_unity_and_finite_levels_reach_wire_canonically() {
             .await
             .unwrap();
     }
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     assert_eq!(request_data(&requests[1])["inputVolumeMul"], 0.0);
     assert_eq!(request_data(&requests[2])["inputVolumeMul"], 1.0);
     let finite = request_data(&requests[3])["inputVolumeMul"]
@@ -279,7 +280,7 @@ async fn explicit_actions_send_identity_without_cached_names() {
             .await
             .unwrap();
     }
-    let requests = server.await.unwrap();
+    let requests = server.finish().await;
     for (index, key) in [
         (1, "inputUuid"),
         (2, "inputUuid"),

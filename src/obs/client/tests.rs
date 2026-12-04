@@ -184,6 +184,6 @@ async fn configured_fps_is_observed_separately_from_measured_jitter() {
         let stats = client.get_obs_stats().await.unwrap();
         assert_eq!(stats.configured_fps, expected);
         assert_eq!(stats.active_fps, 60.01);
-        assert_eq!(server.await.unwrap().len(), 3);
+        assert_eq!(server.finish().await.len(), 3);
     }
 }

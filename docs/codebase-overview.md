@@ -372,8 +372,11 @@ OBS WebSocket integration.
   scene-item rows.
 - `testing/scripted.rs` (tests only): `ScriptedObs`, a loopback OBS that
   answers from a script (strict order or by `requestType`) and counts requests
-  per type. `connect_with_events` also returns the client's event stream and
-  an `EventFeed` that pushes OBS event frames into it.
+  per type. A request off the script gets an error reply, and the returned
+  `MockServer` fails the test with that mismatch: `finish()` also fails on
+  script steps never requested, and a drop reports a mismatch already seen.
+  `MockServer::push` sends OBS event frames; `connect_with_events` also
+  returns the client's event stream.
 - `testing/stateful.rs` (tests only): `StatefulObs`, a two-scene loopback OBS
   whose replies follow the events a test emits. Tests drive it with typed
   `Request`, `Event`, `Scene` and `When` values: hold replies until released,

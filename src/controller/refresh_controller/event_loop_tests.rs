@@ -4,8 +4,7 @@
 //! pins what the loop publishes, in which order, under which observation
 //! revision, and which session fences and rescans it triggers.
 
-use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -16,7 +15,7 @@ use crate::controller::event_sender::EventSender;
 use crate::controller::lifecycle::SessionScope;
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::obs::client::ObsClient;
-use crate::obs::testing::scripted::{EventFeed, RequestCounts, ScriptedObs};
+use crate::obs::testing::scripted::{MockServer, RequestCounts, ScriptedObs};
 use crate::obs::testing::wire::{self, Reply};
 
 const WAIT: Duration = Duration::from_secs(3);
@@ -130,7 +129,7 @@ struct Fences {
 
 /// `run_event_loop` on a scoped session against [`quiet_obs`].
 struct EventLoop {
-    obs: EventFeed,
+    obs: MockServer,
     requests: RequestCounts,
     client: ObsClient,
     scope: SessionScope,
@@ -160,7 +159,7 @@ impl EventLoop {
             Arc::new(Mutex::new(None)),
         ));
         Self {
-            obs: session.feed,
+            obs: session.server,
             requests,
             client: session.client,
             scope,
@@ -234,6 +233,7 @@ impl EventLoop {
             .expect("event loop ignored retirement")
             .expect("event loop panicked");
         self.scope.retire();
+        self.obs.finish().await;
     }
 }
 

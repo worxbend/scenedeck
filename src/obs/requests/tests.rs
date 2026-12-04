@@ -156,7 +156,7 @@ async fn graceful_shutdown_handle_is_issued_once_and_never_reopens_controls() {
         .set_current_program_scene("Must not send")
         .await
         .is_err());
-    assert_eq!(server.await.unwrap().len(), 2);
+    assert_eq!(server.finish().await.len(), 2);
 }
 
 #[tokio::test]
@@ -169,7 +169,7 @@ async fn ordinary_server_rejection_keeps_connection_admission_usable() {
     .await;
     assert!(client.set_current_program_scene("Missing").await.is_err());
     client.set_current_program_scene("Program").await.unwrap();
-    assert_eq!(server.await.unwrap().len(), 3);
+    assert_eq!(server.finish().await.len(), 3);
 }
 
 #[tokio::test]
