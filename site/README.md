@@ -2,7 +2,7 @@
 
 Source of <https://worxbend.github.io/scenedeck/>. Plain HTML, CSS and browser
 ES modules; no framework or deploy-time bundling. Pages publishes this directory
-after release/cache stamping and removal of `tools/` and this README.
+after release/cache stamping and removal of `tools/` and the READMEs.
 
 ## Layout
 
@@ -10,15 +10,7 @@ after release/cache stamping and removal of `tools/` and this README.
 | --- | --- |
 | `index.html` | Semantic single-page document; authored, immutable download fallbacks. |
 | `styles/` | Tokens, base styles, components and sections. |
-| `scripts/main.js` | Entry point; interactive demos run immediately, renderers after load/idle. |
-| `scripts/frame-state.js` | Scroll progress and pointer snapshot, recorded per event and sampled once per frame by the background. |
-| `scripts/chrome/` | Page chrome: reveals, toast, copy buttons, install tabs, screenshot lightbox and the motion pause toggle. |
-| `scripts/theme/` | Colour scheme toggle (`scheme.js`), scene-accent colour roles (`accent.js`), OKLCH maths (`color.js`) and design-token reads (`tokens.js`). |
-| `scripts/demos/` | App-screen recreations: shared fixtures and meter, the live, mixer, stats and graph panels, and the hero deck. |
-| `scripts/background/` | WebGL background: entry and appearance wiring (`index.js`), device tiers, the frame driver, the three.js network and its shaders, and the pixi.js traffic. |
-| `scripts/mesh.js` | Shared triangulated geometry and projection. |
-| `scripts/activity.js` | Shared intersection, document visibility and live reduced-motion policy. |
-| `scripts/release/` | Release asset validation (`model.js`) shared by the deploy HTML rewrite (`html.js`) and the browser page update (`dom.js`); `refresh.js` is the optional browser lookup. |
+| `scripts/` | Browser ES modules; entry point `main.js`. [`scripts/README.md`](scripts/README.md) maps each module and the window events they exchange. |
 | `release.json` | Reviewed published asset inventory matching the authored HTML. |
 | `vendor/` | Generated tree-shaken renderers, linked legal comments, licenses, metafiles and provenance. |
 | `fonts/` | Generated Unbounded, Onest and JetBrains Mono latin/latin-ext variable WOFF2, CSS, OFL notices and provenance. |
