@@ -198,11 +198,12 @@ tests pass fixed times. An `elapsed()` call reads the clock too; the ones
 already in `controller/state.rs` are held to a per-file ceiling that may only
 fall, and any other file may hold none. `ratchets.rs` holds counts that may
 only fall: production lines per file, raw `AppState` borrows and
-`thread_local!` in the UI, and translated text in the domain. Every ceiling
-equals its count: a count below its ceiling fails until the ceiling is
-lowered in the same change, and a row whose file is gone or renamed, or
-whose key an earlier row holds, fails until it is removed. Never raise a
-ceiling. `fluent.rs` checks every `fl!` call against the catalogs under
+`thread_local!` in the UI, and translated text in the domain. Text ratchets
+ignore whitespace, so a borrow that rustfmt splits over lines still counts.
+Every ceiling equals its count: a count below its ceiling fails until the
+ceiling is lowered in the same change, and a row whose file is gone or
+renamed, or whose key an earlier row holds, fails until it is removed. Never
+raise a ceiling. `fluent.rs` checks every `fl!` call against the catalogs under
 `i18n/`: the message exists in English, and the call passes exactly the
 variables the message reads in each locale that defines it.
 

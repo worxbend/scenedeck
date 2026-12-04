@@ -66,17 +66,37 @@ pub(in crate::architecture_tests) fn production_line_count(source: &str) -> usiz
 /// under it, until the ceiling is lowered to the count. A file with matches
 /// and no ceiling fails: a new file joins the list on purpose. A ceiling of
 /// zero, or one whose key names no production file, fails as stale. This
-/// counts source text, not lines and not syntax, so tests and comments count.
+/// counts source text, not lines and not syntax, so tests and comments count,
+/// and it ignores whitespace, so a match split over lines counts once.
 pub(in crate::architecture_tests) fn ratchet(
     scope: &str,
     pattern: &str,
     ceilings: &[(&str, usize)],
 ) -> Vec<String> {
-    assert!(!pattern.is_empty(), "ratchet pattern must not be empty");
-    let counted = format!("occurrences of {pattern:?} (tests and comments count)");
+    assert!(
+        pattern.chars().any(|c| !c.is_whitespace()),
+        "ratchet pattern must not be blank"
+    );
+    let counted =
+        format!("occurrences of {pattern:?} (whitespace ignored; tests and comments count)");
     exact_ratchet(scope, ceilings, &counted, |_, source| {
-        source.matches(pattern).count()
+        text_match_count(source, pattern)
     })
+}
+
+/// Matches of `pattern` in `source` once whitespace is gone from both.
+///
+/// rustfmt puts each call of a long method chain on its own line, so a
+/// literal match would miss `nav.state.borrow()` written over three lines
+/// and a ratchet could be evaded by formatting alone.
+pub(in crate::architecture_tests) fn text_match_count(source: &str, pattern: &str) -> usize {
+    without_whitespace(source)
+        .matches(&without_whitespace(pattern))
+        .count()
+}
+
+fn without_whitespace(text: &str) -> String {
+    text.chars().filter(|c| !c.is_whitespace()).collect()
 }
 
 /// Count the production lines under `scope` that name a `forbidden` term.

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::scanner::{
     line_budget, module_files, production_line_count, ratchet, source_violations,
-    source_violations_in, src_root, violation_ratchet, Forbidden,
+    source_violations_in, src_root, text_match_count, violation_ratchet, Forbidden,
 };
 
 fn prefixes<'a>(names: &[&'a str]) -> Vec<Forbidden<'a>> {
@@ -348,6 +348,15 @@ fn ratchet_rejects_a_raised_count_and_an_unlisted_file() {
         unlisted.iter().any(|hit| hit.contains("infra/sync.rs")),
         "{unlisted:?}"
     );
+}
+
+#[test]
+fn text_matches_count_across_rustfmt_line_splits() {
+    let split =
+        "fn f(nav: &Nav) {\n    nav\n        .state\n        .borrow_mut()\n        .clear();\n}";
+    assert_eq!(text_match_count(split, ".state.borrow_mut()"), 1);
+    assert_eq!(text_match_count(split, "nav.state"), 1);
+    assert_eq!(text_match_count(split, ".state.borrow()"), 0);
 }
 
 #[test]
