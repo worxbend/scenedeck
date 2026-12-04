@@ -42,6 +42,9 @@ function unavailable(release, format) {
 
 export function applyRelease(document, release) {
   const command = commands(release);
+  // Parse before any change, so a malformed block leaves the page as authored.
+  const json = document.querySelector('script[type="application/ld+json"]');
+  const metadata = json ? JSON.parse(json.textContent) : null;
   document.querySelectorAll("[data-release-version]").forEach((el) => { el.textContent = release.tag; });
   document.querySelectorAll("[data-release-page]").forEach((el) => { el.href = release.url; });
   document.querySelectorAll("[data-release-asset]").forEach((el) => {
@@ -63,9 +66,7 @@ export function applyRelease(document, release) {
   document.querySelectorAll("[data-release-copy]").forEach((el) => {
     el.setAttribute("data-copy", command[el.dataset.releaseCopy]);
   });
-  const json = document.querySelector('script[type="application/ld+json"]');
   if (json) {
-    const metadata = JSON.parse(json.textContent);
     metadata.softwareVersion = release.version;
     metadata.downloadUrl = release.url;
     json.textContent = JSON.stringify(metadata, null, 2);

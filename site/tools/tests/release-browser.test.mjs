@@ -41,3 +41,25 @@ test('real browser refresh preserves offline fallbacks and reconciles partial as
   assert.equal(JSON.parse(json.textContent).downloadUrl, 'https://github.com/worxbend/scenedeck/releases/tag/v1.2.3')
   assert.match(page.href, /\/tag\/v1\.2\.3$/)
 })
+test('a malformed JSON-LD block skips the refresh quietly and keeps every authored link', async () => {
+  globalThis.window = { matchMedia: () => ({ matches: false }) }
+  const badge = new Element(); badge.textContent = 'v0.4.0'
+  const json = { textContent: '{bad' }
+  globalThis.document = { querySelectorAll: selector => (selector === '[data-release-version]' ? [badge] : []), querySelector: () => json }
+  const name = 'scenedeck-1.2.3-linux-arm64.AppImage'
+  globalThis.fetch = async () => new Response(JSON.stringify({ tag_name: 'v1.2.3', assets: [{ name, browser_download_url: `https://github.com/worxbend/scenedeck/releases/download/v1.2.3/${name}` }] }))
+  const warnings = []
+  const warn = console.warn
+  console.warn = (...args) => warnings.push(args)
+  try {
+    const { refreshRelease } = await import('../../scripts/ui.js')
+    await refreshRelease()
+  } finally {
+    console.warn = warn
+  }
+  assert.equal(badge.textContent, 'v0.4.0')
+  assert.equal(json.textContent, '{bad')
+  assert.equal(warnings.length, 1)
+  assert.equal(warnings[0][0], '[scenedeck] release refresh skipped')
+  assert.ok(warnings[0][1] instanceof SyntaxError)
+})

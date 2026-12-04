@@ -244,7 +244,13 @@ export async function refreshRelease() {
   } catch (error) {
     return; // Offline, malformed, timed out or rate-limited: use the fallback.
   }
-  applyRelease(document, release);
+  try {
+    applyRelease(document, release);
+  } catch (error) {
+    // The API answered but this page's own markup could not take the update,
+    // such as a malformed JSON-LD block: say so and keep the authored links.
+    console.warn("[scenedeck] release refresh skipped", error);
+  }
 }
 
 /* ---- Screenshot viewer --------------------------------------------------- */
