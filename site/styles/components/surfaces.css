@@ -16,11 +16,6 @@
   box-shadow: var(--shadow-1), var(--bevel);
 }
 
-.panel--flush {
-  background: var(--md-surface-container-lowest);
-  box-shadow: inset 0 0 0 1px var(--md-outline-variant);
-}
-
 .panel--raised {
   background: var(--md-surface-container);
   box-shadow: var(--shadow-2), var(--bevel);

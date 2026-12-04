@@ -183,9 +183,7 @@ body {
 /* ---- Type scale ---------------------------------------------------------- */
 
 .poster,
-.display-lg,
-.display-md,
-.display-sm {
+.display-lg {
   font-family: var(--font-display);
   font-weight: 700;
   text-wrap: balance;
@@ -215,31 +213,6 @@ body {
   font-weight: 600;
 }
 
-.display-md {
-  font-size: clamp(2.125rem, 4.2vw, 2.8125rem);
-  line-height: 1.156;
-  font-weight: 600;
-}
-
-.display-sm {
-  font-size: clamp(1.875rem, 3.4vw, 2.25rem);
-  line-height: 1.222;
-  font-weight: 600;
-}
-
-.headline-lg {
-  font-size: 2rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.headline-md {
-  font-size: 1.75rem;
-  line-height: 1.286;
-  font-weight: 600;
-}
-
 .headline-sm {
   font-size: 1.5rem;
   line-height: 1.333;
@@ -259,13 +232,6 @@ body {
   font-weight: 600;
 }
 
-.title-sm {
-  font-size: 0.875rem;
-  line-height: 1.429;
-  letter-spacing: 0.1px;
-  font-weight: 600;
-}
-
 .body-lg {
   font-size: 1.125rem;
   line-height: 1.6;
@@ -276,19 +242,6 @@ body {
   font-size: 1rem;
   line-height: 1.55;
   letter-spacing: 0.25px;
-}
-
-.body-sm {
-  font-size: 0.875rem;
-  line-height: 1.5;
-  letter-spacing: 0.25px;
-}
-
-.label-md {
-  font-size: 0.75rem;
-  line-height: 1.333;
-  letter-spacing: 0.5px;
-  font-weight: 600;
 }
 
 /* The engraved legend on a piece of hardware: small, uppercase, widely

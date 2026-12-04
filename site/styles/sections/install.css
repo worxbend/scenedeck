@@ -103,12 +103,6 @@
   }
 }
 
-/* `display: flex` would otherwise win over the hidden attribute's UA rule and
-   every install pane would render at once. */
-.pane[hidden] {
-  display: none;
-}
-
 .pane {
   padding: var(--s-6);
   border-radius: var(--r-l);
