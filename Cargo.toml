@@ -2,7 +2,14 @@
 name = "scenedeck"
 version = "0.5.3"
 edition = "2021"
+# CI builds only with the rust-toolchain.toml release, so that is the oldest
+# Rust proven to work; tools/test_workflows.py keeps the two in step.
+rust-version = "1.99"
 license = "MIT"
+description = "Role-aware OBS scene and audio controller"
+repository = "https://github.com/worxbend/scenedeck"
+# A desktop app shipped as Snap, Flatpak and AppImage, never a crates.io crate.
+publish = false
 
 [features]
 # Opt-in hot-path instrumentation for local measurement: trace spans with

@@ -364,6 +364,12 @@ class WorkflowContracts(unittest.TestCase):
                     self.assertIn(SETUP_RUST, uses, f"{path.name}:{name}")
                     self.assertLess(uses.index(SETUP_RUST), cargo[0], f"{path.name}:{name}")
 
+    def test_rust_version_is_the_pinned_toolchain_release(self):
+        # CI builds only with the pinned toolchain, so that is the oldest Rust proven to work.
+        channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+        package = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]
+        self.assertEqual(package["rust-version"], channel.rsplit(".", 1)[0])
+
     def test_snap_bootstrap_pin_consistency(self):
         channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
         recipe = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
