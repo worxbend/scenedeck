@@ -447,7 +447,8 @@ Persistence and local machine integration.
   `RegistryStorageError` into `infra::error::StorageError`, including
   `is_busy` for a lock held by another SceneDeck process.
 - `config.rs`: JSON config load, save, defaults, and migrations.
-  `config/tests.rs` (tests only) holds its tests.
+  `config/tests/` (tests only) holds its tests: `startup.rs` (the startup
+  read and the repairs only startup performs) and `mod.rs` (everything else).
 - `lock.rs`: the inter-process store lock. Every store write holds it on a
   sibling `<stem>.lock` and fails at once as Busy when another process holds
   it.
