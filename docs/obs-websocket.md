@@ -155,7 +155,7 @@ meters depends on it, and the next reading is 50 ms away.
 obs-websocket v5 has no push event for performance statistics. `GetStats` and
 `GetStreamStatus` are request-only, so a live view has to poll them.
 
-SceneDeck polls both once per second from `refresh_controller::run_stats_poll_loop`.
+SceneDeck polls both once per second from `refresh_controller::stats_poll::run_stats_poll_loop`.
 That loop is raced against the OBS event stream inside the session task, so it:
 
 - starts as soon as the session is established,

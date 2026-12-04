@@ -140,8 +140,10 @@ Application orchestration.
   Mixer audio reads and workspace reads. The queue runs only while its worker
   lives, and a refused spawn hands the job back so its failure is still
   published.
-- `refresh_controller.rs`: OBS list/data refresh helpers, the session-owned
-  one-second stats/bitrate poll loop, and OBS event-stream routing.
+- `refresh_controller.rs`: OBS list/data refresh helpers and OBS
+  event-stream routing. `refresh_controller/stats_poll.rs` holds the
+  session-owned one-second stats/bitrate poll loop and logs a failing poll
+  once, not every second.
   `refresh_controller/event_loop_tests.rs` (tests only) pins one
   characterization test per `ObsEvent` arm of `run_event_loop`. Beside it
   (tests only), over a `StatefulObs`: `ingress_tests.rs` (what each event
