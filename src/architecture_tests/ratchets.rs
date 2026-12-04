@@ -231,7 +231,6 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("domain/diagnostics/doctor.rs", 475),
     ("domain/diagnostics/health/audio_alerts.rs", 318),
     ("obs/mapper.rs", 374),
-    ("services/audio_debounce.rs", 209),
     ("services/hotkey_service.rs", 261),
     ("services/meter_service.rs", 231),
     ("storage/show_workspaces.rs", 326),
