@@ -29,6 +29,61 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  workflow-lint:
+    name: Workflow static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # x86_64 release binaries, checked against the sha256 GitHub records for
+    # each asset. Dependabot cannot see these pins; bump all four together.
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+
+      - name: Verify immutable checkout
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+
+      - name: Install checksum-verified actionlint and zizmor release binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          linters="$RUNNER_TEMP/workflow-linters"
+          mkdir -p "$linters"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$linters/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$linters/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' \
+            "$ACTIONLINT_SHA256" "$linters/actionlint.tar.gz" \
+            "$ZIZMOR_SHA256" "$linters/zizmor.tar.gz" | sha256sum --check --strict
+          tar -xzf "$linters/actionlint.tar.gz" -C "$linters" actionlint
+          tar -xzf "$linters/zizmor.tar.gz" -C "$linters" zizmor
+          echo "$linters" >> "$GITHUB_PATH"
+
+      # actionlint skips every run: script when it cannot find shellcheck.
+      - name: Lint workflows with actionlint and shellcheck
+        run: |
+          shellcheck_path="$(command -v shellcheck)"
+          actionlint -shellcheck "$shellcheck_path"
+
+      # The token lets zizmor check each pin against GitHub: impostor
+      # commits, known-vulnerable releases and stale version comments.
+      - name: Audit workflows, composite actions and Dependabot with zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor .
+
   site:
     name: Static site validation
     runs-on: ubuntu-24.04

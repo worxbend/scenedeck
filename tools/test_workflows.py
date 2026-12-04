@@ -170,6 +170,37 @@ class WorkflowContracts(unittest.TestCase):
         self.assertLess(steps.index(install), on_path)
         self.assertLess(on_path, index_of["cargo audit"])
 
+    def test_workflow_linters_are_checksum_pinned_and_cannot_be_skipped(self):
+        job = workflow("ci.yml")["jobs"]["workflow-lint"]
+        for key in ["if", "continue-on-error", "permissions"]:
+            self.assertNotIn(key, job)
+        # The pinned release binaries are built for x86_64.
+        self.assertEqual(job["runs-on"], "ubuntu-24.04")
+        for tool in ["ACTIONLINT", "ZIZMOR"]:
+            self.assertRegex(job["env"][tool + "_VERSION"], r"^\d+\.\d+\.\d+$")
+            self.assertRegex(job["env"][tool + "_SHA256"], r"^[0-9a-f]{64}$")
+        steps = job["steps"]
+        runs = [step.get("run", "") for step in steps]
+        install = runs.index(next(run for run in runs if "curl" in run))
+        script = runs[install]
+        for tool in ["ACTIONLINT", "ZIZMOR"]:
+            self.assertIn('"$%s_SHA256"' % tool, script)
+        self.assertIn("sudo apt-get install -y shellcheck", script)
+        self.assertLess(script.index("sha256sum --check --strict"), script.index("tar -xzf"))
+        lint = runs.index(next(run for run in runs if "actionlint -shellcheck" in run))
+        audit = runs.index("zizmor .")
+        self.assertLess(install, lint)
+        self.assertLess(install, audit)
+        self.assertIn('shellcheck_path="$(command -v shellcheck)"', runs[lint])
+        self.assertEqual(steps[audit]["env"], {"GH_TOKEN": "${{ github.token }}"})
+        for step in steps:
+            self.assertNotIn("continue-on-error", step)
+            self.assertNotIn("if", step)
+
+    def test_zizmor_disables_only_the_audit_actionlint_contradicts(self):
+        config = yaml.safe_load((ROOT / ".github/zizmor.yml").read_text())
+        self.assertEqual(config, {"rules": {"self-repository": {"disable": True}}})
+
     def test_dependency_policy_ignores_no_advisory(self):
         # An accepted advisory needs a reviewed record with an owner and a
         # deadline; cargo-deny cannot enforce a deadline, so none is allowed here.

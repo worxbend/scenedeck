@@ -1,0 +1,7 @@
+rules:
+  # The audit wants GitHub's `$/...` self-repository form for local actions
+  # and reusable workflows, but actionlint 1.7.12 rejects `$/...` as an
+  # invalid `uses:`, so both linters cannot pass. Keep `./...` and enable this
+  # audit again once the pinned actionlint accepts `$/...`.
+  self-repository:
+    disable: true

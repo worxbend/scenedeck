@@ -106,6 +106,15 @@ for a version tag call `ci.yml` before they publish. Every `run:` step uses
 `bash --noprofile --norc -euo pipefail`, so an unset variable or a failed
 command inside a pipeline fails the step.
 
+The workflow-lint job downloads actionlint and zizmor release binaries, checks
+each against a pinned sha256, and fails on any finding. actionlint runs
+shellcheck over every `run:` script. zizmor audits the workflows, the
+composite actions and `.github/dependabot.yml`, online with the job token so
+it can check each pinned commit. `.github/zizmor.yml` disables only the
+`self-repository` audit, because actionlint rejects the `$/...` form it asks
+for. After a workflow change, run `actionlint` and `zizmor .` at the versions
+`ci.yml` pins.
+
 Every job that runs Cargo installs Rust through `.github/actions/setup-rust`,
 which reads the release from `rust-toolchain.toml`. To bump Rust, edit that
 file and the rustup bootstrap in `snap/snapcraft.yaml`; a contract test fails
