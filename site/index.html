@@ -91,8 +91,8 @@
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Linux",
         "url": "https://worxbend.github.io/scenedeck/",
-        "downloadUrl": "https://github.com/worxbend/scenedeck/releases/tag/v0.4.0",
-        "softwareVersion": "0.4.0",
+        "downloadUrl": "https://github.com/worxbend/scenedeck/releases/tag/v0.5.3",
+        "softwareVersion": "0.5.3",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -134,7 +134,7 @@
         </nav>
 
         <div class="rail__actions">
-          <span class="pill rail__version" data-release-version>v0.4.0</span>
+          <span class="pill rail__version" data-release-version>v0.5.3</span>
 
           <button
             class="icon-btn"
@@ -192,7 +192,7 @@
         <div class="shell shell--slab hero__grid">
           <div class="hero__copy">
             <p class="legend" data-reveal>
-              OBS Studio remote · Native Linux · <span data-release-version>v0.4.0</span>
+              OBS Studio remote · Native Linux · <span data-release-version>v0.5.3</span>
             </p>
 
             <h1 class="poster hero__title" data-reveal style="--reveal-delay: 60ms">
@@ -917,24 +917,24 @@
                   Optional GNOME-runtime bundles. Download a bundle first, then install it locally.
                   Your Flatpak installation also needs Flathub and the matching GNOME runtime.
                 </p>
-                <div class="code" data-release-requires="flatpak-amd64" hidden>
-                  <code data-release-command="flatpak-install"><span class="prompt">$</span> </code>
-                  <button class="copy" type="button" data-release-copy="flatpak-install" aria-label="Copy command" data-copy>
+                <div class="code" data-release-requires="flatpak-amd64">
+                  <code data-release-command="flatpak-install"><span class="prompt">$</span> flatpak install --user ./scenedeck-0.5.3-linux-amd64.flatpak</code>
+                  <button class="copy" type="button" data-release-copy="flatpak-install" aria-label="Copy command" data-copy="flatpak install --user ./scenedeck-0.5.3-linux-amd64.flatpak">
                     <svg class="icon icon--copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy" /></svg>
                     <svg class="icon icon--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
-                <div class="code" data-release-requires="flatpak-amd64" hidden>
+                <div class="code" data-release-requires="flatpak-amd64">
                   <code><span class="prompt">$</span> flatpak run io.scenedeck.app</code>
                   <button class="copy" type="button" data-copy="flatpak run io.scenedeck.app" aria-label="Copy command">
                     <svg class="icon icon--copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy" /></svg>
                     <svg class="icon icon--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
-                <p class="body-md prose" data-release-unavailable="flatpak">No Flatpak bundle is published for this release. Choose Snap, AppImage or a source build instead.</p>
+                <p class="body-md prose" data-release-unavailable="flatpak" hidden>No Flatpak bundle is published for this release. Choose Snap, AppImage or a source build instead.</p>
                 <div class="dl-row">
-                  <a class="btn btn--tonal btn--sm" data-release-asset="flatpak-amd64" hidden>Download .flatpak — amd64</a>
-                  <a class="btn btn--outlined btn--sm" data-release-asset="flatpak-arm64" hidden>arm64</a>
+                  <a class="btn btn--tonal btn--sm" data-release-asset="flatpak-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-amd64.flatpak">Download .flatpak — amd64</a>
+                  <a class="btn btn--outlined btn--sm" data-release-asset="flatpak-arm64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-arm64.flatpak">arm64</a>
                 </div>
               </div>
 
@@ -946,22 +946,22 @@
                   Use delta updates only when the release also includes matching <code class="mono">.zsync</code> files.
                 </p>
                 <div class="code" data-release-requires="appimage-amd64">
-                  <code data-release-command="appimage-chmod"><span class="prompt">$</span> chmod +x scenedeck-0.4.0-linux-amd64.AppImage</code>
-                  <button class="copy" type="button" data-release-copy="appimage-chmod" aria-label="Copy command" data-copy="chmod +x scenedeck-0.4.0-linux-amd64.AppImage">
+                  <code data-release-command="appimage-chmod"><span class="prompt">$</span> chmod +x scenedeck-0.5.3-linux-amd64.AppImage</code>
+                  <button class="copy" type="button" data-release-copy="appimage-chmod" aria-label="Copy command" data-copy="chmod +x scenedeck-0.5.3-linux-amd64.AppImage">
                     <svg class="icon icon--copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy" /></svg>
                     <svg class="icon icon--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
                 <div class="code" data-release-requires="appimage-amd64">
-                  <code data-release-command="appimage-run"><span class="prompt">$</span> ./scenedeck-0.4.0-linux-amd64.AppImage</code>
-                  <button class="copy" type="button" data-release-copy="appimage-run" aria-label="Copy command" data-copy="./scenedeck-0.4.0-linux-amd64.AppImage">
+                  <code data-release-command="appimage-run"><span class="prompt">$</span> ./scenedeck-0.5.3-linux-amd64.AppImage</code>
+                  <button class="copy" type="button" data-release-copy="appimage-run" aria-label="Copy command" data-copy="./scenedeck-0.5.3-linux-amd64.AppImage">
                     <svg class="icon icon--copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy" /></svg>
                     <svg class="icon icon--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
                 <div class="dl-row">
-                  <a class="btn btn--tonal btn--sm" data-release-asset="appimage-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.4.0/scenedeck-0.4.0-linux-amd64.AppImage">Download .AppImage — amd64</a>
-                  <a class="btn btn--outlined btn--sm" data-release-asset="appimage-arm64" href="https://github.com/worxbend/scenedeck/releases/download/v0.4.0/scenedeck-0.4.0-linux-arm64.AppImage">arm64</a>
+                  <a class="btn btn--tonal btn--sm" data-release-asset="appimage-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-amd64.AppImage">Download .AppImage — amd64</a>
+                  <a class="btn btn--outlined btn--sm" data-release-asset="appimage-arm64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-arm64.AppImage">arm64</a>
                 </div>
               </div>
 
@@ -974,16 +974,16 @@
                   Published native binaries are built on Ubuntu 24.04; older distro ABIs are not guaranteed.
                 </p>
                 <div class="code" data-release-requires="binary-amd64">
-                  <code data-release-command="binary-run"><span class="prompt">$</span> chmod +x scenedeck-0.4.0-linux-amd64 &amp;&amp; ./scenedeck-0.4.0-linux-amd64</code>
-                  <button class="copy" type="button" data-release-copy="binary-run" aria-label="Copy command" data-copy="chmod +x scenedeck-0.4.0-linux-amd64 &amp;&amp; ./scenedeck-0.4.0-linux-amd64">
+                  <code data-release-command="binary-run"><span class="prompt">$</span> chmod +x scenedeck-0.5.3-linux-amd64 &amp;&amp; ./scenedeck-0.5.3-linux-amd64</code>
+                  <button class="copy" type="button" data-release-copy="binary-run" aria-label="Copy command" data-copy="chmod +x scenedeck-0.5.3-linux-amd64 &amp;&amp; ./scenedeck-0.5.3-linux-amd64">
                     <svg class="icon icon--copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy" /></svg>
                     <svg class="icon icon--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
                 <div class="dl-row">
-                  <a class="btn btn--tonal btn--sm" data-release-asset="binary-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.4.0/scenedeck-0.4.0-linux-amd64">Download binary — amd64</a>
-                  <a class="btn btn--outlined btn--sm" data-release-asset="binary-arm64" href="https://github.com/worxbend/scenedeck/releases/download/v0.4.0/scenedeck-0.4.0-linux-arm64">arm64</a>
-                  <a class="btn btn--outlined btn--sm" data-release-asset="tar-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.4.0/scenedeck-0.4.0-linux-amd64.tar.gz">.tar.gz</a>
+                  <a class="btn btn--tonal btn--sm" data-release-asset="binary-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-amd64">Download binary — amd64</a>
+                  <a class="btn btn--outlined btn--sm" data-release-asset="binary-arm64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-arm64">arm64</a>
+                  <a class="btn btn--outlined btn--sm" data-release-asset="tar-amd64" href="https://github.com/worxbend/scenedeck/releases/download/v0.5.3/scenedeck-0.5.3-linux-amd64.tar.gz">.tar.gz</a>
                 </div>
               </div>
 
@@ -1018,8 +1018,8 @@
 
           <p class="legend install__verify">
             Available downloads are listed on the
-            <a data-release-page href="https://github.com/worxbend/scenedeck/releases/tag/v0.4.0">GitHub Releases page</a>
-            for <span data-release-version>v0.4.0</span>.
+            <a data-release-page href="https://github.com/worxbend/scenedeck/releases/tag/v0.5.3">GitHub Releases page</a>
+            for <span data-release-version>v0.5.3</span>.
           </p>
         </div>
       </section>
@@ -1203,7 +1203,7 @@
 
       <div class="shell footer__bottom legend">
         <span>© 2026 worxbend</span>
-        <span data-release-version>v0.4.0</span>
+        <span data-release-version>v0.5.3</span>
         <span>Not affiliated with the OBS Project.</span>
       </div>
     </footer>

@@ -129,10 +129,11 @@ for this composition; no fresh WCAG/CWV/device-performance certification is made
 `release/model.js` validates a published numeric `vX.Y.Z` tag **and its actual asset
 inventory**. Only canonical GitHub download URLs for known formats/architectures
 are accepted. Missing formats/architectures have no download URL, their commands
-are hidden, and unavailable formats show an explanation. Flatpak is optional;
-the reviewed v0.4.0 release has AppImages/binaries/tarballs but no Flatpak bundle.
+are hidden, and unavailable formats show an explanation. Flatpak is optional:
+v0.4.0 shipped without a bundle, while the reviewed v0.5.3 release has every
+format for both architectures.
 
-The authored HTML and `release.json` use real immutable `/download/v0.4.0/` URLs,
+The authored HTML and `release.json` use real immutable `/download/v0.5.3/` URLs,
 not old filenames under `/latest/download/`. To refresh the authored fallback,
 retrieve the official release JSON, review the assets, save that inventory as
 `release.json`, then use `normalizeRelease` from `scripts/release/model.js` and
