@@ -277,6 +277,18 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(npm[0]["directory"], "/site/tools")
         self.assertEqual(npm[0]["schedule"]["interval"], "weekly")
 
+    def test_dependabot_bumps_the_gtk_rs_crates_together(self):
+        # gtk4, libadwaita, glib and gio share glib types; a lone bump does not compile.
+        config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
+        cargo = next(entry for entry in config["updates"] if entry["package-ecosystem"] == "cargo")
+        patterns = cargo["groups"]["gtk-rs"]["patterns"]
+        manifest = tomllib.loads((ROOT / "Cargo.toml").read_text())["dependencies"]
+        # Dependabot matches crates.io names, so a renamed dependency counts by its `package`.
+        packages = {spec.get("package", name) if isinstance(spec, dict) else name for name, spec in manifest.items()}
+        for crate in ["gtk4", "libadwaita", "glib", "gio"]:
+            self.assertIn(crate, packages)
+            self.assertIn(crate, patterns)
+
     def test_dependabot_waits_a_week_before_proposing_a_release(self):
         # A compromised release is usually pulled within days; zizmor asks for seven.
         for entry in yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]:

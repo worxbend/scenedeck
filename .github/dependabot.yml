@@ -21,6 +21,10 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: build
+    groups:
+      # The gtk-rs crates share glib types, so a lone bump does not compile.
+      gtk-rs:
+        patterns: [gtk4, libadwaita, glib, gio, gdk4, cairo-rs, pango]
   - package-ecosystem: npm
     directory: /site/tools
     schedule:

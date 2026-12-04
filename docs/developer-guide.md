@@ -127,7 +127,9 @@ version, then restores them from the Actions cache.
 Dependabot proposes a new action, crate or npm release only once it is seven
 days old (`cooldown` in `.github/dependabot.yml`), so a compromised release
 pulled within the week never reaches a pull request. Security updates do not
-wait.
+wait. The gtk-rs crates (`gtk4`, `libadwaita`, `glib`, `gio` and their
+`gdk4`, `cairo-rs` and `pango` siblings) share glib types, so Dependabot bumps
+them in one grouped pull request.
 
 Native visual verification is a separate gate: inspect actual screenshots and
 record gaps, rather than treating a passing build as layout evidence. See the
