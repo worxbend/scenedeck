@@ -28,7 +28,7 @@ const PLANNERS = {
     return () => { el.lastChild.nodeValue = text; };
   },
   "[data-release-copy]": (el, markers) => {
-    const text = markers.command(el.dataset.releaseCopy);
+    const text = markers.copy(el.dataset.releaseCopy);
     return () => { el.setAttribute("data-copy", text); };
   },
 };

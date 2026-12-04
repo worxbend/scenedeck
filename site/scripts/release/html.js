@@ -4,10 +4,14 @@ import { releaseMarkers } from "./model.js";
 
 const MARKER_TAG = /<[^!][^>]*\bdata-release-[^>]*>/g;
 const VERSION_TEXT = /(<[^>]+\bdata-release-version[^>]*>)[^<]*/g;
-const COMMAND_TEXT = /(<code\b[^>]*data-release-command="([^"]+)"[^>]*><span[^>]*>\$<\/span>)[^<]*/g;
+const COMMAND_TEXT = /(<code\b[^>]*\sdata-release-command(?:="([^"]*)")?[^>]*><span[^>]*>\$<\/span>)[^<]*/g;
 
 const escapeHTML = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-const attribute = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+// A bare attribute reads as "", as it does in the DOM's dataset.
+function attribute(tag, name) {
+  const match = tag.match(new RegExp(`\\s${name}(?:="([^"]*)")?(?=[\\s/>])`));
+  return match ? (match[1] ?? "") : undefined;
+}
 const hiddenValue = (hidden) => (hidden ? "" : null);
 function setAttribute(tag, name, value) {
   tag = tag.replace(new RegExp(` ${name}(?:="[^"]*")?(?=[\\s>])`, "g"), "");
@@ -16,17 +20,17 @@ function setAttribute(tag, name, value) {
 
 function stampTag(tag, markers) {
   const asset = attribute(tag, "data-release-asset");
-  if (asset) {
+  if (asset !== undefined) {
     const { href, hidden } = markers.asset(asset);
     tag = setAttribute(tag, "href", href);
     tag = setAttribute(tag, "hidden", hiddenValue(hidden));
   }
   const required = attribute(tag, "data-release-requires");
-  if (required) tag = setAttribute(tag, "hidden", hiddenValue(markers.requires(required).hidden));
+  if (required !== undefined) tag = setAttribute(tag, "hidden", hiddenValue(markers.requires(required).hidden));
   const format = attribute(tag, "data-release-unavailable");
-  if (format) tag = setAttribute(tag, "hidden", hiddenValue(markers.unavailable(format).hidden));
+  if (format !== undefined) tag = setAttribute(tag, "hidden", hiddenValue(markers.unavailable(format).hidden));
   const copy = attribute(tag, "data-release-copy");
-  if (copy) tag = setAttribute(tag, "data-copy", markers.command(copy));
+  if (copy !== undefined) tag = setAttribute(tag, "data-copy", markers.copy(copy));
   if (tag.includes("data-release-page")) tag = setAttribute(tag, "href", markers.page);
   return tag;
 }
@@ -43,6 +47,6 @@ export function renderReleaseHTML(html, release) {
   const markers = releaseMarkers(release);
   html = html.replace(MARKER_TAG, (tag) => stampTag(tag, markers));
   html = html.replace(VERSION_TEXT, (_, open) => `${open}${markers.version}`);
-  html = html.replace(COMMAND_TEXT, (_, prompt, key) => `${prompt} ${escapeHTML(markers.command(key))}`);
+  html = html.replace(COMMAND_TEXT, (_, prompt, key) => `${prompt} ${escapeHTML(markers.command(key ?? ""))}`);
   return stampMetadata(html, markers.metadata);
 }

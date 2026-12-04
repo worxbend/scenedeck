@@ -85,3 +85,33 @@ for (const [name, raw] of Object.entries(fixtures)) {
     for (const element of browser.querySelectorAll('[data-release-version]')) assert.equal(element.textContent, release.tag)
   })
 }
+
+// One bad key must stop both renderers the same way: the deploy stamp and
+// check.mjs fail, and the browser refresh keeps the authored page whole.
+const unknownMarkers = [
+  ['data-release-asset="flatpak-amd64"', 'data-release-asset="flatpak-riscv64"'],
+  ['data-release-asset="flatpak-amd64"', 'data-release-asset=""'],
+  ['data-release-asset="flatpak-amd64"', 'data-release-asset'],
+  ['data-release-requires="flatpak-amd64"', 'data-release-requires="snap-amd64"'],
+  ['data-release-unavailable="flatpak"', 'data-release-unavailable="snap"'],
+  ['data-release-command="flatpak-install"', 'data-release-command="nope"'],
+  ['data-release-command="flatpak-install"', 'data-release-command=""'],
+  ['data-release-copy="flatpak-install"', 'data-release-copy="nope"'],
+]
+
+for (const [authoredMarker, unknownMarker] of unknownMarkers) {
+  test(`both renderers refuse ${unknownMarker} and leave the page as authored`, async () => {
+    const authored = await readFile(new URL('index.html', SITE), 'utf8')
+    assert.ok(authored.includes(authoredMarker), `fixture marker ${authoredMarker} is authored`)
+    const html = authored.replace(authoredMarker, unknownMarker)
+    const release = normalizeRelease(inventory('v2.0.0', everyAsset('2.0.0')))
+    const refused = { message: new RegExp(`^Unknown release marker: ${unknownMarker.split('=')[0]}="`) }
+
+    assert.throws(() => renderReleaseHTML(html, release), refused)
+    const browser = fakeDocument(html)
+    assert.throws(() => applyRelease(browser, release), refused)
+    const untouched = fakeDocument(html)
+    assert.deepEqual(browser.elements.map(element => element.state), untouched.elements.map(element => element.state))
+    assert.equal(browser.json.textContent, untouched.json.textContent)
+  })
+}

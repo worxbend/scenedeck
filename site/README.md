@@ -115,6 +115,10 @@ not old filenames under `/latest/download/`. To refresh the authored fallback,
 retrieve the official release JSON, review the assets, save that inventory as
 `release.json`, then use `normalizeRelease` from `scripts/release/model.js` and
 `renderReleaseHTML` from `scripts/release/html.js` to regenerate `index.html`. `check.mjs` rejects disagreement.
+Both renderers read the marker rules from `releaseMarkers` in `model.js`. A
+`data-release-*` marker naming an asset, format or command the model does not
+know fails the check and the deploy stamp, and the browser refresh leaves the
+page as authored.
 The lookup authenticates with the workflow's `GH_TOKEN`. On a `main` push a
 failed lookup retains those fallbacks; a `release` or `workflow_dispatch` run
 exists to publish the current links, so there a failed lookup or a malformed

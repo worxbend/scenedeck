@@ -43,6 +43,17 @@ test('static checker rejects a theme-color that drifts from the surface token', 
   })
 })
 
+test('static checker rejects a release marker that names no known asset', async () => {
+  await withSite(async siteDir => {
+    const path = join(siteDir, 'index.html')
+    const html = await readFile(path, 'utf8')
+    await writeFile(path, html.replace('data-release-requires="flatpak-amd64"', 'data-release-requires="snap-amd64"'))
+    const result = check(siteDir)
+    assert.notEqual(result.status, 0, result.stdout + result.stderr)
+    assert.match(result.stderr, /Unknown release marker: data-release-requires="snap-amd64"/)
+  })
+})
+
 test('predeploy checker rejects a syntactically broken module after stamping', async () => {
   await withSite(async siteDir => {
     await writeFile(join(siteDir, 'scripts/main.js'), 'export const broken = ;')
