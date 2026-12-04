@@ -131,9 +131,9 @@ either cap. The functions and files already over them are listed with exact
 counts: extract a function or split the file, then lower its row in the same
 change.
 
-Avoid holding `std::sync::Mutex` guards across `.await`. The shared OBS client
-slot is intentionally locked briefly, cloned, and released before async work is
-spawned.
+Never hold a `std::sync::Mutex` guard across `.await`: `Cargo.toml` denies
+Clippy's `await_holding_lock`. The shared OBS client slot is intentionally
+locked briefly, cloned, and released before async work is spawned.
 
 Start controller work with `SessionScope::spawn` or `spawn_reserved`, so
 session retirement cancels and joins it, and publish a refusal with

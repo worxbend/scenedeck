@@ -208,7 +208,9 @@ at their exact counts; `app_controller.rs` and `thumbnails.rs` hold one
 unscoped spawn each, a ratchet that only falls. No layer outside the
 controller spawns a Tokio task, only `app.rs`, `ui/background_io.rs` and
 `infra/perf.rs` start OS threads, and no module outside a controller names
-the modules under `controller/<name>/`. `rules/state.rs` keeps
+the modules under `controller/<name>/`. Clippy's `await_holding_lock` is
+denied in `Cargo.toml`, so a `std` mutex guard held across `.await` fails
+`cargo clippy`. `rules/state.rs` keeps
 `src/controller/state` free of clock reads: GTK entry points capture one
 `infra::clock::Now` (the event pump once per event) and pass it to the
 reducers, so every record one event writes carries the same time and reducer

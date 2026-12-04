@@ -10,6 +10,12 @@ license = "MIT"
 # docs/developer-guide.md.
 perf-trace = []
 
+[lints.clippy]
+# A std mutex guard held across `.await` stays locked while the task is
+# suspended, so the GTK thread or a Tokio worker that locks it next blocks
+# or deadlocks. Denied here, not only by `-D warnings` in CI.
+await_holding_lock = "deny"
+
 [dependencies]
 adw     = { package = "libadwaita", version = "0.9", features = ["v1_4"] }
 gtk4    = { package = "gtk4",       version = "0.11", features = ["v4_10"] }
