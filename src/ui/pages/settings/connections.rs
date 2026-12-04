@@ -344,7 +344,7 @@ pub(super) fn build(
         .use_markup(false)
         .title(fl!(LANGUAGE_LOADER, "settings-obs-status-title"))
         .build();
-    status.set_subtitle(&super::obs_status_text(nav));
+    status.set_subtitle(&nav.read(super::obs_status_text));
     let action_row = |title: String, icon: &str, widget: &str| {
         let row = ActionRow::builder().use_markup(false).title(&title).build();
         let button = gtk4::Button::from_icon_name(icon);

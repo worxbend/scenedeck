@@ -8,6 +8,7 @@ use adw::{
     prelude::*, ActionRow, ComboRow, EntryRow, PreferencesGroup, PreferencesPage, SwitchRow,
 };
 
+use crate::controller::state::AppState;
 use crate::domain::appearance::theme::{ThemeId, ThemeMode};
 use crate::domain::appearance::{language::Language, motion::MotionLevel};
 use crate::domain::connection::{credential::CredentialStore, status::ObsStatus};
@@ -82,7 +83,7 @@ pub(crate) fn build(
         let status_row = status_row.downgrade();
         move || {
             if let Some(status_row) = status_row.upgrade() {
-                status_row.set_subtitle(&obs_status_text(&nav));
+                status_row.set_subtitle(&nav.read(obs_status_text));
             }
         }
     });
@@ -676,12 +677,11 @@ fn row_icon(icon_name: &str) -> gtk4::Image {
     icon
 }
 
-fn obs_status_text(nav: &NavigationContext) -> String {
-    match nav.state.borrow().obs_status.clone() {
+fn obs_status_text(state: &AppState) -> String {
+    match &state.obs_status {
         ObsStatus::Disconnected => fl!(LANGUAGE_LOADER, "settings-obs-not-connected"),
         ObsStatus::Connecting => fl!(LANGUAGE_LOADER, "settings-obs-connecting"),
         ObsStatus::Connected { obs_version } => {
-            let state = nav.state.borrow();
             if let Some(endpoint) = &state.connected_endpoint {
                 let name = state
                     .config
@@ -694,17 +694,17 @@ fn obs_status_text(nav: &NavigationContext) -> String {
                     "settings-obs-connected-profile",
                     name = name,
                     endpoint = endpoint.as_str(),
-                    version = obs_version
+                    version = obs_version.as_str()
                 )
             } else {
                 fl!(
                     LANGUAGE_LOADER,
                     "settings-obs-connected",
-                    version = obs_version
+                    version = obs_version.as_str()
                 )
             }
         }
-        ObsStatus::Error(e) => fl!(LANGUAGE_LOADER, "settings-obs-error", err = e),
+        ObsStatus::Error(e) => fl!(LANGUAGE_LOADER, "settings-obs-error", err = e.as_str()),
     }
 }
 

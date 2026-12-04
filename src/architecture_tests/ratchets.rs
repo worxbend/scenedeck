@@ -327,7 +327,7 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
     ("ui/pages/inventory.rs", [0, 16, 16]),
     ("ui/pages/live.rs", [0, 6, 6]),
     ("ui/pages/mixer.rs", [6, 7, 13]),
-    ("ui/pages/settings.rs", [3, 9, 15]),
+    ("ui/pages/settings.rs", [3, 7, 13]),
     ("ui/pages/settings/connections.rs", [1, 13, 14]),
     ("ui/pages/stats.rs", [0, 10, 10]),
     ("ui/persist.rs", [4, 3, 7]),
