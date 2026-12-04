@@ -235,6 +235,11 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(npm[0]["directory"], "/site/tools")
         self.assertEqual(npm[0]["schedule"]["interval"], "weekly")
 
+    def test_dependabot_waits_a_week_before_proposing_a_release(self):
+        # A compromised release is usually pulled within days; zizmor asks for seven.
+        for entry in yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]:
+            self.assertGreaterEqual(entry["cooldown"]["default-days"], 7, entry["package-ecosystem"])
+
     def test_latest_promotion_is_serialized_across_tags_and_never_implicit(self):
         jobs = workflow("release.yml")["jobs"]
         publish = jobs["publish-release"]

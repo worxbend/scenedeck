@@ -113,6 +113,11 @@ if the two differ or a workflow names a version itself. The dependency job
 builds cargo-audit and cargo-deny once per runner, toolchain and scanner
 version, then restores them from the Actions cache.
 
+Dependabot proposes a new action, crate or npm release only once it is seven
+days old (`cooldown` in `.github/dependabot.yml`), so a compromised release
+pulled within the week never reaches a pull request. Security updates do not
+wait.
+
 Native visual verification is a separate gate: inspect actual screenshots and
 record gaps, rather than treating a passing build as layout evidence. See the
 [manual test plan](manual-test-plan.md).
