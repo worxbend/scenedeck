@@ -89,7 +89,7 @@ Application orchestration.
 - `command.rs`: user and UI commands.
 - `event.rs`: events sent back to GTK.
 - `state.rs`: UI-facing app state and its pure transitions (output events,
-  command intent, connection and scene-inventory updates).
+  command intent, connection updates).
   `state/tests/` (tests only) holds its tests, one file per state slice
   (`outputs`, `health`, `connection`, `topology`, `workspace`, `telemetry`,
   `audio`). `fixtures.rs` holds the helpers the other `state` child modules'
@@ -100,6 +100,8 @@ Application orchestration.
   command palette derive from.
 - `state/action_context.rs`: `AppState::resolution_context`, the domain view
   of live state at the caller's `now` that operator actions resolve against.
+- `state/scene_inventory.rs`: `AppState::apply_scene_inventory`, the scene
+  list OBS reported for the bound collection and the Previous scene it keeps.
 - `state/mixer.rs`: Mixer audio view model — request fencing, visibility and
   inspection snapshots. `state/mixer/tests.rs` (tests only) holds its tests.
 - `app_controller.rs`: top-level command routing and small per-command task

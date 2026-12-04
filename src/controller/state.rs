@@ -28,6 +28,7 @@ mod bookmarks;
 mod mixer;
 mod page;
 mod report_history;
+mod scene_inventory;
 mod session_reports;
 mod show_registry;
 
@@ -61,17 +62,6 @@ pub enum ActiveAudioStatus {
     Loading,
     Ready,
     Failed(MixerAudioError),
-}
-
-fn previous_scene_for_inventory_update(
-    old_current: Option<&str>,
-    old_previous: Option<&str>,
-    new_current: Option<&str>,
-) -> Option<SceneName> {
-    match (old_current, new_current) {
-        (Some(old), Some(new)) if old != new => Some(old.into()),
-        _ => old_previous.map(SceneName::from),
-    }
 }
 
 /// Start the output clock on the first active observation; clear it on stop.
@@ -650,20 +640,6 @@ impl AppState {
         self.record_status = OutputStatus::new(false, OutputRunState::Unknown);
         self.begin_report(now);
         self.obs_status.clone()
-    }
-
-    /// Keep Previous across same-scene readbacks; a Program change also
-    /// invalidates the active-scene audio list.
-    pub fn apply_scene_inventory(&mut self, mut inventory: SceneInventory) {
-        inventory.previous_id = previous_scene_for_inventory_update(
-            self.scene_inventory.current_id.as_deref(),
-            self.scene_inventory.previous_id.as_deref(),
-            inventory.current_id.as_deref(),
-        );
-        if self.scene_inventory.current_id != inventory.current_id {
-            self.invalidate_active_audio();
-        }
-        self.scene_inventory = inventory;
     }
 
     pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ScopeBinding {

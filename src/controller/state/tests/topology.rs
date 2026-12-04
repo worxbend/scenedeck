@@ -2,9 +2,8 @@
 
 use super::fixtures::{app_state, input};
 use crate::controller::event::AppEvent;
-use crate::controller::state::{
-    previous_scene_for_inventory_update, ActiveAudioStatus, TopologyStatus,
-};
+use crate::controller::state::scene_inventory::previous_scene_for_inventory_update;
+use crate::controller::state::{ActiveAudioStatus, TopologyStatus};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::program::scene::SceneInventory;
