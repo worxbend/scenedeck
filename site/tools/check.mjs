@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { sha256 } from './generation.mjs'
 import { renderFontCSS } from './fonts.mjs'
-import { normalizeRelease } from '../scripts/release/model.js'
+import { RELEASE_API, normalizeRelease } from '../scripts/release/model.js'
 import { renderReleaseHTML } from '../scripts/release/html.js'
 
 const SITE = fileURLToPath(new URL('../', import.meta.url))
@@ -64,6 +65,23 @@ for (const [scheme, selector] of [['light', ':root'], ['dark', ':root\\[data-the
     `${scheme} theme-color differs from --md-surface ${surface}`)
 }
 
+// A meta policy covers only markup after it, and an inline script whose hash
+// is missing from script-src silently stops running.
+const policies = [...html.matchAll(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/g)]
+assert.equal(policies.length, 1, 'expected exactly one Content-Security-Policy meta')
+const directives = new Map(policies[0][1].split(';').map(part => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]))
+const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+assert.ok(policies[0].index < scriptTags[0].index, 'Content-Security-Policy meta must precede every script')
+const inlineHashes = scriptTags.filter(([, attributes]) => !/\bsrc=|type="application\/ld\+json"/.test(attributes))
+  .map(([, , body]) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`)
+const scriptSources = directives.get('script-src') ?? []
+const isHash = source => source.startsWith("'sha256-")
+assert.deepEqual(scriptSources.filter(isHash).sort(), inlineHashes.sort(), 'script-src hashes differ from the inline scripts')
+// Anything beyond 'self' and those hashes (eval, inline, data:, a host) widens the policy.
+assert.deepEqual(scriptSources.filter(source => !isHash(source)), ["'self'"], "script-src allows more than 'self' and the inline script hashes")
+assert.deepEqual(directives.get('object-src'), ["'none'"], "object-src must be 'none'")
+assert.ok(directives.get('connect-src')?.includes(new URL(RELEASE_API).origin), 'connect-src blocks the release refresh')
+
 const release = normalizeRelease(JSON.parse(await readFile(join(SITE, 'release.json'), 'utf8')))
 assert.equal(renderReleaseHTML(html, release), html, 'authored HTML differs from the reviewed release inventory')
 assert.ok(!html.includes('/latest/download/'), 'mutable fallback download')
@@ -84,4 +102,4 @@ for (const source of [...fontManifest.faces, ...fontManifest.licenses]) {
   const path = join(SITE, 'fonts', source.file.endsWith('.txt') ? 'licenses' : '', source.file)
   assert.equal(sha256(await readFile(path)), source.sha256)
 }
-console.log(`Passed: ${scripts.length} JS syntax checks, local HTML/module references, theme-color surfaces, release fallback, vendor exports/hashes/licenses, six font subsets/OFL hashes, exact manifest-derived font CSS${build === undefined ? '' : `, deployment cache stamps (${build})`}`)
+console.log(`Passed: ${scripts.length} JS syntax checks, local HTML/module references, theme-color surfaces, Content-Security-Policy script hashes, release fallback, vendor exports/hashes/licenses, six font subsets/OFL hashes, exact manifest-derived font CSS${build === undefined ? '' : `, deployment cache stamps (${build})`}`)

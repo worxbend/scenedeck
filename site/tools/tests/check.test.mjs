@@ -43,6 +43,28 @@ test('static checker rejects a theme-color that drifts from the surface token', 
   })
 })
 
+test('static checker rejects an inline script the policy hash no longer allows', async () => {
+  await withSite(async siteDir => {
+    const path = join(siteDir, 'index.html')
+    const html = await readFile(path, 'utf8')
+    await writeFile(path, html.replace('var stored = localStorage', 'var stored = window.localStorage'))
+    const result = check(siteDir)
+    assert.notEqual(result.status, 0, result.stdout + result.stderr)
+    assert.match(result.stderr, /script-src hashes differ from the inline scripts/)
+  })
+})
+
+test('static checker rejects a policy that allows eval in scripts', async () => {
+  await withSite(async siteDir => {
+    const path = join(siteDir, 'index.html')
+    const html = await readFile(path, 'utf8')
+    await writeFile(path, html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'"))
+    const result = check(siteDir)
+    assert.notEqual(result.status, 0, result.stdout + result.stderr)
+    assert.match(result.stderr, /script-src allows more than 'self' and the inline script hashes/)
+  })
+})
+
 test('static checker rejects a release marker that names no known asset', async () => {
   await withSite(async siteDir => {
     const path = join(siteDir, 'index.html')

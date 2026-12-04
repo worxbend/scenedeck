@@ -71,7 +71,10 @@ Do not run two generators for the same output directory concurrently.
 Never hand-edit `vendor/` or `fonts/`. Commit the generated sets and provenance
 together with their reviewed source/lock changes. `check.mjs` verifies syntax,
 local references/IDs/ARIA, `theme-color` metas against the `--md-surface`
-tokens, fallback inventory, vendor exports/digests/notices,
+tokens, the Content-Security-Policy meta (it precedes every script, its
+`script-src` holds only `'self'` and hashes that match the inline scripts
+exactly, so it allows neither inline code nor eval, `object-src` is `'none'`,
+and `connect-src` admits the release API), fallback inventory, vendor exports/digests/notices,
 font bytes/OFL digests, and exact manifest-derived font CSS (families, subsets,
 weights, ranges and URLs). Node tests execute the actual demo/scheduler callbacks
 with deterministic DOM/timer boundaries; they are not browser rendering tests.

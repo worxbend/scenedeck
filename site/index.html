@@ -3,6 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Pages cannot send headers, so the policy lives here and covers only what
+         follows it. The hash is the pre-paint theme script below; check.mjs
+         fails when they drift. Styles keep 'unsafe-inline' for the style
+         attributes in this markup and the demo templates. frame-ancestors has
+         no effect in a meta policy. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-FmFl8cAmVwuBr1zBM+BgDEeT8EZy5iTbPsq9qRwGYWM='; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
     <title>SceneDeck — a native Linux control surface for OBS Studio</title>
     <meta
       name="description"
