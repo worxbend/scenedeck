@@ -129,3 +129,33 @@ fn concurrent_writers_receive_distinct_temporary_paths() {
 
     assert_ne!(temp_path(path), temp_path(path));
 }
+
+#[test]
+fn a_taken_temporary_name_is_skipped_for_the_next_candidate() {
+    let dir = temp_dir("skip-taken");
+    let taken = dir.join("config.json.new-1-1");
+    let unused = dir.join("config.json.new-1-2");
+    std::fs::write(&taken, b"another writer").unwrap();
+
+    let (temp, _file) = create_first_unused([taken.clone(), unused.clone()]).unwrap();
+
+    assert_eq!(temp, unused);
+    assert_eq!(std::fs::read(&taken).unwrap(), b"another writer");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn temporary_creation_gives_up_after_a_bounded_number_of_taken_names() {
+    let dir = temp_dir("all-taken");
+    let taken = dir.join("config.json.new-1-1");
+    std::fs::write(&taken, b"another writer").unwrap();
+    let mut attempts = 0;
+
+    let error = create_first_unused(std::iter::repeat(taken.clone()).inspect(|_| attempts += 1))
+        .unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(attempts, TEMP_NAME_ATTEMPTS);
+    assert_eq!(std::fs::read(&taken).unwrap(), b"another writer");
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -8,8 +8,14 @@
 use std::fs::{remove_file, rename, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+/// How many taken temporary names a write tries before it gives up. A clash
+/// needs a leftover from an earlier process with the same PID, so running
+/// out means something keeps creating our names, and looping on it would
+/// hang the write lane.
+const TEMP_NAME_ATTEMPTS: usize = 16;
 
 /// Replace `path` with `contents`, or leave the existing file untouched.
 ///
@@ -74,7 +80,7 @@ pub(crate) fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
 /// The suffix keeps it out of the way of any real file: the loaders look for
 /// exact names (`config.json`, `registry.json`), so a leftover `.new-*` from a
 /// killed process is ignored rather than read.
-fn temp_path(path: &Path) -> std::path::PathBuf {
+fn temp_path(path: &Path) -> PathBuf {
     static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
     let mut name = path.file_name().unwrap_or_default().to_os_string();
@@ -90,9 +96,16 @@ fn temp_path(path: &Path) -> std::path::PathBuf {
 ///
 /// The process ID and monotonic counter make collisions unusual; `create_new`
 /// makes them harmless when a stale temporary from a reused PID is present.
-fn create_temp_file(path: &Path) -> io::Result<(std::path::PathBuf, File)> {
-    loop {
-        let temp = temp_path(path);
+fn create_temp_file(path: &Path) -> io::Result<(PathBuf, File)> {
+    create_first_unused(std::iter::repeat_with(|| temp_path(path)))
+}
+
+/// Create the first of `candidates` that does not exist yet, trying at most
+/// [`TEMP_NAME_ATTEMPTS`] of them.
+fn create_first_unused(
+    candidates: impl IntoIterator<Item = PathBuf>,
+) -> io::Result<(PathBuf, File)> {
+    for temp in candidates.into_iter().take(TEMP_NAME_ATTEMPTS) {
         match OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -104,6 +117,10 @@ fn create_temp_file(path: &Path) -> io::Result<(std::path::PathBuf, File)> {
             Err(error) => return Err(error),
         }
     }
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        format!("{TEMP_NAME_ATTEMPTS} temporary file names in a row were already taken"),
+    ))
 }
 
 #[cfg(test)]

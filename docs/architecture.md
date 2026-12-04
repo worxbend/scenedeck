@@ -353,7 +353,8 @@ collection. Config and registry writes use separate FIFO
 worker lanes, so a slow older snapshot cannot finish after and overwrite a
 newer snapshot. Each atomic replacement also uses a unique, exclusively
 created sibling temporary file, allowing concurrent writers without temp-file
-collisions. Replaceable Config snapshots coalesce within each FIFO segment to
+collisions; a write that finds 16 such names taken in a row fails instead of
+looping. Replaceable Config snapshots coalesce within each FIFO segment to
 one executing write and one pending snapshot; explicit jobs and completion
 callbacks remain ordering barriers. Admission is synchronous, so Close/Quit
 includes accepted edits even before a worker starts. Registry writes retain
