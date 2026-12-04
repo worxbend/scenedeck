@@ -22,6 +22,9 @@ use crate::obs::event::ObsEvent;
 
 mod capabilities;
 
+#[cfg(test)]
+mod event_tests;
+
 /// Convert OBS version metadata into domain connection info.
 pub(super) fn map_version(v: &Version) -> ConnectionInfo {
     ConnectionInfo {

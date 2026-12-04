@@ -357,6 +357,8 @@ OBS WebSocket integration.
   allowlist of text source kinds the adapter may edit.
   `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
   keeps the advertised ones; requests no control checks are dropped.
+  `mapper/event_tests.rs` (tests only) decodes one wire frame for every
+  event `map_event` names and asserts the `ObsEvent` it becomes.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio
   reads, source and graph traversal, operator property reads, and request
   admission. Each keeps its mock-wire tests in `<module>/tests.rs`
