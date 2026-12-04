@@ -251,6 +251,24 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(steps[stamp]["env"], {"GH_TOKEN": "${{ github.token }}"})
         self.assertIn("process.env.GH_TOKEN", (ROOT / "site/tools/stamp-release.mjs").read_text())
 
+    def test_pages_artifact_strips_existing_build_sources_and_metafiles(self):
+        runs = [step.get("run", "") for step in workflow("pages.yml")["jobs"]["build"]["steps"]]
+        strip = next(run for run in runs if run.startswith("rm -rf site/tools"))
+        paths = strip.split()[2:]
+        # site/tools holds node_modules; the metafiles are 770 KB of esbuild inputs.
+        for required in ["site/tools", "site/vendor/*.meta.json"]:
+            self.assertIn(required, paths)
+        # rm -rf ignores a missing path, so a stale entry would strip nothing silently.
+        stripped = []
+        for path in paths:
+            matches = list(ROOT.glob(path))
+            self.assertTrue(matches, f"strip names a missing path: {path}")
+            stripped += matches
+        # The deployed renderers must keep their licence notices.
+        for notice in [ROOT / "site/vendor/licenses", ROOT / "site/vendor/three.min.js.LEGAL.txt"]:
+            self.assertTrue(notice.exists(), notice)
+            self.assertFalse(any(gone == notice or gone in notice.parents for gone in stripped), notice)
+
     def test_dependabot_monitors_site_tools_and_composite_actions(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
         actions = next(entry for entry in config["updates"] if entry["package-ecosystem"] == "github-actions")

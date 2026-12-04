@@ -2,7 +2,8 @@
 
 Source of <https://worxbend.github.io/scenedeck/>. Plain HTML, CSS and browser
 ES modules; no framework or deploy-time bundling. Pages publishes this directory
-after release/cache stamping and removal of `tools/` and the READMEs.
+after release/cache stamping and removal of `tools/` (with its `node_modules`),
+the READMEs and the esbuild metafiles `vendor/*.meta.json`.
 
 ## Layout
 
@@ -12,7 +13,7 @@ after release/cache stamping and removal of `tools/` and the READMEs.
 | `styles/` | Tokens, base styles, components and sections. |
 | `scripts/` | Browser ES modules; entry point `main.js`. [`scripts/README.md`](scripts/README.md) maps each module and the window events they exchange. |
 | `release.json` | Reviewed published asset inventory matching the authored HTML. |
-| `vendor/` | Generated tree-shaken renderers, linked legal comments, licenses, metafiles and provenance. |
+| `vendor/` | Generated tree-shaken renderers, linked legal comments, licenses, metafiles (reviewed in git, not deployed) and provenance. |
 | `fonts/` | Generated Unbounded, Onest and JetBrains Mono latin/latin-ext variable WOFF2, CSS, OFL notices and provenance. |
 | `tools/` | Locked generator toolchain, font source inventory, tests and deployment stamping. Never deployed. |
 

@@ -57,8 +57,10 @@ jobs:
         run: site/tools/stamp-release.sh
       - name: Validate deployment cache stamps against checked-out source
         run: node site/tools/check.mjs --build "$(git rev-parse HEAD)"
+      # tools/ holds node_modules (esbuild included); the esbuild metafiles are
+      # build-input inventories no visitor needs. Licence notices stay.
       - name: Strip build sources from the artifact
-        run: rm -rf site/tools site/README.md site/scripts/README.md site/package.json site/package-lock.json
+        run: rm -rf site/tools site/README.md site/scripts/README.md site/vendor/*.meta.json
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
