@@ -37,10 +37,13 @@ node site/tools/check.mjs
 ```
 
 `vendor.mjs` works offline after `npm ci`. Extend its `ENTRIES` export list before
-importing another renderer symbol. It retains legal comments in linked
+importing another renderer symbol. The pixi bundle also imports
+`pixi.js/unsafe-eval`, which replaces pixi's `new Function` code generation, so
+the page's Content-Security-Policy needs no `'unsafe-eval'`; without it the
+traffic layer fails to start under the policy. It retains legal comments in linked
 `*.LEGAL.txt` files and copies the copyright/license notices of every package
 contributing output. `vendor/provenance.json` records versions, lock digest,
-package integrity, exports and generated output/notice digests; `*.meta.json`
+package integrity, side-effect imports, exports and generated output/notice digests; `*.meta.json`
 records esbuild's inputs and output contributions. The npm tarball for
 `@pixi/colord` omits its license file: `tools/licenses/` retains the upstream
 notice from that package's exact gitHead, with its URL and digest recorded by

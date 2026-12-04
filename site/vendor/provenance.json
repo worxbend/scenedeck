@@ -8,6 +8,7 @@
     "three.min.js": {
       "package": "three",
       "version": "0.186.1",
+      "sideEffectImports": [],
       "exports": [
         "WebGLRenderer",
         "Scene",
@@ -27,6 +28,9 @@
     "pixi.min.js": {
       "package": "pixi.js",
       "version": "8.22.0",
+      "sideEffectImports": [
+        "pixi.js/unsafe-eval"
+      ],
       "exports": [
         "WebGLRenderer",
         "Container",
@@ -36,9 +40,9 @@
         "Rectangle",
         "Ticker"
       ],
-      "sha256": "a779c76d4b4d1063beeabf975001e589edb2473b7d5a24ee1e922447a0c43d6c",
-      "bytes": 391764,
-      "gzipBytes": 111238
+      "sha256": "348b1a7b1b6df93aeb9f61b1a4f177ba3fbb08213f345e12c379cd09ef8b35a4",
+      "bytes": 403964,
+      "gzipBytes": 113262
     }
   },
   "packages": {

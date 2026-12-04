@@ -18,16 +18,24 @@ const lock = JSON.parse(lockBytes)
 if (esbuildVersion !== lock.packages['node_modules/esbuild'].version) throw new Error('esbuild differs from the lock; run npm ci --ignore-scripts')
 
 // Extend this exact surface before importing a new renderer symbol.
+// pixi.js compiles its uniform, UBO, shader and particle sync code with
+// `new Function`; its unsafe-eval module swaps in eval-free versions, so the
+// page's Content-Security-Policy never needs 'unsafe-eval'.
 const ENTRIES = {
-  'three.min.js': { pkg: 'three', exports: [
+  'three.min.js': { pkg: 'three', sideEffectImports: [], exports: [
     'WebGLRenderer', 'Scene', 'OrthographicCamera', 'PlaneGeometry',
     'InstancedBufferGeometry', 'InstancedBufferAttribute', 'ShaderMaterial',
     'Mesh', 'Color', 'SRGBColorSpace',
   ] },
-  'pixi.min.js': { pkg: 'pixi.js', exports: [
+  'pixi.min.js': { pkg: 'pixi.js', sideEffectImports: ['pixi.js/unsafe-eval'], exports: [
     'WebGLRenderer', 'Container', 'Texture', 'ParticleContainer', 'Particle', 'Rectangle', 'Ticker',
   ] },
 }
+
+const entrySource = entry => [
+  ...entry.sideEffectImports.map(specifier => `import '${specifier}'`),
+  `export { ${entry.exports.join(', ')} } from '${entry.pkg}'`,
+].join('\n')
 
 async function packageNotice(name) {
   const root = join(TOOLS, 'node_modules', name)
@@ -58,7 +66,7 @@ await replaceDirectory(OUT, async staged => {
     const version = lock.packages[`node_modules/${entry.pkg}`].version
     const built = await build({
       absWorkingDir: TOOLS,
-      stdin: { contents: `export { ${entry.exports.join(', ')} } from '${entry.pkg}'`, resolveDir: TOOLS, sourcefile: `entry-${filename}` },
+      stdin: { contents: entrySource(entry), resolveDir: TOOLS, sourcefile: `entry-${filename}` },
       outfile: filename, write: false, bundle: true, format: 'esm',
       minify: true, treeShaking: true, legalComments: 'linked', metafile: true,
       charset: 'utf8', target: 'es2022',
@@ -67,7 +75,7 @@ await replaceDirectory(OUT, async staged => {
     for (const file of built.outputFiles) await writeFile(join(staged, basename(file.path)), file.contents)
     await writeFile(join(staged, `${filename}.meta.json`), JSON.stringify(built.metafile, null, 2) + '\n')
     const code = built.outputFiles.find(file => file.path.endsWith(filename)).contents
-    provenance.bundles[filename] = { package: entry.pkg, version, exports: entry.exports, sha256: sha256(code), bytes: code.length, gzipBytes: gzipSync(code).length }
+    provenance.bundles[filename] = { package: entry.pkg, version, sideEffectImports: entry.sideEffectImports, exports: entry.exports, sha256: sha256(code), bytes: code.length, gzipBytes: gzipSync(code).length }
     const inputs = Object.values(built.metafile.outputs).flatMap(output => Object.entries(output.inputs).filter(([, input]) => input.bytesInOutput > 0).map(([path]) => path))
     const names = [...new Set(inputs.map(path => path.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort()
     for (const name of names) {
