@@ -34,7 +34,11 @@ const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
 function hasWebGL() {
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    // The probe only asks the question. Release its context now instead of
+    // holding a third one beside the real renderers until garbage collection.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return Boolean(gl);
   } catch (e) {
     return false;
   }
@@ -128,6 +132,7 @@ export function driveBackground(layers, shared) {
   let raf = 0;
   let last = 0;
   let running = false;
+  const drawable = trackContexts(layers);
 
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
@@ -145,7 +150,7 @@ export function driveBackground(layers, shared) {
 
     shared.burstEnergy = shared.burst.step(dt);
 
-    for (const layer of layers) layer.render(dt);
+    for (const layer of drawable) layer.render(dt);
   };
 
   const start = () => {
@@ -162,7 +167,7 @@ export function driveBackground(layers, shared) {
   };
 
   const paint = () => {
-    if (!document.hidden) layers.forEach((layer) => layer.render(0));
+    if (!document.hidden) drawable.forEach((layer) => layer.render(0));
   };
   watchActivity({ requireFocus: true, change: (active) => {
     layers.forEach((layer) => layer.activity?.(active));
@@ -189,6 +194,26 @@ export function driveBackground(layers, shared) {
 
   paint();
   layers.forEach((layer) => layer.canvas.setAttribute("data-live", ""));
+}
+
+/** three.js and pixi each restore their own GPU state after a WebGL context
+ *  loss. Until that happens the stale canvas fades out, so the CSS fallback
+ *  shows through, and the driver spends no frames on a layer that cannot draw.
+ *  Returns the live set of layers that can draw. */
+function trackContexts(layers) {
+  const drawable = new Set(layers);
+  for (const layer of layers) {
+    layer.canvas.addEventListener("webglcontextlost", () => {
+      drawable.delete(layer);
+      layer.canvas.removeAttribute("data-live");
+    });
+    layer.canvas.addEventListener("webglcontextrestored", () => {
+      drawable.add(layer);
+      layer.canvas.setAttribute("data-live", "");
+      if (!document.hidden) layer.render(0);
+    });
+  }
+  return drawable;
 }
 
 function debounce(fn, ms) {

@@ -38,12 +38,12 @@ async function withTrafficLayer(reduced, run) {
   })
   const palette = new Map([['--mesh-edge','#112233'],['--mesh-node','#445566'],['--inst-ok','#778899'],['--packet-alpha','0.28']])
   globalThis.getComputedStyle = () => ({ getPropertyValue: key => palette.get(key) || '' })
-  const canvas = { setAttribute() {} }
+  const canvas = Object.assign(new Events(), { setAttribute() {} })
   const toggle = Object.assign(new Events(), { setAttribute() {} })
   globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true,
     documentElement: { dataset: { theme: 'light' }, style: { setProperty() {} } },
     getElementById: id => id === 'theme-toggle' ? toggle : canvas,
-    createElement: () => ({ getContext: type => type === '2d' ? { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} } : {} }),
+    createElement: () => ({ getContext: type => type === '2d' ? { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} } : { getExtension: () => null } }),
   })
   const system = Object.assign(new Events(), { matches: false })
   globalThis.window = Object.assign(new Events(), { innerWidth: 600, innerHeight: 800,

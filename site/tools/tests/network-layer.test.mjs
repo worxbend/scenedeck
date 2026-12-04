@@ -164,3 +164,9 @@ test('network buffers hold the unmoved pixel layout with each layer rate', async
     assert.equal(edgeMesh.geometry.instanceCount, mesh.edges.length)
   })
 })
+
+test('the WebGL capability probe releases its context', async () => {
+  await withNetworkLayer(async ({ state }) => {
+    assert.equal(state.probesReleased, 1)
+  })
+})

@@ -84,7 +84,10 @@ first build and resize; pointer and scroll parallax reach its vertex shader as
 one `parallaxShift()` uniform per frame. There is no cylinder, GOP ring or
 `wire.js`. Viewport/device tiers bound node/packet
 counts; small screens omit the three.js network. WebGL failure leaves the CSS
-fallback visible. Renderers and CSS composition retain the current design.
+fallback visible. The capability probe releases its context at once. On a
+WebGL context loss the affected canvas fades out over the CSS fallback and
+skips frames; both renderers restore their own GPU state, and the layer
+repaints when the browser restores the context. Renderers and CSS composition retain the current design.
 
 Decorative intervals run only while their element intersects, the document is
 visible and reduced motion is off. Retained intersection state lets a hidden

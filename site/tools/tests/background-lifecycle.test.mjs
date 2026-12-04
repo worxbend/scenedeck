@@ -15,7 +15,7 @@ test('background starts static, follows live motion changes, pauses hidden/blurr
   globalThis.cancelAnimationFrame = id => raf.delete(id)
   let paints = 0
   const activity = []
-  const layer = { render: () => paints++, activity: active => activity.push(active), canvas: { setAttribute() {} } }
+  const layer = { render: () => paints++, activity: active => activity.push(active), canvas: Object.assign(new Events(), { setAttribute() {} }) }
   const { driveBackground } = await import('../../scripts/background.js')
   assert.equal(typeof driveBackground, 'function')
   driveBackground([layer], { config: {}, burst: { step: () => 0 } })
