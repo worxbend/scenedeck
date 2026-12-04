@@ -6,11 +6,17 @@
 //! the file on disk is still replaceable and the atomic replacement after it.
 //! The data file itself cannot carry the lock: `atomic::write` renames a new
 //! inode over it, so a lock on the old inode would guard nothing.
+//!
+//! Holding the lock is also what makes it safe to clear the store's
+//! temporaries a killed writer left behind, so taking it does that too.
 
 use std::fs::{DirBuilder, File, OpenOptions, TryLockError};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use crate::storage::atomic;
 
 /// Held for one transaction; dropping it releases the lock.
 #[must_use = "the store is only locked while this guard lives"]
@@ -32,6 +38,8 @@ struct StoreBusy {
 /// [`is_busy`]): a save must never block its lane on another app process.
 /// The lock file is opened without following a symlink and must be a regular
 /// file, so a planted FIFO or link cannot stall or redirect the open.
+/// Once held, it removes the store's abandoned temporaries (see
+/// [`atomic::remove_abandoned_temporaries`]); a refused lock removes nothing.
 pub(crate) fn lock_store(data_path: &Path) -> io::Result<StoreLock> {
     if let Some(parent) = data_path.parent() {
         DirBuilder::new()
@@ -55,7 +63,10 @@ pub(crate) fn lock_store(data_path: &Path) -> io::Result<StoreLock> {
         ));
     }
     match file.try_lock() {
-        Ok(()) => Ok(StoreLock { _file: file }),
+        Ok(()) => {
+            atomic::remove_abandoned_temporaries(data_path, SystemTime::now());
+            Ok(StoreLock { _file: file })
+        }
         Err(TryLockError::WouldBlock) => Err(io::Error::new(
             io::ErrorKind::ResourceBusy,
             StoreBusy { lock },
@@ -129,6 +140,41 @@ mod tests {
             assert!(!is_busy(&refused), "{refused}");
         }
         assert!(!dir.path().join("elsewhere").exists());
+    }
+
+    /// A temporary from a writer killed long ago, beside `data`.
+    fn abandoned_temporary(data: &Path) -> PathBuf {
+        let mut name = data.file_name().unwrap().to_os_string();
+        name.push(".new-42-7");
+        let temp = data.with_file_name(name);
+        File::create(&temp)
+            .unwrap()
+            .set_modified(std::time::UNIX_EPOCH)
+            .unwrap();
+        temp
+    }
+
+    #[test]
+    fn taking_the_lock_removes_the_stores_abandoned_temporaries() {
+        let dir = TempDir::new("lock-sweep");
+        let data = dir.path().join("bookmarks.json");
+        let temp = abandoned_temporary(&data);
+
+        let _held = lock_store(&data).unwrap();
+
+        assert!(!temp.exists());
+    }
+
+    #[test]
+    fn a_refused_lock_leaves_abandoned_temporaries_alone() {
+        let dir = TempDir::new("lock-sweep-busy");
+        let data = dir.path().join("bookmarks.json");
+        let _other_process = lock_store(&data).unwrap();
+        let temp = abandoned_temporary(&data);
+
+        assert!(lock_store(&data).is_err());
+
+        assert!(temp.exists());
     }
 
     #[test]

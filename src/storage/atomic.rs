@@ -5,17 +5,26 @@
 //! between "the last setting did not stick" and "the file no longer parses and
 //! every setting is gone".
 
-use std::fs::{remove_file, rename, DirBuilder, File, OpenOptions};
+use std::ffi::OsStr;
+use std::fs::{remove_file, rename, DirBuilder, DirEntry, File, OpenOptions};
 use std::io::{self, Write};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime};
 
 /// How many taken temporary names a write tries before it gives up. A clash
 /// needs a leftover from an earlier process with the same PID, so running
 /// out means something keeps creating our names, and looping on it would
 /// hang the write lane.
 const TEMP_NAME_ATTEMPTS: usize = 16;
+
+/// Separates the target's file name from a temporary's PID and counter.
+const TEMP_MARKER: &str = ".new-";
+
+/// How old a store's temporary must be before a locked write removes it.
+const ABANDONED_AFTER: Duration = Duration::from_secs(60 * 60);
 
 /// Replace `path` with `contents`, or leave the existing file untouched.
 ///
@@ -82,13 +91,14 @@ pub(crate) fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
 ///
 /// The suffix keeps it out of the way of any real file: the loaders look for
 /// exact names (`config.json`, `registry.json`), so a leftover `.new-*` from a
-/// killed process is ignored rather than read.
+/// killed process is ignored rather than read, until the store's next locked
+/// write removes it (see [`remove_abandoned_temporaries`]).
 fn temp_path(path: &Path) -> PathBuf {
     static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(format!(
-        ".new-{}-{}",
+        "{TEMP_MARKER}{}-{}",
         std::process::id(),
         NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
     ));
@@ -124,6 +134,68 @@ fn create_first_unused(
         io::ErrorKind::AlreadyExists,
         format!("{TEMP_NAME_ATTEMPTS} temporary file names in a row were already taken"),
     ))
+}
+
+/// Remove the temporaries a killed writer left beside the store at `path`.
+///
+/// Call it only while holding the store's lock: then no other store write is
+/// between creating its temporary and renaming it. Only regular files named
+/// exactly `<file>.new-<pid>-<n>` and untouched for [`ABANDONED_AFTER`] go,
+/// so even a write that took no lock, which lasts milliseconds, is spared.
+/// Exports take no lock and never call this.
+///
+/// Best-effort: a leftover that stays is ignored by the loaders, so a failure
+/// here, or an entry it cannot read, is logged or skipped and never fails the
+/// transaction that holds the lock. The next locked write looks again.
+pub(crate) fn remove_abandoned_temporaries(path: &Path, now: SystemTime) {
+    let (Some(dir), Some(file_name)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) => {
+            tracing::debug!(%error, dir = %dir.display(), "could not list stale temporaries");
+            return;
+        }
+    };
+    for entry in entries.flatten() {
+        if is_temp_name_of(file_name, &entry.file_name()) && is_abandoned(&entry, now) {
+            if let Err(error) = remove_file(entry.path()) {
+                let temp = entry.path();
+                tracing::debug!(%error, temp = %temp.display(), "could not remove a stale temporary");
+            }
+        }
+    }
+}
+
+/// Whether `candidate` has the shape [`temp_path`] gives `file_name`.
+fn is_temp_name_of(file_name: &OsStr, candidate: &OsStr) -> bool {
+    let Some(suffix) = candidate
+        .as_bytes()
+        .strip_prefix(file_name.as_bytes())
+        .and_then(|rest| rest.strip_prefix(TEMP_MARKER.as_bytes()))
+    else {
+        return false;
+    };
+    let is_number = |part: &[u8]| !part.is_empty() && part.iter().all(u8::is_ascii_digit);
+    let mut parts = suffix.split(|&byte| byte == b'-');
+    matches!(
+        (parts.next(), parts.next(), parts.next()),
+        (Some(pid), Some(counter), None) if is_number(pid) && is_number(counter)
+    )
+}
+
+/// A regular file, not a link, last written at least [`ABANDONED_AFTER`]
+/// before `now`. A modification time ahead of `now` counts as fresh.
+fn is_abandoned(entry: &DirEntry, now: SystemTime) -> bool {
+    // DirEntry::metadata does not follow a symlink.
+    entry.metadata().is_ok_and(|metadata| {
+        metadata.is_file()
+            && metadata.modified().is_ok_and(|modified| {
+                now.duration_since(modified)
+                    .is_ok_and(|age| age >= ABANDONED_AFTER)
+            })
+    })
 }
 
 #[cfg(test)]

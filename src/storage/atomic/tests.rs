@@ -159,3 +159,71 @@ fn temporary_creation_gives_up_after_a_bounded_number_of_taken_names() {
     assert_eq!(std::fs::read(&taken).unwrap(), b"another writer");
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn only_this_stores_abandoned_temporaries_are_removed() {
+    let dir = temp_dir("abandoned");
+    let path = dir.join("config.json");
+    let later = SystemTime::now() + 2 * ABANDONED_AFTER;
+    let regular = |name: &str| {
+        std::fs::write(dir.join(name), b"leftover").unwrap();
+    };
+    regular("config.json");
+    regular("config.json.new-12-3");
+    regular("config.json.new-12-4");
+    std::fs::File::options()
+        .write(true)
+        .open(dir.join("config.json.new-12-4"))
+        .unwrap()
+        .set_modified(later - ABANDONED_AFTER / 2)
+        .unwrap();
+    for other in [
+        "bookmarks.json.new-1-1",
+        "config.json.new-12",
+        "config.json.new-12-x",
+        "config.json.new-1-2-3",
+        "config.json.new--3",
+        "xconfig.json.new-1-1",
+    ] {
+        regular(other);
+    }
+    create_dir_all(dir.join("config.json.new-5-6")).unwrap();
+    std::os::unix::fs::symlink(dir.join("config.json"), dir.join("config.json.new-7-8")).unwrap();
+
+    remove_abandoned_temporaries(&path, later);
+
+    let mut kept: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    kept.sort();
+    assert_eq!(
+        kept,
+        [
+            "bookmarks.json.new-1-1",
+            "config.json",
+            "config.json.new--3",
+            "config.json.new-1-2-3",
+            "config.json.new-12",
+            "config.json.new-12-4",
+            "config.json.new-12-x",
+            "config.json.new-5-6",
+            "config.json.new-7-8",
+            "xconfig.json.new-1-1",
+        ]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_sweep_recognises_the_names_this_writer_creates() {
+    let dir = temp_dir("sweep-own-names");
+    let path = dir.join("registry.json");
+    let (temp, _file) = create_temp_file(&path).unwrap();
+    let later = SystemTime::now() + 2 * ABANDONED_AFTER;
+
+    remove_abandoned_temporaries(&path, later);
+
+    assert!(!temp.exists());
+    std::fs::remove_dir_all(dir).unwrap();
+}

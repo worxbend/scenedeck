@@ -373,7 +373,10 @@ lock), bookmarks and session history. The lock never waits: a held lock fails th
 write with `io::ErrorKind::ResourceBusy`, recognised by `storage::lock::is_busy`
 and rendered by `ui::presenters::save_error`, and the write keeps its normal
 failure evidence and retry. The data file cannot carry the lock, because
-`storage::atomic::write` renames a new inode over it.
+`storage::atomic::write` renames a new inode over it. Taking the lock also
+removes that store's own `<file>.new-<pid>-<n>` temporaries older than an
+hour, which a killed writer left behind. Exports take no lock, so their
+targets are never swept.
 
 Configuration should prefer domain types over raw strings where the value has a
 closed set of valid states. For example, `theme_mode` is stored as the same
