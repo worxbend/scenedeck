@@ -35,7 +35,8 @@ Test-only fitness functions that run with `cargo test`.
   (test-only items excluded). `files.rs` follows `mod` declarations to the
   production files, `cfg.rs` decides which items are test-only,
   `forbidden.rs` and `visitor.rs` find forbidden paths (`self::` and
-  `super::` resolved to `crate::` first), method calls and string literals,
+  `super::` resolved to `crate::` first), method calls (inside macro
+  arguments too) and string literals, optionally only inside named macros,
   and `budget.rs` checks text and forbidden-line ratchets and production line
   counts against exact ceilings.
 - `scanner_tests.rs`: self-tests for the scanner.
@@ -50,7 +51,10 @@ Test-only fitness functions that run with `cargo test`.
   pages off `AppController`, toasts and status pages on their literal helpers,
   and the inventory page off `ColumnView`;
   `state.rs` bans clock reads under `src/controller/state`; `security.rs`
-  keeps the keyring behind the credential store.
+  keeps the keyring behind the credential store, limits `ObsPassword::expose`
+  to the keyring adapter, the OBS handshake and the Settings password field,
+  keeps it out of every formatting and logging macro, lets only `src/storage/`
+  write files and reads file contents only through `storage::small_file`.
 - `fluent.rs`: every `fl!` call names a message in the English catalog and
   passes exactly the variables that message reads, in every locale that
   defines it; every shipped `.ftl` file parses.

@@ -16,10 +16,20 @@ struct BoundaryVisitor<'a> {
     forbidden: &'a [Forbidden<'a>],
     /// The module being walked, as the segments that follow `crate::`.
     module: Vec<String>,
+    /// The names of the macros whose arguments are being walked, outermost
+    /// first.
+    macros: Vec<String>,
     lines: BTreeSet<usize>,
 }
 
-impl BoundaryVisitor<'_> {
+impl<'a> BoundaryVisitor<'a> {
+    /// The rules that apply inside the macros being walked.
+    fn active(&self) -> impl Iterator<Item = Forbidden<'a>> + '_ {
+        self.forbidden
+            .iter()
+            .filter_map(|forbidden| forbidden.at_site(&self.macros))
+    }
+
     /// Rewrite a leading `self::` or `super::` as the `crate::` path it names.
     ///
     /// Any other path is returned unchanged: it is already absolute, or it
@@ -54,31 +64,54 @@ impl BoundaryVisitor<'_> {
                 self.visit_expr(expression);
             }
         } else {
-            // Macro DSLs are not Rust expressions. Recover only paths using
-            // syn's grammar; literals stay opaque and groups retain spans.
-            let scan = |input: ParseStream<'_>| {
-                while !input.is_empty() {
-                    let fork = input.fork();
-                    if let Ok(path) = fork.parse::<syn::Path>() {
-                        input.advance_to(&fork);
-                        self.visit_path(&path);
-                    } else if let proc_macro2::TokenTree::Group(group) = input.parse()? {
-                        self.check_macro_tokens(group.stream());
-                    }
-                }
-                Ok(())
-            };
+            let scan = |input: ParseStream<'_>| self.scan_macro_dsl(input);
             scan.parse2(tokens).expect("token stream can be traversed");
         }
     }
 
+    /// Walk macro tokens that are not Rust. Paths are recovered with syn's
+    /// grammar, and a one-segment path called right after a method dot
+    /// counts as a method call. Literals stay opaque and groups keep their
+    /// spans.
+    fn scan_macro_dsl(&mut self, input: ParseStream<'_>) -> syn::Result<()> {
+        let mut last: Option<proc_macro2::TokenTree> = None;
+        let mut before_last = None;
+        while !input.is_empty() {
+            let fork = input.fork();
+            if let Ok(path) = fork.parse::<syn::Path>() {
+                input.advance_to(&fork);
+                let after_method_dot = last
+                    .as_ref()
+                    .is_some_and(|dot| is_method_dot(before_last.as_ref(), dot));
+                if after_method_dot && path.segments.len() == 1 && input.peek(syn::token::Paren) {
+                    self.check_method(&path.segments[0].ident);
+                }
+                self.visit_path(&path);
+                (last, before_last) = (None, None);
+            } else {
+                let token: proc_macro2::TokenTree = input.parse()?;
+                if let proc_macro2::TokenTree::Group(group) = &token {
+                    self.check_macro_tokens(group.stream());
+                }
+                before_last = last.replace(token);
+            }
+        }
+        Ok(())
+    }
+
     fn check_path(&mut self, segments: &[String], span: proc_macro2::Span) {
-        if self
-            .forbidden
-            .iter()
-            .any(|forbidden| forbidden.matches(segments))
-        {
+        if self.active().any(|forbidden| forbidden.matches(segments)) {
             self.lines.insert(span.start().line);
+        }
+    }
+
+    fn check_method(&mut self, method: &proc_macro2::Ident) {
+        let name = method.to_string();
+        if self
+            .active()
+            .any(|forbidden| forbidden.matches_method(&name))
+        {
+            self.lines.insert(method.span().start().line);
         }
     }
 
@@ -186,14 +219,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
         if test_only(&node.attrs) {
             return;
         }
-        let method = node.method.to_string();
-        if self
-            .forbidden
-            .iter()
-            .any(|forbidden| forbidden.matches_method(&method))
-        {
-            self.lines.insert(node.method.span().start().line);
-        }
+        self.check_method(&node.method);
         visit::visit_expr_method_call(self, node);
     }
 
@@ -225,8 +251,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
     fn visit_lit_str(&mut self, literal: &'ast syn::LitStr) {
         let value = literal.value();
         if self
-            .forbidden
-            .iter()
+            .active()
             .any(|forbidden| forbidden.matches_literal(&value))
         {
             self.lines.insert(literal.span().start().line);
@@ -235,8 +260,27 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
         self.visit_path(&node.path);
+        let name = node
+            .path
+            .segments
+            .last()
+            .map(|segment| segment.ident.to_string())
+            .unwrap_or_default();
+        self.macros.push(name);
         self.check_macro_tokens(node.tokens.clone());
+        self.macros.pop();
     }
+}
+
+/// Whether `token` is the `.` before a method name. The second dot of `..`
+/// is a lone `.` too, so a `.` joined to the `before` token is a range.
+fn is_method_dot(before: Option<&proc_macro2::TokenTree>, token: &proc_macro2::TokenTree) -> bool {
+    let is_dot = |token: &proc_macro2::TokenTree, spacing: proc_macro2::Spacing| {
+        matches!(token, proc_macro2::TokenTree::Punct(punct)
+            if punct.as_char() == '.' && punct.spacing() == spacing)
+    };
+    is_dot(token, proc_macro2::Spacing::Alone)
+        && !before.is_some_and(|before| is_dot(before, proc_macro2::Spacing::Joint))
 }
 
 /// Report the lines of a crate root's `source` that name a forbidden term.
@@ -258,6 +302,7 @@ pub(in crate::architecture_tests) fn source_violations_in(
     let mut visitor = BoundaryVisitor {
         forbidden,
         module: file_module(file),
+        macros: Vec::new(),
         lines: BTreeSet::new(),
     };
     visitor.visit_file(&syntax);

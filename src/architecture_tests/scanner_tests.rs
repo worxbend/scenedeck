@@ -88,6 +88,64 @@ fn explain() { log!("crate::obs::connect()", r#"obws::Client"#); }
 }
 
 #[test]
+fn scanner_sees_method_calls_inside_macros_that_are_not_rust_expressions() {
+    let expose = [Forbidden::MethodCall("expose")];
+    for source in [
+        "fn f(p: &P) { info!(password = %p.expose(), \"connecting\"); }",
+        "fn f(p: &P) { log!(target: \"obs\", p.items.first().expose()); }",
+        "fn f(p: &P) { clone!(#[weak] p, move || p.expose::<str>()); }",
+    ] {
+        assert_eq!(
+            source_violations(source, &expose).len(),
+            1,
+            "scanner missed {source}"
+        );
+    }
+    for source in [
+        "fn f(p: &P) { log!(target: \"obs\", p.expose); }",
+        "fn f(p: &P) { log!(target: \"obs\", expose(p)); }",
+        "fn f(p: &P) { log!(target: \"obs\", 0..expose(p)); }",
+        "fn f() { log!(target: \"obs\", \"p.expose()\"); }",
+    ] {
+        assert!(
+            source_violations(source, &expose).is_empty(),
+            "scanner flagged {source}"
+        );
+    }
+}
+
+#[test]
+fn in_macro_matches_its_term_only_inside_the_named_macros() {
+    let expose_in_format = [Forbidden::InMacro {
+        macros: &["format", "info"],
+        term: &Forbidden::MethodCall("expose"),
+    }];
+    for source in [
+        "fn f(p: &P) -> String { format!(\"{}\", p.expose()) }",
+        "fn f(p: &P) -> String { std::format!(\"{x}\", x = p.expose()) }",
+        "fn f(p: &P) { tracing::info!(password = %p.expose(), \"connecting\"); }",
+        "fn f(p: &P) { info!(\"{}\", vec![p.expose()].len()); }",
+    ] {
+        assert_eq!(
+            source_violations(source, &expose_in_format).len(),
+            1,
+            "scanner missed {source}"
+        );
+    }
+    for source in [
+        "fn f(p: &P) -> &str { p.expose() }",
+        "fn f(p: &P) { store(p.expose()); }",
+        "fn f(p: &P) { vec![p.expose()]; }",
+        "fn f(p: &P) -> String { format!(\"{}\", p.len()) }",
+    ] {
+        assert!(
+            source_violations(source, &expose_in_format).is_empty(),
+            "scanner flagged {source}"
+        );
+    }
+}
+
+#[test]
 fn scanner_exempts_nested_test_expressions_and_preserves_production_locations() {
     let source =
         "fn build() {\n#[cfg(test)]\n{ crate::obs::fixture(); }\ncrate::obs::connect();\n}";

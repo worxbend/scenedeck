@@ -24,9 +24,29 @@ pub(in crate::architecture_tests) enum Forbidden<'a> {
     MethodCall(&'a str),
     /// A string literal whose value this predicate accepts. Paths never match.
     Literal(fn(&str) -> bool),
+    /// `term` anywhere inside the arguments of a macro whose name, the last
+    /// segment of its path, is one of `macros`. Elsewhere it matches
+    /// nothing, and so does an `InMacro` term.
+    InMacro {
+        macros: &'a [&'a str],
+        term: &'a Forbidden<'a>,
+    },
 }
 
-impl Forbidden<'_> {
+impl<'a> Forbidden<'a> {
+    /// This rule as it applies inside the macros named by `enclosing`,
+    /// outermost first: an `InMacro` rule becomes its term inside a named
+    /// macro and drops out elsewhere; any other rule applies everywhere.
+    pub(super) fn at_site(self, enclosing: &[String]) -> Option<Forbidden<'a>> {
+        match self {
+            Self::InMacro { macros, term } => enclosing
+                .iter()
+                .any(|name| macros.contains(&name.as_str()))
+                .then_some(*term),
+            rule => Some(rule),
+        }
+    }
+
     pub(super) fn matches(self, segments: &[String]) -> bool {
         match self {
             Self::PathPrefix(prefix) => starts_with(segments, prefix),
@@ -43,7 +63,7 @@ impl Forbidden<'_> {
                         .map(String::as_str)
                         .eq(suffix)
             }
-            Self::MethodCall(_) | Self::Literal(_) => false,
+            Self::MethodCall(_) | Self::Literal(_) | Self::InMacro { .. } => false,
         }
     }
 
