@@ -2,7 +2,8 @@
    Page chrome: colour scheme, scroll progress, reveals, copy, tabs, toast.
    ========================================================================== */
 
-import { RELEASE_API, normalizeRelease, applyRelease } from "./release.js";
+import { RELEASE_API, normalizeRelease } from "./release/model.js";
+import { applyRelease } from "./release/dom.js";
 import { reducedMotion, motionPaused, setMotionPaused } from "./activity.js";
 
 /** Shared scroll/pointer snapshot. Written once per frame, read by everything

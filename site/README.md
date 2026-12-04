@@ -13,7 +13,7 @@ after release/cache stamping and removal of `tools/` and this README.
 | `scripts/main.js` | Entry point; interactive demos run immediately, renderers after load/idle. |
 | `scripts/mesh.js` | Shared triangulated geometry and projection. |
 | `scripts/activity.js` | Shared intersection, document visibility and live reduced-motion policy. |
-| `scripts/release.js` | Shared asset validation and deploy/browser release bindings. |
+| `scripts/release/` | Release asset validation (`model.js`) shared by the deploy HTML rewrite (`html.js`) and the browser page update (`dom.js`). |
 | `release.json` | Reviewed published asset inventory matching the authored HTML. |
 | `vendor/` | Generated tree-shaken renderers, linked legal comments, licenses, metafiles and provenance. |
 | `fonts/` | Generated Unbounded, Onest and JetBrains Mono latin/latin-ext variable WOFF2, CSS, OFL notices and provenance. |
@@ -107,7 +107,7 @@ for this composition; no fresh WCAG/CWV/device-performance certification is made
 ## Release and cache stamping
 
 `tools/stamp-release.sh` is the workflow entry point and delegates to Node.
-`release.js` validates a published numeric `vX.Y.Z` tag **and its actual asset
+`release/model.js` validates a published numeric `vX.Y.Z` tag **and its actual asset
 inventory**. Only canonical GitHub download URLs for known formats/architectures
 are accepted. Missing formats/architectures have no download URL, their commands
 are hidden, and unavailable formats show an explanation. Flatpak is optional;
@@ -116,8 +116,8 @@ the reviewed v0.4.0 release has AppImages/binaries/tarballs but no Flatpak bundl
 The authored HTML and `release.json` use real immutable `/download/v0.4.0/` URLs,
 not old filenames under `/latest/download/`. To refresh the authored fallback,
 retrieve the official release JSON, review the assets, save that inventory as
-`release.json`, then use `normalizeRelease` + `renderReleaseHTML` from
-`scripts/release.js` to regenerate `index.html`. `check.mjs` rejects disagreement.
+`release.json`, then use `normalizeRelease` from `scripts/release/model.js` and
+`renderReleaseHTML` from `scripts/release/html.js` to regenerate `index.html`. `check.mjs` rejects disagreement.
 The lookup authenticates with the workflow's `GH_TOKEN`. On a `main` push a
 failed lookup retains those fallbacks; a `release` or `workflow_dispatch` run
 exists to publish the current links, so there a failed lookup or a malformed

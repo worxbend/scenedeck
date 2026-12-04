@@ -8,7 +8,8 @@ const inventory = (tag, names) => ({ tag_name: tag, assets: names.map(name => ({
 })) })
 
 test('only published canonical assets become download links and commands', async () => {
-  const { normalizeRelease, renderReleaseHTML } = await import('../../scripts/release.js')
+  const { normalizeRelease } = await import('../../scripts/release/model.js')
+  const { renderReleaseHTML } = await import('../../scripts/release/html.js')
   const release = normalizeRelease(inventory('v1.2.3', ['scenedeck-1.2.3-linux-arm64.AppImage']))
   assert.equal(release.assets['appimage-amd64'], undefined)
   assert.match(release.assets['appimage-arm64'], /download\/v1\.2\.3\//)
@@ -21,7 +22,7 @@ test('only published canonical assets become download links and commands', async
 })
 
 test('invalid tags and hostile/mismatched asset URLs cannot become commands', async () => {
-  const { normalizeRelease } = await import('../../scripts/release.js')
+  const { normalizeRelease } = await import('../../scripts/release/model.js')
   for (const tag of ['', 'v1.2', 'v1.2.3;sh', 'v1.2.3-beta', '1.2.3']) {
     assert.throws(() => normalizeRelease(inventory(tag, [])))
   }

@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { sha256 } from './generation.mjs'
 import { renderFontCSS } from './fonts.mjs'
-import { normalizeRelease, renderReleaseHTML } from '../scripts/release.js'
+import { normalizeRelease } from '../scripts/release/model.js'
+import { renderReleaseHTML } from '../scripts/release/html.js'
 
 const SITE = fileURLToPath(new URL('../', import.meta.url))
 const args = process.argv.slice(2)

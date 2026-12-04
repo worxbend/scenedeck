@@ -2,7 +2,8 @@ import { readFile, writeFile, readdir, rename } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { RELEASE_API, normalizeRelease, renderReleaseHTML } from '../scripts/release.js'
+import { RELEASE_API, normalizeRelease } from '../scripts/release/model.js'
+import { renderReleaseHTML } from '../scripts/release/html.js'
 
 export function checkedOutBuildID(siteDir) {
   // GITHUB_SHA may refer to a release tag while Pages checks out current main.
