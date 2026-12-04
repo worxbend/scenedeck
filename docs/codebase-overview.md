@@ -374,7 +374,15 @@ OBS WebSocket integration.
 
 - `connect.rs`: maps a connect failure to `AppError::Auth` when OBS closes
   the handshake with code 4009, and to `AppError::Connection` otherwise.
-- `client.rs`: thin async wrapper around `obws::Client`. `client/tests.rs`
+- `event.rs`: `ObsEventStream`, the owned event stream, and `ObsEvent`, the
+  controller-facing event model that `mapper::map_event` builds from each
+  OBS event.
+- `audio_presets.rs`: one preset input's current mute and gain, and one
+  preset step: the exact linear gain or the mute, addressed by UUID when
+  OBS reported one.
+- `client.rs`: `ObsClient`, the cheaply cloned session handle around
+  `obws::Client`, and `collect_bounded_ordered`, which runs independent reads
+  eight at a time in input order. `client/tests.rs`
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
   snapshots and thumbnails; `client/command_wire_tests.rs` (tests only)
@@ -411,7 +419,8 @@ OBS WebSocket integration.
   `RequestLog` (`stateful/request_log.rs`). Controller tests use it so the
   wire JSON stays in `src/obs/`.
 
-No other module should import `obws` directly.
+No module outside `src/obs/` imports `obws`; `only_the_obs_adapter_imports_obws`
+fails the tests if one does.
 
 `src/presentation/`
 

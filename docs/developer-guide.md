@@ -264,7 +264,8 @@ Add a Live page control:
 
 1. Add a command to `src/controller/command.rs`.
 2. Handle it in `src/controller/app_controller.rs`.
-3. Add OBS calls in `src/obs/client.rs` if needed.
+3. Add OBS calls in the `src/obs/` module for that area if needed (see
+   [OBS WebSocket integration](obs-websocket.md)).
 4. Add state or events in `src/controller/event.rs` and
    `src/controller/state.rs` if the UI needs updates.
 5. Wire GTK widgets in `src/ui/pages/live.rs` or a widget under
@@ -272,8 +273,13 @@ Add a Live page control:
 
 Add a new OBS capability:
 
-1. Wrap the `obws` call in `src/obs/client.rs`.
-2. Convert external OBS types into domain types before returning.
+1. Wrap the `obws` call in the `src/obs/` module for its area: `audio.rs`,
+   `sources.rs`, `operator_inputs.rs`, `scene_activation.rs`,
+   `audio_presets.rs`, or `client.rs` for session-wide reads and
+   `ControlAction` writes.
+2. Convert external OBS types into domain types in `src/obs/mapper.rs` before
+   returning. A control that checks the request first needs an
+   `ObsCapability` and its row in `src/obs/mapper/capabilities.rs`.
 3. Route the action through `AppCommand` or the state through `AppEvent`.
 4. Update docs in `docs/obs-websocket.md`.
 

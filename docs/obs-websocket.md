@@ -1,7 +1,20 @@
 # OBS WebSocket Integration
 
-SceneDeck uses the `obws` crate to communicate with OBS Studio. The wrapper in
-`src/obs/client.rs` is the only place that should call `obws` directly.
+SceneDeck uses the `obws` crate to communicate with OBS Studio. Only `src/obs/`
+imports `obws`; the `only_the_obs_adapter_imports_obws` architecture test
+enforces it. Inside the adapter:
+
+- `client.rs` holds `ObsClient`, the session handle: connect, disconnect, the
+  session reads and the `ControlAction` writes.
+- `connect.rs` maps a failed handshake to `AppError::Auth` (close code 4009)
+  or `AppError::Connection`.
+- `requests.rs` admits every ordinary request: at most eight in flight, a
+  ten-second deadline, and retirement when a request is cancelled or times
+  out.
+- `audio.rs`, `sources.rs`, `operator_inputs.rs`, `scene_activation.rs` and
+  `audio_presets.rs` hold the reads and writes of one area each.
+- `event.rs` wraps the event stream, and `mapper.rs` (with
+  `mapper/capabilities.rs`) converts responses and events into domain types.
 
 ## Connection
 
@@ -64,8 +77,9 @@ SceneDeck currently reads:
 - Bounded scene-card screenshots when previews are enabled; these are still
   images, not video.
 
-Independent graph, scene-item enabled-state, and audio-state reads run with a
-bounded concurrency limit of eight. Results retain OBS input order. Optional
+Scene-item enabled-state, audio-state and operator input property reads run
+eight at a time (`collect_bounded_ordered` in `client.rs`), and results keep
+OBS input order. The graph scan reads one scene or group at a time. Optional
 thumbnail transactions use one additional single-flight lane on the same socket;
 its unanswered request does not consume an ordinary slot or inherit the ordinary
 ten-second response deadline. Explicit workspace stills retain that deadline.
@@ -116,31 +130,37 @@ registry metadata and order without overwriting a conflicting destination.
 Registry imports defer this migration until their publication completes; retired
 session/collection callbacks cannot modify the replacement scope.
 
-SceneDeck currently handles these OBS event categories:
+`obs::mapper::map_event` turns each OBS event into one `ObsEvent`:
 
-- Stream state changes.
-- Record state changes.
-- Record file changes.
-- Current program scene changes.
-- Input mute changes.
-- Input volume changes.
-- Input volume meters (high volume, roughly every 50 ms).
-- Input created, removed, or renamed.
-- Scene item created, removed, reindexed, or enabled/disabled.
-- Current profile changed.
-- Profile list changed.
-- Current scene collection changed.
-- Scene collection list changed.
-- Scene list changed.
-- Scene name changed, including the stable scene UUID.
-- Replay saves and replay/virtual-camera state changes.
-- Studio Mode, Preview and transition changes.
-- Source-filter creation/removal/reordering/name/settings/enable changes.
-- Input settings and selected media changes that invalidate operating state.
+| OBS events | `ObsEvent` |
+|---|---|
+| `StreamStateChanged` | `StreamStatusUpdated` |
+| `RecordStateChanged`, `RecordFileChanged` | `RecordStatusUpdated` |
+| `CurrentProgramSceneChanged` | `CurrentProgramSceneChanged` |
+| `InputMuteStateChanged` | `InputMuteChanged` |
+| `InputVolumeChanged` | `InputVolumeChanged` |
+| `InputVolumeMeters` (high volume, about every 50 ms) | `InputLevelsUpdated` |
+| `InputCreated`, `InputRemoved`, `InputNameChanged` | `InputsChanged` |
+| `SceneItemCreated`, `SceneItemRemoved`, `SceneItemListReindexed` | `SceneItemsChanged` |
+| `SceneItemEnableStateChanged` | `SceneItemVisibilityChanged` |
+| `CurrentProfileChanged`, `ProfileListChanged` | the event of the same name |
+| `CurrentSceneCollectionChanging` | `CollectionChanging` |
+| `CurrentSceneCollectionChanged`, `SceneCollectionListChanged` | the event of the same name |
+| `SceneListChanged` | `SceneListChanged` |
+| `SceneNameChanged` (with the scene UUID) | `SceneRenamed` |
+| `ReplayBufferSaved` | `ReplaySaved` |
+| `StudioModeStateChanged` | `StudioModeChanged` |
+| `VirtualcamStateChanged` | `VirtualCameraChanged` |
+| `ReplayBufferStateChanged`, `CurrentPreviewSceneChanged`, `CurrentSceneTransitionChanged`, `CurrentSceneTransitionDurationChanged` | `ControlsChanged` |
+| `SourceFilterCreated`, `SourceFilterRemoved`, `SourceFilterEnableStateChanged`, `SourceFilterNameChanged`, `SourceFilterSettingsChanged`, `SourceFilterListReindexed` | `ControlsChanged` |
+| `InputSettingsChanged`, `InputAudioBalanceChanged`, `InputAudioSyncOffsetChanged`, `InputAudioTracksChanged`, `InputAudioMonitorTypeChanged` | `ControlsChanged` |
+| `MediaInputPlaybackStarted`, `MediaInputPlaybackEnded`, `MediaInputActionTriggered` | `ControlsChanged` |
+| `SceneTransitionEnded` and every other event | `Ignored` |
 
 Events either update UI state directly or trigger a refresh of derived data such
 as active scene audio, profile lists, collection lists, scene inventory, or the
-dependency graph.
+dependency graph. `ControlsChanged` marks the operating view dirty, so the next
+operating read refreshes it.
 
 `InputVolumeMeters` is the one exception to "every event is delivered". It
 carries `inputLevelsMul`, three linear multipliers per channel — magnitude, peak,
@@ -283,8 +303,11 @@ restoration are not part of the operating UI. Native extra canvases also remain
 outside the current single-workspace model. Plugin/vendor requests and chat
 service integrations are excluded.
 
-Add protocol calls through `src/obs/client.rs`, map responses into domain
-values and route work through controller commands/events. Local scene metadata
+Add a protocol call to the `src/obs/` module for its area (`client.rs` only for
+session-wide reads and `ControlAction` writes), map the response into domain
+values in `mapper.rs`, and route work through controller commands/events. A
+write that a control checks before enabling also needs an `ObsCapability` and
+its row in `obs/mapper/capabilities.rs`. Local scene metadata
 and appearance remain config/registry data. Retired workflow files are preserved
 on disk without routine loading or saving.
 
