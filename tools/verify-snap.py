@@ -9,15 +9,26 @@ from pathlib import Path
 
 from scenedeck_release.common import ELF_MACHINES, check_commit, check_elf64, check_version, file_sha, require
 
+STORE_INFO = "https://api.snapcraft.io/v2/snaps/info/scenedeck"
+READBACK_ATTEMPTS = 20
+READBACK_DELAY_SECONDS = 15
 
-def inspect(path, version, arch):
-    import yaml  # Ubuntu's python3-yaml; no remote runtime dependencies.
-    metadata = yaml.safe_load(subprocess.check_output(["unsquashfs", "-cat", str(path), "meta/snap.yaml"]))
+
+def check_snap_metadata(metadata, version, arch):
     require(metadata["name"] == "scenedeck" and str(metadata["version"]) == version,
             "Snap name/version mismatch")
     require(metadata["architectures"] == [arch], "Snap architecture mismatch")
     require(metadata["confinement"] == "strict" and metadata["base"] == "core24", "Snap confinement/base changed")
     require(metadata["apps"]["scenedeck"]["command"] == "bin/scenedeck", "unexpected Snap launcher")
+
+
+def inspect(path, version, arch):
+    import yaml  # Ubuntu's python3-yaml; no remote runtime dependencies.
+    try:
+        metadata = yaml.safe_load(subprocess.check_output(["unsquashfs", "-cat", str(path), "meta/snap.yaml"]))
+        check_snap_metadata(metadata, version, arch)
+    except (yaml.YAMLError, KeyError, TypeError) as error:
+        raise ValueError("malformed Snap metadata") from error
     binary = subprocess.check_output(["unsquashfs", "-cat", str(path), "bin/scenedeck"])
     check_elf64(binary, arch, "Snap binary")
 
@@ -50,6 +61,10 @@ def inventory(directory, version, arches, commit, create=False):
     require(all(p.is_file() and not p.is_symlink() for p in directory.iterdir()), "linked Snap artifact")
 
 
+class StoreNotReady(ValueError):
+    """The Store does not serve the candidate yet; a later readback can still succeed."""
+
+
 def store_entries(data, channel):
     require(data.get("name") == "scenedeck", "unexpected Store name")
     entries = {}
@@ -62,22 +77,75 @@ def store_entries(data, channel):
     return entries
 
 
-def verify_store(data, channel, version, directory=None):
-    entries = store_entries(data, channel)
+def current_store_version(entry, channel):
+    current = entry["version"]
+    try:
+        return check_version(current)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"current Store {channel} revision has non-numeric version {current!r}; "
+                         "refusing to compare") from error
+
+
+def check_no_downgrade(entries, channel, version):
     for arch in ELF_MACHINES:
         entry = entries.get(arch)
+        if entry is not None:
+            require(current_store_version(entry, channel) <= check_version(version), "refuse Snap channel downgrade")
+
+
+def check_readback(entries, version, directory):
+    for arch in ELF_MACHINES:
+        entry = entries.get(arch)
+        if entry is None or entry["version"] != version:
+            raise StoreNotReady("Store version is not yet the candidate")
+        path = directory / f"scenedeck_{version}_{arch}.snap"
+        # A re-run can upload a new revision under the same version, and the
+        # Store keeps serving the older same-version bytes until the release
+        # propagates, so a byte or size mismatch can still resolve.
+        if entry["download"]["sha3-384"] != file_sha(path, "sha3_384"):
+            raise StoreNotReady("Store bytes differ from validated Snap")
+        if entry["download"]["size"] != path.stat().st_size:
+            raise StoreNotReady("Store size mismatch")
+
+
+def verify_store(data, channel, version, directory=None):
+    """Check the downgrade rule, or with `directory` the exact Store readback of those Snaps."""
+    try:
+        entries = store_entries(data, channel)
         if directory is None:
-            if entry:
-                require(check_version(entry["version"]) <= check_version(version), "refuse Snap channel downgrade")
+            check_no_downgrade(entries, channel, version)
         else:
-            require(entry is not None and entry["version"] == version, "Store version is not yet the candidate")
-            assert entry is not None
-            path = directory / f"scenedeck_{version}_{arch}.snap"
-            require(entry["download"]["sha3-384"] == file_sha(path, "sha3_384"), "Store bytes differ from validated Snap")
-            require(entry["download"]["size"] == path.stat().st_size, "Store size mismatch")
+            check_readback(entries, version, directory)
+    except (AttributeError, KeyError, TypeError) as error:
+        raise ValueError("malformed Store metadata") from error
 
 
-def main():
+def fetch_store():
+    request = urllib.request.Request(STORE_INFO, headers={"Snap-Device-Series": "16"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def check_store(channel, version, directory=None, attempts=1):
+    """Read the Store until it verifies; retry only answers that can still change."""
+    for attempt in range(1, attempts + 1):
+        try:
+            verify_store(fetch_store(), channel, version, directory)
+            return
+        # A network failure or a cut-off reply is transient; malformed or
+        # mismatching metadata is the Store's answer and fails at once.
+        except (StoreNotReady, OSError, json.JSONDecodeError):
+            if attempt == attempts:
+                raise
+            time.sleep(READBACK_DELAY_SECONDS)
+
+
+def require_store_scope(args):
+    require(args.channel is not None and set(args.arch) == set(ELF_MACHINES),
+            "Store verification requires both architectures/channel")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["create", "verify", "store-check", "store-readback"])
     parser.add_argument("--directory", type=Path, required=True)
@@ -85,25 +153,15 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--arch", choices=ELF_MACHINES, action="append", required=True)
     parser.add_argument("--channel", choices=["edge", "beta", "candidate", "stable"])
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     require(len(args.arch) == len(set(args.arch)), "duplicate architectures")
     inventory(args.directory, args.version, args.arch, args.commit, args.command == "create")
-    if args.command.startswith("store-"):
-        require(args.channel is not None and set(args.arch) == set(ELF_MACHINES), "Store verification requires both architectures/channel")
-        attempts = 20 if args.command == "store-readback" else 1
-        for attempt in range(attempts):
-            try:
-                request = urllib.request.Request("https://api.snapcraft.io/v2/snaps/info/scenedeck",
-                                                 headers={"Snap-Device-Series": "16"})
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    data = json.load(response)
-                verify_store(data, args.channel, args.version,
-                             args.directory if args.command == "store-readback" else None)
-                break
-            except (ValueError, OSError):
-                if attempt + 1 == attempts:
-                    raise
-                time.sleep(15)
+    if args.command == "store-check":
+        require_store_scope(args)
+        check_store(args.channel, args.version)
+    elif args.command == "store-readback":
+        require_store_scope(args)
+        check_store(args.channel, args.version, args.directory, READBACK_ATTEMPTS)
     print(f"Verified {args.command}: SceneDeck {args.version}, {', '.join(args.arch)}")
 
 
