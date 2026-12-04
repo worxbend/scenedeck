@@ -65,6 +65,19 @@ fn a_hung_child_fails_when_its_timeout_passes() {
     assert!(panic_message(payload.as_ref()).contains("timed out"));
 }
 
+/// A pipe buffers 64 KiB, so a child that writes more than that to a pipe
+/// nobody reads blocks until the timeout kills it.
+#[test]
+fn a_child_that_floods_stderr_finishes() {
+    let isolated = isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
+    std::io::Write::write_all(&mut std::io::stderr(), &vec![b'.'; 1 << 20])
+        .expect("write 1 MiB to stderr");
+}
+
 #[test]
 fn the_umask_applies_to_the_child_only() {
     let isolated = isolated_test!();
