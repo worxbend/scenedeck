@@ -1,17 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Events, FakeCustomEvent, fakeDocument, fakeIntervals, fakeMedia, installGlobals } from './support/dom.mjs'
+import { freshScripts } from './support/modules.mjs'
 
-class Events {
-  listeners = new Map()
-  addEventListener(name, fn) { if (!this.listeners.has(name)) this.listeners.set(name, new Set()); this.listeners.get(name).add(fn) }
-  removeEventListener(name, fn) { this.listeners.get(name)?.delete(fn) }
-  emit(name) { this.listeners.get(name)?.forEach(fn => fn()) }
-}
-
-function environment() {
-  const document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: { dataset: {} } })
-  const motion = Object.assign(new Events(), { matches: false })
-  const window = Object.assign(new Events(), { matchMedia: () => motion, dispatchEvent(event) { this.emit(event.type) } })
+function environment(t) {
+  const document = fakeDocument()
+  const motion = fakeMedia(false)
+  const window = new Events({ matchMedia: () => motion })
   const observers = []
   class IntersectionObserver {
     constructor(fn) { this.fn = fn; observers.push(this) }
@@ -20,18 +15,15 @@ function environment() {
     intersect(isIntersecting) { this.fn([{ isIntersecting }]) }
   }
   window.IntersectionObserver = IntersectionObserver
-  return { document, motion, window, IntersectionObserver, observers }
+  const { timers, setInterval, clearInterval } = fakeIntervals()
+  installGlobals(t, { document, window, IntersectionObserver, CustomEvent: FakeCustomEvent, setInterval, clearInterval })
+  return { document, motion, observers, timers, load: freshScripts(t) }
 }
 
 test('retains intersection across hide/show, follows live reduced-motion changes, disposes timers', async t => {
-  const env = environment()
-  const previous = Object.fromEntries(['document', 'window', 'IntersectionObserver', 'setInterval', 'clearInterval'].map(name => [name, globalThis[name]]))
-  t.after(() => Object.assign(globalThis, previous))
-  Object.assign(globalThis, { document: env.document, window: env.window, IntersectionObserver: env.IntersectionObserver })
-  const timers = new Map(); let id = 0
-  globalThis.setInterval = fn => { timers.set(++id, fn); return id }
-  globalThis.clearInterval = key => timers.delete(key)
-  const { whileVisible } = await import('../../scripts/activity.js')
+  const env = environment(t)
+  const { whileVisible } = await env.load('activity.js')
+  const { timers } = env
   const dispose = whileVisible({}, 100, () => {})
   assert.equal(timers.size, 0)
   env.observers[0].intersect(true); assert.equal(timers.size, 1)
@@ -49,15 +41,9 @@ test('retains intersection across hide/show, follows live reduced-motion changes
 })
 
 test('the visitor motion pause stops intervals and holds CSS loops like reduced motion does', async t => {
-  const env = environment()
-  const previous = Object.fromEntries(['document', 'window', 'IntersectionObserver', 'CustomEvent', 'setInterval', 'clearInterval'].map(name => [name, globalThis[name]]))
-  t.after(() => Object.assign(globalThis, previous))
-  Object.assign(globalThis, { document: env.document, window: env.window, IntersectionObserver: env.IntersectionObserver,
-    CustomEvent: class { constructor(type) { this.type = type } } })
-  const timers = new Map(); let id = 0
-  globalThis.setInterval = fn => { timers.set(++id, fn); return id }
-  globalThis.clearInterval = key => timers.delete(key)
-  const { whileVisible, holdLoopsWhileIdle, setMotionPaused, motionAllowed } = await import('../../scripts/activity.js?motion-pause')
+  const env = environment(t)
+  const { whileVisible, holdLoopsWhileIdle, setMotionPaused, motionAllowed } = await env.load('activity.js')
+  const { timers } = env
   const attributes = new Set()
   const region = { toggleAttribute: (name, on) => on ? attributes.add(name) : attributes.delete(name) }
   whileVisible({}, 100, () => {})

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { Events, FakeCustomEvent, fakeMedia, installGlobals } from './support/dom.mjs'
+import { freshScripts } from './support/modules.mjs'
 
 const read = path => readFile(new URL(`../../${path}`, import.meta.url), 'utf8')
 
@@ -11,12 +13,6 @@ function cssRules(css) {
     declarations: new Map(body.split(';').map(line => line.split(':')).filter(parts => parts.length > 1)
       .map(([property, ...value]) => [property.trim(), value.join(':').trim()])),
   }))
-}
-
-class Events {
-  listeners = new Map()
-  addEventListener(name, fn) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(fn) }
-  dispatchEvent(event) { this.listeners.get(event.type)?.forEach(fn => fn(event)) }
 }
 
 // sections/live.css loads after base.css, and `.scene-card` sets its own outline at the
@@ -39,20 +35,22 @@ test('scene cards show the page focus ring above their program outline', async (
 
 // WAI-ARIA toggle buttons keep one name and report state only through aria-pressed;
 // an action label ("Switch to light") contradicts "pressed" when read together.
-test('theme toggle keeps one accessible name and reports dark mode through aria-pressed', async () => {
+test('theme toggle keeps one accessible name and reports dark mode through aria-pressed', async t => {
   const html = await read('index.html')
   const button = html.match(/<button[^>]*id="theme-toggle"[^>]*>/)[0]
   const attributes = new Map([...button.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]))
   const staticLabel = attributes.get('aria-label')
   assert.equal(staticLabel, 'Dark colour scheme')
-  const toggle = Object.assign(new Events(), { setAttribute: (name, value) => attributes.set(name, value) })
+  const toggle = new Events({ setAttribute: (name, value) => attributes.set(name, value) })
   const root = { dataset: { theme: 'light' } }
-  const media = Object.assign(new Events(), { matches: true })
-  globalThis.window = Object.assign(new Events(), { matchMedia: () => media })
-  globalThis.document = { documentElement: root, getElementById: () => toggle }
-  globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
-  globalThis.localStorage = { getItem: () => null, setItem() {} }
-  const { initTheme } = await import('../../scripts/theme/scheme.js')
+  const media = fakeMedia(true)
+  installGlobals(t, {
+    window: new Events({ matchMedia: () => media }),
+    document: { documentElement: root, getElementById: () => toggle },
+    CustomEvent: FakeCustomEvent,
+    localStorage: { getItem: () => null, setItem() {} },
+  })
+  const { initTheme } = await freshScripts(t)('theme/scheme.js')
 
   initTheme()
   assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])
@@ -64,22 +62,24 @@ test('theme toggle keeps one accessible name and reports dark mode through aria-
 
 // WCAG 2.2.2: the decorative loops need a page-level pause that does not depend
 // on the OS reduced-motion setting, and the choice must survive a reload.
-test('motion toggle keeps one accessible name, reports the pause through aria-pressed and persists it', async () => {
+test('motion toggle keeps one accessible name, reports the pause through aria-pressed and persists it', async t => {
   const html = await read('index.html')
   const button = html.match(/<button[^>]*id="motion-toggle"[^>]*>/)[0]
   const attributes = new Map([...button.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]))
   const staticLabel = attributes.get('aria-label')
   assert.equal(staticLabel, 'Pause animations')
   assert.match(html, /localStorage\.getItem\("scenedeck-motion"\) === "off"/, 'the stored pause applies before first paint')
-  const toggle = Object.assign(new Events(), { setAttribute: (name, value) => attributes.set(name, value) })
+  const toggle = new Events({ setAttribute: (name, value) => attributes.set(name, value) })
   const root = { dataset: {} }
-  const media = Object.assign(new Events(), { matches: false })
+  const media = fakeMedia(false)
   const stored = new Map()
-  globalThis.window = Object.assign(new Events(), { matchMedia: () => media })
-  globalThis.document = { documentElement: root, getElementById: id => id === 'motion-toggle' ? toggle : null }
-  globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
-  globalThis.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) }
-  const { initMotion } = await import('../../scripts/chrome/motion.js?motion-toggle')
+  installGlobals(t, {
+    window: new Events({ matchMedia: () => media }),
+    document: { documentElement: root, getElementById: id => id === 'motion-toggle' ? toggle : null },
+    CustomEvent: FakeCustomEvent,
+    localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) },
+  })
+  const { initMotion } = await freshScripts(t)('chrome/motion.js')
 
   initMotion()
   assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])

@@ -1,26 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-class Events {
-  listeners = new Map()
-  addEventListener(name, fn) { if (!this.listeners.has(name)) this.listeners.set(name, new Set()); this.listeners.get(name).add(fn) }
-  removeEventListener(name, fn) { this.listeners.get(name)?.delete(fn) }
-  emit(name) { this.listeners.get(name)?.forEach(fn => fn()) }
-}
+import { Events, fakeDocument, fakeFrames, fakeMedia, installGlobals } from './support/dom.mjs'
+import { freshScripts } from './support/modules.mjs'
 
-test('a layer whose WebGL context is lost hides and stops rendering until the context returns', async () => {
-  const motion = Object.assign(new Events(), { matches: false })
-  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true, documentElement: { dataset: {} } })
-  globalThis.window = Object.assign(new Events(), { matchMedia: () => motion })
-  const raf = new Map(); let id = 0; let now = 0
-  globalThis.requestAnimationFrame = fn => { raf.set(++id, fn); return id }
-  globalThis.cancelAnimationFrame = id => raf.delete(id)
-  const tick = () => { now += 16; const pending = [...raf.values()]; raf.clear(); pending.forEach(fn => fn(now)) }
+test('a layer whose WebGL context is lost hides and stops rendering until the context returns', async t => {
+  const motion = fakeMedia(false)
+  const window = new Events({ matchMedia: () => motion })
+  const { requestAnimationFrame, cancelAnimationFrame, tick } = fakeFrames()
+  installGlobals(t, { document: fakeDocument(), window, requestAnimationFrame, cancelAnimationFrame })
   const layer = () => {
-    const canvas = Object.assign(new Events(), { live: false, setAttribute() { this.live = true }, removeAttribute() { this.live = false } })
+    const canvas = new Events({ live: false, setAttribute() { this.live = true }, removeAttribute() { this.live = false } })
     return { canvas, renders: 0, render() { this.renders++ } }
   }
   const network = layer(); const traffic = layer()
-  const { driveBackground } = await import('../../scripts/background/driver.js')
+  const { driveBackground } = await freshScripts(t)('background/driver.js')
   driveBackground([network, traffic], { config: {}, burst: { step: () => 0 } })
   assert.equal(network.canvas.live, true)
   tick()

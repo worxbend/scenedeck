@@ -37,6 +37,15 @@ node site/tools/check.mjs
 (cd site/tools && npm audit)
 ```
 
+The browser-script tests build their fake DOM from `tools/tests/support/dom.mjs`.
+`installGlobals` puts every replaced global back after the test, and
+`tools/tests/support/modules.mjs` gives each test its own copy of the scripts it
+imports, because some of them read globals when they load. So the tests do not
+depend on each other or on running one file per process. To check that, run
+them in one process in random order:
+`node --test --test-isolation=none --test-randomize site/tools/tests/*.test.mjs`
+(this needs a Node release that has `--test-randomize`).
+
 `vendor.mjs` works offline after `npm ci`. Extend its `ENTRIES` export list before
 importing another renderer symbol. The pixi bundle also imports
 `pixi.js/unsafe-eval`, which replaces pixi's `new Function` code generation, so

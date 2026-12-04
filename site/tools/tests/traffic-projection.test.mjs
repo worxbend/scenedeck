@@ -1,69 +1,52 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { registerHooks } from 'node:module'
+import { Events, FakeCustomEvent, fakeDocument, fakeMedia, installGlobals } from './support/dom.mjs'
+import { freshScripts } from './support/modules.mjs'
 
-class Events {
-  listeners = new Map()
-  addEventListener(name, fn) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(fn) }
-  dispatchEvent(event) { this.listeners.get(event.type)?.forEach(fn => fn(event)) }
+const vendor = {
+  'pixi.min.js': 'export const { WebGLRenderer, Container, ParticleContainer, Particle, Texture, Ticker } = globalThis.__trafficPixi',
 }
 
-let scenario = 0
-async function withTrafficLayer(reduced, run) {
-  const motion = Object.assign(new Events(), { matches: reduced })
+async function withTrafficLayer(t, reduced, run) {
+  const motion = fakeMedia(reduced)
   const particles = []; const renders = []; const flows = []; let randoms = 0; let resize; let frames = 0
-  const originalRandom = Math.random
-  Math.random = () => { randoms++; return 0.5 }
-  globalThis.__trafficPixi = {
-    WebGLRenderer: class { async init() {} resize() {} render() { renders.push(particles.map(p => ({ ...p }))) } },
-    Container: class { addChild() {} },
-    ParticleContainer: class { constructor() { flows.push(this) } addParticle() {} },
-    Particle: class { constructor(options) { Object.assign(this, options); particles.push(this) } },
-    Texture: { from: () => 'dot' }, Ticker: { system: { start() { assert.equal(reduced, false, 'reduced motion must stay static') }, stop() {} } },
-  }
-  const identity = ++scenario
-  const hooks = registerHooks({
-    resolve(specifier, context, next) {
-      const result = next(specifier, context)
-      if (result.url.includes('/scripts/') || result.url.endsWith('/vendor/pixi.min.js')) {
-        return { ...result, url: `${result.url.split('?')[0]}?traffic-test=${identity}` }
-      }
-      return result
-    },
-    load(url, context, next) {
-      if (url.split('?')[0].endsWith('/vendor/pixi.min.js')) return { format: 'module', shortCircuit: true,
-        source: 'export const { WebGLRenderer, Container, ParticleContainer, Particle, Texture, Ticker } = globalThis.__trafficPixi' }
-      return next(url, context)
-    },
-  })
+  t.mock.method(Math, 'random', () => { randoms++; return 0.5 })
   const palette = new Map([['--md-surface','#f4f6fb'],['--mesh-edge','#112233'],['--mesh-node','#445566'],['--inst-ok','#778899'],['--packet-alpha','0.28']])
-  globalThis.getComputedStyle = () => ({ getPropertyValue: key => palette.get(key) || '' })
-  const canvas = Object.assign(new Events(), { setAttribute() {} })
-  const toggle = Object.assign(new Events(), { setAttribute() {} })
-  globalThis.document = Object.assign(new Events(), { hidden: false, hasFocus: () => true,
-    documentElement: { dataset: { theme: 'light' }, style: { setProperty() {} } },
-    getElementById: id => id === 'theme-toggle' ? toggle : canvas,
-    createElement: () => ({ getContext: type => type === '2d' ? { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} } : { getExtension: () => null } }),
+  const canvas = new Events({ setAttribute() {} })
+  const toggle = new Events({ setAttribute() {} })
+  const system = fakeMedia(false)
+  installGlobals(t, {
+    __trafficPixi: {
+      WebGLRenderer: class { async init() {} resize() {} render() { renders.push(particles.map(p => ({ ...p }))) } },
+      Container: class { addChild() {} },
+      ParticleContainer: class { constructor() { flows.push(this) } addParticle() {} },
+      Particle: class { constructor(options) { Object.assign(this, options); particles.push(this) } },
+      Texture: { from: () => 'dot' }, Ticker: { system: { start() { assert.equal(reduced, false, 'reduced motion must stay static') }, stop() {} } },
+    },
+    getComputedStyle: () => ({ getPropertyValue: key => palette.get(key) || '' }),
+    document: fakeDocument({
+      documentElement: { dataset: { theme: 'light' }, style: { setProperty() {} } },
+      getElementById: id => id === 'theme-toggle' ? toggle : canvas,
+      createElement: () => ({ getContext: type => type === '2d' ? { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} } : { getExtension: () => null } }),
+    }),
+    window: new Events({ innerWidth: 600, innerHeight: 800,
+      matchMedia: query => query.includes('reduced-motion') ? motion : system, devicePixelRatio: 1, ResizeObserver: true }),
+    ResizeObserver: class { constructor(fn) { resize = fn } observe() {} },
+    CustomEvent: FakeCustomEvent,
+    requestAnimationFrame: () => { assert.equal(reduced, false, 'no animation loop under reduced motion'); return ++frames },
+    localStorage: { setItem() {}, getItem: () => null },
+    setTimeout: fn => { fn(); return 1 },
+    clearTimeout: () => {},
   })
-  const system = Object.assign(new Events(), { matches: false })
-  globalThis.window = Object.assign(new Events(), { innerWidth: 600, innerHeight: 800,
-    matchMedia: query => query.includes('reduced-motion') ? motion : system, devicePixelRatio: 1, ResizeObserver: true })
-  globalThis.ResizeObserver = class { constructor(fn) { resize = fn } observe() {} }
-  globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
-  globalThis.requestAnimationFrame = () => { assert.equal(reduced, false, 'no animation loop under reduced motion'); return ++frames }
-  globalThis.localStorage = { setItem() {}, getItem: () => null }
-  globalThis.setTimeout = fn => { fn(); return 1 }
-  globalThis.clearTimeout = () => {}
-  try {
-    const { mesh, nodeAt } = await import('../../scripts/mesh.js')
-    const { initBackground } = await import('../../scripts/background/index.js')
-    await run({ mesh, nodeAt, initBackground, particles, renders, flows, palette, toggle,
-      resize: () => resize(), randomCount: () => randoms, frameCount: () => frames })
-  } finally { hooks.deregister(); Math.random = originalRandom; delete globalThis.__trafficPixi }
+  const load = freshScripts(t, { vendor })
+  const { mesh, nodeAt } = await load('mesh.js')
+  const { initBackground } = await load('background/index.js')
+  await run({ mesh, nodeAt, initBackground, load, particles, renders, flows, palette, toggle,
+    resize: () => resize(), randomCount: () => randoms, frameCount: () => frames })
 }
 
-test('real traffic layer reprojects resize/theme/accent at zero delta without advancing packets', async () => {
-  await withTrafficLayer(true, async ({ mesh, nodeAt, initBackground, particles, renders, palette, resize, randomCount }) => {
+test('real traffic layer reprojects resize/theme/accent at zero delta without advancing packets', async t => {
+  await withTrafficLayer(t, true, async ({ mesh, nodeAt, initBackground, particles, renders, palette, resize, randomCount }) => {
     const expectedHead = () => {
       const edge = mesh.edges[3 % mesh.edges.length]
       const a = {}; const b = {}; nodeAt(mesh.nodes[edge.a], a); nodeAt(mesh.nodes[edge.b], b)
@@ -95,10 +78,10 @@ test('real traffic layer reprojects resize/theme/accent at zero delta without ad
 })
 
 for (const reduced of [false, true]) {
-  test(`early selected accent survives deferred traffic init and theme toggles (reduced motion: ${reduced})`, async () => {
-    await withTrafficLayer(reduced, async ({ mesh, initBackground, particles, renders, flows, palette, toggle, randomCount, frameCount }) => {
-      const { applyAccent } = await import('../../scripts/theme/accent.js')
-      const { initTheme } = await import('../../scripts/theme/scheme.js')
+  test(`early selected accent survives deferred traffic init and theme toggles (reduced motion: ${reduced})`, async t => {
+    await withTrafficLayer(t, reduced, async ({ mesh, initBackground, load, particles, renders, flows, palette, toggle, randomCount, frameCount }) => {
+      const { applyAccent } = await load('theme/accent.js')
+      const { initTheme } = await load('theme/scheme.js')
       initTheme()
       // Selection registers the accent theme listener before deferred background init.
       applyAccent('#fedcba')

@@ -1,42 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Events, FakeElement, fakeDocument, fakeMedia, installGlobals } from './support/dom.mjs'
+import { freshScripts } from './support/modules.mjs'
 
-class Events {
-  listeners = new Map()
-  addEventListener(name, fn) { if (!this.listeners.has(name)) this.listeners.set(name, new Set()); this.listeners.get(name).add(fn) }
-  removeEventListener(name, fn) { this.listeners.get(name)?.delete(fn) }
-  emit(name) { this.listeners.get(name)?.forEach(fn => fn()) }
-}
-class SvgElement {
-  attributes = {}; dataset = {}; children = []
-  setAttribute(name, value) { this.attributes[name] = String(value) }
-  append(...children) { this.children.push(...children) }
-}
-
-function environment() {
-  const edges = new SvgElement(); const nodes = new SvgElement()
-  const screen = Object.assign(new Events(), { innerHTML: '', setAttribute() {}, querySelectorAll: () => [] })
-  const pages = ['live', 'mixer', 'graph'].map(page =>
-    Object.assign(new Events(), { dataset: { page }, classList: { toggle() {} }, setAttribute() {} }))
-  const motion = Object.assign(new Events(), { matches: false })
-  globalThis.window = Object.assign(new Events(), { matchMedia: () => motion })
-  globalThis.document = Object.assign(new Events(), {
-    hidden: false, documentElement: { dataset: {} },
-    getElementById: id => ({ 'graph-edges': edges, 'graph-nodes': nodes, 'deck-screen': screen })[id],
-    createElementNS: () => new SvgElement(),
-    querySelectorAll: selector => (selector === '.deck__page' ? pages : []),
-    querySelector: () => ({}),
+function environment(t) {
+  const edges = new FakeElement('g'); const nodes = new FakeElement('g')
+  const screen = new Events({ innerHTML: '', setAttribute() {}, querySelectorAll: () => [] })
+  const pages = ['live', 'mixer', 'graph'].map(page => new FakeElement('button', { dataset: { page } }))
+  const motion = fakeMedia(false)
+  installGlobals(t, {
+    window: new Events({ matchMedia: () => motion }),
+    document: fakeDocument({
+      getElementById: id => ({ 'graph-edges': edges, 'graph-nodes': nodes, 'deck-screen': screen })[id],
+      createElementNS: (_, tag) => new FakeElement(tag),
+      querySelectorAll: selector => (selector === '.deck__page' ? pages : []),
+      querySelector: () => ({}),
+    }),
+    getComputedStyle: () => ({ getPropertyValue: () => '#000000' }),
+    setInterval: () => 1,
+    clearInterval: () => {},
   })
-  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000000' })
-  globalThis.setInterval = () => 1
-  globalThis.clearInterval = () => {}
-  return { edges, nodes, screen, show: name => pages.find(page => page.dataset.page === name).emit('click') }
+  return { edges, nodes, screen, load: freshScripts(t), show: name => pages.find(page => page.dataset.page === name).emit('click') }
 }
 
-test('the hero deck draws the dependency graph with the same geometry as the graph panel', async () => {
-  const { edges, nodes, screen, show } = environment()
-  const { initGraph } = await import('../../scripts/demos/graph.js')
-  const { initDeck } = await import('../../scripts/demos/deck.js')
+test('the hero deck draws the dependency graph with the same geometry as the graph panel', async t => {
+  const { edges, nodes, screen, load, show } = environment(t)
+  const { initGraph } = await load('demos/graph.js')
+  const { initDeck } = await load('demos/deck.js')
   initGraph()
   const panelEdges = edges.children.map(path => `<path d="${path.attributes.d}" data-status="${path.dataset.status}" />`)
   const panelNodes = nodes.children.map(({ children: [rect, text] }) => {
@@ -54,9 +44,9 @@ test('the hero deck draws the dependency graph with the same geometry as the gra
   assert.ok(screen.innerHTML.includes(`<g class="graphviz__nodes">${panelNodes.join('')}</g>`))
 })
 
-test('the live and mixer deck screens draw the same audio strips', async () => {
-  const { screen, show } = environment()
-  const { initDeck } = await import('../../scripts/demos/deck.js')
+test('the live and mixer deck screens draw the same audio strips', async t => {
+  const { screen, load, show } = environment(t)
+  const { initDeck } = await load('demos/deck.js')
   const strips = () => [...screen.innerHTML.matchAll(/<div class="deck-strip">[\s\S]*?<\/span><\/div>/g)].map(([strip]) => strip)
   initDeck()
   const live = strips()
