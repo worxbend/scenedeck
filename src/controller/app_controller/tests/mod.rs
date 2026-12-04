@@ -5,4 +5,5 @@ mod config;
 mod outputs;
 mod refresh;
 mod scenes;
+mod selection;
 mod session;

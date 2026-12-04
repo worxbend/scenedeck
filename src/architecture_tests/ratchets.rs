@@ -56,7 +56,7 @@ const FUNCTION_LINE_CAP: usize = 80;
 const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("app.rs::run", 96),
     ("app.rs::show_persistence_close_failure", 86),
-    ("controller/app_controller.rs::AppController::handle", 98),
+    ("controller/app_controller.rs::AppController::handle", 83),
     (
         "controller/output_controller.rs::OutputController::set_output",
         116,

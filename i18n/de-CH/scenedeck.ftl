@@ -114,6 +114,7 @@ doctor-edge-adjust-suggestion = Die Verschachtelungsbeziehung anpassen oder die 
 ## controller/app_controller.rs
 controller-not-connected = Nicht mit OBS verbunden
 controller-output-journal-full = Zu viele OBS-Befehle warten noch auf eine Antwort; dieser Befehl wurde nicht gesendet
+controller-command-capacity-full = Zu viele OBS-Befehle laufen noch; dieser Befehl wurde nicht gesendet
 
 ## controller/state.rs — Page titles and ObsStatus labels
 page-live = Live

@@ -135,7 +135,7 @@ impl AppController {
             }
 
             AppCommand::SwitchPrimaryScene(id) => {
-                self.spawn_with_client(|c, tx| async move {
+                let admission = self.spawn_with_client(|c, tx| async move {
                     let action = ControlAction::from(ProgramCommand::SetProgram(id));
                     let result = c
                         .execute_control_if(&action, &|| tx.accepts_current_scope())
@@ -144,28 +144,13 @@ impl AppController {
                     // OBS emits CurrentProgramSceneChanged via the event loop;
                     // no manual refresh needed.
                 });
+                if let Err(error) = admission {
+                    tracing::warn!(%error, "scene switch ignored");
+                }
             }
 
-            AppCommand::SetCurrentProfile(name) => {
-                self.spawn_with_client(|c, tx| async move {
-                    let result = c.set_current_profile(&name).await;
-                    publish_profiles_after(result, &c, &tx).await;
-                });
-            }
-
-            AppCommand::SetCurrentSceneCollection(name) => {
-                self.thumbnails.cancel();
-                self.workspace.cancel_preset();
-                self.workspace.cancel();
-                let dependencies = self.dependencies.clone();
-                self.spawn_with_client(|c, tx| async move {
-                    let result = c.set_current_scene_collection(&name).await;
-                    let audio_filter = load_config_blocking(dependencies)
-                        .await
-                        .map(|config| config.live.audio_inputs);
-                    refresh_after_collection_change(result, &c, &tx, audio_filter).await;
-                });
-            }
+            AppCommand::SetCurrentProfile(name) => self.select_profile(name),
+            AppCommand::SetCurrentSceneCollection(name) => self.select_scene_collection(name),
 
             AppCommand::SetInputMute {
                 scope,
@@ -264,11 +249,48 @@ impl AppController {
         });
     }
 
+    fn select_profile(&self, name: String) {
+        let admission = self.spawn_with_client(|c, tx| async move {
+            let result = c.set_current_profile(&name).await;
+            publish_profiles_after(result, &c, &tx).await;
+        });
+        self.publish_refused(admission, FailedOperation::Profile);
+    }
+
+    fn select_scene_collection(&mut self, name: String) {
+        self.thumbnails.cancel();
+        self.workspace.cancel_preset();
+        self.workspace.cancel();
+        let dependencies = self.dependencies.clone();
+        let admission = self.spawn_with_client(|c, tx| async move {
+            let result = c.set_current_scene_collection(&name).await;
+            let audio_filter = load_config_blocking(dependencies)
+                .await
+                .map(|config| config.live.audio_inputs);
+            refresh_after_collection_change(result, &c, &tx, audio_filter).await;
+        });
+        self.publish_refused(admission, FailedOperation::Collection);
+    }
+
+    /// The operator picked this profile or collection in the sidebar; a
+    /// refused selection must say why instead of doing nothing.
+    fn publish_refused(&self, admission: Result<(), AppError>, operation: FailedOperation) {
+        if let Err(error) = admission {
+            self.event_tx
+                .publish_refusal(&self.runtime, AppEvent::CommandFailed { operation, error });
+        }
+    }
+
     fn refresh_stats(&self) {
         let bitrate_sample = Arc::clone(&self.bitrate_sample);
-        self.spawn_with_client(|c, tx| async move {
+        let admission = self.spawn_with_client(|c, tx| async move {
             refresh_obs_stats(&c, &tx, &bitrate_sample).await;
         });
+        // A best-effort sample on page open; the session's own poll keeps
+        // the stats current, so a refusal is not worth a warning.
+        if let Err(error) = admission {
+            tracing::debug!(%error, "stats refresh skipped");
+        }
     }
 
     fn refresh_mixer_scene_audio(&self, request: MixerAudioRequest) {
@@ -386,19 +408,22 @@ impl AppController {
     ///
     /// `f` itself runs here on the GTK thread and only builds the future; the
     /// future is what crosses to the Tokio runtime, which is why `Send` is
-    /// required of `Fut` and not of `f`. Commands arriving while disconnected
-    /// are dropped with a warning.
-    fn spawn_with_client<F, Fut>(&self, f: F)
+    /// required of `Fut` and not of `f`. A command is refused, and the
+    /// refusal returned, while disconnected or at the session's command
+    /// capacity; the caller decides whether the operator hears about it.
+    fn spawn_with_client<F, Fut>(&self, f: F) -> Result<(), AppError>
     where
         F: FnOnce(ObsClient, EventSender) -> Fut,
         Fut: Future<Output = ()> + Send + 'static,
     {
-        match self.connected_client() {
-            Some(client) => {
-                let scope = self.session.scope();
-                scope.spawn(&self.runtime, f(client, self.event_tx.scoped(&scope)));
-            }
-            None => tracing::warn!("command ignored — not connected to OBS"),
+        let client = self.connected_client().ok_or_else(not_connected)?;
+        let scope = self.session.scope();
+        match scope.spawn(&self.runtime, f(client, self.event_tx.scoped(&scope))) {
+            Some(_task) => Ok(()),
+            // A scope that still holds a client but no longer admits work is
+            // being retired: for the operator that is a lost connection.
+            None if scope.is_active() => Err(command_capacity_full()),
+            None => Err(not_connected()),
         }
     }
 }
@@ -468,6 +493,10 @@ async fn reject_graph_refresh(tx: &EventSender, error: AppError) {
 
 fn not_connected() -> AppError {
     AppError::Connection(fl!(LANGUAGE_LOADER, "controller-not-connected"))
+}
+
+fn command_capacity_full() -> AppError {
+    AppError::Request(fl!(LANGUAGE_LOADER, "controller-command-capacity-full"))
 }
 
 /// The stored config, read on the blocking pool. A failed read or a crashed
