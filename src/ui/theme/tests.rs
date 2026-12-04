@@ -316,9 +316,9 @@ fn custom_css_rejects_image_urls_before_they_can_read_external_files_on_gtk() {
 #[test]
 #[ignore = "requires a native GTK display; run alone with --test-threads=1"]
 fn native_custom_css_fifo_import_is_rejected_before_gtk_load() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::theme::tests::native_custom_css_fifo_import_is_rejected_before_gtk_load",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     crate::ui::test_support::require_native_runner();

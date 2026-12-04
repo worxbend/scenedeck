@@ -17,9 +17,9 @@ fn drain(expected: Result<(), super::FlushError>) {
 
 #[test]
 fn retired_config_batch_cannot_admit_untracked_work_through_worker_arc() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::retired_config_batch_cannot_admit_untracked_work_through_worker_arc",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let (release_first, first_held) = std::sync::mpsc::channel();
@@ -76,9 +76,9 @@ fn retired_config_batch_cannot_admit_untracked_work_through_worker_arc() {
 
 #[test]
 fn config_publication_keeps_the_newer_tail_and_callback_barrier() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::config_publication_keeps_the_newer_tail_and_callback_barrier",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     super::run_config_snapshot(|| Ok(()));
@@ -140,9 +140,9 @@ fn config_publication_keeps_the_newer_tail_and_callback_barrier() {
 
 #[test]
 fn config_snapshot_error_requires_an_explicit_close_decision() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::config_snapshot_error_requires_an_explicit_close_decision",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     super::run_config_snapshot(|| Err(std::io::Error::other("final snapshot failed").into()));
@@ -165,9 +165,9 @@ fn config_snapshot_error_requires_an_explicit_close_decision() {
 
 #[test]
 fn config_snapshot_retry_resolves_only_snapshot_failures() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::config_snapshot_retry_resolves_only_snapshot_failures",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     assert!(
@@ -195,9 +195,9 @@ fn config_snapshot_retry_resolves_only_snapshot_failures() {
 
 #[test]
 fn config_snapshot_publication_is_bounded_when_gtk_has_not_polled() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::config_snapshot_publication_is_bounded_when_gtk_has_not_polled",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let (written, observed) = std::sync::mpsc::channel();
@@ -225,9 +225,9 @@ fn config_snapshot_publication_is_bounded_when_gtk_has_not_polled() {
 
 #[test]
 fn config_snapshots_are_bounded_and_latest_wins_between_fifo_barriers() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::config_snapshots_are_bounded_and_latest_wins_between_fifo_barriers",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let (release, held) = std::sync::mpsc::channel();
@@ -287,7 +287,11 @@ fn config_snapshots_are_bounded_and_latest_wins_between_fifo_barriers() {
 
 #[test]
 fn failure_acknowledgement_preserves_evidence_and_does_not_hide_new_failures() {
-    if !super::isolated_test_child("ui::background_io::tests::failure_acknowledgement_preserves_evidence_and_does_not_hide_new_failures") { return; }
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
     fn drain(expected: Result<(), super::FlushError>) {
         let main_loop = glib::MainLoop::new(None, false);
         super::flush_pending(Duration::from_secs(2), {
@@ -324,9 +328,9 @@ fn failure_acknowledgement_preserves_evidence_and_does_not_hide_new_failures() {
 
 #[test]
 fn flush_waits_for_workers_gtk_publication_and_chained_writes() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::flush_waits_for_workers_gtk_publication_and_chained_writes",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let main_loop = glib::MainLoop::new(None, false);
@@ -366,9 +370,9 @@ fn flush_waits_for_workers_gtk_publication_and_chained_writes() {
 
 #[test]
 fn flush_reports_panicked_work_and_registry_lane_survives() {
-    if !super::isolated_test_child(
-        "ui::background_io::tests::flush_reports_panicked_work_and_registry_lane_survives",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     super::run_serialized(

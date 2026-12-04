@@ -56,7 +56,11 @@ mod tests {
 
     #[test]
     fn password_lane_is_fifo_and_only_the_latest_status_publishes() {
-        if !crate::ui::background_io::isolated_test_child("ui::pages::settings::connections::password_writes::tests::password_lane_is_fifo_and_only_the_latest_status_publishes") { return; }
+        let isolated = crate::infra::isolated_test!();
+        if !isolated.is_child() {
+            isolated.run_child();
+            return;
+        }
         for (second, first_fails, second_fails, expected) in [
             (None, false, false, None),
             (Some("B"), false, false, Some("B")),

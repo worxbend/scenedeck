@@ -332,6 +332,12 @@ module, and `architecture_tests` enforces that.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,
   dropped meter frames, `collect_report` calls) and their 10 s rate log.
 - `sync.rs`: `lock_or_recover`, the poison policy for ordinary `std` mutexes.
+- `test_support/isolated.rs` (tests only): `isolated_test!` and
+  `IsolatedTest`, the one runner that re-executes the test binary to run a
+  test in its own process. The macro derives the test fn's path, and the
+  parent fails unless the child reports exactly one pass, fails, or outlives
+  its deadline (60 s by default). Child-only environment variables and a
+  child umask are builder options.
 
 `src/obs/`
 
@@ -490,8 +496,8 @@ GTK and libadwaita UI.
   track editors in `operating_panel/advanced_audio.rs`.
   `operating_panel/tests.rs` and
   `audio_card/tests.rs` (tests only) hold those widgets' tests.
-- `test_support.rs` (tests only): the `native_test!` runner that gives each
-  native GTK test its own process and a 60 s deadline, the shared
+- `test_support.rs` (tests only): the `native_test!` runner that runs each
+  native GTK test in its own process through `infra::isolated_test!`, the shared
   `navigation()` fixture, main-loop `pump` helpers, and the widget lookups
   `find_where`, `find_named` and `expect_named`.
 

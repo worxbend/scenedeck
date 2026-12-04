@@ -244,19 +244,13 @@ pub(crate) mod previews;
 #[cfg(test)]
 pub(crate) mod test_support;
 
-/// Call it directly in the test fn body, never inside a closure. Rust has no
-/// fn-name macro, so `@path` names the enclosing test through a local anchor
-/// fn: moving or renaming the test cannot leave a stale libtest filter.
+/// Call it directly in the test fn body, never inside a closure:
+/// `isolated_test!` names the enclosing test fn, so moving or renaming the
+/// test cannot leave a stale libtest filter.
 #[cfg(test)]
 macro_rules! native_test {
-    (@path) => {{
-        fn native_test_anchor() {}
-        $crate::ui::test_support::enclosing_fn_path(::std::any::type_name_of_val(
-            &native_test_anchor,
-        ))
-    }};
     ($body:expr $(,)?) => {
-        $crate::ui::test_support::native_test($crate::ui::native_test!(@path), $body)
+        $crate::ui::test_support::native_test($crate::infra::isolated_test!(), $body)
     };
 }
 

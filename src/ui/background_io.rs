@@ -408,32 +408,4 @@ where
 }
 
 #[cfg(test)]
-pub(crate) fn isolated_test_child(name: &str) -> bool {
-    const CHILD: &str = "SCENEDECK_IO_TEST_CHILD";
-    if std::env::var(CHILD).as_deref() == Ok(name) {
-        return true;
-    }
-    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", name, "--include-ignored", "--test-threads=1"])
-        .env(CHILD, name)
-        .spawn()
-        .unwrap();
-    // This bounds a hung child, not storage latency: parallel suites can spend
-    // several seconds in durable fsync before the actual assertions run.
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            assert!(status.success(), "isolated test failed: {name}");
-            return false;
-        }
-        if Instant::now() >= deadline {
-            child.kill().unwrap();
-            child.wait().unwrap();
-            panic!("isolated I/O test timed out: {name}");
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
-#[cfg(test)]
 mod tests;

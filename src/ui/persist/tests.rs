@@ -16,9 +16,11 @@ fn import_registry_to_path(
 
 #[test]
 fn successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent",
-    ) { return; }
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
     let dir =
         std::env::temp_dir().join(format!("scenedeck-workspace-retry-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -120,9 +122,9 @@ fn drain_expect(expected: Result<(), crate::ui::background_io::FlushError>) {
 
 #[test]
 fn failed_registry_snapshot_is_retryable_without_rolling_back_newer_edits() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::failed_registry_snapshot_is_retryable_without_rolling_back_newer_edits",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let dir = std::env::temp_dir().join(format!("scenedeck-registry-retry-{}", std::process::id()));
@@ -205,9 +207,11 @@ fn legacy_camera_icon_write(icon: &'static str) -> RegistryWrite {
 
 #[test]
 fn registry_field_retry_replays_successful_successors_and_preserves_external_fields() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::registry_field_retry_replays_successful_successors_and_preserves_external_fields",
-    ) { return; }
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
     let dir = std::env::temp_dir().join(format!("scenedeck-field-retry-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::env::set_var("XDG_CONFIG_HOME", &dir);
@@ -237,9 +241,9 @@ fn registry_field_retry_replays_successful_successors_and_preserves_external_fie
 
 #[test]
 fn registry_retry_does_not_resolve_unrelated_or_newer_failures() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::registry_retry_does_not_resolve_unrelated_or_newer_failures",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let first_fails = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
@@ -298,9 +302,11 @@ fn registry_retry_does_not_resolve_unrelated_or_newer_failures() {
 
 #[test]
 fn import_supersedes_failed_intent_without_replaying_it_over_imported_data() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::import_supersedes_failed_intent_without_replaying_it_over_imported_data",
-    ) { return; }
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
     let dir = std::env::temp_dir().join(format!("scenedeck-import-retry-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let target = dir.join("registry.json");
@@ -349,9 +355,9 @@ fn import_supersedes_failed_intent_without_replaying_it_over_imported_data() {
 
 #[test]
 fn import_gates_every_edit_until_commit_and_cache_publication() {
-    if !crate::ui::background_io::isolated_test_child(
-        "ui::persist::tests::import_gates_every_edit_until_commit_and_cache_publication",
-    ) {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
         return;
     }
     let dir = std::env::temp_dir().join(format!("scenedeck-import-{}", std::process::id()));

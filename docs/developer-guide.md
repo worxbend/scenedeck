@@ -61,6 +61,13 @@ without running them, and rejects any other ignored test. Its body goes in
 derives the test's own path, so moving or renaming the test needs no other edit,
 and the parent fails unless its child process reports exactly one pass.
 
+Any other test that needs a process of its own, because it changes the
+environment, the umask, the locale loader or the background I/O lanes, starts
+with `let isolated = crate::infra::isolated_test!();` and, unless
+`isolated.is_child()`, calls `isolated.run_child()` and returns. Add child-only
+settings with `.env(..)`, `.umask(..)` or `.timeout(..)` before `run_child()`.
+The same rules hold: the path is derived and the parent demands one pass.
+
 The dependency gate ignores no advisory: `deny.toml` has no `ignore` list and
 `cargo audit` gets no ignore flags. `tools/test_workflows.py` fails if
 `deny.toml` gains an ignore, because cargo-deny cannot enforce an expiry date.
@@ -108,10 +115,9 @@ module are listed with exact counts; the counts only fall as the fixtures
 move to `test_support`. `ratchets.rs` holds both size caps; the files
 already over them are listed with exact counts that only fall.
 
-A move that keeps the module path needs no other edit: native test names and
-`isolated_test_child` names stay valid. A move that changes it must update
-every embedded path; grep for the old one. A relative `include_str!` gains one
-`../` per directory the file moves down.
+Isolated and native tests derive their own paths, so moving or renaming one
+needs no other edit. A relative `include_str!` gains one `../` per directory
+the file moves down.
 
 ## Development Workflow
 
