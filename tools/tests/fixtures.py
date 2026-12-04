@@ -5,11 +5,19 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
+# The tools import their shared package the way `python3 tools/<script>.py` finds it.
+sys.path.insert(0, str(TOOLS))
+
+from scenedeck_release.common import APP_ID, ELF_MACHINES
+from scenedeck_release.flatpak import FLATPAK_ARCHES, isolated_env
+from scenedeck_release.payloads import SBOM_TARGET_PROPERTY, TARGET_TRIPLES
+
 VERSION = "1.2.3"
 COMMIT = "a" * 40
 
@@ -29,14 +37,14 @@ release = load("verify-release")
 def elf(arch, appimage=False):
     data = bytearray(64)
     data[:6] = b"\x7fELF\x02\x01"
-    data[18:20] = release.MACHINES[arch].to_bytes(2, "little")
+    data[18:20] = ELF_MACHINES[arch].to_bytes(2, "little")
     if appimage:
         data[8:11] = b"AI\x02"
     return bytes(data)
 
 
 def payloads(base, arch):
-    app = release.APP_ID
+    app = APP_ID
     return {
         f"{base}/usr/bin/scenedeck": (elf(arch), 0o755),
         f"{base}/usr/share/applications/{app}.desktop": (b"[Desktop Entry]\nExec=scenedeck\n", 0o644),
@@ -51,7 +59,7 @@ def sbom(arch, version=VERSION, name="scenedeck"):
     """The fields of a cargo-cyclonedx SBOM that verify-release.py checks."""
     return {"bomFormat": "CycloneDX", "specVersion": "1.5",
             "metadata": {"component": {"type": "application", "name": name, "version": version},
-                         "properties": [{"name": release.SBOM_TARGET_PROPERTY, "value": release.TARGET_TRIPLES[arch]}]},
+                         "properties": [{"name": SBOM_TARGET_PROPERTY, "value": TARGET_TRIPLES[arch]}]},
             "components": []}
 
 
@@ -71,8 +79,8 @@ def native_flatpak_tests_enabled(environ=os.environ, which=shutil.which):
 NATIVE_FLATPAK = native_flatpak_tests_enabled()
 
 
-def flatpak_metadata(app=release.APP_ID, arch="amd64", version=VERSION):
-    native_arch = release.FLATPAK_ARCHES[arch]
+def flatpak_metadata(app=APP_ID, arch="amd64", version=VERSION):
+    native_arch = FLATPAK_ARCHES[arch]
     ref = f"app/{app}/{native_arch}/master"
     metadata = (f"[Application]\nname={app}\nruntime=org.gnome.Platform/{native_arch}/48\n"
                 f"sdk=org.gnome.Sdk/{native_arch}/48\ncommand=scenedeck\n")
@@ -82,7 +90,7 @@ def flatpak_metadata(app=release.APP_ID, arch="amd64", version=VERSION):
     return ref, metadata, xml
 
 
-def native_flatpak(path, arch="amd64", app=release.APP_ID, version=VERSION):
+def native_flatpak(path, arch="amd64", app=APP_ID, version=VERSION):
     """Build a REAL native container with metadata only; never install or run it."""
     with tempfile.TemporaryDirectory(prefix="scenedeck-flatpak-fixture-") as tmp:
         root = Path(tmp)
@@ -95,15 +103,10 @@ def native_flatpak(path, arch="amd64", app=release.APP_ID, version=VERSION):
         (metadata_dir / f"{app}.metainfo.xml").write_text(xml)
         repo = root / "repo"
         # Native fixture creation must not scan or mutate host Flatpak state.
-        env = os.environ.copy()
-        for key in ("FLATPAK_USER_DIR", "FLATPAK_SYSTEM_DIR", "FLATPAK_CONFIG_DIR",
-                    "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"):
-            location = root / key
-            location.mkdir(mode=0o700)
-            env[key] = str(location)
+        env = isolated_env(root)
         for command in (["flatpak", "build-export", "--disable-sandbox",
-                         f"--arch={release.FLATPAK_ARCHES[arch]}", str(repo), str(build)],
-                        ["flatpak", "build-bundle", f"--arch={release.FLATPAK_ARCHES[arch]}",
+                         f"--arch={FLATPAK_ARCHES[arch]}", str(repo), str(build)],
+                        ["flatpak", "build-bundle", f"--arch={FLATPAK_ARCHES[arch]}",
                          str(repo), str(path), app]):
             subprocess.run(command, env=env, check=True, capture_output=True, text=True, timeout=30)
 

@@ -10,8 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fixtures import (COMMIT, NATIVE_FLATPAK, TOOLS, VERSION, elf, fixture, flatpak_metadata, native_flatpak,
-                      native_flatpak_tests_enabled, payloads, release, sbom, tarball)
+from fixtures import (APP_ID, COMMIT, ELF_MACHINES, NATIVE_FLATPAK, TOOLS, VERSION, elf, fixture, flatpak_metadata,
+                      native_flatpak, native_flatpak_tests_enabled, payloads, release, sbom, tarball)
+from scenedeck_release import flatpak
 
 
 class ReleaseVerification(unittest.TestCase):
@@ -44,18 +45,18 @@ class ReleaseVerification(unittest.TestCase):
 
     def test_flatpak_metadata_readback_seam_rejects_wrong_and_malformed_identity(self):
         ref, metadata, xml = flatpak_metadata()
-        release.flatpak_identity(ref, metadata, xml, VERSION, "amd64")
+        flatpak.flatpak_identity(ref, metadata, xml, VERSION, "amd64")
         for changed in [
-            (ref.replace(release.APP_ID, "io.other.app"), metadata, xml),
+            (ref.replace(APP_ID, "io.other.app"), metadata, xml),
             (ref.replace("x86_64", "aarch64"), metadata, xml),
-            (ref, metadata.replace(release.APP_ID, "io.other.app"), xml),
+            (ref, metadata.replace(APP_ID, "io.other.app"), xml),
             (ref, metadata.replace("x86_64", "aarch64"), xml),
             (ref, metadata, xml.replace(VERSION, "0.0.1")),
-            (ref, metadata, xml.replace(release.APP_ID, "io.other.app")),
+            (ref, metadata, xml.replace(APP_ID, "io.other.app")),
             (ref, "malformed", xml), (ref, metadata, "<malformed"),
         ]:
             with self.subTest(changed=changed), self.assertRaises(ValueError):
-                release.flatpak_identity(*changed, VERSION, "amd64")
+                flatpak.flatpak_identity(*changed, VERSION, "amd64")
 
     def test_native_flatpak_tests_skip_only_when_nothing_requires_them(self):
         def which(tool):
@@ -68,27 +69,27 @@ class ReleaseVerification(unittest.TestCase):
         self.assertFalse(native_flatpak_tests_enabled({"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "0"}, lambda _tool: None))
 
     def test_flatpak_missing_tools_fail_closed(self):
-        with patch.object(release.shutil, "which", return_value=None):
+        with patch.object(flatpak.shutil, "which", return_value=None):
             with self.assertRaisesRegex(ValueError, "requires native flatpak and ostree"):
-                release.inspect_flatpak(Path("untrusted.flatpak"), VERSION, "amd64")
+                flatpak.inspect_flatpak(Path("untrusted.flatpak"), VERSION, "amd64")
 
     @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; set SCENEDECK_REQUIRE_NATIVE_FLATPAK=1 to fail instead")
     def test_native_flatpak_wrong_identity_arch_version_and_corruption(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "fixture.flatpak"
             native_flatpak(path)
-            release.inspect_flatpak(path, VERSION, "amd64")
+            flatpak.inspect_flatpak(path, VERSION, "amd64")
             with self.assertRaisesRegex(ValueError, "ref identity mismatch"):
-                release.inspect_flatpak(path, VERSION, "arm64")
+                flatpak.inspect_flatpak(path, VERSION, "arm64")
             with self.assertRaisesRegex(ValueError, "version mismatch"):
-                release.inspect_flatpak(path, "0.0.1", "amd64")
+                flatpak.inspect_flatpak(path, "0.0.1", "amd64")
             original = path.read_bytes()
             path.write_bytes(original[:64])
             with self.assertRaisesRegex(ValueError, "native Flatpak bundle inspection failed"):
-                release.inspect_flatpak(path, VERSION, "amd64")
+                flatpak.inspect_flatpak(path, VERSION, "amd64")
             native_flatpak(path, app="io.other.app")
             with self.assertRaisesRegex(ValueError, "ref identity mismatch"):
-                release.inspect_flatpak(path, VERSION, "amd64")
+                flatpak.inspect_flatpak(path, VERSION, "amd64")
 
     def test_cli_all_architectures_and_optional_combinations(self):
         self.check_cli_combinations((False,))
@@ -102,7 +103,7 @@ class ReleaseVerification(unittest.TestCase):
             for zsync in (False, True):
                 with self.subTest(flatpak=flatpak, zsync=zsync), tempfile.TemporaryDirectory() as tmp:
                     directory = Path(tmp)
-                    for arch in release.MACHINES:
+                    for arch in ELF_MACHINES:
                         arch_dir = directory / arch
                         arch_dir.mkdir()
                         fixture(arch_dir, arch, {"flatpak": flatpak, "zsync": zsync})
@@ -112,16 +113,16 @@ class ReleaseVerification(unittest.TestCase):
                         for path in arch_dir.iterdir():
                             path.rename(directory / path.name)
                         arch_dir.rmdir()
-                    names = release.verify(directory, VERSION, list(release.MACHINES), COMMIT)
+                    names = release.verify(directory, VERSION, list(ELF_MACHINES), COMMIT)
                     self.assertEqual(len(names), 12 + 2 * (flatpak + zsync))
-                    for arch in release.MACHINES:
+                    for arch in ELF_MACHINES:
                         sums = (directory / (release.prefix(VERSION, arch) + ".SHA256SUMS")).read_text()
                         self.assertEqual(len(sums.splitlines()), 5 + flatpak + zsync)
                     if flatpak:
                         bundle = directory / (release.prefix(VERSION, "amd64") + ".flatpak")
                         bundle.write_bytes(b"not a native bundle")
                         with self.assertRaisesRegex(ValueError, "native Flatpak bundle inspection failed"):
-                            release.verify(directory, VERSION, list(release.MACHINES), COMMIT)
+                            release.verify(directory, VERSION, list(ELF_MACHINES), COMMIT)
 
     def test_missing_empty_extra_link_corruption_modes_identity(self):
         def mutate(directory, base, case):
@@ -157,7 +158,7 @@ class ReleaseVerification(unittest.TestCase):
                 base = fixture(directory)
                 files = payloads(base, "amd64")
                 binary = base + "/usr/bin/scenedeck"
-                metadata = base + f"/usr/share/metainfo/{release.APP_ID}.metainfo.xml"
+                metadata = base + f"/usr/share/metainfo/{APP_ID}.metainfo.xml"
                 if case == "missing": files.pop(binary)
                 elif case == "unexpected": files[base + "/extra"] = (b"extra", 0o644)
                 elif case == "wrong-version": files[metadata] = (b'<component><releases><release version="0.0.1"/></releases></component>', 0o644)

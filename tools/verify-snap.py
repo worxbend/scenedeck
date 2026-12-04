@@ -1,30 +1,13 @@
 #!/usr/bin/env python3
 """Verify Snap identity/checksums, prevent channel downgrades and read back Store bytes."""
 import argparse
-import hashlib
 import json
-import re
 import subprocess
 import time
 import urllib.request
 from pathlib import Path
 
-MACHINES = {"amd64": 62, "arm64": 183}
-
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
-
-
-def digest(path, algorithm="sha256"):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, algorithm).hexdigest()
-
-
-def version_tuple(version):
-    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "expected numeric stable version")
-    return tuple(map(int, version.split(".")))
+from scenedeck_release.common import ELF_MACHINES, check_commit, check_elf64, check_version, file_sha, require
 
 
 def inspect(path, version, arch):
@@ -36,13 +19,12 @@ def inspect(path, version, arch):
     require(metadata["confinement"] == "strict" and metadata["base"] == "core24", "Snap confinement/base changed")
     require(metadata["apps"]["scenedeck"]["command"] == "bin/scenedeck", "unexpected Snap launcher")
     binary = subprocess.check_output(["unsquashfs", "-cat", str(path), "bin/scenedeck"])
-    require(len(binary) >= 64 and binary[:6] == b"\x7fELF\x02\x01", "Snap binary is not ELF64")
-    require(int.from_bytes(binary[18:20], "little") == MACHINES[arch], "Snap ELF architecture mismatch")
+    check_elf64(binary, arch, "Snap binary")
 
 
 def inventory(directory, version, arches, commit, create=False):
-    version_tuple(version)
-    require(re.fullmatch(r"[0-9a-f]{40}", commit), "invalid commit")
+    check_version(version)
+    check_commit(commit)
     expected = set()
     for arch in arches:
         name = f"scenedeck_{version}_{arch}.snap"
@@ -50,7 +32,7 @@ def inventory(directory, version, arches, commit, create=False):
         require(path.is_file() and not path.is_symlink() and path.stat().st_size > 0, "missing or empty Snap")
         inspect(path, version, arch)
         manifest = {"schema": 1, "commit": commit, "name": "scenedeck", "version": version,
-                    "arch": arch, "filename": name, "size": path.stat().st_size, "sha256": digest(path)}
+                    "arch": arch, "filename": name, "size": path.stat().st_size, "sha256": file_sha(path)}
         manifest_path = directory / (name + ".manifest.json")
         sums_path = directory / (name + ".SHA256SUMS")
         if create:
@@ -58,7 +40,7 @@ def inventory(directory, version, arches, commit, create=False):
             manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
         else:
             require(json.loads(manifest_path.read_text()) == manifest, "Snap manifest/source mismatch")
-        sums = f"{digest(path)}  {name}\n{digest(manifest_path)}  {manifest_path.name}\n"
+        sums = f"{file_sha(path)}  {name}\n{file_sha(manifest_path)}  {manifest_path.name}\n"
         if create:
             sums_path.write_text(sums)
         else:
@@ -82,16 +64,16 @@ def store_entries(data, channel):
 
 def verify_store(data, channel, version, directory=None):
     entries = store_entries(data, channel)
-    for arch in MACHINES:
+    for arch in ELF_MACHINES:
         entry = entries.get(arch)
         if directory is None:
             if entry:
-                require(version_tuple(entry["version"]) <= version_tuple(version), "refuse Snap channel downgrade")
+                require(check_version(entry["version"]) <= check_version(version), "refuse Snap channel downgrade")
         else:
             require(entry is not None and entry["version"] == version, "Store version is not yet the candidate")
             assert entry is not None
             path = directory / f"scenedeck_{version}_{arch}.snap"
-            require(entry["download"]["sha3-384"] == digest(path, "sha3_384"), "Store bytes differ from validated Snap")
+            require(entry["download"]["sha3-384"] == file_sha(path, "sha3_384"), "Store bytes differ from validated Snap")
             require(entry["download"]["size"] == path.stat().st_size, "Store size mismatch")
 
 
@@ -101,13 +83,13 @@ def main():
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--arch", choices=MACHINES, action="append", required=True)
+    parser.add_argument("--arch", choices=ELF_MACHINES, action="append", required=True)
     parser.add_argument("--channel", choices=["edge", "beta", "candidate", "stable"])
     args = parser.parse_args()
     require(len(args.arch) == len(set(args.arch)), "duplicate architectures")
     inventory(args.directory, args.version, args.arch, args.commit, args.command == "create")
     if args.command.startswith("store-"):
-        require(args.channel is not None and set(args.arch) == set(MACHINES), "Store verification requires both architectures/channel")
+        require(args.channel is not None and set(args.arch) == set(ELF_MACHINES), "Store verification requires both architectures/channel")
         attempts = 20 if args.command == "store-readback" else 1
         for attempt in range(attempts):
             try:

@@ -7,10 +7,7 @@ import re
 import urllib.error
 import urllib.request
 
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
+from scenedeck_release.common import require
 
 
 def version(tag):

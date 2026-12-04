@@ -357,6 +357,14 @@ lists; the package builds expect `cargo build --release --locked` first:
   the tag and every checksum, upload a draft, read every asset back and only
   then publish it.
 
+The Python verifiers (`verify-source.py`, `verify-release.py`,
+`verify-snap.py`, `promote-latest.py`) share one standard-library package,
+`tools/scenedeck_release/`: `common.py` holds the version, commit, ELF and
+digest checks every verifier applies, `payloads.py` and `flatpak.py` inspect
+release bytes, and `transfer.py` unpacks the job-to-job tar. Run them as
+`python3 tools/<script>.py` so Python finds the package next to the script;
+`python3 -I` or `-P` drops that directory and the import fails.
+
 Between those two scripts, `actions/attest` signs one SLSA build provenance
 attestation that covers every verified asset, before any draft exists. Only
 the publish job holds `id-token: write` and `attestations: write`; the build

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Validate package/tag identity without resolving or building Cargo dependencies."""
 import argparse
-import re
 import subprocess
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from scenedeck_release.common import check_commit, check_version
 
 
 def git(*args):
@@ -13,14 +14,12 @@ def git(*args):
 
 
 def verify(expected_commit, tag=None, remote=False):
-    if not re.fullmatch(r"[0-9a-f]{40}", expected_commit):
-        raise ValueError("expected a full immutable commit SHA")
+    check_commit(expected_commit)
     commit = git("rev-parse", "HEAD")
     if commit != expected_commit:
         raise ValueError(f"checkout {commit} != expected {expected_commit}")
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError("only numeric stable package versions may be released")
+    check_version(version)
     release = ET.parse("data/io.scenedeck.app.metainfo.xml").find("releases/release")
     if release is None or release.attrib.get("version") != version:
         raise ValueError("top AppStream release and Cargo versions disagree")
