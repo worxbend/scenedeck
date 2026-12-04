@@ -22,12 +22,10 @@ export function initTheme() {
 
   const isDark = () => root.dataset.theme === "dark";
 
+  // The accessible name stays fixed in index.html; only aria-pressed carries the
+  // state, so the name never contradicts it.
   const sync = () => {
     toggle.setAttribute("aria-pressed", String(isDark()));
-    toggle.setAttribute(
-      "aria-label",
-      isDark() ? "Switch to the light colour scheme" : "Switch to the dark colour scheme"
-    );
   };
 
   const apply = (dark) => {
