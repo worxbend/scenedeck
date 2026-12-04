@@ -103,26 +103,26 @@ class ReleaseVerification(unittest.TestCase):
         self.check_cli_combinations((True,))
 
     def check_cli_combinations(self, flatpaks):
-        for flatpak in flatpaks:
+        for with_flatpak in flatpaks:
             for zsync in (False, True):
-                with self.subTest(flatpak=flatpak, zsync=zsync), tempfile.TemporaryDirectory() as tmp:
+                with self.subTest(flatpak=with_flatpak, zsync=zsync), tempfile.TemporaryDirectory() as tmp:
                     directory = Path(tmp)
                     for arch in ELF_MACHINES:
                         arch_dir = directory / arch
                         arch_dir.mkdir()
-                        fixture(arch_dir, arch, {"flatpak": flatpak, "zsync": zsync})
+                        fixture(arch_dir, arch, {"flatpak": with_flatpak, "zsync": zsync})
                         args = [sys.executable, str(TOOLS / "verify-release.py"), "create", "--directory", str(arch_dir),
                                 "--version", VERSION, "--commit", COMMIT, "--arch", arch]
-                        subprocess.run(args + (["--flatpak"] if flatpak else []) + (["--zsync"] if zsync else []), check=True)
+                        subprocess.run(args + (["--flatpak"] if with_flatpak else []) + (["--zsync"] if zsync else []), check=True)
                         for path in arch_dir.iterdir():
                             path.rename(directory / path.name)
                         arch_dir.rmdir()
                     names = release.verify(directory, VERSION, list(ELF_MACHINES), COMMIT)
-                    self.assertEqual(len(names), 12 + 2 * (flatpak + zsync))
+                    self.assertEqual(len(names), 12 + 2 * (with_flatpak + zsync))
                     for arch in ELF_MACHINES:
                         sums = (directory / (release.prefix(VERSION, arch) + ".SHA256SUMS")).read_text()
-                        self.assertEqual(len(sums.splitlines()), 5 + flatpak + zsync)
-                    if flatpak:
+                        self.assertEqual(len(sums.splitlines()), 5 + with_flatpak + zsync)
+                    if with_flatpak:
                         bundle = directory / (release.prefix(VERSION, "amd64") + ".flatpak")
                         bundle.write_bytes(b"not a native bundle")
                         with self.assertRaisesRegex(ValueError, "native Flatpak bundle inspection failed"):
