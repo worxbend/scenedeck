@@ -13,7 +13,7 @@ use crate::{
     controller::command::AppCommand,
     domain::connection::{
         credential::{CredentialStore, ObsPassword},
-        endpoint::{is_loopback, EndpointError, ObsEndpoint},
+        endpoint::{EndpointError, ObsEndpoint, ObsHost},
         id::ConnectionId,
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
@@ -109,9 +109,13 @@ impl Editor {
     }
 
     /// Follows the saved host, not the typed text: Connect uses the saved one.
+    /// A saved host that does not parse is never proven local.
     fn show_unencrypted_warning(&self, saved_host: &str) {
         if let Some(warning) = self.unencrypted_warning.upgrade() {
-            warning.set_visible(!is_loopback(saved_host));
+            let local = saved_host
+                .parse::<ObsHost>()
+                .is_ok_and(|host| host.is_loopback());
+            warning.set_visible(!local);
         }
     }
 

@@ -64,6 +64,30 @@ impl FromStr for ObsHost {
     }
 }
 
+impl ObsHost {
+    /// Whether this host names this machine, so OBS traffic to it never
+    /// leaves the loopback interface.
+    ///
+    /// obs-websocket serves plain `ws://`: the authentication exchange and
+    /// every command travel unencrypted. Only a loopback host keeps them off
+    /// the network, so any host this cannot prove local is treated as
+    /// remote. That includes names such as `obs.local` or `*.localhost`
+    /// whose resolution depends on the system resolver.
+    ///
+    /// Local: `localhost` in any case with an optional trailing dot, any
+    /// IPv4 address in `127.0.0.0/8`, `::1`, and IPv4-mapped loopback such
+    /// as `::ffff:127.0.0.1`.
+    pub(crate) fn is_loopback(&self) -> bool {
+        match self {
+            Self::Ip(address) => address.to_canonical().is_loopback(),
+            Self::Dns(name) => name
+                .strip_suffix('.')
+                .unwrap_or(name)
+                .eq_ignore_ascii_case("localhost"),
+        }
+    }
+}
+
 /// The host as it appears in a URI: IPv6 in brackets, so the port that
 /// follows it cannot be read as one more address group.
 impl fmt::Display for ObsHost {
@@ -137,40 +161,18 @@ impl From<EndpointKey> for String {
     }
 }
 
-/// Whether `host` names this machine, so OBS traffic to it never leaves the
-/// loopback interface.
-///
-/// obs-websocket serves plain `ws://`: the authentication exchange and every
-/// command travel unencrypted. Only a loopback host keeps them off the
-/// network, so any host this cannot prove local is treated as remote. That
-/// includes names such as `obs.local` or `*.localhost` whose resolution
-/// depends on the system resolver.
-///
-/// Accepted: `localhost` in any case with an optional trailing dot, any IPv4
-/// address in `127.0.0.0/8`, `::1` with or without brackets, and IPv4-mapped
-/// loopback such as `::ffff:127.0.0.1`. The host is not trimmed, because the
-/// connection uses it exactly as written.
-pub(crate) fn is_loopback(host: &str) -> bool {
-    if host
-        .strip_suffix('.')
-        .unwrap_or(host)
-        .eq_ignore_ascii_case("localhost")
-    {
-        return true;
-    }
-    let address = match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
-        Some(bracketed) => bracketed.parse::<Ipv6Addr>().map(IpAddr::V6),
-        None => host.parse::<IpAddr>(),
-    };
-    address.is_ok_and(|address| address.to_canonical().is_loopback())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn key(host: &str, port: &str) -> Result<String, EndpointError> {
         ObsEndpoint::parse(host, port).map(|endpoint| endpoint.key().into())
+    }
+
+    /// How the Settings editor reads a saved host: text that is not a host
+    /// is never proven local.
+    fn is_loopback(host: &str) -> bool {
+        host.parse::<ObsHost>().is_ok_and(|host| host.is_loopback())
     }
 
     #[test]
