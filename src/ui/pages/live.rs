@@ -11,13 +11,13 @@ use gtk4::{
 };
 
 use crate::controller::command::AppCommand;
-use crate::controller::state::Page;
+use crate::controller::state::{ActiveAudioStatus, Page};
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::domain::outputs::policy::OutputAction;
 use crate::domain::program::deck::DeckSlot;
 use crate::domain::program::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::{connection::status::ObsStatus, program::scene::SceneInventory};
-use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::infra::{i18n::LANGUAGE_LOADER, perf};
 use crate::presentation::{hotkey::shortcut_label, LocalizedLabel};
 use crate::ui::widgets::scene_card::{SceneCardModel, SceneShortcut};
 use crate::ui::widgets::{audio_card, scene_card};
@@ -616,7 +616,6 @@ pub(crate) fn rebuild_scene_cards(
     }
     *handle.scene_signature.borrow_mut() = Some(signature);
     handle.scene_cards.borrow_mut().clear();
-    // Remove all existing children
     // FlowBox requires removing via the FlowBoxChild wrapper
     while let Some(child) = handle.scenes_box.first_child() {
         handle.scenes_box.remove(&child);
@@ -663,6 +662,7 @@ pub(crate) fn rebuild_scene_cards(
             continue;
         };
         let registry_entry = registry.scenes.get(scene.id.as_str());
+        perf::count(perf::Counter::CardRebuild);
         let card = scene_card::build(
             SceneCardModel {
                 scene_name: &scene.id,
@@ -738,10 +738,7 @@ pub(crate) fn rebuild_audio_cards(
                     .collect(),
             },
             crate::ui::presenters::audio::active_audio_notice(&state.active_audio_status),
-            matches!(
-                state.active_audio_status,
-                crate::controller::state::ActiveAudioStatus::Loading
-            ),
+            matches!(state.active_audio_status, ActiveAudioStatus::Loading),
         )
     };
     if let Some(notice) = notice.as_ref() {
@@ -824,6 +821,7 @@ pub(crate) fn rebuild_audio_cards(
             .position(|card| card.input_id == input.id)
             .map(|index| retained.remove(index))
             .unwrap_or_else(|| {
+                perf::count(perf::Counter::CardRebuild);
                 audio_card::build_compact(input, nav.clone(), handle.audio_expanded.get())
             });
         if let Some(wrapper) = card.root.parent() {

@@ -169,7 +169,9 @@ RUST_LOG=scenedeck=trace cargo run --release --features perf-trace   # plus span
 
 - Every 10 s, `infra::perf` logs per-second rates at debug: events drained by
   the GTK pump, pump ticks that applied an event, meter frames the controller
-  could not queue, and `AppState::collect_report` calls.
+  could not queue, `AppState::collect_report` calls, volume-meter tick frames,
+  scene and audio cards the live page built, full workspace readbacks, and OBS
+  requests the admission gate let through.
 - At trace level each span logs a `close` line with `time.busy` and `time.idle`:
   `apply_event` (field `kind`, the variant inside any `SessionEvent` or
   `Observation` envelope), `collect_report` and `stage_report_history`.

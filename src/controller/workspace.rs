@@ -12,6 +12,7 @@ use crate::domain::{
 };
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::infra::perf::{self, Counter};
 use crate::obs::client::ObsClient;
 use futures_util::FutureExt;
 use std::sync::mpsc::SyncSender;
@@ -429,6 +430,7 @@ async fn read_observation(
     client: &ObsClient,
     request: &WorkspaceRequest,
 ) -> Result<WorkspaceObservation, String> {
+    perf::count(Counter::WorkspaceReadback);
     let observed_at = Instant::now();
     let audio_revision = client.next_observation();
     let mut snapshot = client
@@ -436,10 +438,7 @@ async fn read_observation(
         .await
         .map_err(|e| e.to_string())?;
     let mut warnings = Vec::new();
-    let input = request
-        .include_sources
-        .then_some(request.input.as_ref())
-        .flatten();
+    let input = request.input.as_ref().filter(|_| request.include_sources);
     let detail = if let Some(input) = input {
         match client.get_source_detail(input).await {
             Ok(value) => Some(value),

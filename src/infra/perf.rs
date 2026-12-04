@@ -16,6 +16,14 @@ pub(crate) enum Counter {
     MeterFrameDropped,
     /// One `AppState::collect_report` call.
     ReportCollection,
+    /// One frame a volume meter's tick callback advanced.
+    MeterFrame,
+    /// One scene or audio card widget the live page built.
+    CardRebuild,
+    /// One full workspace observation read from OBS.
+    WorkspaceReadback,
+    /// One request the admission gate let through to OBS.
+    ObsRequest,
 }
 
 /// Record one occurrence of `counter`.
@@ -46,6 +54,10 @@ mod enabled {
         pump_batches: AtomicU64,
         meter_frames_dropped: AtomicU64,
         report_collections: AtomicU64,
+        meter_frames: AtomicU64,
+        card_rebuilds: AtomicU64,
+        workspace_readbacks: AtomicU64,
+        obs_requests: AtomicU64,
     }
 
     /// Counts taken since the previous [`Counters::take`].
@@ -55,6 +67,10 @@ mod enabled {
         pump_batches: u64,
         meter_frames_dropped: u64,
         report_collections: u64,
+        meter_frames: u64,
+        card_rebuilds: u64,
+        workspace_readbacks: u64,
+        obs_requests: u64,
     }
 
     impl Counters {
@@ -64,6 +80,10 @@ mod enabled {
                 pump_batches: AtomicU64::new(0),
                 meter_frames_dropped: AtomicU64::new(0),
                 report_collections: AtomicU64::new(0),
+                meter_frames: AtomicU64::new(0),
+                card_rebuilds: AtomicU64::new(0),
+                workspace_readbacks: AtomicU64::new(0),
+                obs_requests: AtomicU64::new(0),
             }
         }
 
@@ -73,6 +93,10 @@ mod enabled {
                 Counter::PumpBatch => &self.pump_batches,
                 Counter::MeterFrameDropped => &self.meter_frames_dropped,
                 Counter::ReportCollection => &self.report_collections,
+                Counter::MeterFrame => &self.meter_frames,
+                Counter::CardRebuild => &self.card_rebuilds,
+                Counter::WorkspaceReadback => &self.workspace_readbacks,
+                Counter::ObsRequest => &self.obs_requests,
             };
             // Each counter is independent; no ordering with other memory is needed.
             slot.fetch_add(1, Ordering::Relaxed);
@@ -85,6 +109,10 @@ mod enabled {
                 pump_batches: self.pump_batches.swap(0, Ordering::Relaxed),
                 meter_frames_dropped: self.meter_frames_dropped.swap(0, Ordering::Relaxed),
                 report_collections: self.report_collections.swap(0, Ordering::Relaxed),
+                meter_frames: self.meter_frames.swap(0, Ordering::Relaxed),
+                card_rebuilds: self.card_rebuilds.swap(0, Ordering::Relaxed),
+                workspace_readbacks: self.workspace_readbacks.swap(0, Ordering::Relaxed),
+                obs_requests: self.obs_requests.swap(0, Ordering::Relaxed),
             }
         }
     }
@@ -114,6 +142,10 @@ mod enabled {
                 pump_batches_per_s = per_second(counts.pump_batches, window),
                 meter_frames_dropped_per_s = per_second(counts.meter_frames_dropped, window),
                 collect_report_calls_per_s = per_second(counts.report_collections, window),
+                meter_frames_per_s = per_second(counts.meter_frames, window),
+                card_rebuilds_per_s = per_second(counts.card_rebuilds, window),
+                workspace_readbacks_per_s = per_second(counts.workspace_readbacks, window),
+                obs_requests_per_s = per_second(counts.obs_requests, window),
                 "perf-trace counter rates"
             );
         }
@@ -139,6 +171,22 @@ mod enabled {
                 Counter::MeterFrameDropped,
                 Counter::MeterFrameDropped,
                 Counter::ReportCollection,
+                Counter::MeterFrame,
+                Counter::MeterFrame,
+                Counter::MeterFrame,
+                Counter::MeterFrame,
+                Counter::CardRebuild,
+                Counter::CardRebuild,
+                Counter::CardRebuild,
+                Counter::CardRebuild,
+                Counter::CardRebuild,
+                Counter::WorkspaceReadback,
+                Counter::ObsRequest,
+                Counter::ObsRequest,
+                Counter::ObsRequest,
+                Counter::ObsRequest,
+                Counter::ObsRequest,
+                Counter::ObsRequest,
             ] {
                 counters.add(counter);
             }
@@ -150,6 +198,10 @@ mod enabled {
                     pump_batches: 1,
                     meter_frames_dropped: 2,
                     report_collections: 1,
+                    meter_frames: 4,
+                    card_rebuilds: 5,
+                    workspace_readbacks: 1,
+                    obs_requests: 6,
                 }
             );
             assert_eq!(
@@ -159,6 +211,10 @@ mod enabled {
                     pump_batches: 0,
                     meter_frames_dropped: 0,
                     report_collections: 0,
+                    meter_frames: 0,
+                    card_rebuilds: 0,
+                    workspace_readbacks: 0,
+                    obs_requests: 0,
                 }
             );
         }

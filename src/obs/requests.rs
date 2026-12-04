@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 
+use crate::infra::perf::{self, Counter};
+
 pub(super) const MAX_CONCURRENT_REQUESTS: usize = 8;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -164,6 +166,7 @@ impl RequestGate {
                 // Check only in the selected request branch, immediately before
                 // the first upstream poll can register/transmit a mutation.
                 if self.slots.is_closed() || !valid() { return Ok(None); }
+                perf::count(Counter::ObsRequest);
                 match self.timeout {
                     Some(timeout) => tokio::time::timeout(timeout, request).await.map(Some),
                     None => Ok(Some(request.await)),

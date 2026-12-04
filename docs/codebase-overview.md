@@ -331,7 +331,8 @@ module, and `architecture_tests` enforces that.
   `crate::fl!`.
 - `logging.rs`: tracing subscriber setup.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,
-  dropped meter frames, `collect_report` calls) and their 10 s rate log.
+  dropped meter frames, `collect_report` calls, meter tick frames, live-page
+  card builds, workspace readbacks, OBS requests) and their 10 s rate log.
 - `sync.rs`: `lock_or_recover`, the poison policy for ordinary `std` mutexes.
 - `test_support/isolated.rs` (tests only): `isolated_test!` and
   `IsolatedTest`, the one runner that re-executes the test binary to run a

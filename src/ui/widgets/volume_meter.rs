@@ -23,7 +23,7 @@ use gtk4::prelude::*;
 use gtk4::DrawingArea;
 
 use crate::domain::audio::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
-use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::infra::{i18n::LANGUAGE_LOADER, perf};
 use crate::presentation::audio::channel_label;
 use crate::services::meter_service::{meter_fraction, InputMeterState, MeterChannelDisplay};
 use crate::ui::navigation::NavigationContext;
@@ -168,9 +168,9 @@ fn advance_frame(
     nav: &NavigationContext,
     horizontal: bool,
 ) {
+    perf::count(perf::Counter::MeterFrame);
     let frame_us = clock.frame_time();
-    // Read levels before touching the widget state: `AppState` is shared with
-    // every other card, so the borrow is kept as short as possible.
+    // `AppState` is shared by every card, so read levels in the shortest borrow.
     let reading = {
         let app_state = nav.state.borrow();
         let sequence = app_state.audio_levels.sequence();
