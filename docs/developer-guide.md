@@ -86,6 +86,13 @@ The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout
 required for workflow/Snap parsing). For the static site, run `npm ci --ignore-scripts`
 in `site/tools/`, then `npm test`, `npm run check`, and `npm audit`.
 
+In GitHub Actions, `ci.yml` runs once for each pull request and main push.
+Changes that touch only `docs/**` or `README.md` skip it. The Snap workflow
+builds untagged commits without repeating that gate; the release and Snap runs
+for a version tag call `ci.yml` before they publish. Every `run:` step uses
+`bash --noprofile --norc -euo pipefail`, so an unset variable or a failed
+command inside a pipeline fails the step.
+
 Native visual verification is a separate gate: inspect actual screenshots and
 record gaps, rather than treating a passing build as layout evidence. See the
 [manual test plan](manual-test-plan.md).

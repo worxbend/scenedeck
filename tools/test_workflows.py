@@ -8,6 +8,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+STRICT_BASH = "bash --noprofile --norc -euo pipefail {0}"
+DOCS_ONLY = ["docs/**", "README.md"]
 
 
 def workflow(name):
@@ -33,6 +35,36 @@ class WorkflowContracts(unittest.TestCase):
                     if "run" in step:
                         self.assertNotIn("${{", step["run"], f"shell interpolation in {path.name}:{name}")
                         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+    def test_every_run_step_uses_strict_bash(self):
+        # The implicit `bash -e {0}` has no pipefail or nounset, so pipelines fail open.
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            parsed = workflow(path.name)
+            self.assertEqual(parsed["defaults"], {"run": {"shell": STRICT_BASH}}, path.name)
+            for name, job in parsed["jobs"].items():
+                self.assertNotIn("defaults", job, f"{path.name}:{name}")
+                for step in job.get("steps", []):
+                    self.assertNotIn("shell", step, f"{path.name}:{name}")
+
+    def test_pull_requests_and_main_pushes_run_the_rust_matrix_once(self):
+        ci = workflow("ci.yml")
+        for event in ["pull_request", "push"]:
+            self.assertEqual(ci["on"][event]["paths-ignore"], DOCS_ONLY, event)
+        self.assertEqual(ci["on"]["push"]["branches"], ["main"])
+        release = workflow("release.yml")
+        self.assertNotIn("pull_request", release["on"])
+        self.assertNotIn("branches", release["on"]["push"])
+        self.assertNotIn("if", release["jobs"]["validate"])
+        snap = workflow("snap.yml")
+        self.assertEqual(snap["on"]["pull_request"]["paths-ignore"], DOCS_ONLY)
+        self.assertEqual(snap["on"]["push"]["branches"], ["main"])
+        # ci.yml already validates branch events; Snap reruns it only for a tag it may publish.
+        self.assertEqual(snap["jobs"]["validate"]["if"], "needs.prepare.outputs.tag != ''")
+        build = snap["jobs"]["build"]["if"]
+        for clause in ["!cancelled()", "needs.prepare.result == 'success'", "needs.validate.result == 'success'",
+                       "needs.validate.result == 'skipped' && needs.prepare.outputs.tag == ''"]:
+            self.assertIn(clause, build)
+        self.assertIn("needs.prepare.outputs.tag != ''", snap["jobs"]["publish"]["if"])
 
     def test_release_and_snap_require_all_reusable_quality_gates(self):
         ci = workflow("ci.yml")

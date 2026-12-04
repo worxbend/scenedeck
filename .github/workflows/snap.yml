@@ -17,9 +17,14 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+    paths-ignore: ['docs/**', 'README.md']
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
 
 concurrency:
   group: snap-build-${{ github.ref }}-${{ inputs.tag }}
@@ -73,8 +78,11 @@ jobs:
           if [[ -n "$TAG" ]]; then args+=(--tag "$TAG" --remote); fi
           python3 tools/verify-source.py "${args[@]}" >> "$GITHUB_OUTPUT"
 
+  # ci.yml runs on its own for pull requests and main pushes; repeating it here
+  # would run the Rust matrix twice. Only a tag this workflow may publish reruns it.
   validate:
     needs: prepare
+    if: needs.prepare.outputs.tag != ''
     uses: ./.github/workflows/ci.yml
     with:
       commit: ${{ needs.prepare.outputs.commit }}
@@ -83,6 +91,8 @@ jobs:
   build:
     name: Build Snap ${{ matrix.arch }} (no Store credentials)
     needs: [prepare, validate]
+    # A skipped validate is accepted only for untagged builds, which never publish.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.validate.result == 'success' || (needs.validate.result == 'skipped' && needs.prepare.outputs.tag == '')) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
