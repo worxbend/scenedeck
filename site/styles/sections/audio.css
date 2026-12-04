@@ -161,3 +161,12 @@
 .audio__point .body-md {
   color: var(--md-on-surface-variant);
 }
+
+/* Touch targets: see components/controls.css. This override sits here, after
+   the base .strip__btn rule, because an earlier one would lose the tie. */
+@media (pointer: coarse) {
+  .strip__btn {
+    width: 44px;
+    height: 44px;
+  }
+}

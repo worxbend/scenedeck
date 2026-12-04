@@ -16,11 +16,14 @@ async function cssFiles(directory) {
   return nested.flat()
 }
 
+// Stylesheet paths in the order index.html links them, which is the cascade order.
+const linkedStylesheets = html => [...html.matchAll(/<link rel="stylesheet" href="\.\/(styles\/[^"?]+)/g)].map(match => match[1])
+
 // The page links each stylesheet itself: an unlinked file is dead, and the
 // layers must load tokens, base, components, sections so later layers win ties.
 test('index.html links every stylesheet once, layer by layer', async () => {
   const html = await readFile(join(SITE, 'index.html'), 'utf8')
-  const linked = [...html.matchAll(/<link rel="stylesheet" href="\.\/(styles\/[^"?]+)/g)].map(match => match[1])
+  const linked = linkedStylesheets(html)
   const files = (await cssFiles(STYLES)).map(path => relative(SITE, path))
   assert.deepEqual([...linked].sort(), [...files].sort())
   assert.deepEqual(linked.slice(0, 2), ['styles/tokens.css', 'styles/base.css'])
@@ -103,4 +106,45 @@ test('stylesheets outside tokens.css use colour tokens, not hex literals', async
     }
   }
   assert.deepEqual(literals, [])
+})
+
+// Rules in page order, each tagged with the @media prelude it sits in.
+function cascade(sheets) {
+  const rules = []
+  for (const css of sheets) {
+    const source = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    const open = []
+    let text = ''
+    for (const char of source) {
+      if (char === '{') { open.push(text.trim()); text = '' }
+      else if (char === '}') {
+        const prelude = open.pop()
+        if (prelude !== undefined && !prelude.startsWith('@')) {
+          const properties = text.split(';').map(line => line.split(':')[0].trim()).filter(Boolean)
+          const media = open.filter(outer => outer.startsWith('@media')).join(' ')
+          for (const selector of prelude.split(',')) rules.push({ selector: selector.trim(), media, properties })
+        }
+        text = ''
+      } else text += char
+    }
+  }
+  return rules
+}
+
+// A coarse-pointer override must come after the base rule it enlarges: the
+// same selector later in the cascade would silently win the tie.
+test('coarse-pointer touch targets are not overridden later in the cascade', async () => {
+  const html = await readFile(join(SITE, 'index.html'), 'utf8')
+  const linked = linkedStylesheets(html)
+  const rules = cascade(await Promise.all(linked.map(path => readFile(join(SITE, path), 'utf8'))))
+  const overridden = []
+  rules.forEach((touch, index) => {
+    if (touch.media !== '@media (pointer: coarse)') return
+    for (const later of rules.slice(index + 1)) {
+      const property = later.media === '' && later.selector === touch.selector
+        && later.properties.find(name => touch.properties.includes(name))
+      if (property) overridden.push(`${touch.selector} { ${property} }`)
+    }
+  })
+  assert.deepEqual(overridden, [])
 })
