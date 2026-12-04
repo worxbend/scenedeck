@@ -336,3 +336,39 @@ fn only_explicitly_disabled_checks_are_skipped() {
         MicrophoneChecks::uniform(CheckStatus::Unknown)
     );
 }
+#[test]
+fn typed_text_fits_the_caps_up_to_each_limit() {
+    let at_caps = PreflightPlan {
+        expected_collection: "é".repeat(PreflightPlan::COLLECTION_MAX_CHARS),
+        manual_items: (0..PreflightPlan::MANUAL_ITEM_LIMIT)
+            .map(|index| {
+                format!(
+                    "{index:0>width$}",
+                    width = PreflightPlan::MANUAL_ITEM_MAX_CHARS
+                )
+            })
+            .collect(),
+        ..Default::default()
+    };
+    assert!(at_caps.fits_text_caps());
+    assert!(PreflightPlan::default().fits_text_caps());
+}
+#[test]
+fn typed_text_one_past_any_cap_is_refused() {
+    let at_caps = PreflightPlan {
+        expected_collection: "é".repeat(PreflightPlan::COLLECTION_MAX_CHARS),
+        manual_items: vec!["ü".repeat(PreflightPlan::MANUAL_ITEM_MAX_CHARS)],
+        ..Default::default()
+    };
+    let mut long_collection = at_caps.clone();
+    long_collection.expected_collection.push('x');
+    let mut long_item = at_caps.clone();
+    long_item.manual_items[0].push('x');
+    let mut many_items = at_caps;
+    many_items.manual_items = (0..=PreflightPlan::MANUAL_ITEM_LIMIT)
+        .map(|index| index.to_string())
+        .collect();
+    for refused in [long_collection, long_item, many_items] {
+        assert!(!refused.fits_text_caps(), "{refused:?}");
+    }
+}

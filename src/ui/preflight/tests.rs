@@ -311,6 +311,50 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
 }
 
 #[test]
+#[ignore = "requires isolated GTK and config storage"]
+fn native_preflight_editor_refuses_oversized_text_before_the_cached_config_changes() {
+    crate::ui::native_test!(|| {
+        let (nav, _stack, _runtime, _events) = navigation();
+        connected(&nav);
+        let saved = PreflightPlan {
+            expected_collection: "Show".into(),
+            ..Default::default()
+        };
+        save_plan(&nav, saved.clone());
+        let parent = adw::Window::new();
+        parent.present();
+        editor::show(
+            parent.upcast_ref(),
+            &nav,
+            &Owner::current(&nav.state.borrow()).unwrap(),
+        );
+        let editor = window("preflight-editor");
+        find(&editor, "preflight-manual-items")
+            .downcast::<gtk4::TextView>()
+            .unwrap()
+            .buffer()
+            .set_text(&"x".repeat(2 * 1024 * 1024));
+        click(&editor, "preflight-save");
+        pump(Duration::from_millis(300));
+        assert_eq!(
+            find(&editor, "preflight-save-notice")
+                .downcast::<Label>()
+                .unwrap()
+                .text(),
+            fl!(LANGUAGE_LOADER, "preflight-invalid-plan")
+        );
+        assert!(editor.is_visible());
+        assert_eq!(plan(&nav), saved, "the cached config keeps the saved plan");
+        assert!(crate::storage::config::read_config()
+            .config
+            .preflight_plans
+            .is_empty());
+        editor.close();
+        parent.close();
+    });
+}
+
+#[test]
 #[ignore = "requires isolated GTK"]
 fn native_preflight_start_review_is_opt_in_explicit_and_scope_bound() {
     crate::ui::native_test!(|| {

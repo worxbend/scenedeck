@@ -30,6 +30,30 @@ impl Default for PreflightPlan {
     }
 }
 
+impl PreflightPlan {
+    /// Longest expected collection name the editor accepts, in characters.
+    pub(super) const COLLECTION_MAX_CHARS: usize = 256;
+    /// Most manual checklist items the editor accepts.
+    pub(super) const MANUAL_ITEM_LIMIT: usize = 50;
+    /// Longest manual checklist item the editor accepts, in characters.
+    pub(super) const MANUAL_ITEM_MAX_CHARS: usize = 200;
+
+    /// Whether the operator-typed text stays within the editor's caps.
+    ///
+    /// The caps keep a saved plan far below the config file's size limit, so
+    /// one oversized paste cannot make every later config save fail. Loading
+    /// does not ask: a plan saved before the caps existed still loads.
+    pub(crate) fn fits_text_caps(&self) -> bool {
+        let fits = |text: &str, max_chars| text.chars().count() <= max_chars;
+        fits(&self.expected_collection, Self::COLLECTION_MAX_CHARS)
+            && self.manual_items.len() <= Self::MANUAL_ITEM_LIMIT
+            && self
+                .manual_items
+                .iter()
+                .all(|item| fits(item, Self::MANUAL_ITEM_MAX_CHARS))
+    }
+}
+
 /// An expectation follows the connected production, not the OBS collection picker.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SavedPreflight {

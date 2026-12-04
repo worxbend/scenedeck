@@ -225,7 +225,7 @@ Application data types that do not depend on GTK or OBS crate types.
   tests only, holds their tests), `health/output_alerts.rs`
   connection loss and unexpected output stops, and `health/audio_alerts.rs`
   the selected-input silence and clipping checks; `diagnostics/preflight.rs` is the preflight root, with
-  `preflight/plan.rs` (the saved `PreflightPlan`), `preflight/report.rs`
+  `preflight/plan.rs` (the saved `PreflightPlan` and the editor's text caps), `preflight/report.rs`
   (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
   `preflight/checks.rs` (one pure function per check) and
   `preflight/review.rs` (the volatile `PreflightReview`: `evaluate` runs the

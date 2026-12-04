@@ -28,6 +28,13 @@ fn manual_items(buffer: &gtk4::TextBuffer) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
+/// Whether the typed collection and checklist form a plan the editor may save.
+fn typed_text_is_valid(plan: &PreflightPlan) -> bool {
+    let unique_items: std::collections::HashSet<_> = plan.manual_items.iter().collect();
+    plan.fits_text_caps()
+        && !plan.expected_collection.trim().is_empty()
+        && unique_items.len() == plan.manual_items.len()
+}
 fn add_field(body: &GtkBox, title: &str, widget: &impl IsA<gtk4::Widget>) {
     let label = text(title);
     label.add_css_class("heading");
@@ -292,17 +299,6 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 None
             };
             let manual_items = manual_items(&manual.buffer());
-            if expected_collection.trim().is_empty()
-                || (disk_enabled.is_active() && minimum_disk_mib.is_none())
-                || manual_items
-                    .iter()
-                    .collect::<std::collections::HashSet<_>>()
-                    .len()
-                    != manual_items.len()
-            {
-                notice.set_text(&fl!(LANGUAGE_LOADER, "preflight-invalid-plan"));
-                return;
-            }
             let choices = choices.borrow();
             let plan = PreflightPlan {
                 expected_collection,
@@ -323,6 +319,12 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 review_before_output: review_before_output.is_active(),
             };
             drop(choices);
+            if (disk_enabled.is_active() && plan.minimum_disk_mib.is_none())
+                || !typed_text_is_valid(&plan)
+            {
+                notice.set_text(&fl!(LANGUAGE_LOADER, "preflight-invalid-plan"));
+                return;
+            }
             *baseline.borrow_mut() = plan.clone();
             busy.set(true);
             notice.set_text(&fl!(LANGUAGE_LOADER, "preflight-saving"));

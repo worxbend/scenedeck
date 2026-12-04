@@ -460,6 +460,10 @@ A plan contains `required_scenes` and optional `microphone` identity targets
 (`name`, optional `uuid`), `check_microphone`, `minimum_disk_mib` (null skips the
 check; zero is invalid), `manual_items`, and `review_before_output` (default false).
 Checklist completions, signal latches and report results are never persisted.
+The editor refuses to save an `expected_collection` longer than 256 characters,
+more than 50 `manual_items`, or an item longer than 200 characters, so one
+pasted block cannot push the file past its size limit. Loading applies no such
+cap: a longer plan saved by an earlier version still loads.
 Saves use the ordered configuration writer; failure remains visible in the editor
 and can be retried. This data contains no OBS credentials.
 
