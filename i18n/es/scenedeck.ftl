@@ -45,7 +45,6 @@ output-state-stopping = Deteniendo
 output-state-reconnecting = Reconectando
 output-state-paused = Pausado
 output-state-unknown = Desconocido
-output-summary = { $name }: { $state }
 
 ## domain/role.rs — SceneRole::label()/description()
 role-primary = Principal
@@ -139,8 +138,6 @@ config-parse-failed = No se pudieron analizar los ajustes: { $detail }
 
 ## graph.rs
 
-graph-empty-title = Sin dependencias
-graph-empty-description = Ninguna escena anida otras escenas, o OBS no está conectado. Conecte y agregue fuentes de escenas anidadas para ver el grafo de dependencias.
 graph-page-title = Dependencias de escenas
 graph-reset-tooltip = Restablecer la disposición del grafo
 graph-edge-summary-count = { $label } { $count }
@@ -200,15 +197,12 @@ mixer-summary-selected-fallback = No se ha definido una escena seleccionada; se 
 mixer-summary-pinned-selected-fallback = No se ha definido una escena fijada; se usa la escena seleccionada: { $scene }
 mixer-summary-pinned-active-fallback = No se han definido ni la escena fijada ni la seleccionada; se usa la escena activa de OBS: { $scene }
 
-## doctor.rs — page chrome, empty state, and all-clear text for the Doctor
+## doctor.rs — page chrome, summary row, and all-clear text for the Doctor
 ## page. Diagnostic finding messages themselves (`doctor-no-role`,
 ## `doctor-cycle*`, `doctor-edge-*`, etc.) already exist in
 ## src/ui/presenters/diagnostics.rs and are NOT redefined here.
 doctor-page-title = Diagnóstico
-doctor-empty-state-title = Nada que comprobar
-doctor-empty-state-description = Conéctese a OBS para ejecutar los diagnósticos de arquitectura.
 doctor-summary-row-title = Diagnósticos
-doctor-rerun-tooltip = Ejecutar los diagnósticos de nuevo
 doctor-all-clear-title = No se encontraron problemas
 doctor-all-clear-detail = La arquitectura de escenas cumple todas las comprobaciones.
 
@@ -218,7 +212,6 @@ doctor-all-clear-detail = La arquitectura de escenas cumple todas las comprobaci
 ## `role-*-desc`, `role-unassigned`) and are reused directly via
 ## SceneRole::label()/description()/unassigned_label(). The already-present
 ## `inventory-no-role-assigned` message is also left untouched.
-inventory-page-title = Inventario
 inventory-empty-state-title = Sin escenas
 inventory-empty-state-description = Conéctese a OBS para cargar la lista de escenas.
 inventory-scenes-group-title = Escenas de OBS
@@ -259,7 +252,6 @@ window-refresh-tooltip = Actualizar la página actual
 
 window-status-connecting = Conectando con OBS…
 window-connect-btn-connecting = Conectando…
-window-current-scene-none = Escena actual: —
 window-status-connected = Conectado — OBS { $version }
 window-connect-btn-disconnect = Desconectar
 window-status-disconnected = Desconectado
@@ -273,11 +265,6 @@ window-toast-obs-error = Error de OBS: { $error }
 
 window-output-kind-stream = Transmisión
 window-output-kind-record = Grabación
-
-window-sidebar-output-starting = Iniciando…
-window-sidebar-output-stopping = Deteniendo…
-window-sidebar-output-reconnecting = Reconectando…
-window-sidebar-output-working = Procesando…
 
 window-sidebar-start-stream = Iniciar transmisión
 window-sidebar-stop-stream = Detener transmisión
@@ -293,38 +280,10 @@ window-selector-collection-tooltip = Cambiar de colección de escenas de OBS
 
 live-start-stream-label = Iniciar transmisión
 live-stop-stream-label = Detener transmisión
-live-start-record-label = Iniciar grabación
-live-stop-record-label = Detener grabación
-live-stream-toggle-tooltip = Iniciar o detener la transmisión
-live-record-toggle-tooltip = Iniciar o detener la grabación
-live-stream-inactive-label = Transmisión: Inactiva
-live-record-inactive-label = Grabación: Inactiva
-live-copy-last-recording-path-tooltip = Copiar la ruta de la última grabación
-live-copied-recording-path-tooltip = Ruta de la última grabación copiada
-live-copy-recording-path-with-value-tooltip = Copiar ruta de grabación: { $path }
-live-stream-card-title = Transmisión
-live-recording-card-title = Grabación
-live-current-scene-placeholder = Escena actual: —
-live-scenes-section-label = Escenas
-live-scenes-connect-hint = Conéctese a OBS para cargar las escenas.
 live-audio-section-label = Audio
 live-disconnected-title = Conéctese a OBS para usar los controles de Directo
 live-disconnected-detail = Use el control de conexión en la parte inferior de la barra lateral.
-live-stream-command-error-label = Error en el comando de transmisión
-live-recording-command-error-label = Error en el comando de grabación
-live-last-recording-detail = Última grabación: { $path }
-live-starting-stream = Iniciando transmisión…
-live-stopping-stream = Deteniendo transmisión…
-live-reconnecting-stream = Reconectando transmisión…
-live-starting-recording = Iniciando grabación…
-live-stopping-recording = Deteniendo grabación…
-live-reconnecting-recording = Reconectando grabación…
-live-button-starting = Iniciando…
-live-button-stopping = Deteniendo…
-live-button-reconnecting = Reconectando…
 live-button-working = Procesando…
-live-output-kind-stream = Transmisión
-live-output-kind-record = Grabación
 live-output-label = { $kind }: { $state }
 live-output-label-with-elapsed = { $kind }: { $state } · { $elapsed }
 live-scenes-no-primary-hint = No se encontraron escenas con rol Principal. Asigne roles en Inventario.
@@ -390,9 +349,6 @@ inventory-scene-icon-tooltip = Elegir un icono para esta escena
 mixer-input-icon-tooltip = Elegir un icono para esta fuente de audio
 
 ## meter.rs
-audio-meter-zone-nominal = Verde
-audio-meter-zone-warning = Amarillo
-audio-meter-zone-error = Rojo
 audio-meter-channel-mono = Mono
 audio-meter-channel-left = Izquierdo
 audio-meter-channel-right = Derecho
@@ -489,12 +445,10 @@ settings-language-status-title = Estado del idioma
 settings-language-status-initial = Reinicie para aplicar un cambio de idioma.
 settings-language-saved = Idioma guardado. Reinicie SceneDeck para aplicarlo.
 settings-obs-connection-title = Conexión con OBS
-settings-obs-connection-description = Ajustes de WebSocket para OBS Studio (puerto predeterminado: 4455).
 settings-host-title = Host
 settings-port-title = Puerto
 settings-password-title = Contraseña (opcional)
 settings-obs-status-title = Estado de OBS
-settings-invalid-port = Número de puerto no válido.
 settings-saved = Preferencias guardadas.
 settings-password-saved = Contraseña guardada en el llavero.
 settings-keyring-error = Error del llavero: { $err }
@@ -819,8 +773,6 @@ audio-meter-no-observation = No se ha registrado ningún nivel de audio
 
 # Session activity
 
-workflow-activity-title = Actividad reciente
-workflow-activity-detail = Solo la sesión actual; se muestran las 30 entradas más recientes. Las solicitudes, observaciones y fallos se mantienen separados. Las desconexiones dejan lagunas; la proximidad temporal no demuestra causalidad.
 workflow-check-item = Visibilidad de la fuente
 workflow-activity-requested = Solicitado
 workflow-activity-observed = Observado
@@ -849,22 +801,14 @@ control-camera-stop = Detener cámara virtual
 control-camera-start = Iniciar cámara virtual
 control-chapter-name = Nombre del capítulo de la grabación
 control-chapter = Crear capítulo
-control-host-path = Última ruta de repetición en el equipo de OBS: { $path }
-control-output-controls = Grabación, repetición y cámara virtual
 control-source-search = Buscar fuentes o rutas de escenas contenedoras
 control-inspect-source = Inspeccionar ajustes y uso de la fuente
 control-hidden-parent = Un elemento superior está oculto. Activar solo este elemento puede no hacerlo visible.
 control-sources-empty = No se han encontrado elementos de escena en esta observación.
 control-shared-source = El audio, los filtros, los medios y el texto afectan a esta fuente en todos sus usos. La visibilidad corresponde a la escena o al grupo que la contiene.
 control-used-in = Se usa en — rutas estructurales
-control-image-refresh = Capturar imagen fija
-control-image-alt = Imagen fija de una escena de OBS capturada a petición
-control-image-error = No se ha podido descodificar la imagen de OBS.
-control-image-note = Imagen fija de la última captura. No es vídeo en directo.
-control-studio-enable = Activar modo Estudio
 control-program = Programa: { $scene }
 control-preview = Vista previa: { $scene }
-control-stage = Preparar escena inspeccionada
 control-take = Transición
 control-transition = Transición de escena actual
 control-duration = Duración de la transición en milisegundos
@@ -898,7 +842,6 @@ control-advanced-audio = Audio avanzado de la fuente
 # Operating workspace
 workspace-action-acknowledged = Solicitud confirmada; estado actualizado desde OBS
 workspace-replay-observed = OBS ha comunicado una repetición guardada: { $path }
-workspace-disk-space = Espacio para grabaciones en OBS: { $value } MiB
 control-stale = Último estado conocido. Actualiza las observaciones de OBS para permitir cambios.
 control-no-matches = Ninguna fuente coincide con esta búsqueda. Vacía la búsqueda para mostrar todos los elementos.
 
@@ -946,8 +889,6 @@ output-results-unconfirmed = Sin confirmar
 
 output-results-host-path = Ruta del equipo de OBS: { $path }
 
-control-image-caption = Imagen fija de { $scene }, capturada hace { $seconds } segundos. Actualiza la imagen para capturarla de nuevo.
-
 record-elapsed-tooltip = Tiempo transcurrido desde que OBS notificó el inicio de la grabación, incluidas las pausas. No es la duración del archivo grabado.
 
 window-open-navigation = Abrir navegación
@@ -955,14 +896,8 @@ sources-title = Fuentes
 sources-back = Volver a las fuentes
 sources-select-hint = Seleccione una fuente para ver sus ajustes.
 sources-text-conflict = Este texto cambió en OBS. Cancele para cargar el texto actual antes de guardar.
-inventory-name-column = Escena
 inventory-role-column = Rol
-inventory-actions-column = Opciones
 inventory-scene-options = Opciones de { $scene }
-inventory-columns-button = Ancho de columnas
-inventory-name-width = Ancho de escena
-inventory-role-width = Ancho de rol
-inventory-reset-widths = Restablecer anchos de columna
 settings-scene-previews = Miniaturas de escenas
 settings-scene-previews-description = Mostrar miniaturas sombreadas en tarjetas de Live más grandes.
 live-audio-expand = Expandir audio

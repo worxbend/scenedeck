@@ -42,7 +42,6 @@ output-state-stopping = Stopping
 output-state-reconnecting = Reconnecting
 output-state-paused = Paused
 output-state-unknown = Unknown
-output-summary = { $name }: { $state }
 
 ## domain/role.rs — SceneRole::label()/description()
 role-primary = Primary
@@ -142,8 +141,6 @@ app-startup-reader-failed = the startup reader stopped unexpectedly
 
 ## graph.rs
 
-graph-empty-title = No Dependencies
-graph-empty-description = No scenes nest other scenes, or OBS is not connected. Connect and add nested scene sources to see the dependency graph.
 graph-page-title = Scene Dependencies
 graph-reset-tooltip = Reset graph layout
 graph-edge-summary-count = { $label } { $count }
@@ -203,15 +200,12 @@ mixer-summary-selected-fallback = Selected scene not set; using active OBS scene
 mixer-summary-pinned-selected-fallback = Pinned scene not set; using selected scene: { $scene }
 mixer-summary-pinned-active-fallback = Pinned and selected scenes not set; using active OBS scene: { $scene }
 
-## doctor.rs — page chrome, empty state, and all-clear text for the Doctor
+## doctor.rs — page chrome, summary row, and all-clear text for the Doctor
 ## page. Diagnostic finding messages themselves (`doctor-no-role`,
 ## `doctor-cycle*`, `doctor-edge-*`, etc.) already exist in
 ## src/ui/presenters/diagnostics.rs and are NOT redefined here.
 doctor-page-title = Doctor
-doctor-empty-state-title = Nothing to Check
-doctor-empty-state-description = Connect to OBS to run architecture diagnostics.
 doctor-summary-row-title = Diagnostics
-doctor-rerun-tooltip = Run diagnostics again
 doctor-all-clear-title = No problems found
 doctor-all-clear-detail = The scene architecture satisfies all checks.
 
@@ -221,7 +215,6 @@ doctor-all-clear-detail = The scene architecture satisfies all checks.
 ## `role-*-desc`, `role-unassigned`) and are reused directly via
 ## SceneRole::label()/description()/unassigned_label(). The already-present
 ## `inventory-no-role-assigned` message is also left untouched.
-inventory-page-title = Inventory
 inventory-empty-state-title = No Scenes
 inventory-empty-state-description = Connect to OBS to load the scene list.
 inventory-scenes-group-title = OBS Scenes
@@ -262,7 +255,6 @@ window-refresh-tooltip = Refresh current page
 
 window-status-connecting = Connecting to OBS…
 window-connect-btn-connecting = Connecting…
-window-current-scene-none = Current scene: —
 window-status-connected = Connected — OBS { $version }
 window-connect-btn-disconnect = Disconnect
 window-status-disconnected = Disconnected
@@ -276,11 +268,6 @@ window-toast-obs-error = OBS error: { $error }
 
 window-output-kind-stream = Stream
 window-output-kind-record = Record
-
-window-sidebar-output-starting = Starting…
-window-sidebar-output-stopping = Stopping…
-window-sidebar-output-reconnecting = Reconnecting…
-window-sidebar-output-working = Working…
 
 window-sidebar-start-stream = Start Stream
 window-sidebar-stop-stream = Stop Stream
@@ -296,38 +283,10 @@ window-selector-collection-tooltip = Switch OBS scene collection
 
 live-start-stream-label = Start Stream
 live-stop-stream-label = Stop Stream
-live-start-record-label = Start Record
-live-stop-record-label = Stop Record
-live-stream-toggle-tooltip = Start or stop streaming
-live-record-toggle-tooltip = Start or stop recording
-live-stream-inactive-label = Stream: Inactive
-live-record-inactive-label = Record: Inactive
-live-copy-last-recording-path-tooltip = Copy last recording path
-live-copied-recording-path-tooltip = Copied last recording path
-live-copy-recording-path-with-value-tooltip = Copy recording path: { $path }
-live-stream-card-title = Stream
-live-recording-card-title = Recording
-live-current-scene-placeholder = Current scene: —
-live-scenes-section-label = Scenes
-live-scenes-connect-hint = Connect to OBS to load scenes.
 live-audio-section-label = Audio
 live-disconnected-title = Connect to OBS to use Live controls
 live-disconnected-detail = Use the connection control at the bottom of the sidebar.
-live-stream-command-error-label = Stream command failed
-live-recording-command-error-label = Recording command failed
-live-last-recording-detail = Last recording: { $path }
-live-starting-stream = Starting stream…
-live-stopping-stream = Stopping stream…
-live-reconnecting-stream = Reconnecting stream…
-live-starting-recording = Starting recording…
-live-stopping-recording = Stopping recording…
-live-reconnecting-recording = Reconnecting recording…
-live-button-starting = Starting…
-live-button-stopping = Stopping…
-live-button-reconnecting = Reconnecting…
 live-button-working = Working…
-live-output-kind-stream = Stream
-live-output-kind-record = Record
 live-output-label = { $kind }: { $state }
 live-output-label-with-elapsed = { $kind }: { $state } · { $elapsed }
 live-scenes-no-primary-hint = No Primary-role scenes found. Assign roles in Inventory.
@@ -393,9 +352,6 @@ icon-call = Call
 icon-waveform = Waveform
 
 ## meter.rs
-audio-meter-zone-nominal = Green
-audio-meter-zone-warning = Yellow
-audio-meter-zone-error = Red
 audio-meter-channel-mono = Mono
 audio-meter-channel-left = Left
 audio-meter-channel-right = Right
@@ -489,12 +445,10 @@ settings-language-status-title = Language Status
 settings-language-status-initial = Restart to apply a changed language.
 settings-language-saved = Language saved. Restart SceneDeck to apply it.
 settings-obs-connection-title = OBS Connection
-settings-obs-connection-description = WebSocket settings for OBS Studio (default port: 4455).
 settings-host-title = Host
 settings-port-title = Port
 settings-password-title = Password (optional)
 settings-obs-status-title = OBS Status
-settings-invalid-port = Invalid port number.
 settings-saved = Settings saved.
 settings-password-saved = Password saved to keyring.
 settings-keyring-error = Keyring error: { $err }
@@ -811,8 +765,6 @@ audio-meter-no-observation = No audio level observation
 
 # Session activity
 
-workflow-activity-title = Recent activity
-workflow-activity-detail = Current session only, newest 30 shown. Requests, observations and failures are separate. Disconnects leave gaps; timing does not prove causation.
 workflow-check-item = Source visibility
 workflow-activity-requested = Requested
 workflow-activity-observed = Observed
@@ -841,22 +793,14 @@ control-camera-stop = Stop virtual camera
 control-camera-start = Start virtual camera
 control-chapter-name = Recording chapter name
 control-chapter = Create chapter
-control-host-path = Last replay path on the OBS host: { $path }
-control-output-controls = Recording, replay and virtual camera
 control-source-search = Search sources or owner paths
 control-inspect-source = Inspect source settings and usage
 control-hidden-parent = An ancestor item is hidden. Enabling this item alone may not make it visible.
 control-sources-empty = No scene items in this observation.
 control-shared-source = Audio, filters, media and text affect this source everywhere it is used. Visibility is local to its owner.
 control-used-in = Used in — structural paths
-control-image-refresh = Capture still image
-control-image-alt = An on-demand OBS scene still image
-control-image-error = OBS image could not be decoded.
-control-image-note = Still image from the last capture. It is not live video.
-control-studio-enable = Enable Studio Mode
 control-program = Program: { $scene }
 control-preview = Preview: { $scene }
-control-stage = Stage inspected scene
 control-take = Take
 control-transition = Current scene transition
 control-duration = Transition duration in milliseconds
@@ -890,7 +834,6 @@ control-advanced-audio = Advanced source audio
 # Operating workspace
 workspace-action-acknowledged = Request acknowledged; state refreshed from OBS
 workspace-replay-observed = OBS reported a saved replay: { $path }
-workspace-disk-space = OBS recording disk space: { $value } MiB
 control-stale = Last-known state. Refresh OBS observations to enable changes.
 control-no-matches = No sources match this search. Clear the search to show all items.
 
@@ -927,7 +870,6 @@ output-results-record-stop = Stop recording
 output-results-acknowledged = Acknowledged
 output-results-unconfirmed = Unconfirmed
 output-results-host-path = OBS host path: { $path }
-control-image-caption = Snapshot of { $scene }, captured { $seconds } seconds ago. Refresh image to capture again.
 
 
 doctor-structural-title = Scene structure and roles
@@ -942,14 +884,8 @@ sources-title = Sources
 sources-back = Back to sources
 sources-select-hint = Select a source to inspect its settings.
 sources-text-conflict = This text changed in OBS. Cancel to load the current text before saving.
-inventory-name-column = Scene
 inventory-role-column = Role
-inventory-actions-column = Options
 inventory-scene-options = Options for { $scene }
-inventory-columns-button = Column widths
-inventory-name-width = Scene width
-inventory-role-width = Role width
-inventory-reset-widths = Reset column widths
 settings-scene-previews = Scene previews
 settings-scene-previews-description = Show shaded scene thumbnails on larger Live cards.
 live-audio-expand = Expand audio

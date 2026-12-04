@@ -42,7 +42,6 @@ output-state-stopping = Зупиняється
 output-state-reconnecting = Перепідключення
 output-state-paused = Призупинено
 output-state-unknown = Невідомо
-output-summary = { $name }: { $state }
 
 ## domain/role.rs — SceneRole::label()/description()
 role-primary = Основна
@@ -142,8 +141,6 @@ config-parse-failed = Не вдалося розібрати налаштува�
 
 ## graph.rs
 
-graph-empty-title = Немає залежностей
-graph-empty-description = Жодна сцена не вкладає інші сцени, або немає підключення до OBS. Підключіться та додайте вкладені джерела сцен, щоб побачити граф залежностей.
 graph-page-title = Залежності сцен
 graph-reset-tooltip = Скинути розташування графа
 graph-edge-summary-count = { $label } { $count }
@@ -203,15 +200,12 @@ mixer-summary-selected-fallback = Вибрану сцену не встанов�
 mixer-summary-pinned-selected-fallback = Закріплену сцену не встановлено; використовується вибрана сцена: { $scene }
 mixer-summary-pinned-active-fallback = Закріплену та вибрану сцени не встановлено; використовується активна сцена OBS: { $scene }
 
-## doctor.rs — page chrome, empty state, and all-clear text for the Doctor
+## doctor.rs — page chrome, summary row, and all-clear text for the Doctor
 ## page. Diagnostic finding messages themselves (`doctor-no-role`,
 ## `doctor-cycle*`, `doctor-edge-*`, etc.) already exist in
 ## src/ui/presenters/diagnostics.rs and are NOT redefined here.
 doctor-page-title = Діагностика
-doctor-empty-state-title = Нічого перевіряти
-doctor-empty-state-description = Підключіться до OBS, щоб запустити діагностику архітектури.
 doctor-summary-row-title = Діагностика
-doctor-rerun-tooltip = Запустити діагностику знову
 doctor-all-clear-title = Проблем не знайдено
 doctor-all-clear-detail = Архітектура сцен відповідає всім перевіркам.
 
@@ -221,7 +215,6 @@ doctor-all-clear-detail = Архітектура сцен відповідає �
 ## `role-*-desc`, `role-unassigned`) and are reused directly via
 ## SceneRole::label()/description()/unassigned_label(). The already-present
 ## `inventory-no-role-assigned` message is also left untouched.
-inventory-page-title = Інвентар
 inventory-empty-state-title = Немає сцен
 inventory-empty-state-description = Підключіться до OBS, щоб завантажити список сцен.
 inventory-scenes-group-title = Сцени OBS
@@ -262,7 +255,6 @@ window-refresh-tooltip = Оновити поточну сторінку
 
 window-status-connecting = Підключення до OBS…
 window-connect-btn-connecting = Підключення…
-window-current-scene-none = Поточна сцена: —
 window-status-connected = Підключено — OBS { $version }
 window-connect-btn-disconnect = Відключитися
 window-status-disconnected = Відключено
@@ -276,11 +268,6 @@ window-toast-obs-error = Помилка OBS: { $error }
 
 window-output-kind-stream = Трансляція
 window-output-kind-record = Запис
-
-window-sidebar-output-starting = Запуск…
-window-sidebar-output-stopping = Зупинка…
-window-sidebar-output-reconnecting = Перепідключення…
-window-sidebar-output-working = Виконання…
 
 window-sidebar-start-stream = Почати трансляцію
 window-sidebar-stop-stream = Зупинити трансляцію
@@ -296,38 +283,10 @@ window-selector-collection-tooltip = Перемкнути колекцію сц�
 
 live-start-stream-label = Почати трансляцію
 live-stop-stream-label = Зупинити трансляцію
-live-start-record-label = Почати запис
-live-stop-record-label = Зупинити запис
-live-stream-toggle-tooltip = Почати або зупинити трансляцію
-live-record-toggle-tooltip = Почати або зупинити запис
-live-stream-inactive-label = Трансляція: Неактивно
-live-record-inactive-label = Запис: Неактивно
-live-copy-last-recording-path-tooltip = Копіювати шлях останнього запису
-live-copied-recording-path-tooltip = Шлях останнього запису скопійовано
-live-copy-recording-path-with-value-tooltip = Копіювати шлях запису: { $path }
-live-stream-card-title = Трансляція
-live-recording-card-title = Запис
-live-current-scene-placeholder = Поточна сцена: —
-live-scenes-section-label = Сцени
-live-scenes-connect-hint = Підключіться до OBS, щоб завантажити сцени.
 live-audio-section-label = Аудіо
 live-disconnected-title = Підключіться до OBS, щоб використовувати керування Ефіром
 live-disconnected-detail = Скористайтеся елементом підключення внизу бічної панелі.
-live-stream-command-error-label = Помилка команди трансляції
-live-recording-command-error-label = Помилка команди запису
-live-last-recording-detail = Останній запис: { $path }
-live-starting-stream = Запуск трансляції…
-live-stopping-stream = Зупинка трансляції…
-live-reconnecting-stream = Перепідключення трансляції…
-live-starting-recording = Запуск запису…
-live-stopping-recording = Зупинка запису…
-live-reconnecting-recording = Перепідключення запису…
-live-button-starting = Запуск…
-live-button-stopping = Зупинка…
-live-button-reconnecting = Перепідключення…
 live-button-working = Виконання…
-live-output-kind-stream = Трансляція
-live-output-kind-record = Запис
 live-output-label = { $kind }: { $state }
 live-output-label-with-elapsed = { $kind }: { $state } · { $elapsed }
 live-scenes-no-primary-hint = Сцен з роллю Основна не знайдено. Призначте ролі в Інвентарі.
@@ -393,9 +352,6 @@ inventory-scene-icon-tooltip = Виберіть піктограму для ці
 mixer-input-icon-tooltip = Виберіть піктограму для цього джерела звуку
 
 ## meter.rs
-audio-meter-zone-nominal = Зелений
-audio-meter-zone-warning = Жовтий
-audio-meter-zone-error = Червоний
 audio-meter-channel-mono = Моно
 audio-meter-channel-left = Лівий
 audio-meter-channel-right = Правий
@@ -489,12 +445,10 @@ settings-language-status-title = Стан мови
 settings-language-status-initial = Перезапустіть, щоб застосувати змінену мову.
 settings-language-saved = Мову збережено. Перезапустіть SceneDeck, щоб застосувати її.
 settings-obs-connection-title = Підключення до OBS
-settings-obs-connection-description = Налаштування WebSocket для OBS Studio (типовий порт: 4455).
 settings-host-title = Хост
 settings-port-title = Порт
 settings-password-title = Пароль (необов'язково)
 settings-obs-status-title = Стан OBS
-settings-invalid-port = Некоректний номер порту.
 settings-saved = Налаштування збережено.
 settings-password-saved = Пароль збережено у сховищі ключів.
 settings-keyring-error = Помилка сховища ключів: { $err }
@@ -819,8 +773,6 @@ audio-meter-no-observation = Немає вимірювання рівня зву
 
 # Session activity
 
-workflow-activity-title = Останні дії
-workflow-activity-detail = Лише поточний сеанс, останні 30 записів. Запити, спостереження та помилки розділено. Від’єднання залишають прогалини; збіг у часі не доводить причинного зв’язку.
 workflow-check-item = Видимість джерела
 workflow-activity-requested = Запитано
 workflow-activity-observed = Спостережено
@@ -846,22 +798,14 @@ control-camera-stop = Зупинити віртуальну камеру
 control-camera-start = Запустити віртуальну камеру
 control-chapter-name = Назва розділу запису
 control-chapter = Створити розділ
-control-host-path = Шлях останнього повтору на комп’ютері OBS: { $path }
-control-output-controls = Запис, повтори та віртуальна камера
 control-source-search = Пошук джерел або шляхів контейнерів
 control-inspect-source = Переглянути налаштування й використання джерела
 control-hidden-parent = Батьківський елемент прихований. Увімкнення лише цього елемента може не зробити його видимим.
 control-sources-empty = У цьому спостереженні немає елементів сцени.
 control-shared-source = Звук, фільтри, медіа й текст впливають на це джерело всюди, де воно використовується. Видимість стосується контейнера елемента.
 control-used-in = Використовується в — структурні шляхи
-control-image-refresh = Зробити знімок
-control-image-alt = Знімок сцени OBS, зроблений на запит
-control-image-error = Не вдалося декодувати зображення OBS.
-control-image-note = Знімок з останнього захоплення. Це не відео наживо.
-control-studio-enable = Увімкнути режим студії
 control-program = Програма: { $scene }
 control-preview = Перегляд: { $scene }
-control-stage = Підготувати сцену, що переглядається
 control-take = Перехід
 control-transition = Поточний перехід сцени
 control-duration = Тривалість переходу в мілісекундах
@@ -895,7 +839,6 @@ control-advanced-audio = Розширені налаштування звуку 
 # Operating workspace
 workspace-action-acknowledged = Запит підтверджено; стан оновлено з OBS
 workspace-replay-observed = OBS повідомив про збережений повтор: { $path }
-workspace-disk-space = Вільний простір для запису OBS: { $value } МіБ
 control-stale = Останній відомий стан. Оновіть спостереження OBS, щоб увімкнути зміни.
 control-no-matches = Жодне джерело не відповідає пошуку. Очистьте пошук, щоб показати всі елементи.
 
@@ -929,8 +872,6 @@ status-bar-connection-detail = { $state } · OBS { $version }
 doctor-structural-title = Структура та ролі сцен
 
 
-control-image-caption = Знімок сцени { $scene }, зроблений { $seconds } с тому. Оновіть зображення, щоб зробити новий знімок.
-
 output-results-acknowledged = Підтверджено
 
 output-results-copy-path = Копіювати шлях на комп’ютері OBS
@@ -952,14 +893,8 @@ sources-title = Джерела
 sources-back = Назад до джерел
 sources-select-hint = Виберіть джерело, щоб переглянути його налаштування.
 sources-text-conflict = Цей текст змінено в OBS. Скасуйте редагування, щоб завантажити поточний текст перед збереженням.
-inventory-name-column = Сцена
 inventory-role-column = Роль
-inventory-actions-column = Параметри
 inventory-scene-options = Параметри сцени { $scene }
-inventory-columns-button = Ширина стовпців
-inventory-name-width = Ширина сцени
-inventory-role-width = Ширина ролі
-inventory-reset-widths = Скинути ширину стовпців
 settings-scene-previews = Мініатюри сцен
 settings-scene-previews-description = Показувати затемнені мініатюри на більших картках Live.
 live-audio-expand = Розгорнути аудіо
