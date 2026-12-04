@@ -15,7 +15,11 @@ import { initCopy } from "./chrome/copy.js";
 import { initTabs } from "./chrome/tabs.js";
 import { initLightbox } from "./chrome/lightbox.js";
 import { refreshRelease } from "./release/refresh.js";
-import { initLive, initMixer, initStats, initGraph, initDeck } from "./demos.js";
+import { initLive } from "./demos/live.js";
+import { initMixer } from "./demos/mixer.js";
+import { initStats } from "./demos/stats.js";
+import { initGraph } from "./demos/graph.js";
+import { initDeck } from "./demos/deck.js";
 import { holdLoopsWhileIdle } from "./activity.js";
 
 initTheme();

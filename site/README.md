@@ -13,7 +13,8 @@ after release/cache stamping and removal of `tools/` and this README.
 | `scripts/main.js` | Entry point; interactive demos run immediately, renderers after load/idle. |
 | `scripts/frame-state.js` | Scroll progress and pointer snapshot, recorded per event and sampled once per frame by the background. |
 | `scripts/chrome/` | Page chrome: reveals, toast, copy buttons, install tabs, screenshot lightbox and the motion pause toggle. |
-| `scripts/theme/` | Colour scheme toggle. |
+| `scripts/theme/` | Colour scheme toggle (`scheme.js`), scene-accent colour roles (`accent.js`), OKLCH maths (`color.js`) and design-token reads (`tokens.js`). |
+| `scripts/demos/` | App-screen recreations: shared fixtures and meter, the live, mixer, stats and graph panels, and the hero deck. |
 | `scripts/mesh.js` | Shared triangulated geometry and projection. |
 | `scripts/activity.js` | Shared intersection, document visibility and live reduced-motion policy. |
 | `scripts/release/` | Release asset validation (`model.js`) shared by the deploy HTML rewrite (`html.js`) and the browser page update (`dom.js`); `refresh.js` is the optional browser lookup. |

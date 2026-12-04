@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { hexToOklch, oklchToHex, contrast } from '../../scripts/color.js'
+import { hexToOklch, oklchToHex, contrast } from '../../scripts/theme/color.js'
 
 const channels = hex => [16, 8, 0].map(shift => (parseInt(hex.slice(1), 16) >> shift) & 255)
 

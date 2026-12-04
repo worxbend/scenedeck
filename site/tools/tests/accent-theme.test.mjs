@@ -32,9 +32,9 @@ test('selected accent roles follow manual and system theme changes in both direc
   let stored = null
   globalThis.localStorage = { getItem: () => stored, setItem: (_, value) => { stored = value } }
   globalThis.getComputedStyle = () => ({ getPropertyValue: key => surfaces[root.dataset.theme][key] ?? '' })
-  const { applyAccent } = await import('../../scripts/demos.js')
+  const { applyAccent } = await import('../../scripts/theme/accent.js')
   const { initTheme } = await import('../../scripts/theme/scheme.js')
-  const { contrast } = await import('../../scripts/color.js')
+  const { contrast } = await import('../../scripts/theme/color.js')
   initTheme()
   const assertAA = theme => {
     for (const [name, background] of Object.entries(surfaces[theme])) {

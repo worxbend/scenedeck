@@ -97,7 +97,7 @@ test('real traffic layer reprojects resize/theme/accent at zero delta without ad
 for (const reduced of [false, true]) {
   test(`early selected accent survives deferred traffic init and theme toggles (reduced motion: ${reduced})`, async () => {
     await withTrafficLayer(reduced, async ({ mesh, initBackground, particles, renders, flows, palette, toggle, randomCount, frameCount }) => {
-      const { applyAccent } = await import('../../scripts/demos.js')
+      const { applyAccent } = await import('../../scripts/theme/accent.js')
       const { initTheme } = await import('../../scripts/theme/scheme.js')
       initTheme()
       // Selection registers the accent theme listener before deferred background init.

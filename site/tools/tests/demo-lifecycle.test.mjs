@@ -42,7 +42,9 @@ test('real deck, mixer and Stats callbacks stop hidden/offscreen, resume, and do
   const timers = new Map(); let id = 0
   globalThis.setInterval = (fn, ms) => { timers.set(++id, { fn, ms }); return id }
   globalThis.clearInterval = timer => timers.delete(timer)
-  const { initDeck, initMixer, initStats } = await import('../../scripts/demos.js')
+  const { initDeck } = await import('../../scripts/demos/deck.js')
+  const { initMixer } = await import('../../scripts/demos/mixer.js')
+  const { initStats } = await import('../../scripts/demos/stats.js')
   initDeck(); initMixer(); initStats()
   observers.forEach(observer => observer.intersect(true))
   assert.deepEqual([...timers.values()].map(timer => timer.ms).sort((a,b) => a-b), [100,110,1000,1400])
