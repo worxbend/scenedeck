@@ -1,0 +1,42 @@
+/* ============================================================================
+   SceneDeck — sections: faults
+   ========================================================================== */
+
+/* ---- Faults -------------------------------------------------------------- */
+
+.faults__title {
+  margin-bottom: var(--s-8);
+}
+
+.faults {
+  display: grid;
+  gap: var(--s-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .faults {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-7);
+  }
+}
+
+@media (min-width: 1200px) {
+  .faults {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.fault {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid color-mix(in oklab, var(--inst-on-slab) 22%, transparent);
+}
+
+.fault__no {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  color: var(--inst-signal);
+}

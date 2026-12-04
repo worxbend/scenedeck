@@ -1,0 +1,82 @@
+/* ============================================================================
+   SceneDeck — sections: requirements and FAQ
+   ========================================================================== */
+
+/* ---- Spec ---------------------------------------------------------------- */
+
+.spec__grid {
+  display: grid;
+  gap: var(--s-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .spec__grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+.reqs {
+  padding: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  align-self: start;
+}
+
+.reqs div + div {
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.reqs dd {
+  margin: var(--s-2) 0 0;
+  color: var(--md-on-surface-variant);
+}
+
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.qa {
+  border-radius: var(--r-m);
+  background: var(--md-surface-container-low);
+  box-shadow: var(--bevel);
+  overflow: hidden;
+}
+
+.qa summary {
+  padding: var(--s-4) var(--s-5);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.qa summary::-webkit-details-marker {
+  display: none;
+}
+
+.qa summary::after {
+  content: "";
+  margin-inline-start: auto;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-right: 2px solid var(--md-on-surface-variant);
+  border-bottom: 2px solid var(--md-on-surface-variant);
+  rotate: 45deg;
+  transition: rotate var(--d-short3) var(--ease-standard);
+}
+
+.qa[open] summary::after {
+  rotate: 225deg;
+}
+
+.qa p {
+  padding: 0 var(--s-5) var(--s-5);
+  color: var(--md-on-surface-variant);
+}

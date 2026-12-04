@@ -10,7 +10,7 @@ the READMEs and the esbuild metafiles `vendor/*.meta.json`.
 | Path | Purpose |
 | --- | --- |
 | `index.html` | Semantic single-page document; authored, immutable download fallbacks. |
-| `styles/` | Tokens, base styles, components and sections. |
+| `styles/` | `tokens.css` and `base.css`, then `components/` (one file per component family) and `sections/` (one file per page section). `index.html` links each file in that cascade order; add a new file there too. |
 | `scripts/` | Browser ES modules; entry point `main.js`. [`scripts/README.md`](scripts/README.md) maps each module and the window events they exchange. |
 | `release.json` | Reviewed published asset inventory matching the authored HTML. |
 | `vendor/` | Generated tree-shaken renderers, linked legal comments, licenses, metafiles (reviewed in git, not deployed) and provenance. |

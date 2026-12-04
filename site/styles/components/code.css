@@ -1,0 +1,93 @@
+/* ============================================================================
+   SceneDeck — components: code blocks and copy buttons
+   ========================================================================== */
+
+/* ---- Code ---------------------------------------------------------------- */
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-radius: var(--r-m);
+  background: var(--md-surface-container-lowest);
+  box-shadow: var(--bevel-recessed);
+}
+
+.slab .code {
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.code code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  scrollbar-width: thin;
+}
+
+.code .prompt {
+  color: var(--md-primary);
+  user-select: none;
+}
+
+.slab .code .prompt {
+  color: var(--inst-signal);
+}
+
+.copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--r-s);
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard),
+    border-color var(--d-short2) var(--ease-standard);
+}
+
+.copy:hover {
+  background: color-mix(in oklab, var(--md-primary) 14%, transparent);
+  color: var(--md-primary);
+  border-color: var(--md-primary);
+}
+
+.copy[data-copied="true"] {
+  background: var(--inst-ok);
+  border-color: var(--inst-ok);
+  color: #04140b;
+}
+
+.copy .icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.copy[data-copied="true"] .icon--copy,
+.copy:not([data-copied="true"]) .icon--check {
+  display: none;
+}
+
+.slab .copy {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--inst-on-slab);
+}
+
+/* Touch targets: see components/controls.css. */
+@media (pointer: coarse) {
+  .copy {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,0 +1,60 @@
+/* ============================================================================
+   SceneDeck — sections: footer
+   ========================================================================== */
+
+/* ---- Footer -------------------------------------------------------------- */
+
+.footer {
+  padding-block: var(--s-9) var(--s-6);
+  border-top: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container-low);
+}
+
+.footer__inner {
+  display: grid;
+  gap: var(--s-7);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 800px) {
+  .footer__inner {
+    grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  }
+}
+
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-width: 42ch;
+}
+
+.footer__brand .body-md {
+  color: var(--md-on-surface-variant);
+}
+
+.footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.footer__links a {
+  color: var(--md-on-surface-variant);
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+.footer__links a:hover {
+  color: var(--md-primary);
+  text-decoration: underline;
+}
+
+.footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--md-outline-variant);
+}

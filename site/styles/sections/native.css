@@ -1,0 +1,75 @@
+/* ============================================================================
+   SceneDeck — sections: native slab and marquee
+   ========================================================================== */
+
+/* ---- Native -------------------------------------------------------------- */
+
+.native__slab {
+  padding-bottom: 0;
+}
+
+.native__title {
+  margin-bottom: var(--s-6);
+}
+
+.native__lede {
+  margin-bottom: var(--s-7);
+}
+
+.plates {
+  display: grid;
+  gap: var(--s-4);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-bottom: var(--s-6);
+}
+
+.plate {
+  padding: var(--s-4);
+  border-radius: var(--r-m);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.plate dd {
+  margin: var(--s-2) 0 0;
+  color: var(--inst-on-slab);
+  font-size: 1.0625rem;
+}
+
+.native__arch {
+  margin-bottom: var(--slab-pad);
+}
+
+.marquee {
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-block: var(--s-4);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee__track {
+  display: flex;
+  width: max-content;
+  animation: marquee 34s linear infinite;
+}
+
+.marquee__track span {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--inst-on-slab) 44%, transparent);
+  white-space: pre;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee__track {
+    animation: none;
+  }
+}

@@ -1,0 +1,298 @@
+/* ============================================================================
+   SceneDeck — sections: hero and the deck recreation
+   ========================================================================== */
+
+/* ---- Hero ---------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  padding-block: clamp(56px, 8vw, 112px) var(--section-pad);
+}
+
+.hero__grid {
+  display: grid;
+  gap: var(--s-8);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+@media (min-width: 1100px) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: var(--s-9);
+  }
+}
+
+.hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-5);
+}
+
+/* The hero headline shares its row with the device mock, so it is sized
+   against the column it actually occupies rather than the viewport — the
+   full poster scale is reserved for the full-bleed statements. */
+.hero__title {
+  margin-block: var(--s-2) 0;
+  font-size: clamp(2.25rem, 5.4vw, 4.25rem);
+  line-height: 0.9;
+}
+
+@media (min-width: 1100px) {
+  .hero__title {
+    font-size: clamp(3rem, 3.9vw, 4.5rem);
+  }
+}
+
+.hero__lede {
+  max-width: 46ch;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.hero__code {
+  width: min(100%, 460px);
+}
+
+.hero__deck {
+  min-width: 0;
+}
+
+.hero__deck-note {
+  margin-top: var(--s-4);
+  text-align: center;
+}
+
+/* ---- The deck (app recreation) ------------------------------------------- */
+
+.deck {
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.deck__chrome {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--md-surface-container-high);
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.deck__dots {
+  display: flex;
+  gap: 6px;
+}
+
+.deck__dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--md-outline-variant);
+}
+
+.deck__name {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.deck__sel {
+  margin-inline-start: auto;
+  font-size: 0.625rem;
+}
+
+.deck__body {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  min-height: 340px;
+}
+
+.deck__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-3);
+  background: var(--md-surface-container);
+  border-right: 1px solid var(--md-outline-variant);
+}
+
+.deck__page {
+  text-align: left;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-s);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard);
+}
+
+.deck__page:hover {
+  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+}
+
+.deck__page.is-active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.deck__rail-spacer {
+  flex: 1;
+  min-height: var(--s-4);
+}
+
+.deck__conn {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 0.6875rem;
+  color: var(--md-on-surface-variant);
+  padding-inline: var(--s-2);
+}
+
+.deck__screen {
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.deck__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  background: var(--md-surface-container-high);
+  border-top: 1px solid var(--md-outline-variant);
+  font-size: 0.6875rem;
+  color: var(--md-on-surface-variant);
+}
+
+.deck__status-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.06em;
+}
+
+/* Screens inside the deck */
+.screen-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+
+.deck-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+@container (max-width: 520px) {
+  .deck-scenes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .deck__body {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
+
+.deck-scene {
+  position: relative;
+  padding: var(--s-3);
+  border-radius: var(--r-m);
+  background: color-mix(in oklab, var(--scene-accent, var(--md-primary)) 26%, var(--md-surface-container-low));
+  box-shadow: var(--bevel);
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-height: 54px;
+  display: flex;
+  align-items: flex-end;
+  text-align: left;
+  transition:
+    outline-color var(--d-short3) var(--ease-standard),
+    transform var(--d-short4) var(--ease-detent);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.deck-scene:hover {
+  transform: translateY(-2px);
+}
+
+.deck-scene[data-program] {
+  outline-color: var(--inst-live);
+}
+
+.deck-scene__pgm {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+  color: var(--inst-live);
+  opacity: 0;
+  transition: opacity var(--d-short3) var(--ease-standard);
+}
+
+.deck-scene[data-program] .deck-scene__pgm {
+  opacity: 1;
+}
+
+.deck-mixer {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-end;
+  /* Five channels do not fit a phone-width device frame; the real app scrolls
+     its mixer too. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.deck-strip {
+  flex: 1 0 auto;
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-radius: var(--r-s);
+  background: var(--md-surface-container-lowest);
+  box-shadow: var(--bevel-recessed);
+}
+
+.deck-strip__meter {
+  height: 56px;
+  width: 8px;
+}
+
+.deck-strip__name {
+  font-size: 0.5625rem;
+  letter-spacing: 0.04em;
+  color: var(--md-on-surface-variant);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+@media (pointer: coarse) {
+  .deck__page {
+    padding-block: var(--s-3);
+  }
+}

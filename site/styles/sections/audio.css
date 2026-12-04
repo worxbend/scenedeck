@@ -1,0 +1,163 @@
+/* ============================================================================
+   SceneDeck — sections: audio mixer
+   ========================================================================== */
+
+/* ---- Audio --------------------------------------------------------------- */
+
+.audio__grid {
+  display: grid;
+  gap: var(--s-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1000px) {
+  .audio__grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+}
+
+.mixer {
+  padding: var(--s-5);
+  display: flex;
+  gap: var(--s-3);
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.strip {
+  flex: 1 1 0;
+  min-width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3);
+  border-radius: var(--r-m);
+  background: var(--md-surface-container-lowest);
+  box-shadow: var(--bevel-recessed);
+}
+
+.strip__name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--md-on-surface-variant);
+}
+
+.strip__stage {
+  display: flex;
+  gap: var(--s-3);
+  align-items: stretch;
+  height: 168px;
+}
+
+.strip__meter {
+  width: 10px;
+}
+
+/* The fader. A real slider: pointer-draggable and keyboard operable. */
+.fader {
+  position: relative;
+  width: 34px;
+  border-radius: var(--r-full);
+  background: var(--md-surface-container-high);
+  box-shadow: var(--bevel-recessed);
+  cursor: grab;
+  touch-action: none;
+}
+
+.fader:active {
+  cursor: grabbing;
+}
+
+.fader__cap {
+  position: absolute;
+  left: 50%;
+  translate: -50% 50%;
+  bottom: calc(var(--level, 0.7) * (100% - 26px) + 13px);
+  width: 30px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(180deg, var(--md-surface-container-highest), var(--md-surface-container));
+  box-shadow: var(--shadow-2), var(--bevel);
+  transition: bottom var(--d-short2) var(--ease-mechanical);
+}
+
+.fader__cap::after {
+  content: "";
+  position: absolute;
+  inset-inline: 5px;
+  top: 50%;
+  height: 2px;
+  translate: 0 -50%;
+  background: var(--md-outline);
+  border-radius: 1px;
+}
+
+.fader[data-locked="true"] {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.fader[data-locked="true"] .fader__cap {
+  background: var(--md-surface-container);
+}
+
+.strip__readout {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-on-surface);
+}
+
+.strip__controls {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.strip__btn {
+  width: 34px;
+  height: 30px;
+  border-radius: var(--r-s);
+  background: var(--md-surface-container);
+  box-shadow: var(--bevel);
+  color: var(--md-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard);
+}
+
+.strip__btn[aria-pressed="true"] {
+  background: var(--inst-live);
+  color: #fff;
+}
+
+.strip__btn.strip__lock[aria-pressed="true"] {
+  background: var(--inst-armed);
+  color: #241a00;
+}
+
+.audio__points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.audio__point {
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.audio__point .body-md {
+  color: var(--md-on-surface-variant);
+}

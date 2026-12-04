@@ -19,15 +19,15 @@ class Events {
   dispatchEvent(event) { this.listeners.get(event.type)?.forEach(fn => fn(event)) }
 }
 
-// sections.css loads after base.css, and `.scene-card` sets its own outline at the
+// sections/live.css loads after base.css, and `.scene-card` sets its own outline at the
 // same specificity as the page-wide :where(...):focus-visible ring, so the ring
 // must be restated for the cards or keyboard focus is invisible (WCAG 2.4.7).
 test('scene cards show the page focus ring above their program outline', async () => {
   const globalRing = cssRules(await read('styles/base.css'))
     .find(rule => rule.selector.startsWith(':where(') && rule.selector.endsWith(':focus-visible'))
-  const sections = cssRules(await read('styles/sections.css'))
+  const sections = cssRules(await read('styles/sections/live.css'))
   const focusIndex = sections.findIndex(rule => rule.selector === '.scene-card:focus-visible')
-  assert.notEqual(focusIndex, -1, 'sections.css has no .scene-card:focus-visible rule')
+  assert.notEqual(focusIndex, -1, 'sections/live.css has no .scene-card:focus-visible rule')
   const focus = sections[focusIndex].declarations
   assert.equal(focus.get('outline'), globalRing.declarations.get('outline'))
   assert.equal(focus.get('outline-offset'), globalRing.declarations.get('outline-offset'))

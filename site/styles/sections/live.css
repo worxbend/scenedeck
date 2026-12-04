@@ -1,0 +1,150 @@
+/* ============================================================================
+   SceneDeck — sections: live scene switching
+   ========================================================================== */
+
+/* ---- Live ---------------------------------------------------------------- */
+
+.live__grid {
+  display: grid;
+  gap: var(--s-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1000px) {
+  .live__grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+}
+
+.live__demo {
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.live__demo-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.live__pgm strong {
+  color: var(--md-primary);
+}
+
+.live__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s-3);
+}
+
+.scene-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s-1);
+  min-height: 86px;
+  padding: var(--s-3);
+  border-radius: var(--r-m);
+  background: color-mix(in oklab, var(--scene-accent) 30%, var(--md-surface-container-low));
+  box-shadow: var(--shadow-1), var(--bevel);
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition:
+    transform var(--d-short4) var(--ease-detent),
+    box-shadow var(--d-short4) var(--ease-standard),
+    outline-color var(--d-short3) var(--ease-standard);
+}
+
+.scene-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-3), var(--bevel);
+}
+
+.scene-card[data-program] {
+  outline-color: var(--inst-live);
+}
+
+/* The program outline above has the same specificity as the page-wide focus
+   ring in base.css and loads later, so the cards restate that ring. */
+.scene-card:focus-visible {
+  outline: 3px solid var(--inst-rail);
+  outline-offset: 3px;
+}
+
+.scene-card__tally {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.12em;
+  color: var(--inst-live);
+  opacity: 0;
+  transition: opacity var(--d-short3) var(--ease-standard);
+}
+
+.scene-card[data-program] .scene-card__tally {
+  opacity: 1;
+}
+
+.scene-card__name {
+  font-size: 0.9375rem;
+}
+
+.live__accents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.live__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.live__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.live__note {
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.role-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-size: 0.875rem;
+  color: var(--md-on-surface-variant);
+}
+
+.role-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.role-list .tag {
+  flex: none;
+  min-width: 76px;
+  justify-content: center;
+}

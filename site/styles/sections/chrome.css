@@ -1,0 +1,138 @@
+/* ============================================================================
+   SceneDeck — sections: tally spine and the sticky rail
+   ========================================================================== */
+
+/* ---- Tally spine --------------------------------------------------------- */
+/* A rail down the left viewport edge, present from the first frame to the
+   last. Its fill is a direct linear readout of scroll progress — telemetry,
+   so it does not ease. */
+
+.spine {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  z-index: var(--z-spine);
+  background: color-mix(in oklab, var(--md-on-surface) 10%, transparent);
+  pointer-events: none;
+}
+
+.spine__fill {
+  display: block;
+  width: 100%;
+  height: calc(var(--sp, 0) * 100%);
+  background: linear-gradient(180deg, var(--inst-rail), var(--md-primary));
+}
+
+@media (max-width: 599px) {
+  .spine {
+    display: none;
+  }
+}
+
+/* ---- Rail (sticky header) ------------------------------------------------ */
+
+.rail {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  background: color-mix(in oklab, var(--md-surface) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid transparent;
+  transition:
+    border-color var(--d-medium2) var(--ease-standard),
+    box-shadow var(--d-medium2) var(--ease-standard);
+}
+
+.rail[data-scrolled] {
+  border-bottom-color: var(--md-outline-variant);
+  box-shadow: var(--shadow-2);
+}
+
+.rail__inner {
+  max-width: var(--w-slab);
+  margin-inline: auto;
+  padding-inline: var(--page-margin);
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+
+.rail__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
+  color: var(--md-on-surface);
+  text-decoration: none;
+}
+
+.rail__nav {
+  display: flex;
+  gap: var(--s-1);
+  margin-inline-start: var(--s-5);
+}
+
+.rail__nav a {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-full);
+  color: var(--md-on-surface-variant);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard);
+}
+
+.rail__nav a:hover {
+  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+  color: var(--md-on-surface);
+}
+
+.rail__actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.icon--sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .icon--sun {
+  display: block;
+}
+
+:root[data-theme="dark"] .icon--moon {
+  display: none;
+}
+
+.icon--play,
+:root[data-motion="off"] .icon--pause {
+  display: none;
+}
+
+:root[data-motion="off"] .icon--play {
+  display: block;
+}
+
+@media (max-width: 904px) {
+  .rail__nav,
+  .rail__version {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .rail__cta {
+    display: none;
+  }
+}

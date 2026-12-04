@@ -1,0 +1,168 @@
+/* ============================================================================
+   SceneDeck — sections: stats showpiece
+   ========================================================================== */
+
+/* ---- Stats (showpiece) --------------------------------------------------- */
+
+.stats__slab {
+  padding-block: var(--showpiece-pad);
+}
+
+.meterwall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.gauges {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border-radius: var(--r-l);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.gauge svg {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+}
+
+.gauge__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.gauge__value {
+  fill: none;
+  stroke: var(--md-primary);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--d-medium2) var(--ease-mechanical), stroke var(--d-medium2) var(--ease-mechanical);
+}
+
+.gauge[data-severity="warn"] .gauge__value {
+  stroke: var(--inst-warn);
+}
+
+.gauge[data-severity="error"] .gauge__value {
+  stroke: var(--inst-live);
+}
+
+.gauge__readout {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--inst-on-slab);
+}
+
+.gauge__unit {
+  font-size: 0.875rem;
+  color: color-mix(in oklab, var(--inst-on-slab) 60%, transparent);
+}
+
+.charts {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.chart {
+  position: relative;
+  margin: 0;
+  padding: var(--s-4);
+  border-radius: var(--r-l);
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.chart svg {
+  width: 100%;
+  height: 96px;
+  overflow: visible;
+}
+
+.chart__line {
+  fill: none;
+  stroke: var(--md-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__area {
+  fill: color-mix(in oklab, var(--md-primary) 22%, transparent);
+  stroke: none;
+}
+
+.chart__now {
+  position: absolute;
+  top: var(--s-4);
+  right: var(--s-4);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--inst-on-slab);
+}
+
+.counters {
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.counter {
+  padding: var(--s-4);
+  border-radius: var(--r-m);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.counter__value {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--inst-on-slab);
+}
+
+.stats__notes {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-top: var(--s-7);
+}
+
+.stats__notes strong {
+  color: var(--inst-on-slab);
+}
+
+.stats__foot {
+  margin-top: var(--s-5);
+}
+
+/* On a narrow screen the chart's live readout sits on top of the end of its
+   own caption, so the two stack instead. */
+@media (max-width: 520px) {
+  .chart__now {
+    position: static;
+    align-self: flex-start;
+  }
+}

@@ -1,0 +1,189 @@
+/* ============================================================================
+   SceneDeck — components: buttons, icon buttons and chips
+   ========================================================================== */
+
+/* ---- Buttons ------------------------------------------------------------- */
+
+.btn {
+  --state: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  padding-inline: var(--s-5);
+  height: 52px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  isolation: isolate;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    border-color var(--d-short2) var(--ease-standard),
+    box-shadow var(--d-short4) var(--ease-standard),
+    transform var(--d-short4) var(--ease-detent);
+}
+
+/* The M3 state layer: one tinted overlay at a fixed opacity per state, rather
+   than a different background colour per state. */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: var(--state);
+  transition: opacity var(--d-short2) var(--ease-standard);
+}
+
+.btn:hover {
+  --state: var(--state-hover);
+}
+
+.btn:active {
+  --state: var(--state-press);
+  transform: scale(0.97);
+  transition-duration: var(--d-short2);
+}
+
+.btn--filled {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: var(--shadow-1);
+}
+
+.btn--filled:hover {
+  box-shadow: var(--shadow-2);
+}
+
+.btn--tonal {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.btn--outlined {
+  background: transparent;
+  color: var(--md-primary);
+  border-color: var(--md-outline);
+}
+
+.btn--outlined:hover {
+  border-color: var(--md-primary);
+}
+
+.slab .btn--outlined {
+  color: var(--inst-on-slab);
+  border-color: color-mix(in oklab, var(--inst-on-slab) 40%, transparent);
+}
+
+.slab .btn--filled {
+  background: var(--inst-signal);
+  color: #241a00;
+}
+
+.btn--sm {
+  height: 40px;
+  padding-inline: var(--s-4);
+  font-size: 0.875rem;
+}
+
+.btn .icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: currentColor;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard);
+}
+
+.icon-btn:hover {
+  background: color-mix(in oklab, var(--md-on-surface) 8%, transparent);
+  color: var(--md-on-surface);
+}
+
+.icon-btn .icon {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+/* ---- Chips and pills ----------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  padding-inline: var(--s-3);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--r-full);
+  color: var(--md-on-surface-variant);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    background-color var(--d-short2) var(--ease-standard),
+    border-color var(--d-short2) var(--ease-standard),
+    color var(--d-short2) var(--ease-standard);
+}
+
+.chip:hover {
+  background: color-mix(in oklab, var(--md-on-surface) 6%, transparent);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--md-primary-container);
+  border-color: transparent;
+  color: var(--md-on-primary-container);
+}
+
+.chip__swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: var(--r-xs);
+  background: var(--swatch, var(--md-primary));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+/* ---- Touch targets ------------------------------------------------------- */
+/* The instrument controls are deliberately compact — that is what makes them
+   read as hardware. On a coarse pointer that stops being a style choice and
+   starts being a usability defect, so they grow to the 44px minimum there and
+   only there. */
+
+@media (pointer: coarse) {
+  .chip {
+    height: 44px;
+  }
+
+  .strip__btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+}

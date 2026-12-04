@@ -1,0 +1,156 @@
+/* ============================================================================
+   SceneDeck — sections: install patchbay
+   ========================================================================== */
+
+/* ---- Install ------------------------------------------------------------- */
+
+.patchbay {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .patchbay {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+}
+
+.patchbay__tabs {
+  display: flex;
+  flex-direction: row;
+  gap: var(--s-2);
+  overflow-x: auto;
+  padding-bottom: var(--s-2);
+}
+
+@media (min-width: 900px) {
+  .patchbay__tabs {
+    flex-direction: column;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}
+
+.jack {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-m);
+  background: var(--md-surface-container-low);
+  box-shadow: var(--bevel);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--d-short3) var(--ease-standard),
+    box-shadow var(--d-short3) var(--ease-standard);
+}
+
+.jack:hover {
+  background: var(--md-surface-container);
+}
+
+.jack[aria-selected="true"] {
+  background: var(--md-primary-container);
+  box-shadow: var(--shadow-2), var(--bevel);
+}
+
+/* The socket: a machined ring that lights when patched. */
+.jack__socket {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: var(--r-full);
+  background: radial-gradient(circle at 50% 40%, var(--md-surface-container-lowest) 38%, var(--md-surface-container-highest) 40%);
+  box-shadow: var(--bevel-recessed);
+  transition: background var(--d-short3) var(--ease-standard);
+}
+
+.jack[aria-selected="true"] .jack__socket {
+  background: radial-gradient(circle at 50% 40%, var(--inst-ok) 38%, var(--md-surface-container-highest) 40%);
+}
+
+.jack__name {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.jack[aria-selected="true"] .jack__name {
+  color: var(--md-on-primary-container);
+}
+
+.jack__hint {
+  display: none;
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  color: var(--md-on-surface-variant);
+}
+
+@media (min-width: 900px) {
+  .jack {
+    flex-wrap: wrap;
+  }
+
+  .jack__hint {
+    display: block;
+    flex-basis: 100%;
+    margin-inline-start: 32px;
+  }
+}
+
+/* `display: flex` would otherwise win over the hidden attribute's UA rule and
+   every install pane would render at once. */
+.pane[hidden] {
+  display: none;
+}
+
+.pane {
+  padding: var(--s-6);
+  border-radius: var(--r-l);
+  background: var(--md-surface-container-low);
+  box-shadow: var(--shadow-1), var(--bevel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  animation: pane-in var(--d-medium4) var(--ease-emphasized) both;
+}
+
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.pane .prose {
+  margin: 0;
+}
+
+.pane code {
+  font-size: 0.875em;
+}
+
+.dl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.snapbadge {
+  align-self: flex-start;
+  border-radius: var(--r-xs);
+  transition: transform var(--d-short4) var(--ease-detent);
+}
+
+.snapbadge:hover {
+  transform: translateY(-2px);
+}
+
+.install__verify {
+  margin-top: var(--s-5);
+}

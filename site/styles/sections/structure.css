@@ -1,0 +1,97 @@
+/* ============================================================================
+   SceneDeck — sections: scene structure and diagnostics
+   ========================================================================== */
+
+/* ---- Structure ----------------------------------------------------------- */
+
+.structure__grid {
+  display: grid;
+  gap: var(--s-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .structure__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.structure__card {
+  padding: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.graphviz {
+  border-radius: var(--r-m);
+  background: var(--md-surface-container-lowest);
+  box-shadow: var(--bevel-recessed);
+  padding: var(--s-3);
+}
+
+.graphviz svg {
+  width: 100%;
+  height: auto;
+}
+
+.graphviz__edges path {
+  fill: none;
+  stroke: var(--md-outline);
+  stroke-width: 1.5;
+}
+
+.graphviz__edges path[data-status="warn"] {
+  stroke: var(--inst-warn);
+  stroke-dasharray: 4 3;
+}
+
+.graphviz__nodes rect {
+  fill: var(--md-surface-container-high);
+  stroke: var(--md-outline-variant);
+}
+
+.graphviz__nodes rect[data-role="primary"] {
+  fill: var(--md-primary-container);
+  stroke: var(--md-primary);
+}
+
+.graphviz__nodes text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--md-on-surface);
+}
+
+.doctor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.doctor__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-s);
+  background: var(--md-surface-container-lowest);
+  font-size: 0.875rem;
+  color: var(--md-on-surface-variant);
+}
+
+.doctor__mark {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  flex: none;
+  border-radius: var(--r-full);
+  background: var(--inst-ok);
+}
+
+.doctor__row[data-state="warn"] .doctor__mark {
+  background: var(--inst-warn);
+}
+
+.doctor__row[data-state="error"] .doctor__mark {
+  background: var(--inst-live);
+}
