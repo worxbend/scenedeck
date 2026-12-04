@@ -18,6 +18,16 @@ fn check(label: &str, name: &str) -> CheckButton {
     button.set_widget_name(name);
     button
 }
+/// One checklist item per non-blank line, without surrounding whitespace.
+fn manual_items(buffer: &gtk4::TextBuffer) -> Vec<String> {
+    buffer
+        .text(&buffer.start_iter(), &buffer.end_iter(), false)
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
 fn add_field(body: &GtkBox, title: &str, widget: &impl IsA<gtk4::Widget>) {
     let label = text(title);
     label.add_css_class("heading");
@@ -281,14 +291,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             } else {
                 None
             };
-            let buffer = manual.buffer();
-            let manual_items: Vec<_> = buffer
-                .text(&buffer.start_iter(), &buffer.end_iter(), false)
-                .lines()
-                .map(str::trim)
-                .filter(|line| !line.is_empty())
-                .map(str::to_owned)
-                .collect();
+            let manual_items = manual_items(&manual.buffer());
             if expected_collection.trim().is_empty()
                 || (disk_enabled.is_active() && minimum_disk_mib.is_none())
                 || manual_items
