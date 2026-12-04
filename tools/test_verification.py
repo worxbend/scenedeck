@@ -98,7 +98,12 @@ def tarball(path, contents):
             archive.addfile(info, io.BytesIO(data))
 
 
-NATIVE_FLATPAK = bool(shutil.which("flatpak") and shutil.which("ostree"))
+def native_flatpak_tests_enabled(environ=os.environ, which=shutil.which):
+    """Run the native Flatpak tests when the tools exist; CI requires them, so a missing tool fails there."""
+    return environ.get("SCENEDECK_REQUIRE_NATIVE_FLATPAK") == "1" or bool(which("flatpak") and which("ostree"))
+
+
+NATIVE_FLATPAK = native_flatpak_tests_enabled()
 
 
 def flatpak_metadata(app=release.APP_ID, arch="amd64", version=VERSION):
@@ -196,12 +201,22 @@ class ReleaseVerification(unittest.TestCase):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 release.flatpak_identity(*changed, VERSION, "amd64")
 
+    def test_native_flatpak_tests_skip_only_when_nothing_requires_them(self):
+        def which(tool):
+            return "/usr/bin/" + tool
+
+        self.assertFalse(native_flatpak_tests_enabled({}, lambda _tool: None))
+        self.assertFalse(native_flatpak_tests_enabled({}, lambda tool: which(tool) if tool == "flatpak" else None))
+        self.assertTrue(native_flatpak_tests_enabled({}, which))
+        self.assertTrue(native_flatpak_tests_enabled({"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "1"}, lambda _tool: None))
+        self.assertFalse(native_flatpak_tests_enabled({"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "0"}, lambda _tool: None))
+
     def test_flatpak_missing_tools_fail_closed(self):
         with patch.object(release.shutil, "which", return_value=None):
             with self.assertRaisesRegex(ValueError, "requires native flatpak and ostree"):
                 release.inspect_flatpak(Path("untrusted.flatpak"), VERSION, "amd64")
 
-    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; optional bundles fail closed")
+    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; set SCENEDECK_REQUIRE_NATIVE_FLATPAK=1 to fail instead")
     def test_native_flatpak_wrong_identity_arch_version_and_corruption(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "fixture.flatpak"
@@ -222,7 +237,7 @@ class ReleaseVerification(unittest.TestCase):
     def test_cli_all_architectures_and_optional_combinations(self):
         self.check_cli_combinations((False,))
 
-    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; optional bundles fail closed")
+    @unittest.skipUnless(NATIVE_FLATPAK, "native flatpak/ostree tools unavailable; set SCENEDECK_REQUIRE_NATIVE_FLATPAK=1 to fail instead")
     def test_cli_native_flatpak_combinations(self):
         self.check_cli_combinations((True,))
 

@@ -100,7 +100,10 @@ not allowed or an allowed license no crate uses. Run the CI-pinned cargo-deny
 The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout`
 (or private equivalents on `PATH`). Run the publication/CI contract fixtures with
 `/usr/bin/python3 -m unittest discover -s tools -p 'test_*.py' -v` (PyYAML is
-required for workflow/Snap parsing). For the static site, run `npm ci --ignore-scripts`
+required for workflow/Snap parsing). The tests that build and inspect real
+Flatpak bundles need `flatpak` and `ostree`; without them they skip, unless
+`SCENEDECK_REQUIRE_NATIVE_FLATPAK=1` is set, as the CI `tools` job does, which
+makes them fail instead. For the static site, run `npm ci --ignore-scripts`
 in `site/tools/`, then `npm test`, `npm run check`, and `npm audit`.
 
 In GitHub Actions, `ci.yml` runs once for each pull request and main push.

@@ -141,6 +141,22 @@ class WorkflowContracts(unittest.TestCase):
         for step in steps:
             self.assertNotIn("continue-on-error", step)
 
+    def test_release_tooling_fixtures_run_once_and_require_native_flatpak(self):
+        # Tests that build and inspect real Flatpak bundles must fail, not skip, when the tools are missing.
+        ci = workflow("ci.yml")
+        unittest_command = "/usr/bin/python3 -m unittest discover -s tools -p 'test_*.py' -v"
+        runs = [(name, step) for name, job in ci["jobs"].items() for step in job["steps"] if step.get("run") == unittest_command]
+        self.assertEqual([name for name, _ in runs], ["tools"])
+        tools = ci["jobs"]["tools"]
+        self.assertNotIn("strategy", tools)
+        self.assertNotIn("if", tools)
+        commands = "\n".join(step.get("run", "") for step in tools["steps"])
+        for package in ["python3-yaml", "flatpak", "ostree"]:
+            self.assertRegex(commands, r"apt-get install -y .*\b%s\b" % re.escape(package))
+        step = runs[0][1]
+        self.assertEqual(step["env"], {"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "1"})
+        self.assertNotIn("continue-on-error", step)
+
     def test_dependency_scanners_cannot_be_skipped(self):
         ci = workflow("ci.yml")
         dependencies = ci["jobs"]["dependencies"]
