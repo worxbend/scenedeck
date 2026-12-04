@@ -140,3 +140,77 @@ fn an_unparsable_config_is_kept_rather_than_overwritten() {
 
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_second_startup_does_not_move_aside_a_config_the_first_already_repaired() {
+    let dir = crate::storage::test_support::TempDir::new("config-two-startups");
+    let path = dir.path().join("config.json");
+    let original = r#"{ "obs": { "host": "192.168.1.42",, } }"#;
+    std::fs::write(&path, original).unwrap();
+    let late_read = read_config_from_path(&path);
+    read_startup_config_from_path(&path);
+    let mut saved = AppConfig::default();
+    saved.obs.host = "saved.local".into();
+    write_config_to_path(&path, &saved).unwrap();
+
+    let loaded = preserve_if_still_unparsable(&path, late_read);
+
+    assert_eq!(read_config_from_path(&path).config.obs.host, "saved.local");
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("config.json.invalid")).unwrap(),
+        original
+    );
+    assert_eq!(loaded.config.obs.host, "saved.local");
+    assert_eq!(loaded.startup_notice, None);
+    assert_eq!(loaded.pending_repair, None);
+}
+
+#[test]
+fn a_second_startup_still_reports_the_parse_failure_after_the_first_moved_the_file() {
+    let dir = crate::storage::test_support::TempDir::new("config-two-startups-gone");
+    let path = dir.path().join("config.json");
+    let original = r#"{ "obs": { "host": "192.168.1.42",, } }"#;
+    std::fs::write(&path, original).unwrap();
+    let late_read = read_config_from_path(&path);
+    read_startup_config_from_path(&path);
+
+    let loaded = preserve_if_still_unparsable(&path, late_read);
+
+    assert!(!path.exists());
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("config.json.invalid")).unwrap(),
+        original
+    );
+    assert!(
+        matches!(
+            loaded.startup_notice,
+            Some(ConfigStartupNotice::ParseFailed { backup: None, .. })
+        ),
+        "{:?}",
+        loaded.startup_notice
+    );
+    assert_eq!(loaded.pending_repair, None);
+}
+
+#[test]
+fn startup_leaves_an_unparsable_config_in_place_while_another_process_holds_its_lock() {
+    let dir = crate::storage::test_support::TempDir::new("config-unparsable-busy");
+    let path = dir.path().join("config.json");
+    let original = r#"{ "obs": { "host": "192.168.1.42",, } }"#;
+    std::fs::write(&path, original).unwrap();
+    let _other_process = crate::storage::lock::lock_store(&path).unwrap();
+
+    let loaded = read_startup_config_from_path(&path);
+
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    assert!(!dir.path().join("config.json.invalid").exists());
+    assert!(
+        matches!(
+            loaded.startup_notice,
+            Some(ConfigStartupNotice::ParseFailed { backup: None, .. })
+        ),
+        "{:?}",
+        loaded.startup_notice
+    );
+    assert_eq!(loaded.pending_repair, None);
+}

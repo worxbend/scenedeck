@@ -197,7 +197,11 @@ Each save of `config.json`, `registry.json`, `show-workspaces.json`,
 file named after it (`config.lock`, `registry.lock`, and so on). Two SceneDeck
 processes, which the snap build allows, therefore cannot interleave a save of
 the same file: the second save is refused with "another running SceneDeck is
-saving the same file", writes nothing, and can be retried. The lock files are
+saving the same file", writes nothing, and can be retried. Startup takes the
+`config.lock` lock too before it moves an unparsable `config.json` aside, and
+reads the file again under it: if another SceneDeck has already moved the bad
+file and saved a valid one, startup loads that config instead of moving it.
+While the lock is busy, startup leaves the file where it is. The lock files are
 empty and safe to delete while SceneDeck is not running.
 
 ## Config Migration

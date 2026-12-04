@@ -341,12 +341,45 @@ pub fn read_startup_config() -> LoadedConfig {
 
 /// Read the config once at startup and move an unparsable file aside.
 ///
-/// This runs before the GTK loop exists, so no config save can be queued yet
-/// and the rename cannot race one. The migration write stays pending: the GTK
-/// side performs it through the ordered config lane, where a failure blocks
-/// Close instead of vanishing.
+/// This runs before the GTK loop exists, so no config save of this process
+/// can be queued yet. The migration write stays pending: the GTK side
+/// performs it through the ordered config lane, where a failure blocks Close
+/// instead of vanishing.
 fn read_startup_config_from_path(path: &Path) -> LoadedConfig {
+    let loaded = read_config_from_path(path);
+    if loaded.pending_repair != Some(PendingRepair::PreserveUnparsable) {
+        return loaded;
+    }
+    preserve_if_still_unparsable(path, loaded)
+}
+
+/// Move the config aside under the store lock, if it still does not parse.
+///
+/// Another SceneDeck process can start at the same time, move the same bad
+/// file aside and save a valid config before this one gets here. Renaming
+/// on the strength of `unlocked`, the earlier read, would then move that
+/// valid config over the other process's backup. So the decision rests on a
+/// read made while the lock is held, and that read is what startup loads.
+/// The one exception is a file that has gone: the other process moved it
+/// aside and has not saved yet. This process still met an unparsable file,
+/// so it keeps that notice rather than greeting a first launch.
+///
+/// A busy or failed lock leaves the file in place with no backup. Saves of
+/// the defaults stay refused while the file does not parse, so the
+/// original survives either way.
+fn preserve_if_still_unparsable(path: &Path, mut unlocked: LoadedConfig) -> LoadedConfig {
+    unlocked.pending_repair = None;
+    let _lock = match crate::storage::lock::lock_store(path) {
+        Ok(lock) => lock,
+        Err(error) => {
+            tracing::warn!(%error, "could not lock the unparsable config to move it aside");
+            return unlocked;
+        }
+    };
     let mut loaded = read_config_from_path(path);
+    if loaded.startup_notice == Some(ConfigStartupNotice::FirstLaunch) {
+        return unlocked;
+    }
     if loaded.pending_repair != Some(PendingRepair::PreserveUnparsable) {
         return loaded;
     }
