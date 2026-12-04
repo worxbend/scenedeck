@@ -57,6 +57,11 @@ cargo audit &&
   cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
 ```
 
+Every message goes into all eight catalogs, translated. The default suite
+fails when a translation repeats an English phrase byte for byte
+(`no_translation_repeats_english_prose` in `src/infra/i18n/tests.rs`). Only
+key names and units go on its `KEPT_IN_ENGLISH` list.
+
 Run the locale test by exact name because Fluent loader state is global. It
 fails when an embedded bundle has a Fluent parse or load error, which the
 loader itself only logs, or when selecting a locale does not make that bundle

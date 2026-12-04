@@ -966,21 +966,21 @@ output-camera-name = Cam. virtuale
 output-replay-name = Replay
 
 # Hardening: save completion and safe custom-theme dependencies.
-app-persistence-drain-timeout = Pending saves have not finished. Retry waits again; Cancel keeps the application open.
-app-persistence-drain-worker-failed = A background operation failed. Changes may not have reached disk. Cancel keeps the application open so you can check and save again. Retry waits for later saves but cannot recover the failed operation. Close Anyway acknowledges that its changes may be lost; other pending saves will still be completed.
-app-persistence-close-anyway = Close Anyway (Changes May Be Lost)
-theme-custom-css-dependencies-forbidden = Custom CSS must be self-contained: @import, image url() dependencies, and malformed or excessively nested rules are not allowed. Inline the styles and use gradients or colors instead of external images.
+app-persistence-drain-timeout = I salvataggi in sospeso non sono ancora terminati. «Riprova» attende di nuovo; «Annulla» mantiene aperta l’applicazione.
+app-persistence-drain-worker-failed = Un’operazione in background non è riuscita. Le modifiche potrebbero non essere state scritte su disco. «Annulla» mantiene aperta l’applicazione, così puoi controllare e salvare di nuovo. «Riprova» attende i salvataggi successivi ma non può recuperare l’operazione non riuscita. «Chiudi comunque» conferma che le sue modifiche potrebbero andare perse; gli altri salvataggi in sospeso verranno comunque completati.
+app-persistence-close-anyway = Chiudi comunque (le modifiche potrebbero andare perse)
+theme-custom-css-dependencies-forbidden = Il CSS personalizzato deve essere autonomo: non sono consentiti @import, dipendenze da immagini tramite url() e regole malformate o annidate troppo in profondità. Incorpora gli stili e usa sfumature o colori al posto di immagini esterne.
 
 # Topology readiness: no structural verdict before a complete observation.
-topology-missing-title = Scene topology not observed
-topology-missing-description = Connect to OBS and refresh observations before relying on scene relationships or structural checks.
-topology-loading-title = Reading scene topology…
-topology-loading-description = Waiting for a complete observation from OBS. Structural checks are not available yet.
-topology-failed-title = Scene topology could not be read
-topology-failed-description = Structural checks are unavailable. Refresh to retry. OBS reported: { $error }
-topology-empty-title = No scenes observed
-topology-empty-description = OBS successfully reported no scenes in this collection. Create a scene in OBS, then refresh.
-doctor-refresh-topology-tooltip = Refresh scene topology from OBS and run structural checks again.
+topology-missing-title = Topologia delle scene non osservata
+topology-missing-description = Connettiti a OBS e aggiorna le osservazioni prima di basarti sulle relazioni tra le scene o sui controlli strutturali.
+topology-loading-title = Lettura della topologia delle scene…
+topology-loading-description = In attesa di un’osservazione completa da OBS. I controlli strutturali non sono ancora disponibili.
+topology-failed-title = Impossibile leggere la topologia delle scene
+topology-failed-description = I controlli strutturali non sono disponibili. Aggiorna per riprovare. OBS ha segnalato: { $error }
+topology-empty-title = Nessuna scena osservata
+topology-empty-description = OBS ha segnalato correttamente che questa raccolta non contiene scene. Crea una scena in OBS, poi aggiorna.
+doctor-refresh-topology-tooltip = Aggiorna la topologia delle scene da OBS ed esegui di nuovo i controlli strutturali.
 media-state-none = Nessun media
 media-state-playing = In riproduzione
 media-state-opening = Apertura

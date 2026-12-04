@@ -181,6 +181,139 @@ fn every_translation_has_the_same_messages_as_english() {
     }
 }
 
+/// Messages whose English text is also right in every translation: key
+/// names and units.
+const KEPT_IN_ENGLISH: &[&str] = &[
+    "hotkey-modifier-ctrl-alt",
+    "hotkey-modifier-ctrl-shift",
+    "status-bar-bitrate",
+];
+
+/// `(locale, message id)` translations still missing. The list only shrinks:
+/// an entry whose message is translated fails the test until it is removed.
+const NOT_YET_TRANSLATED: &[(&str, &str)] = &[
+    ("de-CH", "theme-adwaita-default-name"),
+    ("de-CH", "theme-dracula-inspired-name"),
+    ("de-CH", "theme-high-contrast-name"),
+    ("de-CH", "theme-scenedeck-dark-name"),
+    ("de-CH", "theme-scenedeck-light-name"),
+    ("de-CH", "theme-solarized-dark-name"),
+    ("de-CH", "theme-stream-red-name"),
+    ("de-CH", "theme-studio-purple-name"),
+    ("de-CH", "theme-ubuntu-violet-name"),
+    ("pl", "theme-adwaita-default-name"),
+    ("pl", "theme-dracula-inspired-name"),
+    ("pl", "theme-high-contrast-name"),
+    ("pl", "theme-scenedeck-dark-name"),
+    ("pl", "theme-scenedeck-light-name"),
+    ("pl", "theme-solarized-dark-name"),
+    ("pl", "theme-stream-red-name"),
+    ("pl", "theme-studio-purple-name"),
+    ("pl", "theme-ubuntu-violet-name"),
+];
+
+/// The literal text of every message, keyed by id: value, attributes and
+/// select variants, with each placeable replaced by a space and whitespace
+/// collapsed. Variable names are not prose, so they never count as English.
+fn message_prose(locale: &str, resource: &str) -> BTreeMap<String, String> {
+    let resource = fluent_syntax::parser::parse(resource)
+        .unwrap_or_else(|(_, errors)| panic!("locale {locale} does not parse: {errors:?}"));
+    resource
+        .body
+        .iter()
+        .filter_map(|entry| match entry {
+            fluent_syntax::ast::Entry::Message(message) => Some(message),
+            _ => None,
+        })
+        .map(|message| {
+            let mut text = String::new();
+            let patterns = message
+                .value
+                .iter()
+                .chain(message.attributes.iter().map(|attribute| &attribute.value));
+            for pattern in patterns {
+                push_pattern_text(pattern, &mut text);
+            }
+            let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            (message.id.name.to_string(), collapsed)
+        })
+        .collect()
+}
+
+fn push_pattern_text(pattern: &fluent_syntax::ast::Pattern<&str>, text: &mut String) {
+    use fluent_syntax::ast::{Expression, PatternElement};
+    for element in &pattern.elements {
+        match element {
+            PatternElement::TextElement { value } => text.push_str(value),
+            PatternElement::Placeable {
+                expression: Expression::Select { variants, .. },
+            } => {
+                for variant in variants {
+                    text.push(' ');
+                    push_pattern_text(&variant.value, text);
+                }
+            }
+            PatternElement::Placeable { .. } => text.push(' '),
+        }
+    }
+}
+
+/// Two words of three or more letters make a phrase a translator should
+/// have seen; a lone loanword ("Mixer", "Replay") or a unit does not.
+fn reads_as_a_phrase(prose: &str) -> bool {
+    prose
+        .split(|character: char| !character.is_alphabetic())
+        .filter(|word| word.chars().count() >= 3)
+        .nth(1)
+        .is_some()
+}
+
+/// A translation that repeats an English phrase byte for byte was copied,
+/// not translated: `every_translation_has_the_same_messages_as_english`
+/// passes it because only ids and variables are compared.
+#[test]
+fn no_translation_repeats_english_prose() {
+    let bundles = embedded_bundles();
+    let english = bundles
+        .iter()
+        .find(|(locale, _)| locale == "en")
+        .map(|(locale, resource)| message_prose(locale, resource))
+        .expect("the en fallback bundle is embedded");
+    let mut copied = BTreeSet::new();
+    for (locale, resource) in bundles.iter().filter(|(locale, _)| locale != "en") {
+        for (id, prose) in message_prose(locale, resource) {
+            if english.get(&id) == Some(&prose) && reads_as_a_phrase(&prose) {
+                copied.insert((locale.clone(), id));
+            }
+        }
+    }
+
+    let allowed = |(locale, id): &(String, String)| {
+        KEPT_IN_ENGLISH.contains(&id.as_str())
+            || NOT_YET_TRANSLATED.contains(&(locale.as_str(), id.as_str()))
+    };
+    let untranslated: Vec<_> = copied.iter().filter(|entry| !allowed(entry)).collect();
+    assert!(
+        untranslated.is_empty(),
+        "these translations repeat the English text; translate them: {untranslated:#?}"
+    );
+    let stale: Vec<_> = KEPT_IN_ENGLISH
+        .iter()
+        .filter(|kept| !copied.iter().any(|(_, id)| id == *kept))
+        .map(|id| ("*", *id))
+        .chain(
+            NOT_YET_TRANSLATED
+                .iter()
+                .filter(|(locale, id)| !copied.contains(&(locale.to_string(), id.to_string())))
+                .copied(),
+        )
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "these allow-list entries no longer match English text; remove them: {stale:#?}"
+    );
+}
+
 /// The bundles each requested locale list loads today, in fallback order;
 /// the first is the current language.
 ///
