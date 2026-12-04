@@ -182,6 +182,8 @@ fn csv(document: &ReportDocument) -> io::Result<String> {
 }
 
 #[cfg(test)]
+mod csv_golden_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::{

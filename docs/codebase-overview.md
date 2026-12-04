@@ -448,7 +448,9 @@ Persistence and local machine integration.
 - `golden.rs` and `fixtures/` (tests only): checked-in wire fixtures for
   every persisted file, the `json_round_trip` and `yaml_round_trip` helpers
   the per-format tests call, and `enum-spellings.json`, which pins the
-  persisted spelling of every enum variant.
+  persisted spelling of every enum variant. `report-export.csv` pins every
+  row of the CSV report export; `report_export/csv_golden_tests.rs`
+  builds the report that fills every column.
 
 `src/ui/`
 
