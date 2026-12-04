@@ -15,6 +15,10 @@ use super::wire::{self, MockSocket, Reply};
 use crate::obs::client::ObsClient;
 use crate::obs::event::ObsEventStream;
 
+mod request_log;
+
+pub(crate) use request_log::RequestLog;
+
 /// How long a control or an awaited request may take. Only a failing test
 /// waits this long.
 const DEADLINE: Duration = Duration::from_secs(3);
@@ -281,26 +285,6 @@ fn applies(rules: &[(Request, When)], request: Request, nth: usize, program: Sce
         .any(|(kind, when)| *kind == request && when.matches(nth, program))
 }
 
-/// Every request the server received, in arrival order.
-#[derive(Debug)]
-pub(crate) struct RequestLog(Vec<String>);
-
-impl RequestLog {
-    pub(crate) fn count(&self, request: Request) -> usize {
-        let name = request.wire_name();
-        self.0.iter().filter(|received| *received == name).count()
-    }
-
-    /// The received requests of the given types, in arrival order.
-    pub(crate) fn matching(&self, kinds: &[Request]) -> Vec<Request> {
-        self.0
-            .iter()
-            .filter_map(|received| Request::from_wire(received))
-            .filter(|request| kinds.contains(request))
-            .collect()
-    }
-}
-
 enum Control {
     ReleaseAll,
     Release(Request),
@@ -526,7 +510,7 @@ struct Server {
     show: Show,
     counts: HashMap<String, usize>,
     held: Vec<(Request, Value)>,
-    log: Vec<String>,
+    log: RequestLog,
     seen: mpsc::UnboundedSender<(String, usize)>,
 }
 
@@ -537,7 +521,7 @@ impl Server {
             rules,
             counts: HashMap::new(),
             held: Vec::new(),
-            log: Vec::new(),
+            log: RequestLog::default(),
             seen,
         }
     }
@@ -563,7 +547,7 @@ impl Server {
                 }
             }
         }
-        RequestLog(self.log)
+        self.log
     }
 
     async fn apply(&mut self, socket: &mut MockSocket, control: Control) {
@@ -592,7 +576,7 @@ impl Server {
     async fn receive(&mut self, socket: &mut MockSocket, frame: &Value) {
         let name = frame["d"]["requestType"].as_str().unwrap().to_owned();
         let nth = self.number_request(&name);
-        self.log.push(name.clone());
+        self.log.record(&name);
         let request = Request::from_wire(&name);
         let response = wire::response(frame, &self.reply(request, nth, frame));
         let program = self.show.program;

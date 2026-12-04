@@ -381,8 +381,9 @@ OBS WebSocket integration.
 - `testing/stateful.rs` (tests only): `StatefulObs`, a two-scene loopback OBS
   whose replies follow the events a test emits. Tests drive it with typed
   `Request`, `Event`, `Scene` and `When` values: hold replies until released,
-  refuse requests, and count what arrived in a `RequestLog`. Controller tests
-  use it so the wire JSON stays in `src/obs/`.
+  refuse requests, and count what arrived in a `RequestLog`
+  (`stateful/request_log.rs`). Controller tests use it so the wire JSON stays
+  in `src/obs/`.
 
 No other module should import `obws` directly.
 

@@ -186,7 +186,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("controller/state/mixer/tests.rs", 1141),
     ("controller/state/tests/event_sequence.rs", 664),
     ("controller/state/tests/outputs.rs", 679),
-    ("obs/testing/stateful.rs", 632),
+    ("obs/testing/stateful.rs", 616),
     ("storage/config/tests.rs", 640),
     ("ui/pages/inventory/tests.rs", 1471),
     ("ui/theme/tests.rs", 941),
