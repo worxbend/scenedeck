@@ -219,6 +219,7 @@ Settings → Scene Hotkeys chooses how the digit is pressed:
 Shortcuts act only on the Live page, and the ones that need no modifier stand
 down while a text field has focus. Pressing a digit with no scene behind it
 says so in the caption for a couple of seconds instead of switching anything.
+Holding a shortcut down switches once; release it to switch again.
 Until the collection's curation is ready, every slot counts as empty.
 
 ### Audio Cards

@@ -72,6 +72,11 @@ pub(super) fn install(
                 resolver.borrow_mut().disarm();
                 return glib::Propagation::Proceed;
             }
+            // GTK auto-repeat re-emits key-pressed while a key is held: a repeat
+            // of a consumed press stays consumed; other repeats reach widgets.
+            if pressed.borrow().contains(&keycode) {
+                return glib::Propagation::Stop;
+            }
             let binding =
                 crate::ui::action_shortcuts::chord(&window, keyval, keycode, modifier_state)
                     .and_then(|key| {
@@ -84,9 +89,7 @@ pub(super) fn install(
                 if nav.global_shortcuts.borrow().owns(&binding) {
                     return glib::Propagation::Stop;
                 }
-                if !pressed.borrow_mut().insert(keycode) {
-                    return glib::Propagation::Stop;
-                }
+                pressed.borrow_mut().insert(keycode);
                 if !crate::ui::action_catalog::execute(
                     &nav.scoped().registry_scoped(),
                     &crate::ui::action_catalog::CatalogAction::Operator(binding.action),
@@ -103,6 +106,7 @@ pub(super) fn install(
                 modifiers_from_state(modifier_state),
             );
             if apply_scene_stroke(&nav, &live, &resolver, stroke).consumes_event() {
+                pressed.borrow_mut().insert(keycode);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -382,6 +386,76 @@ mod tests {
                 .expect("AppState is not borrowed");
             apply_outcome(&nav, &live, &hotkeys, HotkeyOutcome::Activate(0));
             assert_eq!(pending_scene().as_deref(), Some("Main"));
+        });
+    }
+
+    /// GTK auto-repeat emits `key-pressed` again while a key is held. One
+    /// physical press must switch Program once, not once per repeat.
+    #[test]
+    #[ignore = "requires a native GTK display"]
+    fn native_held_slot_hotkey_switches_once() {
+        crate::ui::native_test!(|| {
+            use crate::controller::state::RegistryStatus;
+            use crate::domain::connection::status::ObsStatus;
+            let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
+            nav.update(|state| {
+                state.obs_status = ObsStatus::Connected {
+                    obs_version: "fixture".into(),
+                };
+                state.current_page = Page::Live;
+                state.show_registry.status = RegistryStatus::Ready;
+                state.scene_collections.current = Some("Fixture".into());
+                state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
+                    uuid: None,
+                    id: "Main".into(),
+                }];
+                state.registry.scenes.insert(
+                    "Main".into(),
+                    crate::storage::registry::SceneEntry {
+                        role: Some(crate::domain::program::role::SceneRole::Primary),
+                        ..Default::default()
+                    },
+                );
+                let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
+                snapshot.studio.enabled = Some(false);
+                state.workspace.snapshot = Some(snapshot);
+                state.workspace.observed_at = Some(Instant::now());
+                state.workspace.observe_scene_controls();
+            })
+            .expect("AppState is not borrowed");
+            let window = adw::ApplicationWindow::builder().build();
+            let live = Rc::new(crate::ui::pages::live::build(nav.clone()));
+            install(&window, &nav, live.clone(), &adw::ToastOverlay::new());
+            let controllers = window.observe_controllers();
+            let keys = (0..controllers.n_items())
+                .filter_map(|index| controllers.item(index))
+                .find_map(|object| object.downcast::<gtk4::EventControllerKey>().ok())
+                .expect("hotkeys installed a key controller");
+            let ctrl = gdk::ModifierType::CONTROL_MASK;
+            let press =
+                || keys.emit_by_name::<bool>("key-pressed", &[&gdk::Key::_1, &10u32, &ctrl]);
+            let release =
+                || keys.emit_by_name::<()>("key-released", &[&gdk::Key::_1, &10u32, &ctrl]);
+            let switches = || nav.read(|state| state.workspace.sequence.get());
+
+            let before = switches();
+            assert!(press(), "the first press is a scene shortcut");
+            let after_press = switches();
+            assert_ne!(after_press, before, "the first press switches Program");
+            assert!(press(), "a repeat stays consumed");
+            assert!(press(), "a repeat stays consumed");
+            assert_eq!(switches(), after_press, "a held key switched Program again");
+
+            release();
+            assert!(press(), "a fresh press is a scene shortcut");
+            assert_ne!(switches(), after_press, "a fresh press switches Program");
+
+            let none = gdk::ModifierType::empty();
+            let arrow =
+                || keys.emit_by_name::<bool>("key-pressed", &[&gdk::Key::Down, &116u32, &none]);
+            assert!(!arrow(), "a non-shortcut press reaches the focused widget");
+            assert!(!arrow(), "a non-shortcut repeat reaches the focused widget");
+            window.close();
         });
     }
 
