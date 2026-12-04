@@ -203,7 +203,9 @@ tests pass fixed times. An `elapsed()` call reads the clock too; the ones
 already in `controller/state.rs` are held to a per-file ceiling that may only
 fall, and any other file may hold none. `ratchets.rs` holds counts that may
 only fall: production lines per file, raw `AppState` borrows and
-`thread_local!` in the UI, and translated text in the domain. Text ratchets
+`thread_local!` in the UI, translated text in the domain, and
+`PANIC_SITES`, the production lines per file that call `unwrap`/`expect` or
+a raw `lock()` (a file without a row may hold none). Text ratchets
 ignore whitespace, so a borrow that rustfmt splits over lines still counts.
 Every ceiling equals its count: a count below its ceiling fails until the
 ceiling is lowered in the same change, and a row whose file is gone or

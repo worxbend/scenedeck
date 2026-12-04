@@ -61,8 +61,9 @@ Test-only fitness functions that run with `cargo test`.
 - `ratchets.rs`: counts that may fall but never rise, with ceilings equal to
   today's counts and stale rows rejected: production lines per file (800 for
   unlisted files), raw `AppState` borrows and `thread_local!`
-  under `src/ui/`, and `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
-  zero).
+  under `src/ui/`, `fl!(`/`LANGUAGE_LOADER` under `src/domain/` (held at
+  zero), and `PANIC_SITES`: production lines per file that call
+  `unwrap`/`expect` or a raw `lock()`.
 
 `src/controller/`
 

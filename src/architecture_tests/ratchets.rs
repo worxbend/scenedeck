@@ -5,7 +5,7 @@
 //! ceiling never goes up. A file missing from a table may not gain a match,
 //! and a row whose file is gone, renamed or emptied fails until it goes.
 
-use super::scanner::{line_budget, ratchet};
+use super::scanner::{line_budget, ratchet, violation_ratchet, Forbidden};
 
 /// A new or unlisted file may hold at most this many production lines.
 const PRODUCTION_LINE_CAP: usize = 800;
@@ -98,23 +98,12 @@ const APP_STATE_BORROWS: &[(&str, [usize; 3])] = &[
 /// to them.
 #[test]
 fn app_state_borrows_ratchet() {
-    let mut offenders: Vec<_> = APP_STATE_BORROWS
-        .iter()
-        .filter(|(_, counts)| counts.iter().all(|count| *count == 0))
-        .map(|(file, _)| format!("  {file}: no borrows left, remove its row"))
-        .collect();
+    let mut offenders = emptied_rows(APP_STATE_BORROWS);
     offenders.extend(
         APP_STATE_BORROW_PATTERNS
             .iter()
             .enumerate()
-            .flat_map(|(column, pattern)| {
-                let ceilings: Vec<_> = APP_STATE_BORROWS
-                    .iter()
-                    .map(|(file, counts)| (*file, counts[column]))
-                    .filter(|(_, ceiling)| *ceiling > 0)
-                    .collect();
-                ratchet("ui", pattern, &ceilings)
-            }),
+            .flat_map(|(index, pattern)| ratchet("ui", pattern, &column(APP_STATE_BORROWS, index))),
     );
 
     assert!(
@@ -148,6 +137,102 @@ fn thread_local_ratchet() {
         offenders.is_empty(),
         "Pass the state in through its owner instead of adding a \
          `thread_local!`, and lower a ceiling to the count it reports:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// Rows of a per-file table whose every count is zero: nothing is left to
+/// hold, so the row goes.
+fn emptied_rows<const N: usize>(table: &[(&str, [usize; N])]) -> Vec<String> {
+    table
+        .iter()
+        .filter(|(_, counts)| counts.iter().all(|count| *count == 0))
+        .map(|(file, _)| format!("  {file}: nothing left, remove its row"))
+        .collect()
+}
+
+/// One column of a per-file table as ceilings, leaving out the files at
+/// zero in that column.
+fn column<const N: usize>(
+    table: &[(&'static str, [usize; N])],
+    index: usize,
+) -> Vec<(&'static str, usize)> {
+    table
+        .iter()
+        .map(|(file, counts)| (*file, counts[index]))
+        .filter(|(_, ceiling)| *ceiling > 0)
+        .collect()
+}
+
+/// The production panic sites counted per file, in the column order of
+/// [`PANIC_SITES`]. Methods are matched by name, whatever the receiver.
+const PANIC_SITE_KINDS: [(&str, &[Forbidden]); 2] = [
+    (
+        "`unwrap`/`expect`",
+        &[
+            Forbidden::MethodCall("unwrap"),
+            Forbidden::MethodCall("expect"),
+        ],
+    ),
+    ("raw `lock()`", &[Forbidden::MethodCall("lock")]),
+];
+
+/// Production lines per file that call `unwrap`/`expect`, and that call
+/// `lock()` directly. `infra/sync.rs` keeps its one `lock()`: it is
+/// `lock_or_recover`. `controller/lifecycle.rs` panics on purpose on a
+/// poisoned evidence journal or terminal queue and on ID overflow, as its
+/// module documentation explains.
+const PANIC_SITES: &[(&str, [usize; 2])] = &[
+    ("app.rs", [1, 0]),
+    ("controller/lifecycle.rs", [7, 5]),
+    ("controller/output_controller.rs", [1, 0]),
+    ("controller/refresh_controller.rs", [1, 0]),
+    ("controller/state/session_reports.rs", [6, 0]),
+    ("infra/sync.rs", [0, 1]),
+    ("obs/operator_inputs.rs", [1, 0]),
+    ("obs/requests.rs", [2, 2]),
+    ("obs/sources.rs", [1, 0]),
+    ("ui/background_io.rs", [2, 0]),
+    ("ui/global_shortcuts.rs", [3, 0]),
+    ("ui/mod.rs", [1, 0]),
+    ("ui/operator_picker.rs", [2, 0]),
+    ("ui/pages/inventory.rs", [15, 0]),
+    ("ui/pages/live.rs", [1, 0]),
+    ("ui/persist/registry_scope.rs", [1, 0]),
+    ("ui/preflight.rs", [1, 0]),
+    ("ui/quick_actions.rs", [1, 0]),
+    ("ui/widgets/deck_controls.rs", [1, 0]),
+    ("ui/widgets/operating_panel.rs", [1, 0]),
+    ("ui/window.rs", [1, 0]),
+];
+
+/// Production code stops gaining ways to panic.
+///
+/// An `unwrap` or `expect` turns a missing value into a crash of the whole
+/// application, and a raw `lock()` on a std mutex has to choose what a
+/// poisoned lock means at every call. `infra::sync::lock_or_recover` makes
+/// that choice once. Test-only items never count, and a file without a row
+/// may hold none.
+#[test]
+fn panic_sites_ratchet() {
+    let mut offenders = emptied_rows(PANIC_SITES);
+    offenders.extend(
+        PANIC_SITE_KINDS
+            .iter()
+            .enumerate()
+            .flat_map(|(index, (kind, calls))| {
+                violation_ratchet("", calls, &column(PANIC_SITES, index))
+                    .into_iter()
+                    .map(move |offence| format!("{offence} ({kind})"))
+            }),
+    );
+
+    assert!(
+        offenders.is_empty(),
+        "Return the error, or lock a std mutex with \
+         `infra::sync::lock_or_recover`, instead of adding an `unwrap`, an \
+         `expect` or a raw `lock()`; lower a ceiling to the count it reports \
+         (0 when it says remove it):\n{}",
         offenders.join("\n")
     );
 }
