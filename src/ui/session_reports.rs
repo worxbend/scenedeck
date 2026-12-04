@@ -116,11 +116,13 @@ fn shared_copy(
     include_paths: &gtk4::CheckButton,
 ) -> ReportDocument {
     let mut shared = document.clone();
-    if !include_endpoint.is_active() {
-        shared.redact_endpoint();
-    }
+    // Paths first: endpoint redaction rewrites any host a path quotes, and
+    // the rewritten path would no longer match.
     if !include_paths.is_active() {
         shared.redact_host_paths();
+    }
+    if !include_endpoint.is_active() {
+        shared.redact_endpoint();
     }
     shared
 }

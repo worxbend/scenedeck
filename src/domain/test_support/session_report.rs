@@ -15,8 +15,9 @@ pub(crate) const ENDPOINT: &str = "studio.lan:4455";
 pub(crate) const CONNECTION_NAME: &str = "Studio PC";
 pub(crate) const HOST_PATH: &str = "/home/alice/Videos/replay.mkv";
 
-/// A report that quotes its endpoint and an OBS host path in every field
-/// that can carry them, structured or free text.
+/// A report that quotes its endpoint, its bare host, its connection name and
+/// an OBS host path in every field that can carry them, structured or free
+/// text.
 pub(crate) fn identifying_document() -> ReportDocument {
     let mut report = SessionReport::new(1, 10, "profile-id".into(), ENDPOINT.into());
     report.connection_name = Some(CONNECTION_NAME.into());
@@ -47,12 +48,14 @@ pub(crate) fn identifying_document() -> ReportDocument {
     report.push(
         22,
         ReportEvent::Ended {
-            reason: ReportEndReason::Other(format!("{ENDPOINT} closed")),
+            reason: ReportEndReason::Other(format!(
+                "{ENDPOINT} closed; {CONNECTION_NAME} lost {HOST}"
+            )),
         },
     );
     let bookmark = Bookmark {
         id: 1,
-        name: format!("clip at {HOST_PATH}"),
+        name: format!("clip at {HOST_PATH} on {HOST} for {CONNECTION_NAME}"),
         created_unix_ms: 21,
         session_id: 1,
         session_started_unix_ms: 10,

@@ -2,5 +2,6 @@
 
 pub(crate) mod activity;
 pub(crate) mod bookmark;
+mod redaction;
 pub(crate) mod session_report;
 pub(crate) mod stats;

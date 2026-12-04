@@ -512,6 +512,8 @@ use atomic background writes, retain observed evidence separately from requests
 and acknowledgements, and contain no configuration or connection password. The
 OBS endpoint, connection name and OBS host paths are replaced with `[redacted]`
 unless the operator ticks the matching include option in the report window.
+Event text and bookmark names are scrubbed too: endpoints, their bare hosts and
+the connection name as whole words, recorded paths wherever they appear.
 `session_history` defaults to `{ "enabled": false, "retain_sessions": 8 }`.
 Retention is bounded to 1–32 sessions. Settings → Session history applies both
 choices explicitly. Disabling leaves saved reports intact; reducing retention

@@ -3,6 +3,7 @@
 use super::{
     activity::ActivityRecord,
     bookmark::Bookmark,
+    redaction::{Matching, Scrubber, REDACTED},
     stats::{ObsStats, StreamHealth},
 };
 use crate::domain::outputs::{output::OutputKind, output_result::OutputResult};
@@ -297,19 +298,17 @@ pub(crate) struct ReportDocument {
     pub bookmarks: Vec<Bookmark>,
 }
 
-/// Written over an identifying value the operator chose not to share.
-const REDACTED: &str = "[redacted]";
-
 impl ReportDocument {
-    /// Leave out the OBS endpoint and connection name, including endpoints
-    /// quoted in free text. The opaque connection ID stays for correlation.
+    /// Leave out the OBS endpoint and connection name, including endpoints,
+    /// their bare hosts and the connection name where free text quotes them
+    /// as whole tokens. The opaque connection ID stays for correlation.
+    ///
+    /// Run [`Self::redact_host_paths`] first when both apply: a path that
+    /// quotes the host or connection name no longer matches once those are
+    /// scrubbed, and the rest of the path would leak.
     pub fn redact_endpoint(&mut self) {
-        let endpoints = std::iter::once(&self.report.endpoint)
-            .chain(self.output_results().map(|result| &result.scope.endpoint))
-            .chain(self.bookmarks.iter().map(|note| &note.endpoint))
-            .cloned()
-            .collect();
-        self.replace_in_free_text(endpoints);
+        let scrubber = Scrubber::new(self.connection_identifiers(), Matching::WholeToken);
+        self.scrub_free_text(&scrubber);
         self.report.endpoint = REDACTED.into();
         if self.report.connection_name.is_some() {
             self.report.connection_name = Some(REDACTED.into());
@@ -324,17 +323,36 @@ impl ReportDocument {
 
     /// Leave out every OBS host path, including paths quoted in free text.
     pub fn redact_host_paths(&mut self) {
-        let paths = self
+        let paths: Vec<String> = self
             .output_results()
             .filter_map(|result| result.path.clone())
             .collect();
-        self.replace_in_free_text(paths);
+        self.scrub_free_text(&Scrubber::new(paths, Matching::Anywhere));
         for path in self
             .output_results_mut()
             .filter_map(|result| result.path.as_mut())
         {
             *path = REDACTED.into();
         }
+    }
+
+    /// Every endpoint the report recorded, the bare host of each, and the
+    /// connection name: the values that identify where OBS runs.
+    fn connection_identifiers(&self) -> Vec<String> {
+        let endpoints: Vec<String> = std::iter::once(&self.report.endpoint)
+            .chain(self.output_results().map(|result| &result.scope.endpoint))
+            .chain(self.bookmarks.iter().map(|note| &note.endpoint))
+            .cloned()
+            .collect();
+        let hosts: Vec<String> = endpoints
+            .iter()
+            .filter_map(|key| quoted_host(key))
+            .collect();
+        endpoints
+            .into_iter()
+            .chain(hosts)
+            .chain(self.report.connection_name.clone())
+            .collect()
     }
 
     fn output_results(&self) -> impl Iterator<Item = &OutputResult> {
@@ -357,19 +375,9 @@ impl ReportDocument {
             })
     }
 
-    /// Replace known identifiers wherever free text quotes them. Longest
-    /// first, so an identifier that contains another is replaced whole; an
-    /// empty identifier would match between every character, so it is skipped.
-    fn replace_in_free_text(&mut self, mut identifiers: Vec<String>) {
-        identifiers.retain(|identifier| !identifier.is_empty());
-        identifiers.sort_unstable_by_key(|identifier| std::cmp::Reverse(identifier.len()));
-        let scrub = |text: &mut String| {
-            for identifier in &identifiers {
-                if text.contains(identifier.as_str()) {
-                    *text = text.replace(identifier.as_str(), REDACTED);
-                }
-            }
-        };
+    /// Scrub every free-text field a report or its bookmarks can carry.
+    fn scrub_free_text(&mut self, scrubber: &Scrubber) {
+        let scrub = |text: &mut String| scrubber.scrub(text);
         for record in &mut self.report.events {
             match &mut record.event {
                 ReportEvent::Activity(activity) => scrub(&mut activity.description),
@@ -389,9 +397,21 @@ impl ReportDocument {
     }
 }
 
+/// The host of a stored `host:port` endpoint key, without the brackets an
+/// IPv6 host carries there, because OBS errors quote it either way.
+fn quoted_host(endpoint: &str) -> Option<String> {
+    let (host, _port) = endpoint.rsplit_once(':')?;
+    let unbracketed = host
+        .strip_prefix('[')
+        .and_then(|inner| inner.strip_suffix(']'))
+        .unwrap_or(host);
+    Some(unbracketed.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::reporting::activity::ActivityOrigin;
     use crate::domain::test_support::health;
     use crate::domain::test_support::session_report::{
         identifying_document, CONNECTION_NAME, ENDPOINT, HOST, HOST_PATH,
@@ -413,6 +433,56 @@ mod tests {
         assert_eq!(document.report.endpoint, REDACTED);
     }
 
+    /// A redacted copy of a report on `endpoint`, named `name`, whose one
+    /// activity reads `description`; returns that activity's text.
+    fn description_after_redacting(endpoint: &str, name: &str, description: &str) -> String {
+        let mut report = SessionReport::new(1, 10, "profile-id".into(), endpoint.into());
+        report.connection_name = Some(name.into());
+        report.push(
+            20,
+            ReportEvent::Activity(ActivityRecord {
+                timestamp_unix_ms: 20,
+                origin: ActivityOrigin::Connection,
+                description: description.into(),
+            }),
+        );
+        let mut document = ReportDocument {
+            report,
+            bookmarks: Vec::new(),
+        };
+        document.redact_endpoint();
+        let ReportEvent::Activity(activity) = &document.report.events[0].event else {
+            panic!("the report holds one activity");
+        };
+        activity.description.clone()
+    }
+
+    #[test]
+    fn redacting_the_endpoint_scrubs_the_bare_host_and_connection_name_in_free_text() {
+        let scrubbed = description_after_redacting(
+            "host:4455",
+            "Main",
+            "host:4455 lost; host restarted (host), Main is back. host:44550 is not",
+        );
+        assert_eq!(
+            scrubbed,
+            "[redacted] lost; [redacted] restarted ([redacted]), [redacted] is back. \
+             [redacted]:44550 is not"
+        );
+    }
+
+    #[test]
+    fn redacting_the_endpoint_keeps_words_that_only_contain_the_host_or_connection_name() {
+        let text = "ghost hosting host_a obs-host MainStage Mains";
+        assert_eq!(description_after_redacting("host:4455", "Main", text), text);
+    }
+
+    #[test]
+    fn redacting_the_endpoint_scrubs_an_ipv6_host_with_or_without_brackets() {
+        let scrubbed = description_after_redacting("[::1]:4455", "Main", "[::1] then ::1 refused");
+        assert!(!scrubbed.contains("::1"), "{scrubbed}");
+    }
+
     #[test]
     fn redacting_host_paths_removes_every_observed_path() {
         let mut document = identifying_document();
@@ -424,6 +494,22 @@ mod tests {
             panic!("the fixture starts with an output result");
         };
         assert_eq!(result.path.as_deref(), Some(REDACTED));
+    }
+
+    #[test]
+    fn redacting_paths_then_the_endpoint_removes_a_path_that_quotes_the_host() {
+        let path = format!("/home/alice/{HOST}/replay.mkv");
+        let mut document = identifying_document();
+        if let ReportEvent::Output(result) = &mut document.report.events[0].event {
+            result.path = Some(path.clone());
+            result.detail = Some(format!("moving {path} failed"));
+        }
+        document.redact_host_paths();
+        document.redact_endpoint();
+        let ReportEvent::Output(result) = &document.report.events[0].event else {
+            panic!("the fixture starts with an output result");
+        };
+        assert_eq!(result.detail.as_deref(), Some("moving [redacted] failed"));
     }
 
     #[test]

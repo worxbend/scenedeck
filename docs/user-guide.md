@@ -789,7 +789,9 @@ CSV text that could execute as a spreadsheet formula gets a protective leading
 apostrophe. Connection passwords and configuration are not part of reports.
 By default an export leaves out the OBS address, the connection name and OBS
 file paths, writing `[redacted]` in their place, also where event text or a
-bookmark name quotes the address or a path the report recorded. Tick **Include
+bookmark name quotes the address, its host name, the connection name or a path
+the report recorded. The address, host and connection name are replaced only as
+whole words, so a host named `obs` leaves `obs-studio` and `mobs` alone. Tick **Include
 the OBS address and connection name in exports** or **Include OBS file paths in
 exports** before exporting when someone you share the file with needs them.
 The opaque connection ID stays, so reports from one connection can still be

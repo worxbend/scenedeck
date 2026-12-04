@@ -245,8 +245,8 @@ mod tests {
             identifying_document, CONNECTION_NAME, HOST, HOST_PATH,
         };
         let mut document = identifying_document();
-        document.redact_endpoint();
         document.redact_host_paths();
+        document.redact_endpoint();
         let dir = crate::storage::test_support::TempDir::new("report-redaction");
         for format in [Format::Json, Format::Csv] {
             let target = dir.path().join(format!("redacted.{}", format.extension()));
