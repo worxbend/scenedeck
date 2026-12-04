@@ -457,7 +457,8 @@ GTK and libadwaita UI.
 - `window.rs`: main shell, page orchestration, and event application.
   `window/tests/` (tests only) holds its tests, one file per scenario
   family (`outputs`, `scene_catalog`, `workspace`, `feedback`,
-  `page_redraw`, `assembled_window`, and `render` for mapped-window layout
+  `page_redraw`, `refresh_plan` for which page refreshers each event
+  reaches, `assembled_window`, and `render` for mapped-window layout
   checks).
 - `sidebar.rs`: sidebar controls and header selectors. `sidebar/tests.rs`
   (tests only) holds its tests.

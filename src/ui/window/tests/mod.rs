@@ -5,6 +5,7 @@ mod assembled_window;
 mod feedback;
 mod outputs;
 mod page_redraw;
+mod refresh_plan;
 mod render;
 mod scene_catalog;
 mod workspace;
