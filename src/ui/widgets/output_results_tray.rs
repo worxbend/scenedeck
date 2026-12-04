@@ -138,3 +138,6 @@ fn populate(root: &GtkBox, entries: Vec<crate::domain::outputs::output_result::O
         root.append(&gtk4::Separator::new(Orientation::Horizontal));
     }
 }
+
+#[cfg(test)]
+mod tests;
