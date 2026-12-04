@@ -192,9 +192,9 @@ jobs:
           # a tag's bytes ever change, fail closed rather than trust them.
           linuxdeploy_tag=1-alpha-20251107-1
           appimagetool_tag=1.9.1
-          wget -q -O linuxdeploy-${APPIMAGE_ARCH}.AppImage \
+          wget -q -O "linuxdeploy-${APPIMAGE_ARCH}.AppImage" \
             "https://github.com/linuxdeploy/linuxdeploy/releases/download/${linuxdeploy_tag}/linuxdeploy-${APPIMAGE_ARCH}.AppImage"
-          wget -q -O appimagetool-${APPIMAGE_ARCH}.AppImage \
+          wget -q -O "appimagetool-${APPIMAGE_ARCH}.AppImage" \
             "https://github.com/AppImage/appimagetool/releases/download/${appimagetool_tag}/appimagetool-${APPIMAGE_ARCH}.AppImage"
 
           case "${APPIMAGE_ARCH}" in
@@ -208,9 +208,9 @@ jobs:
               ;;
           esac
 
-          chmod +x linuxdeploy-${APPIMAGE_ARCH}.AppImage appimagetool-${APPIMAGE_ARCH}.AppImage
+          chmod +x "linuxdeploy-${APPIMAGE_ARCH}.AppImage" "appimagetool-${APPIMAGE_ARCH}.AppImage"
 
-          APPIMAGE_EXTRACT_AND_RUN=1 ./linuxdeploy-${APPIMAGE_ARCH}.AppImage \
+          APPIMAGE_EXTRACT_AND_RUN=1 "./linuxdeploy-${APPIMAGE_ARCH}.AppImage" \
             --appdir "${appdir}" \
             --executable "${appdir}/usr/bin/${BIN_NAME}" \
             --desktop-file "${appdir}/usr/share/applications/${APP_ID}.desktop" \
@@ -220,7 +220,7 @@ jobs:
 
           update_info="gh-releases-zsync|worxbend|scenedeck|latest|${BIN_NAME}-*-linux-${ARTIFACT_ARCH}.AppImage"
 
-          ARCH=${APPIMAGE_ARCH} APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool-${APPIMAGE_ARCH}.AppImage \
+          ARCH="${APPIMAGE_ARCH}" APPIMAGE_EXTRACT_AND_RUN=1 "./appimagetool-${APPIMAGE_ARCH}.AppImage" \
             --updateinformation "${update_info}" \
             "${appdir}" \
             "${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}.AppImage"
