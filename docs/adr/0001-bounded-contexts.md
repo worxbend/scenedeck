@@ -2,8 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-28
-- Plan task: P4-T01 (findings `architecture-global-07`, `architecture-global-18`,
-  `domain-services-ddd-18`)
+- Amended: 2026-12-05, to bring the context map and the dependency table up
+  to date with the code
 
 ## Context
 
@@ -73,44 +73,74 @@ contexts.
 
 ### Context map today
 
-This is what the code has on 2026-11-28, before Phase 4 of the plan:
+This is what the code has on 2026-12-05:
 
 - **OBS WebSocket to SceneDeck: anti-corruption layer, partly built.** Only
   `src/obs/` imports `obws` (`only_the_obs_adapter_imports_obws`), and
   `obs/mapper.rs` converts its types. Advertised requests cross as
-  `domain::capabilities::ObsCapabilities` (P4-T06); OBS errors still cross as
-  strings.
+  `domain::capabilities::ObsCapabilities`; OBS errors still cross as strings.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**
   `SceneRegistry` is both the DTO and the aggregate, as described above.
-- **Between domain contexts: no boundary.** `src/domain/` is one flat module,
-  and cross-context transitions sit on `AppState` next to per-context fields.
-- **Shared kernel: none.** OBS identities are `String` aliases (`SceneId`,
-  `InputId`) plus `ActionTarget`, resolved by four hand-written copies.
+- **Between domain contexts: modules, but no checked boundary.** Each context
+  is a child module of `src/domain/`. Only the kernel's edge is checked
+  (`the_domain_kernel_depends_on_no_other_domain_module`). Cross-context
+  transitions still sit on `AppState` next to per-context fields.
+- **Shared kernel: built.** `domain/kernel/` holds OBS identity references,
+  the production scope (still named `ScopeBinding`), operator label policies,
+  observation freshness and the string-enum serde macro. `domain/revision.rs`
+  holds `Generation` and `Revision`.
+
+The domain imports below come from the `crate::domain::` paths under
+`src/domain/`, grouped imports included. Test code is left out: the
+`test_support` module and `#[cfg(test)]` modules import more. Session is
+`connection/`, `capabilities.rs` and `obs.rs`; `control.rs` belongs to the
+Operating workspace.
+
+| Module | Imports from the rest of `domain` | Why |
+|---|---|---|
+| `kernel` | nothing | |
+| `revision` | nothing | |
+| `connection` | nothing | |
+| `capabilities` | nothing | |
+| `obs` | `connection`, `capabilities` | `ConnectionInfo` carries the `ConnectionId` and `ObsCapabilities` |
+| `program` | `kernel` | |
+| `outputs` | `kernel` | |
+| `audio` | `kernel`, `workspace` | `audio/preset.rs` names `ActionTarget`, a `workspace` alias of the kernel's `ObsRef<String>` |
+| `workspace` | `kernel`, `program`, `outputs`, `audio`, `control`, `capabilities` | `workspace/resolution.rs` resolves operator actions into `ControlAction`; `workspace/request.rs` carries `OutputStatus` |
+| `control` | `program`, `outputs`, `audio`, `workspace` | `ControlAction` wraps each context's command |
+| `curation` | `kernel`, `program` | |
+| `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts read `ObsStats`, `StreamHealth` and the alert kinds from `reporting` |
+| `reporting` | `kernel`, `outputs` | |
+| `appearance` | `kernel` | |
+
+Two pairs import each other: `audio` and `workspace` (only through the
+`ActionTarget` alias), and `workspace` and `control`.
 
 ### Target relationships
 
-These are not built yet. The plan tasks named here build them.
+This is the target. Where the map above differs, the target is not built
+yet. The edge-by-edge target map between contexts is left to a later ADR.
 
 - **OBS to every context: anti-corruption layer at `obs/`.** No `obws` type
   leaves it. All translation happens in `obs/mapper/`. Errors cross as
-  `ObsError` and capabilities as `ObsCapabilities` (P4-T06, Phase 6).
+  `ObsError` and capabilities as `ObsCapabilities`.
 - **Files to every context: anti-corruption layer at `storage/`.** Each file
   has a DTO with `TryFrom<Dto> for Domain` and `From<&Domain> for Dto`. Domain
-  structs carry no file-format attributes beyond closed-set string enums
-  (Phase 5).
+  structs carry no file-format attributes beyond closed-set string enums.
 - **Contexts to each other: a small shared kernel, otherwise translation.**
   `domain/kernel/` holds OBS identity references, `ProductionScope`, operator
-  labels and key strokes, observation freshness (P4-T16), and
-  `domain/revision.rs` holds `Generation` and
-  `Revision` (P4-T02 onward). Nothing else is shared. A concept two contexts
-  need in different shapes is duplicated per context.
+  labels and key strokes, and observation freshness, and
+  `domain/revision.rs` holds `Generation` and `Revision`. Nothing else is
+  shared. A concept two contexts need in different shapes is duplicated per
+  context.
 - **Cross-context transitions only on `AppState`.** `apply_connected`,
   `reset_obs_session`, `invalidate_collection_runtime`,
   `apply_terminal_evidence`, `note_command_intent`, `apply_input_patch` and
-  `complete_workspace` live in `state/mod.rs`. Today `apply_input_patch` does
-  not exist yet (P8-T05) and `complete_workspace` is in
-  `ui/event_reconciliation.rs` (P8-T11). Slices expose intent methods, not
-  fields (Phase 8).
+  `complete_workspace` live on the `AppState` root, in `src/state/` once
+  `AppState` moves there. Today the first five are in
+  `src/controller/state.rs`, `apply_input_patch` does not exist and
+  `complete_workspace` is in `ui/event_reconciliation.rs`. Slices expose
+  intent methods, not fields.
 
 ### Dependency rules
 
@@ -126,17 +156,19 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 |---|---|---|
 | `app_info` | `app_info` only | `LAYER_RULES` |
 | `infra` | `infra` only | `LAYER_RULES` |
-| `domain` | `domain`, `infra::{error, clock}` | `LAYER_RULES`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic` |
+| `domain` | `domain`, `infra::{error, clock}` | `LAYER_RULES`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic`; `the_domain_kernel_depends_on_no_other_domain_module` keeps the kernel a leaf |
 | `services` | `domain`, `infra` | `LAYER_RULES` |
 | `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
 | `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
 | `obs` | `domain`, `infra` | `LAYER_RULES` |
 | `controller` | `domain`, `services`, `storage`, `obs`, `infra`, `presentation` | `LAYER_RULES` |
-| `state` | `domain`, `services`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | not yet (P8-T01, P8-T09) |
+| `state` | `domain`, `services`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | only the `controller` row of `LAYER_RULES`: it refuses `ui`, `app` and GTK, but allows `obs` and `storage` from any file |
 | `ui` | everything except `obs`, `obws` and `app`; `controller::AppController` only from the window and `ui/navigation.rs` | `LAYER_RULES`, `pages_reach_the_controller_only_through_navigation` |
 | `app` | everything | `LAYER_RULES` (composition root) |
 
-`state` is `src/controller/state/` until P8-T01 moves it to `src/state/`.
+`state` is `src/controller/state.rs` and `src/controller/state/` until
+`AppState` moves to `src/state/`. The move gives `state` its own
+`LAYER_RULES` row, and the narrower row above is checked from then on.
 
 ### Rename rules
 
@@ -146,8 +178,8 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
   becomes `ProductionScope` but keeps `endpoint` and `collection` on disk.
 - User-visible i18n message ids and texts stay. Changing one means changing
   all eight locales in one change.
-- The P0-T05 golden fixtures stay green. A rename that changes a fixture is a
-  format change, not a rename.
+- The golden fixtures under `src/storage/fixtures/` stay green. A rename
+  that changes a fixture is a format change, not a rename.
 
 ## Alternatives considered
 
@@ -172,6 +204,6 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 
 ## Revisit when
 
-Phase 8 is done (`AppState` is split into slices and `controller` no longer
-imports `state`), and compile times or team size become a problem. Then
-reconsider one crate per layer.
+`AppState` is split into slices under `src/state/`, no module under
+`src/controller/` imports it, and compile times or team size become a
+problem. Then reconsider one crate per layer.

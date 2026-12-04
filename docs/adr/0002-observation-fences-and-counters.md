@@ -2,9 +2,6 @@
 
 - Status: accepted
 - Date: 2026-11-28
-- Plan task: P3-T06 (findings `controller-state-06`, `controller-state-11`)
-
-The number 0001 is reserved for the bounded-contexts ADR (plan task P4-T01).
 
 ## Context
 
@@ -76,8 +73,7 @@ input echoes, and the discarded-echo watermark).
 
 Wire values cross into and out of a fence as plain `u64`. `Generation::get`
 issues a token, and `Revision::new` admits a wire revision. Requests and events
-still carry `u64`. They get the types when their envelopes are reworked
-(P7-T13 `Publication`, P8-T10 `ReadFence`).
+still carry `u64`. They get the types when their envelopes are reworked.
 
 ## Consequences
 
@@ -90,9 +86,9 @@ still carry `u64`. They get the types when their envelopes are reworked
 - Persistence write counters still use raw `u64`: the report-history and
   bookmark write revisions in `controller::state::{report_history, bookmarks}`.
   Their GTK-side persistence code compares them with `<=` and `max`, so they
-  are ordering fences. They move to `Revision` with the LocalStore slice
-  (P8-T09). Counters owned by `src/ui` and the controller's session counters
-  are also out of scope here.
+  are ordering fences. They move to `Revision` when local persistence gets
+  its own `AppState` slice. Counters owned by `src/ui` and the controller's
+  session counters are also out of scope here.
 - Persisted identifiers are not fences. The bookmark id and session number
   allocators in `controller::state::bookmarks` refuse to allocate at
   `u64::MAX`, so an id already on disk is never handed out again.
