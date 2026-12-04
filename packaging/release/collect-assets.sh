@@ -5,7 +5,8 @@
 #
 # Usage: packaging/release/collect-assets.sh
 # Environment: BIN_NAME, VERSION, COMMIT and ARTIFACT_ARCH. Expects the
-# executable, tarball, AppImage and Flatpak bundle in the repository root.
+# executable, tarball, AppImage, Flatpak bundle and CycloneDX SBOM in the
+# repository root.
 set -euo pipefail
 
 : "${BIN_NAME:?BIN_NAME must name the executable}"
@@ -17,7 +18,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 base="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
 mkdir release-assets
 args=()
-mv "${base}" "${base}.tar.gz" "${base}.AppImage" "${base}.flatpak" release-assets/
+mv "${base}" "${base}.tar.gz" "${base}.AppImage" "${base}.flatpak" "${base}.cdx.json" release-assets/
 if [[ -e "${base}.AppImage.zsync" ]]; then
   mv "${base}.AppImage.zsync" release-assets/
   args+=(--zsync)

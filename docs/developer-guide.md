@@ -338,16 +338,32 @@ lists; the package builds expect `cargo build --release --locked` first:
   ship that tree.
 - `packaging/linux/build-tarball.sh` writes the standalone executable and the
   tarball of that tree.
+- `packaging/release/write-sbom.sh` installs the pinned `cargo-cyclonedx` and
+  writes `scenedeck-VERSION-linux-ARCH.cdx.json`, a CycloneDX 1.5 SBOM of the
+  crates the default-feature binary builds on that architecture. It runs
+  before the Flatpak build, whose vendored-source Cargo config would redirect
+  the install.
 - `packaging/appimage/build-appimage.sh` stages an AppDir, downloads the
   sha256-pinned linuxdeploy and appimagetool releases and writes the AppImage.
 - `packaging/flatpak/build-bundle.sh` vendors the crates and builds the
   Flatpak bundle with `flatpak-builder`.
 - `packaging/release/collect-assets.sh` writes one architecture's manifest and
-  checksums with `tools/verify-release.py` and packs the transfer tar.
+  checksums with `tools/verify-release.py` and packs the transfer tar. The
+  verifier also checks that the SBOM names this package, version and target.
 - `packaging/release/check-transfers.sh` and
   `packaging/release/publish-draft.sh` run in the publish job: they recheck
   the tag and every checksum, upload a draft, read every asset back and only
   then publish it.
+
+Between those two scripts, `actions/attest` signs one SLSA build provenance
+attestation that covers every verified asset, before any draft exists. Only
+the publish job holds `id-token: write` and `attestations: write`; the build
+jobs keep no permissions. Anyone can check a downloaded asset against the
+workflow and commit that built it:
+
+```sh
+gh attestation verify scenedeck-X.Y.Z-linux-amd64.AppImage --repo worxbend/scenedeck
+```
 
 The workflow-lint job runs shellcheck over every tracked `*.sh` file, and a
 contract test keeps `release.yml` under 200 lines, so new release shell goes

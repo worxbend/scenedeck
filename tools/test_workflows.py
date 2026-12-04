@@ -238,8 +238,9 @@ class WorkflowContracts(unittest.TestCase):
         steps = {name: [step.get("run", "") for step in jobs[name]["steps"]]
                  for name in ["prepare", "build-linux", "publish-release"]}
         called = {"prepare": ['packaging/release/resolve-identity.sh >> "$GITHUB_OUTPUT"'],
-                  "build-linux": ["packaging/linux/build-tarball.sh", "packaging/appimage/build-appimage.sh",
-                                  "packaging/flatpak/build-bundle.sh", "packaging/release/collect-assets.sh"],
+                  "build-linux": ["packaging/release/write-sbom.sh", "packaging/linux/build-tarball.sh",
+                                  "packaging/appimage/build-appimage.sh", "packaging/flatpak/build-bundle.sh",
+                                  "packaging/release/collect-assets.sh"],
                   "publish-release": ["packaging/release/check-transfers.sh", "packaging/release/publish-draft.sh"]}
         for job, commands in called.items():
             for command in commands:
@@ -264,7 +265,7 @@ class WorkflowContracts(unittest.TestCase):
 
     def test_release_scripts_refuse_to_run_without_their_inputs(self):
         scripts = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "packaging").glob("*/*.sh"))
-        self.assertEqual(len(scripts), 8)
+        self.assertEqual(len(scripts), 9)
         for script in scripts:
             process = subprocess.run(["bash", str(ROOT / script), *(["root"] if "stage-tree" in script else [])],
                                      cwd=tempfile.gettempdir(), env={"PATH": os.environ["PATH"]},
@@ -408,8 +409,33 @@ class WorkflowContracts(unittest.TestCase):
         build = next(step for step in steps if step.get("run") == "packaging/flatpak/build-bundle.sh")
         self.assertNotIn("if", build)
         create = (ROOT / "packaging/release/collect-assets.sh").read_text()
-        self.assertIn('mv "${base}" "${base}.tar.gz" "${base}.AppImage" "${base}.flatpak" release-assets/', create)
+        self.assertIn('mv "${base}" "${base}.tar.gz" "${base}.AppImage" "${base}.flatpak" "${base}.cdx.json" release-assets/',
+                      create)
         self.assertIn('--arch "${ARTIFACT_ARCH}" --flatpak', create)
+
+    def test_every_release_ships_a_pinned_sbom_and_signed_provenance(self):
+        jobs = workflow("release.yml")["jobs"]
+        build = [step.get("run", "") for step in jobs["build-linux"]["steps"]]
+        sbom = build.index("packaging/release/write-sbom.sh")
+        # The Flatpak build writes .cargo/config.toml, which would redirect the cargo-cyclonedx install.
+        self.assertLess(build.index("cargo build --release --locked"), sbom)
+        self.assertLess(sbom, build.index("packaging/flatpak/build-bundle.sh"))
+        script = (ROOT / "packaging/release/write-sbom.sh").read_text()
+        self.assertRegex(script, r"\nreadonly CARGO_CYCLONEDX_VERSION=\d+\.\d+\.\d+\n")
+        self.assertIn('cargo install cargo-cyclonedx --version "${CARGO_CYCLONEDX_VERSION}" --locked', script)
+        self.assertNotIn("--all-features", script)
+        publish = jobs["publish-release"]
+        self.assertEqual(publish["permissions"], {"contents": "write", "id-token": "write", "attestations": "write"})
+        steps = publish["steps"]
+        runs = [step.get("run", "") for step in steps]
+        attest = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/attest@"))
+        self.assertEqual(steps[attest]["with"], {"subject-path": "release-artifacts/*"})
+        for key in ["if", "continue-on-error"]:
+            self.assertNotIn(key, steps[attest])
+        self.assertLess(runs.index("packaging/release/check-transfers.sh"), attest)
+        self.assertLess(attest, runs.index("packaging/release/publish-draft.sh"))
+        self.assertIn("gh attestation verify FILE --repo ${GITHUB_REPOSITORY}",
+                      (ROOT / "packaging/release/check-transfers.sh").read_text())
 
     def test_shipped_builds_leave_development_features_off(self):
         # Opt-in features such as perf-trace exist for local measurement only.

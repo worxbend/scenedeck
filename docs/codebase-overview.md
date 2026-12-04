@@ -9,7 +9,7 @@ docs/                   project documentation
 packaging/appimage/     AppImage launcher and the release AppImage build
 packaging/flatpak/      Flatpak manifest, release bundle build and notes
 packaging/linux/        the installed file tree and the release tarball
-packaging/release/      release asset collection, transfer checks and publication
+packaging/release/      release identity, SBOM, asset collection, transfer checks, publication
 resources/              GResource manifest and built-in theme CSS
 src/                    application source
 ```

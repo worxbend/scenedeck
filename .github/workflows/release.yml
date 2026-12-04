@@ -104,6 +104,8 @@ jobs:
           appstreamcli validate --no-net "data/${APP_ID}.metainfo.xml"
       - name: Build release binary
         run: cargo build --release --locked
+      - name: Write the CycloneDX SBOM of the release binary
+        run: packaging/release/write-sbom.sh
       - name: Stage standalone executable and release tarball
         run: packaging/linux/build-tarball.sh
       - name: Build AppImage
@@ -130,6 +132,8 @@ jobs:
     environment: github-release
     permissions:
       contents: write
+      id-token: write # Sigstore signing certificate for the provenance
+      attestations: write
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       COMMIT: ${{ needs.prepare.outputs.commit }}
@@ -159,6 +163,10 @@ jobs:
           sudo apt-get install -y flatpak ostree
       - name: Revalidate tag, architectures, exact filenames and all checksums
         run: packaging/release/check-transfers.sh
+      - name: Sign build provenance for every verified asset before any draft exists
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release-artifacts/*
       - name: Stage a new draft, read back every asset byte, then publish
         env:
           GH_TOKEN: ${{ github.token }}

@@ -16,9 +16,11 @@ from pathlib import Path
 
 APP_ID = "io.scenedeck.app"
 MACHINES = {"amd64": 62, "arm64": 183}
-MANDATORY = ("", ".tar.gz", ".AppImage")
+MANDATORY = ("", ".tar.gz", ".AppImage", ".cdx.json")
 OPTIONAL = {"flatpak": ".flatpak", "zsync": ".AppImage.zsync"}
 FLATPAK_ARCHES = {"amd64": "x86_64", "arm64": "aarch64"}
+TARGET_TRIPLES = {"amd64": "x86_64-unknown-linux-gnu", "arm64": "aarch64-unknown-linux-gnu"}
+SBOM_TARGET_PROPERTY = "cdx:rustc:sbom:target:triple"
 
 
 def require(condition, message):
@@ -99,8 +101,22 @@ def inspect_flatpak(path, version, arch):
         flatpak_identity(ref, metadata, appstream, version, arch)
 
 
+def inspect_sbom(path, version, arch):
+    """Check the cargo-cyclonedx SBOM describes this package version on this architecture."""
+    try:
+        bom = json.loads(path.read_text())
+        component = bom["metadata"]["component"]
+        identity = (bom["bomFormat"], component["name"], component["version"])
+        properties = {item["name"]: item["value"] for item in bom["metadata"]["properties"]}
+    except (ValueError, KeyError, TypeError) as error:
+        raise ValueError("malformed CycloneDX SBOM") from error
+    require(identity == ("CycloneDX", "scenedeck", version), "SBOM package identity mismatch")
+    require(properties.get(SBOM_TARGET_PROPERTY) == TARGET_TRIPLES[arch], "SBOM target architecture mismatch")
+
+
 def inspect_payloads(directory, base, arch, optional, check_modes=True):
     binary = directory / base
+    version = base.removeprefix("scenedeck-").removesuffix(f"-linux-{arch}")
     for name in (base, base + ".AppImage"):
         path = directory / name
         if check_modes:
@@ -137,12 +153,11 @@ def inspect_payloads(directory, base, arch, optional, check_modes=True):
                             "tarball and standalone binary differ")
                 elif name.endswith(".metainfo.xml"):
                     release = ET.fromstring(stream.read()).find("releases/release")
-                    version = base.removeprefix("scenedeck-").removesuffix(f"-linux-{arch}")
                     require(release is not None and release.attrib.get("version") == version,
                             "tarball AppStream version mismatch")
         require(found == files, "tarball missing required payloads")
+    inspect_sbom(directory / (base + ".cdx.json"), version, arch)
     if optional["flatpak"]:
-        version = base.removeprefix("scenedeck-").removesuffix(f"-linux-{arch}")
         inspect_flatpak(directory / (base + ".flatpak"), version, arch)
     if optional["zsync"]:
         with (directory / (base + ".AppImage.zsync")).open("rb") as stream:

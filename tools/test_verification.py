@@ -90,6 +90,14 @@ def payloads(base, arch):
     }
 
 
+def sbom(arch, version=VERSION, name="scenedeck"):
+    """The fields of a cargo-cyclonedx SBOM that verify-release.py checks."""
+    return {"bomFormat": "CycloneDX", "specVersion": "1.5",
+            "metadata": {"component": {"type": "application", "name": name, "version": version},
+                         "properties": [{"name": release.SBOM_TARGET_PROPERTY, "value": release.TARGET_TRIPLES[arch]}]},
+            "components": []}
+
+
 def tarball(path, contents):
     with tarfile.open(path, "w:gz") as archive:
         for name, (data, mode) in contents.items():
@@ -151,6 +159,7 @@ def fixture(directory, arch="amd64", optional=None):
     (directory / (base + ".AppImage")).write_bytes(elf(arch, True))
     (directory / (base + ".AppImage")).chmod(0o755)
     tarball(directory / (base + ".tar.gz"), payloads(base, arch))
+    (directory / (base + ".cdx.json")).write_text(json.dumps(sbom(arch)))
     if optional["flatpak"]:
         native_flatpak(directory / (base + ".flatpak"), arch)
     if optional["zsync"]:
@@ -257,10 +266,10 @@ class ReleaseVerification(unittest.TestCase):
                             path.rename(directory / path.name)
                         arch_dir.rmdir()
                     names = release.verify(directory, VERSION, list(release.MACHINES), COMMIT)
-                    self.assertEqual(len(names), 10 + 2 * (flatpak + zsync))
+                    self.assertEqual(len(names), 12 + 2 * (flatpak + zsync))
                     for arch in release.MACHINES:
                         sums = (directory / (release.prefix(VERSION, arch) + ".SHA256SUMS")).read_text()
-                        self.assertEqual(len(sums.splitlines()), 4 + flatpak + zsync)
+                        self.assertEqual(len(sums.splitlines()), 5 + flatpak + zsync)
                     if flatpak:
                         bundle = directory / (release.prefix(VERSION, "amd64") + ".flatpak")
                         bundle.write_bytes(b"not a native bundle")
@@ -316,6 +325,31 @@ class ReleaseVerification(unittest.TestCase):
                         if case == "duplicate": archive.addfile(info)
                 with self.assertRaises(ValueError):
                     release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+
+    def test_sbom_rejections_before_checksum_creation(self):
+        def without_target(bom):
+            bom["metadata"].pop("properties")
+            return bom
+        cases = {
+            "missing": None,
+            "not-json": "{",
+            "not-an-object": "[]",
+            "not-cyclonedx": json.dumps({**sbom("amd64"), "bomFormat": "SPDX"}),
+            "other-package": json.dumps(sbom("amd64", name="obs-studio")),
+            "other-version": json.dumps(sbom("amd64", version="0.0.1")),
+            "other-architecture": json.dumps(sbom("arm64")),
+            "no-target": json.dumps(without_target(sbom("amd64"))),
+        }
+        for case, text in cases.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                base = fixture(directory)
+                path = directory / (base + ".cdx.json")
+                if text is None: path.unlink()
+                else: path.write_text(text)
+                with self.assertRaisesRegex(ValueError, "SBOM|missing"):
+                    release.manifest(directory, VERSION, "amd64", COMMIT, {"flatpak": False, "zsync": False}, True)
+                self.assertFalse((directory / (base + ".manifest.json")).exists(), case)
 
     def test_optional_inventory_and_zsync_target(self):
         with tempfile.TemporaryDirectory() as tmp:
