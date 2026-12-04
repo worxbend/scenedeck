@@ -2,6 +2,12 @@
 
 use crate::architecture_tests::scanner::{source_violations, violations, Forbidden};
 
+/// The keyring crates: the Entry API and the Secret Service store.
+const KEYRING_API: &[Forbidden] = &[
+    Forbidden::PathPrefix("keyring_core"),
+    Forbidden::PathPrefix("dbus_secret_service_keyring_store"),
+];
+
 /// OBS passwords go through one port.
 ///
 /// `CredentialStore` is the only way to read or write a password, and
@@ -11,11 +17,7 @@ use crate::architecture_tests::scanner::{source_violations, violations, Forbidde
 /// missed the other.
 #[test]
 fn the_keyring_is_reached_only_through_the_credential_store() {
-    let mut offenders = violations(
-        "",
-        &[Forbidden::PathPrefix("keyring")],
-        &["storage/secret.rs"],
-    );
+    let mut offenders = violations("", KEYRING_API, &["storage/secret.rs"]);
     offenders.extend(violations(
         "",
         &[Forbidden::PathPrefix("crate::storage::secret")],
@@ -25,10 +27,23 @@ fn the_keyring_is_reached_only_through_the_credential_store() {
     assert!(
         offenders.is_empty(),
         "Read and write OBS passwords through `CredentialStore`; only \
-         src/storage/secret.rs uses `keyring`, and only \
+         src/storage/secret.rs uses the keyring crates, and only \
          src/controller/dependencies.rs builds its store:\n{}",
         offenders.join("\n")
     );
+}
+
+#[test]
+fn keyring_api_bans_match_both_keyring_crates() {
+    for source in [
+        "use keyring_core::Entry;",
+        "fn f() { let _ = dbus_secret_service_keyring_store::Store::new(); }",
+    ] {
+        assert!(
+            !source_violations(source, KEYRING_API).is_empty(),
+            "scanner missed {source}"
+        );
+    }
 }
 
 /// Reading the OBS password as text, by method or by path. Methods are

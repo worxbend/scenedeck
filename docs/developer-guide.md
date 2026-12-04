@@ -84,7 +84,7 @@ The dependency gate ignores no advisory: `deny.toml` has no `ignore` list and
 
 The two scanners cover different crate sets. `cargo audit` reads the whole
 `Cargo.lock`, which also lists optional crates no feature enables (today
-chrono, rustix and the zbus/zvariant family). It fails on a vulnerability
+chrono, through serde_with). It fails on a vulnerability
 there and only warns on unmaintained or unsound crates. cargo-deny evaluates
 the graph SceneDeck builds: all features, on `x86_64-unknown-linux-gnu` and
 `aarch64-unknown-linux-gnu`. There it fails on any vulnerable, unmaintained,

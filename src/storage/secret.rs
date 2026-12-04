@@ -3,10 +3,15 @@
 //! Passwords are stored in the system keyring (GNOME Keyring / KWallet), never
 //! in `config.json`. Entries are keyed by app ID and immutable connection ID.
 //! The migrated default connection retains the original username.
+//!
+//! Items are found by their `service` and `username` attributes in every
+//! collection. Items saved by keyring 3 also carry `target` and
+//! `application`; the extra attributes do not stop the search matching them.
 
 use std::sync::Arc;
 
-use keyring::{Entry, Error as KeyringError};
+use dbus_secret_service_keyring_store::Store;
+use keyring_core::{CredentialStore as KeyringStore, Entry, Error as KeyringError};
 
 use crate::app_info::APP_ID;
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
@@ -41,8 +46,16 @@ fn classify_keyring(error: KeyringError) -> CredentialError {
     }
 }
 
+/// Opens a Secret Service session for one operation.
+///
+/// A store per call, not one per process: a session bus or keyring daemon
+/// that is missing at the first call can appear later, and a cached failure
+/// would last until restart.
 fn entry(connection_id: &ConnectionId) -> Result<Entry, AppError> {
-    Entry::new(APP_ID, &secret_user(connection_id)?)
+    let user = secret_user(connection_id)?;
+    let store: Arc<KeyringStore> =
+        Store::new().map_err(|error| AppError::credential(classify_keyring(error)))?;
+    Entry::new_in_store(&store, APP_ID, &user)
         .map_err(|error| AppError::credential(classify_keyring(error)))
 }
 

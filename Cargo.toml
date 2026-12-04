@@ -38,12 +38,15 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 time = "0.3"
 obws         = { version = "0.15", features = ["events"] }
 futures-util = "0.3"
-# Synchronous Secret Service client. NOTE: despite the "crypto-rust" feature
-# name, the sync backend (sync-secret-service → dbus-secret-service → dbus)
-# links the system libdbus-1 — it is a build requirement, not dead weight.
-# A pure-Rust zbus backend exists but is async-only; adopting it means making
-# secret.rs await and is a deliberate migration, not a cleanup.
-keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Keyring 4 ecosystem: keyring-core is the Entry API, and the store crate is
+# the synchronous Secret Service backend keyring 3 called
+# "sync-secret-service". The `keyring` 4 crate itself only wraps a fixed,
+# process-wide zbus store, so SceneDeck links the core and the store it uses.
+# The store links the system libdbus-1 (dbus-secret-service → dbus): it is a
+# build requirement, not dead weight. "crypto-rust" encrypts the session in
+# pure Rust; no "vendored", so libdbus stays the distribution's.
+keyring-core = "1"
+dbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
 # Fluent localization: infra::i18n embeds the catalogs, negotiates the
 # locale and formats messages.
 fluent-bundle = "0.16"
