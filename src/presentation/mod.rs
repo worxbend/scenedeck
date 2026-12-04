@@ -25,3 +25,6 @@ pub(crate) trait LocalizedLabel {
     /// The value's name in the active locale.
     fn label(&self) -> String;
 }
+
+#[cfg(test)]
+mod tests;

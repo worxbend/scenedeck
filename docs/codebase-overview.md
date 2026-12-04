@@ -407,6 +407,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
   tooltips.
 - `session.rs`: `ObsStatus` labels, which the controller also writes into the
   activity log and session reports.
+- `tests.rs`: label completeness: every variant of each labelled enum gets a
+  resolved, non-empty English label distinct from its siblings.
 
 `src/services/`
 

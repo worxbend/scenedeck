@@ -304,6 +304,11 @@ labels live in this GTK-free layer instead of a UI presenter. No domain type
 formats, styles or picks an icon for itself: CSS classes and icon names live
 in `src/ui/presenters/`, and `domain_has_no_presentation` bans `fl!(`,
 `LANGUAGE_LOADER`, `css_class` and `-symbolic` under `src/domain/`.
+`presentation/tests.rs` lists every variant of each closed enum this layer
+labels through an exhaustive `match`, so a new variant does not compile
+there until it is listed. Each label must then resolve in `en`, be non-empty
+and differ from the enum's other labels, and each domain display order
+(`ALL`, `DISPLAY_ORDER`, `SUMMARY_ORDER`) must name every variant.
 
 `src/services/` contains pure, stateful decision helpers over domain values:
 scene-hotkey resolution, volume-meter ballistics and fader debouncing.
