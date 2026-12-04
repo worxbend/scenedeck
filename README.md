@@ -53,14 +53,15 @@ for capabilities, freshness rules and feature limits.
 ## Requirements
 
 - Linux desktop with GTK 4.10 or newer and libadwaita 1.4 or newer.
-- OBS Studio with WebSocket enabled.
+- OBS Studio 30.2 or newer with its WebSocket server enabled (obs-websocket 5.5
+  or newer, which OBS Studio includes).
 - The Rust toolchain pinned in `rust-toolchain.toml` for development builds.
 - `glib-compile-resources` (`libglib2.0-bin`) and `xmllint` (`libxml2-utils`)
   to embed the GTK resources.
 - Secret Service compatible keyring for storing OBS passwords.
 
-OBS Studio 28 and newer includes the WebSocket server. The default SceneDeck
-connection target is `127.0.0.1:4455`.
+SceneDeck refuses to connect to an older OBS Studio or obs-websocket. The
+default SceneDeck connection target is `127.0.0.1:4455`.
 
 ## Quick Start
 

@@ -181,7 +181,8 @@ the same constant.
 Configuration and Secret Service reads needed for connection and OBS refreshes
 run on Tokio's blocking pool rather than the GTK thread. After connection:
 
-1. SceneDeck verifies the OBS version.
+1. obws checks the OBS Studio (30.2 or newer), obs-websocket (5.5 or newer) and
+   RPC versions during connect, and refuses an older server.
 2. It publishes the client into the shared slot.
 3. It refreshes profiles and scene collections.
 4. It refreshes stream and record status.

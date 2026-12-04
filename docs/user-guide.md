@@ -17,7 +17,8 @@ has the full list.
 
 ## OBS Setup
 
-1. Open OBS Studio.
+1. Open OBS Studio 30.2 or newer. SceneDeck refuses to connect to an older OBS
+   Studio or to obs-websocket older than 5.5.
 2. Enable the OBS WebSocket server.
 3. Confirm the host, port, and password.
 4. Keep OBS running while using SceneDeck.
