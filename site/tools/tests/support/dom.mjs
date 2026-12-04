@@ -88,6 +88,13 @@ export class FakeElement extends Events {
   focus() { document.activeElement = this }
 }
 
+// Builds a small tree: element('figure', {}, element('img', { attributes: { src } })).
+export function element(tag, props = {}, ...children) {
+  const node = new FakeElement(tag, props)
+  node.append(...children)
+  return node
+}
+
 export function fakeDocument(props = {}) {
   return new Events({ hidden: false, hasFocus: () => true, activeElement: null, documentElement: { dataset: {} }, ...props })
 }
