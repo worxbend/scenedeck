@@ -98,22 +98,11 @@ pub(super) fn install(
                 }
                 return glib::Propagation::Stop;
             }
-            let hotkeys = nav.state.borrow().config.hotkeys;
-            if nav.state.borrow().current_page != Page::Live || !hotkeys.enabled {
-                resolver.borrow_mut().disarm();
-                return glib::Propagation::Proceed;
-            }
-
             let stroke = KeyStroke::new(
                 key_symbol(&window, keyval, keycode),
                 modifiers_from_state(modifier_state),
             );
-            let outcome = resolver
-                .borrow_mut()
-                .resolve(&hotkeys, stroke, Instant::now());
-            apply_outcome(&nav, &live, &hotkeys, outcome);
-
-            if outcome.consumes_event() {
+            if apply_scene_stroke(&nav, &live, &resolver, stroke).consumes_event() {
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -133,6 +122,28 @@ pub(super) fn install(
         }
     });
     window.add_controller(controller);
+}
+
+/// Resolve `stroke` as a Live-page scene shortcut and act on the outcome.
+///
+/// Off the Live page, or with scene hotkeys turned off, the stroke is not a
+/// shortcut and any armed leader is dropped.
+fn apply_scene_stroke(
+    nav: &NavigationContext,
+    live: &Rc<LivePageHandle>,
+    resolver: &RefCell<SceneHotkeyResolver>,
+    stroke: KeyStroke,
+) -> HotkeyOutcome {
+    let hotkeys = nav.state.borrow().config.hotkeys;
+    if nav.state.borrow().current_page != Page::Live || !hotkeys.enabled {
+        resolver.borrow_mut().disarm();
+        return HotkeyOutcome::Ignored;
+    }
+    let outcome = resolver
+        .borrow_mut()
+        .resolve(&hotkeys, stroke, Instant::now());
+    apply_outcome(nav, live, &hotkeys, outcome);
+    outcome
 }
 
 fn apply_outcome(

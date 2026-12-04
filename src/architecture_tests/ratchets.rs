@@ -99,7 +99,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/global_shortcuts.rs::start", 144),
     ("ui/health_alerts.rs::show", 129),
     ("ui/health_alerts/audio_editor.rs::show", 178),
-    ("ui/hotkeys.rs::install", 87),
     ("ui/operator_picker.rs::ActionPicker::new", 105),
     (
         "ui/operator_picker.rs::ActionPicker::refresh_with_selection",
