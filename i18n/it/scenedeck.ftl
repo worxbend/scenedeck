@@ -445,7 +445,10 @@ status-bar-bitrate-placeholder = Bitrate —
 status-bar-fps = FPS { $value }
 status-bar-cpu = CPU { $value }%
 status-bar-bitrate = Bitrate { $value } kbps
-status-bar-dropped = { $count } persi
+status-bar-dropped = { $count ->
+    [one] { $count } perso
+   *[other] { $count } persi
+}
 status-bar-dropped-placeholder = Persi —
 
 ## settings.rs
@@ -513,7 +516,10 @@ settings-hotkeys-leader-subtitle = Primo tasto della scorciatoia a due battute, 
 settings-hotkeys-timeout-title = Timeout del leader
 settings-hotkeys-timeout-subtitle = Quanto attende il leader la sua cifra, in millisecondi.
 settings-hotkeys-preview-title = Assegnazioni attuali
-settings-hotkeys-preview-subtitle = { $first } … { $last } cambiano le prime { $count } scene di Live.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } cambia la prima scena di Live.
+   *[other] { $first } … { $last } cambiano le prime { $count } scene di Live.
+}
 settings-hotkeys-preview-disabled = Le scorciatoie scene sono disattivate.
 settings-obs-not-connected = Non connesso a OBS.
 settings-obs-connecting = Connessione a OBS in corso…
@@ -995,7 +1001,13 @@ workspace-warning-truncated = Inventario delle fonti troncato: budget di ispezio
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Visibilità di { $owner } / { $item } non disponibile: { $detail }
 workspace-warning-recursion = Scansione delle scene annidate interrotta in { $path }
-workspace-warning-usage-partial = Ricerca degli utilizzi parziale: limitata a { $scenes } scene e { $items } elementi ispezionati
+workspace-warning-usage-partial = Ricerca degli utilizzi parziale: limitata a { $scenes ->
+    [one] { $scenes } scena
+   *[other] { $scenes } scene
+    } e { $items ->
+    [one] { $items } elemento ispezionato
+   *[other] { $items } elementi ispezionati
+}
 workspace-warning-omitted = { $count ->
     [one] 1 altro avviso sulle fonti omesso
    *[other] { $count } altri avvisi sulle fonti omessi
@@ -1227,7 +1239,10 @@ bookmark-retry = Riprova
 bookmark-saving = Salvataggio…
 bookmark-save-error = Segnalibri non disponibili o non salvati: { $error }
 bookmark-scope-changed = Connettiti a OBS o riapri questa finestra dopo aver cambiato connessione o raccolta. Le note esistenti restano disponibili.
-bookmark-saved = { $count } segnalibri salvati localmente
+bookmark-saved = { $count ->
+    [one] { $count } segnalibro salvato localmente
+   *[other] { $count } segnalibri salvati localmente
+}
 bookmark-default = Segnalibro { $number }
 bookmark-invalid-name = Inserisci un nome di 1–120 caratteri senza caratteri di controllo.
 bookmark-full = È stato raggiunto il limite di 2000 segnalibri. Rimuovi alcune note per aggiungerne altre.

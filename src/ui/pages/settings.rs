@@ -637,7 +637,7 @@ fn hotkey_preview_text(hotkeys: &SceneHotkeyConfig) -> String {
         "settings-hotkeys-preview-subtitle",
         first = first,
         last = last,
-        count = MAX_SLOTS.to_string()
+        count = MAX_SLOTS
     )
 }
 

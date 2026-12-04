@@ -519,7 +519,10 @@ settings-hotkeys-leader-subtitle = First key of the two-stroke shortcut, vim sty
 settings-hotkeys-timeout-title = Leader Timeout
 settings-hotkeys-timeout-subtitle = How long the leader waits for its digit, in milliseconds.
 settings-hotkeys-preview-title = Current Bindings
-settings-hotkeys-preview-subtitle = { $first } … { $last } switch the first { $count } scenes on Live.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } switches the first scene on Live.
+   *[other] { $first } … { $last } switch the first { $count } scenes on Live.
+}
 settings-hotkeys-preview-disabled = Scene hotkeys are turned off.
 settings-obs-not-connected = Not connected to OBS.
 settings-obs-connecting = Connecting to OBS…
@@ -822,7 +825,10 @@ control-refresh = Refresh OBS observations
 control-inspection-note = Inspect any scene without changing Program. Visibility changes affect the owning scene or group.
 control-disconnected = Connect to OBS to inspect sources.
 control-loading = Reading OBS state…
-control-observed = Last observation: { $seconds } seconds ago. Refresh before relying on this state.
+control-observed = Last observation: { $seconds ->
+    [one] { $seconds } second
+   *[other] { $seconds } seconds
+    } ago. Refresh before relying on this state.
 control-scene-selector = Scene to inspect — does not change Program
 control-request-hint = Refresh to load native OBS controls and source visibility.
 control-resume = Resume recording
@@ -988,7 +994,13 @@ workspace-warning-truncated = Source inventory truncated: inspection budget exha
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = { $owner } / { $item } visibility unavailable: { $detail }
 workspace-warning-recursion = Nested scene scan stopped at { $path }
-workspace-warning-usage-partial = Usage search is partial: limited to { $scenes } scenes and { $items } inspected items
+workspace-warning-usage-partial = Usage search is partial: limited to { $scenes ->
+    [one] { $scenes } scene
+   *[other] { $scenes } scenes
+    } and { $items ->
+    [one] { $items } inspected item
+   *[other] { $items } inspected items
+}
 workspace-warning-omitted = { $count ->
     [one] 1 more source scan warning omitted
    *[other] { $count } more source scan warnings omitted
@@ -1220,7 +1232,10 @@ bookmark-retry = Retry
 bookmark-saving = Saving…
 bookmark-save-error = Bookmarks unavailable or unsaved: { $error }
 bookmark-scope-changed = Connect to OBS or reopen this window after changing the connection or collection. Existing notes remain available.
-bookmark-saved = { $count } bookmarks saved locally
+bookmark-saved = { $count ->
+    [one] { $count } bookmark saved locally
+   *[other] { $count } bookmarks saved locally
+}
 bookmark-default = Bookmark { $number }
 bookmark-invalid-name = Enter a name of 1–120 characters without control characters.
 bookmark-full = The 2,000-bookmark limit is reached. Remove notes to add more.

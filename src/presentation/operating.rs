@@ -46,8 +46,8 @@ impl LocalizedLabel for InventoryReadWarning {
             Self::UsagePartial { scenes, items } => fl!(
                 LANGUAGE_LOADER,
                 "workspace-warning-usage-partial",
-                scenes = scenes.to_string(),
-                items = items.to_string()
+                scenes = *scenes,
+                items = *items
             ),
             Self::Omitted(count) => {
                 let count = *count as i64;

@@ -448,7 +448,10 @@ status-bar-bitrate-placeholder = Tasa de bits —
 status-bar-fps = FPS { $value }
 status-bar-cpu = CPU { $value }%
 status-bar-bitrate = Tasa de bits { $value } kbps
-status-bar-dropped = { $count } descartados
+status-bar-dropped = { $count ->
+    [one] { $count } descartado
+   *[other] { $count } descartados
+}
 status-bar-dropped-placeholder = Descartados —
 
 ## settings.rs
@@ -516,7 +519,10 @@ settings-hotkeys-leader-subtitle = Primera tecla del atajo de dos pulsaciones, a
 settings-hotkeys-timeout-title = Tiempo de espera del líder
 settings-hotkeys-timeout-subtitle = Cuánto espera el líder a su dígito, en milisegundos.
 settings-hotkeys-preview-title = Asignaciones actuales
-settings-hotkeys-preview-subtitle = { $first } … { $last } cambian las primeras { $count } escenas de Directo.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } cambia la primera escena de Directo.
+   *[other] { $first } … { $last } cambian las primeras { $count } escenas de Directo.
+}
 settings-hotkeys-preview-disabled = Los atajos de escena están desactivados.
 settings-obs-not-connected = No conectado a OBS.
 settings-obs-connecting = Conectando con OBS…
@@ -827,7 +833,10 @@ control-refresh = Actualizar las observaciones de OBS
 control-inspection-note = Inspecciona cualquier escena sin cambiar Programa. Los cambios de visibilidad afectan a la escena o al grupo que contiene el elemento.
 control-disconnected = Conéctese a OBS para inspeccionar fuentes.
 control-loading = Consultando el estado de OBS…
-control-observed = Última observación: hace { $seconds } segundos. Actualiza antes de confiar en este estado.
+control-observed = Última observación: hace { $seconds ->
+    [one] { $seconds } segundo
+   *[other] { $seconds } segundos
+    }. Actualiza antes de confiar en este estado.
 control-scene-selector = Escena que inspeccionar — no cambia Programa
 control-request-hint = Actualiza para cargar los controles nativos de OBS y la visibilidad de las fuentes.
 control-resume = Reanudar grabación
@@ -998,7 +1007,13 @@ workspace-warning-truncated = Inventario de fuentes truncado: presupuesto de ins
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Visibilidad de { $owner } / { $item } no disponible: { $detail }
 workspace-warning-recursion = Exploración de escenas anidadas detenida en { $path }
-workspace-warning-usage-partial = Búsqueda de usos parcial: limitada a { $scenes } escenas y { $items } elementos inspeccionados
+workspace-warning-usage-partial = Búsqueda de usos parcial: limitada a { $scenes ->
+    [one] { $scenes } escena
+   *[other] { $scenes } escenas
+    } y { $items ->
+    [one] { $items } elemento inspeccionado
+   *[other] { $items } elementos inspeccionados
+}
 workspace-warning-omitted = { $count ->
     [one] Se omitió 1 aviso más sobre fuentes
    *[other] Se omitieron { $count } avisos más sobre fuentes
@@ -1230,7 +1245,10 @@ bookmark-retry = Reintentar
 bookmark-saving = Guardando…
 bookmark-save-error = Marcadores no disponibles o sin guardar: { $error }
 bookmark-scope-changed = Conecta con OBS o vuelve a abrir esta ventana tras cambiar la conexión o colección. Las notas existentes siguen disponibles.
-bookmark-saved = { $count } marcadores guardados localmente
+bookmark-saved = { $count ->
+    [one] { $count } marcador guardado localmente
+   *[other] { $count } marcadores guardados localmente
+}
 bookmark-default = Marcador { $number }
 bookmark-invalid-name = Introduce un nombre de 1–120 caracteres sin caracteres de control.
 bookmark-full = Se ha alcanzado el límite de 2000 marcadores. Elimina notas para añadir más.

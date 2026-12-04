@@ -62,6 +62,16 @@ fails when a translation repeats an English phrase byte for byte
 (`no_translation_repeats_english_prose` in `src/infra/i18n/tests.rs`). Only
 key names and units go on its `KEPT_IN_ENGLISH` list.
 
+A count goes to `fl!` as a number, never as a string: Fluent picks a plural
+category only for a number, so `count = n.to_string()` always renders the
+default variant. A message that shows a count selects on it with the
+locale's plural categories: `one` and `other` in English, German, Spanish,
+Italian and Portuguese; `one`, `few`, `many` and `other` in Polish and
+Ukrainian. Polish `one` is only 1, but Ukrainian `one` also covers 21, 31
+and so on, so a Ukrainian `one` variant never hard-codes "1". A label form
+such as `Saved sessions: { $count }` needs no select.
+`src/infra/i18n/plural_tests.rs` renders the count messages in each form.
+
 Run the locale test by exact name because Fluent loader state is global. It
 fails when an embedded bundle has a Fluent parse or load error, which the
 loader itself only logs, or when selecting a locale does not make that bundle

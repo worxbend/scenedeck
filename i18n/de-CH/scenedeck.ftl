@@ -513,7 +513,10 @@ settings-hotkeys-leader-subtitle = Erste Taste des zweistufigen Kürzels, nach V
 settings-hotkeys-timeout-title = Leader-Zeitfenster
 settings-hotkeys-timeout-subtitle = Wie lange der Leader auf seine Ziffer wartet, in Millisekunden.
 settings-hotkeys-preview-title = Aktuelle Belegung
-settings-hotkeys-preview-subtitle = { $first } … { $last } wechseln die ersten { $count } Szenen auf Live.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } wechselt die erste Szene auf Live.
+   *[other] { $first } … { $last } wechseln die ersten { $count } Szenen auf Live.
+}
 settings-hotkeys-preview-disabled = Szenen-Tastenkürzel sind ausgeschaltet.
 settings-obs-not-connected = Nicht mit OBS verbunden.
 settings-obs-connecting = Verbindung zu OBS wird hergestellt…
@@ -813,7 +816,10 @@ control-refresh = OBS-Zustand aktualisieren
 control-inspection-note = Prüfen Sie jede Szene, ohne das Programm zu ändern. Sichtbarkeitsänderungen betreffen die übergeordnete Szene oder Gruppe.
 control-disconnected = Verbinden Sie sich mit OBS, um Quellen zu prüfen.
 control-loading = OBS-Zustand wird abgefragt…
-control-observed = Letzte Erfassung: vor { $seconds } Sekunden. Aktualisieren Sie, bevor Sie sich auf diesen Zustand verlassen.
+control-observed = Letzte Erfassung: vor { $seconds ->
+    [one] { $seconds } Sekunde
+   *[other] { $seconds } Sekunden
+    }. Aktualisieren Sie, bevor Sie sich auf diesen Zustand verlassen.
 control-scene-selector = Zu prüfende Szene — ändert das Programm nicht
 control-request-hint = Aktualisieren Sie, um die native OBS-Steuerung und Quellensichtbarkeit zu laden.
 control-resume = Aufnahme fortsetzen
@@ -984,7 +990,13 @@ workspace-warning-truncated = Quellenliste gekürzt: Prüfbudget erschöpft
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Sichtbarkeit von { $owner } / { $item } nicht verfügbar: { $detail }
 workspace-warning-recursion = Prüfung verschachtelter Szenen bei { $path } beendet
-workspace-warning-usage-partial = Verwendungssuche unvollständig: begrenzt auf { $scenes } Szenen und { $items } geprüfte Elemente
+workspace-warning-usage-partial = Verwendungssuche unvollständig: begrenzt auf { $scenes ->
+    [one] { $scenes } Szene
+   *[other] { $scenes } Szenen
+    } und { $items ->
+    [one] { $items } geprüftes Element
+   *[other] { $items } geprüfte Elemente
+}
 workspace-warning-omitted = { $count ->
     [one] 1 weitere Quellenwarnung ausgelassen
    *[other] { $count } weitere Quellenwarnungen ausgelassen

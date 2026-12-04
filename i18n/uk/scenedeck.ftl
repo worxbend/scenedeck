@@ -519,7 +519,13 @@ settings-hotkeys-leader-subtitle = Перша клавіша двокроков�
 settings-hotkeys-timeout-title = Час очікування лідера
 settings-hotkeys-timeout-subtitle = Скільки лідер чекає на цифру, у мілісекундах.
 settings-hotkeys-preview-title = Поточні призначення
-settings-hotkeys-preview-subtitle = { $first } … { $last } перемикають перші { $count } сцен на сторінці «Наживо».
+settings-hotkeys-preview-subtitle = { $count ->
+    [1] { $first } перемикає першу сцену на сторінці «Наживо».
+    [one] { $first } … { $last } перемикають перші { $count } сцену на сторінці «Наживо».
+    [few] { $first } … { $last } перемикають перші { $count } сцени на сторінці «Наживо».
+    [many] { $first } … { $last } перемикають перші { $count } сцен на сторінці «Наживо».
+   *[other] { $first } … { $last } перемикають перші { $count } сцен на сторінці «Наживо».
+}
 settings-hotkeys-preview-disabled = Гарячі клавіші сцен вимкнено.
 settings-obs-not-connected = Немає підключення до OBS.
 settings-obs-connecting = Підключення до OBS…
@@ -998,9 +1004,17 @@ workspace-warning-truncated = Список джерел скорочено: ви
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Видимість { $owner } / { $item } недоступна: { $detail }
 workspace-warning-recursion = Сканування вкладених сцен зупинено на { $path }
-workspace-warning-usage-partial = Пошук використань неповний: обмежено { $scenes } сценами та { $items } перевіреними елементами
+workspace-warning-usage-partial = Пошук використань неповний: обмежено { $scenes ->
+    [one] { $scenes } сценою
+   *[other] { $scenes } сценами
+    } та { $items ->
+    [one] { $items } перевіреним елементом
+   *[other] { $items } перевіреними елементами
+}
 workspace-warning-omitted = { $count ->
-    [one] Пропущено ще 1 попередження про джерела
+    [one] Пропущено ще { $count } попередження про джерела
+    [few] Пропущено ще { $count } попередження про джерела
+    [many] Пропущено ще { $count } попереджень про джерела
    *[other] Пропущено ще { $count } попереджень про джерела
 }
 controller-workspace-superseded = Запит робочої області застарів до зміни
@@ -1230,7 +1244,12 @@ bookmark-retry = Повторити
 bookmark-saving = Збереження…
 bookmark-save-error = Закладки недоступні або не збережені: { $error }
 bookmark-scope-changed = Підключіться до OBS або відкрийте це вікно знову після зміни підключення чи колекції. Наявні нотатки залишаються доступними.
-bookmark-saved = Локально збережено закладок: { $count }
+bookmark-saved = Локально збережено { $count ->
+    [one] { $count } закладку
+    [few] { $count } закладки
+    [many] { $count } закладок
+   *[other] { $count } закладок
+}
 bookmark-default = Закладка { $number }
 bookmark-invalid-name = Введіть назву від 1 до 120 символів без керівних символів.
 bookmark-full = Досягнуто межі у 2000 закладок. Видаліть нотатки, щоб додати нові.

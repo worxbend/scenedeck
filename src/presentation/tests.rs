@@ -366,6 +366,19 @@ fn inventory_read_warnings_have_labels() {
 }
 
 #[test]
+fn inventory_read_warning_counts_reach_fluent_as_numbers() {
+    let partial = InventoryReadWarning::UsagePartial {
+        scenes: 1,
+        items: 1,
+    };
+
+    assert_eq!(
+        partial.label(),
+        "Usage search is partial: limited to 1 scene and 1 inspected item"
+    );
+}
+
+#[test]
 fn languages_have_display_names() {
     let languages = every_variant!(Language {
         System,

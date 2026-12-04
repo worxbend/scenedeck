@@ -277,7 +277,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 fl!(
                     LANGUAGE_LOADER,
                     "bookmark-saved",
-                    count = notes.archive.entries.len().to_string()
+                    count = notes.archive.entries.len()
                 )
             });
             let entries = notes.archive.entries.clone();

@@ -519,7 +519,12 @@ settings-hotkeys-leader-subtitle = Pierwszy klawisz dwuetapowego skrótu, w styl
 settings-hotkeys-timeout-title = Limit czasu leadera
 settings-hotkeys-timeout-subtitle = Jak długo leader czeka na cyfrę, w milisekundach.
 settings-hotkeys-preview-title = Bieżące przypisania
-settings-hotkeys-preview-subtitle = { $first } … { $last } przełączają pierwsze { $count } scen na stronie Na żywo.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } przełącza pierwszą scenę na stronie Na żywo.
+    [few] { $first } … { $last } przełączają pierwsze { $count } sceny na stronie Na żywo.
+    [many] { $first } … { $last } przełączają pierwsze { $count } scen na stronie Na żywo.
+   *[other] { $first } … { $last } przełączają pierwsze { $count } scen na stronie Na żywo.
+}
 settings-hotkeys-preview-disabled = Skróty scen są wyłączone.
 settings-obs-not-connected = Brak połączenia z OBS.
 settings-obs-connecting = Łączenie z OBS…
@@ -998,9 +1003,17 @@ workspace-warning-truncated = Lista źródeł skrócona: wyczerpano limit sprawd
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Widoczność { $owner } / { $item } niedostępna: { $detail }
 workspace-warning-recursion = Skanowanie zagnieżdżonych scen zatrzymano na { $path }
-workspace-warning-usage-partial = Wyszukiwanie użyć niepełne: ograniczone do { $scenes } scen i { $items } sprawdzonych elementów
+workspace-warning-usage-partial = Wyszukiwanie użyć niepełne: ograniczone do { $scenes ->
+    [one] { $scenes } sceny
+   *[other] { $scenes } scen
+    } i { $items ->
+    [one] { $items } sprawdzonego elementu
+   *[other] { $items } sprawdzonych elementów
+}
 workspace-warning-omitted = { $count ->
-    [one] Pominięto 1 dodatkowe ostrzeżenie o źródłach
+    [one] Pominięto { $count } dodatkowe ostrzeżenie o źródłach
+    [few] Pominięto { $count } dodatkowe ostrzeżenia o źródłach
+    [many] Pominięto { $count } dodatkowych ostrzeżeń o źródłach
    *[other] Pominięto { $count } dodatkowych ostrzeżeń o źródłach
 }
 controller-workspace-superseded = Żądanie obszaru roboczego zastąpione przed zmianą
@@ -1230,7 +1243,12 @@ bookmark-retry = Ponów
 bookmark-saving = Zapisywanie…
 bookmark-save-error = Zakładki niedostępne lub niezapisane: { $error }
 bookmark-scope-changed = Połącz z OBS lub otwórz ponownie to okno po zmianie połączenia lub kolekcji. Istniejące notatki pozostają dostępne.
-bookmark-saved = { $count } zakładek zapisanych lokalnie
+bookmark-saved = { $count ->
+    [one] { $count } zakładka zapisana lokalnie
+    [few] { $count } zakładki zapisane lokalnie
+    [many] { $count } zakładek zapisanych lokalnie
+   *[other] { $count } zakładek zapisanych lokalnie
+}
 bookmark-default = Zakładka { $number }
 bookmark-invalid-name = Wpisz nazwę o długości 1–120 znaków bez znaków sterujących.
 bookmark-full = Osiągnięto limit 2000 zakładek. Usuń notatki, aby dodać kolejne.

@@ -448,7 +448,10 @@ status-bar-bitrate-placeholder = Débito —
 status-bar-fps = FPS { $value }
 status-bar-cpu = CPU { $value }%
 status-bar-bitrate = Débito { $value } kbps
-status-bar-dropped = { $count } perdidas
+status-bar-dropped = { $count ->
+    [one] { $count } perdida
+   *[other] { $count } perdidas
+}
 status-bar-dropped-placeholder = Perdidas —
 
 ## settings.rs
@@ -516,7 +519,10 @@ settings-hotkeys-leader-subtitle = Primeira tecla do atalho de duas etapas, ao e
 settings-hotkeys-timeout-title = Tempo Limite do Líder
 settings-hotkeys-timeout-subtitle = Quanto tempo o líder espera pelo dígito, em milissegundos.
 settings-hotkeys-preview-title = Atribuições Atuais
-settings-hotkeys-preview-subtitle = { $first } … { $last } mudam as primeiras { $count } cenas do Direto.
+settings-hotkeys-preview-subtitle = { $count ->
+    [one] { $first } muda a primeira cena do Direto.
+   *[other] { $first } … { $last } mudam as primeiras { $count } cenas do Direto.
+}
 settings-hotkeys-preview-disabled = Os atalhos de cena estão desativados.
 settings-obs-not-connected = Sem ligação ao OBS.
 settings-obs-connecting = A ligar ao OBS…
@@ -998,7 +1004,13 @@ workspace-warning-truncated = Inventário de fontes truncado: orçamento de insp
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Visibilidade de { $owner } / { $item } indisponível: { $detail }
 workspace-warning-recursion = Análise de cenas aninhadas parada em { $path }
-workspace-warning-usage-partial = Pesquisa de utilizações parcial: limitada a { $scenes } cenas e { $items } elementos inspecionados
+workspace-warning-usage-partial = Pesquisa de utilizações parcial: limitada a { $scenes ->
+    [one] { $scenes } cena
+   *[other] { $scenes } cenas
+    } e { $items ->
+    [one] { $items } elemento inspecionado
+   *[other] { $items } elementos inspecionados
+}
 workspace-warning-omitted = { $count ->
     [one] Foi omitido mais 1 aviso sobre fontes
    *[other] Foram omitidos mais { $count } avisos sobre fontes
@@ -1230,7 +1242,10 @@ bookmark-retry = Tentar novamente
 bookmark-saving = A guardar…
 bookmark-save-error = Marcadores indisponíveis ou por guardar: { $error }
 bookmark-scope-changed = Liga ao OBS ou volta a abrir esta janela após mudar a ligação ou coleção. As notas existentes continuam disponíveis.
-bookmark-saved = { $count } marcadores guardados localmente
+bookmark-saved = { $count ->
+    [one] { $count } marcador guardado localmente
+   *[other] { $count } marcadores guardados localmente
+}
 bookmark-default = Marcador { $number }
 bookmark-invalid-name = Introduz um nome de 1–120 caracteres sem caracteres de controlo.
 bookmark-full = Foi atingido o limite de 2000 marcadores. Remove notas para adicionar mais.

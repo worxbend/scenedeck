@@ -43,3 +43,6 @@ pub(crate) fn shipped_catalogs() -> impl Iterator<Item = (&'static str, &'static
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod plural_tests;
