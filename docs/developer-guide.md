@@ -330,9 +330,14 @@ read, linted and run outside Actions. Each script changes to the repository
 root itself and reads its inputs from the environment variables its header
 lists; the package builds expect `cargo build --release --locked` first:
 
+- `packaging/release/resolve-identity.sh` runs first: it checks the Cargo and
+  AppStream versions against the commit and, for a tag, the tag on origin,
+  and prints the version and commit every later job uses.
 - `packaging/linux/stage-tree.sh ROOT` installs the executable, desktop entry,
   metainfo and both icon sizes under `ROOT/usr`. The tarball and the AppImage
   ship that tree.
+- `packaging/linux/build-tarball.sh` writes the standalone executable and the
+  tarball of that tree.
 - `packaging/appimage/build-appimage.sh` stages an AppDir, downloads the
   sha256-pinned linuxdeploy and appimagetool releases and writes the AppImage.
 - `packaging/flatpak/build-bundle.sh` vendors the crates and builds the

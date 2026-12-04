@@ -235,15 +235,18 @@ class WorkflowContracts(unittest.TestCase):
     def test_release_runs_tracked_executable_scripts_that_shellcheck_lints(self):
         # actionlint lints only inline run: blocks, so the scripts the release calls get their own step.
         jobs = workflow("release.yml")["jobs"]
-        steps = {name: [step.get("run", "") for step in jobs[name]["steps"]] for name in ["build-linux", "publish-release"]}
-        called = {"build-linux": ["packaging/appimage/build-appimage.sh", "packaging/flatpak/build-bundle.sh",
-                                  "packaging/release/collect-assets.sh"],
+        steps = {name: [step.get("run", "") for step in jobs[name]["steps"]]
+                 for name in ["prepare", "build-linux", "publish-release"]}
+        called = {"prepare": ['packaging/release/resolve-identity.sh >> "$GITHUB_OUTPUT"'],
+                  "build-linux": ["packaging/linux/build-tarball.sh", "packaging/appimage/build-appimage.sh",
+                                  "packaging/flatpak/build-bundle.sh", "packaging/release/collect-assets.sh"],
                   "publish-release": ["packaging/release/check-transfers.sh", "packaging/release/publish-draft.sh"]}
-        for job, scripts in called.items():
-            for script in scripts:
-                self.assertEqual(steps[job].count(script), 1, f"{job}:{script}")
-        self.assertIn('packaging/linux/stage-tree.sh "dist/${package}"', "\n".join(steps["build-linux"]))
-        scripts = sorted(sum(called.values(), ["packaging/linux/stage-tree.sh"]))
+        for job, commands in called.items():
+            for command in commands:
+                self.assertEqual(steps[job].count(command), 1, f"{job}:{command}")
+        self.assertIn('packaging/linux/stage-tree.sh "dist/${package}"',
+                      (ROOT / "packaging/linux/build-tarball.sh").read_text())
+        scripts = sorted(command.split()[0] for command in sum(called.values(), ["packaging/linux/stage-tree.sh"]))
         modes = subprocess.run(["git", "ls-files", "-s", "--", *scripts], cwd=ROOT,
                                capture_output=True, text=True, check=True).stdout.splitlines()
         self.assertEqual([line.split()[0] for line in modes], ["100755"] * len(scripts))
@@ -261,7 +264,7 @@ class WorkflowContracts(unittest.TestCase):
 
     def test_release_scripts_refuse_to_run_without_their_inputs(self):
         scripts = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "packaging").glob("*/*.sh"))
-        self.assertEqual(len(scripts), 6)
+        self.assertEqual(len(scripts), 8)
         for script in scripts:
             process = subprocess.run(["bash", str(ROOT / script), *(["root"] if "stage-tree" in script else [])],
                                      cwd=tempfile.gettempdir(), env={"PATH": os.environ["PATH"]},

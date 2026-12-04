@@ -38,12 +38,7 @@ jobs:
           persist-credentials: false
       - name: Validate Cargo, AppStream, tag and immutable commit
         id: source
-        run: |
-          args=(--commit "$GITHUB_SHA")
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            args+=(--tag "$GITHUB_REF_NAME" --remote)
-          fi
-          python3 tools/verify-source.py "${args[@]}" >> "$GITHUB_OUTPUT"
+        run: packaging/release/resolve-identity.sh >> "$GITHUB_OUTPUT"
       - name: Generate release notes without publication credentials
         uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
@@ -110,11 +105,7 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
       - name: Stage standalone executable and release tarball
-        run: |
-          package="${BIN_NAME}-${VERSION}-linux-${ARTIFACT_ARCH}"
-          install -Dm755 "target/release/${BIN_NAME}" "${package}"
-          packaging/linux/stage-tree.sh "dist/${package}"
-          tar -czf "${package}.tar.gz" -C dist "${package}"
+        run: packaging/linux/build-tarball.sh
       - name: Build AppImage
         run: packaging/appimage/build-appimage.sh
       - name: Build Flatpak bundle
