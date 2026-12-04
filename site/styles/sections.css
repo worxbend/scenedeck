@@ -526,6 +526,13 @@
   outline-color: var(--inst-live);
 }
 
+/* The program outline above has the same specificity as the page-wide focus
+   ring in base.css and loads later, so the cards restate that ring. */
+.scene-card:focus-visible {
+  outline: 3px solid var(--inst-rail);
+  outline-offset: 3px;
+}
+
 .scene-card__tally {
   position: absolute;
   top: var(--s-3);
