@@ -96,3 +96,6 @@ impl Sustained {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;
