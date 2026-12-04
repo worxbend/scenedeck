@@ -52,7 +52,7 @@ test('theme toggle keeps one accessible name and reports dark mode through aria-
   globalThis.document = { documentElement: root, getElementById: () => toggle }
   globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
   globalThis.localStorage = { getItem: () => null, setItem() {} }
-  const { initTheme } = await import('../../scripts/ui.js')
+  const { initTheme } = await import('../../scripts/theme/scheme.js')
 
   initTheme()
   assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])
@@ -79,7 +79,7 @@ test('motion toggle keeps one accessible name, reports the pause through aria-pr
   globalThis.document = { documentElement: root, getElementById: id => id === 'motion-toggle' ? toggle : null }
   globalThis.CustomEvent = class { constructor(type, options = {}) { this.type = type; this.detail = options.detail } }
   globalThis.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) }
-  const { initMotion } = await import('../../scripts/ui.js?motion-toggle')
+  const { initMotion } = await import('../../scripts/chrome/motion.js?motion-toggle')
 
   initMotion()
   assert.deepEqual([attributes.get('aria-label'), attributes.get('aria-pressed')], [staticLabel, 'false'])

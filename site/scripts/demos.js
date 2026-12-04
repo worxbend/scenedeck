@@ -8,7 +8,7 @@
    ========================================================================== */
 
 import { hexToOklch, oklchToHex, contrast } from "./color.js";
-import { toast } from "./ui.js";
+import { toast } from "./chrome/toast.js";
 import { whileVisible } from "./activity.js";
 
 /* ---- Fixtures ------------------------------------------------------------ */

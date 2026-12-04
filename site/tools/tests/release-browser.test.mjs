@@ -23,7 +23,7 @@ test('real browser refresh preserves offline fallbacks and reconciles partial as
   }
   let queries = 0
   globalThis.document = { querySelectorAll: selector => { queries++; return groups[selector] }, querySelector: () => json }
-  const { refreshRelease } = await import('../../scripts/ui.js')
+  const { refreshRelease } = await import('../../scripts/release/refresh.js')
   for (const fetchImpl of [async () => { throw new Error('offline') }, async () => new Response('', { status: 429 }), async () => new Response('{bad json'), async () => new Response(JSON.stringify({ tag_name: 'v1.2.3', assets: null }))]) {
     globalThis.fetch = fetchImpl
     await refreshRelease()
@@ -52,7 +52,7 @@ test('a malformed JSON-LD block skips the refresh quietly and keeps every author
   const warn = console.warn
   console.warn = (...args) => warnings.push(args)
   try {
-    const { refreshRelease } = await import('../../scripts/ui.js')
+    const { refreshRelease } = await import('../../scripts/release/refresh.js')
     await refreshRelease()
   } finally {
     console.warn = warn

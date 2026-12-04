@@ -491,8 +491,8 @@
 /* Content is visible by default and only hidden once the script has confirmed
    it is going to animate it. Nothing on this page may become unreadable
    because JavaScript failed, was slow, or was blocked — the entrance is an
-   enhancement, and a watchdog in ui.js clears the gate if the observer is ever
-   starved of frames. */
+   enhancement, and a watchdog in chrome/reveals.js clears the gate if the
+   observer is ever starved of frames. */
 :root[data-reveal-active] [data-reveal] {
   opacity: 0;
   transform: translateY(20px);

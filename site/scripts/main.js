@@ -7,7 +7,14 @@
    hero for bandwidth or main thread.
    ========================================================================== */
 
-import { initTheme, initMotion, initScroll, initPointer, initReveals, initCopy, initTabs, initLightbox, refreshRelease } from "./ui.js";
+import { initScroll, initPointer } from "./frame-state.js";
+import { initTheme } from "./theme/scheme.js";
+import { initMotion } from "./chrome/motion.js";
+import { initReveals } from "./chrome/reveals.js";
+import { initCopy } from "./chrome/copy.js";
+import { initTabs } from "./chrome/tabs.js";
+import { initLightbox } from "./chrome/lightbox.js";
+import { refreshRelease } from "./release/refresh.js";
 import { initLive, initMixer, initStats, initGraph, initDeck } from "./demos.js";
 import { holdLoopsWhileIdle } from "./activity.js";
 

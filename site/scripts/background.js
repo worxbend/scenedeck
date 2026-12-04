@@ -24,7 +24,7 @@
    linear for anything representing data in transit.
    ========================================================================== */
 
-import { frameState } from "./ui.js";
+import { frameState } from "./frame-state.js";
 import { motionAllowed, watchActivity } from "./activity.js";
 import { SPRING, Spring } from "./spring.js";
 import { mesh, layout, nodeAt, parallaxShift } from "./mesh.js";
