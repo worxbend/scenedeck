@@ -458,10 +458,13 @@ Persistence and local machine integration.
 GTK and libadwaita UI.
 
 - `window.rs`: main shell, page orchestration, and event application.
+  `window/refresh_plan.rs` names the page refreshers each event runs, a
+  pure function of the event; `window/refresh_plan/tests.rs` (tests only)
+  lists every `AppEvent` variant in a headless table.
   `window/tests/` (tests only) holds its tests, one file per scenario
   family (`outputs`, `scene_catalog`, `workspace`, `feedback`,
-  `page_redraw`, `refresh_plan` for which page refreshers each event
-  reaches, `assembled_window`, and `render` for mapped-window layout
+  `page_redraw`, `refresh_plan` for which page refreshers `apply_event`
+  runs on a display, `assembled_window`, and `render` for mapped-window layout
   checks).
 - `sidebar.rs`: sidebar controls and header selectors. `sidebar/tests.rs`
   (tests only) holds its tests.

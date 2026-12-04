@@ -37,6 +37,9 @@ use crate::ui::sidebar::{self, HeaderSelectors, SidebarControls, NAV_PAGES};
 use crate::ui::theme::ThemeManager;
 use crate::ui::widgets::status_bar::{self, StatusBarHandle};
 
+mod refresh_plan;
+use refresh_plan::{refresh_plan, RefreshPlan};
+
 const DEFAULT_WIDTH: i32 = 1100;
 const DEFAULT_HEIGHT: i32 = 740;
 
@@ -619,17 +622,18 @@ fn maybe_show_welcome_dialog(window: &adw::ApplicationWindow, nav: &NavigationCo
 }
 // ── Event handler ─────────────────────────────────────────────────────────────
 
-fn refresh_scene_inventory_views(nav: &NavigationContext, ui: Option<&EventUiContext>) {
+fn refresh_scene_inventory_views(
+    nav: &NavigationContext,
+    ui: Option<&EventUiContext>,
+    plan: RefreshPlan,
+) {
     use crate::ui::pages::live::{rebuild_audio_cards, rebuild_scene_cards};
     if let Some(ui) = ui {
         let inventory = nav.state.borrow().scene_inventory.clone();
         rebuild_scene_cards(&ui.live, &inventory, nav);
         let inputs = nav.state.borrow().audio_inputs.clone();
         rebuild_audio_cards(&ui.live, &inputs, nav);
-        ui.refreshers.call_visible_among(
-            nav,
-            &[Page::Mixer, Page::Inventory, Page::Doctor, Page::Graph],
-        );
+        ui.refreshers.refresh(nav, plan);
     }
 }
 
@@ -643,6 +647,7 @@ fn refresh_scene_inventory_views(nav: &NavigationContext, ui: Option<&EventUiCon
 fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiContext>, now: Now) {
     use crate::ui::pages::live::{rebuild_audio_cards, rebuild_scene_cards, show_live_view};
 
+    let plan = refresh_plan(&event);
     match event {
         AppEvent::SessionRetired(terminal) => {
             let current = nav.accepts_session_event(terminal.generation, None);
@@ -652,6 +657,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 let status = ObsStatus::Error(message.clone());
                 show_no_session_ui(nav, ui, &status, now);
                 if let Some(ui) = ui {
+                    ui.refreshers.refresh(nav, plan);
                     ui.toast.add_toast(plain_toast(&message));
                 }
             }
@@ -699,7 +705,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             nav.state.borrow_mut().invalidate_active_audio();
             if let Some(ui) = ui {
                 rebuild_audio_cards(&ui.live, &[], nav);
-                ui.refreshers.call_if_visible(nav, Page::Mixer);
+                ui.refreshers.refresh(nav, plan);
             }
         }
         AppEvent::ActiveAudioObserved { scene, result } => {
@@ -707,7 +713,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             if let Some(ui) = ui {
                 let inputs = nav.state.borrow().audio_inputs.clone();
                 rebuild_audio_cards(&ui.live, &inputs, nav);
-                ui.refreshers.call_if_visible(nav, Page::Mixer);
+                ui.refreshers.refresh(nav, plan);
             }
         }
         AppEvent::WorkspaceAcknowledged {
@@ -741,8 +747,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         AppEvent::GraphInvalidated => {
             nav.state.borrow_mut().set_topology_loading();
             if let Some(ui) = ui {
-                ui.refreshers
-                    .call_visible_among(nav, &[Page::Graph, Page::Doctor]);
+                ui.refreshers.refresh(nav, plan);
             }
         }
         AppEvent::GraphFailed(error) | AppEvent::GraphRefreshRejected(error) => {
@@ -750,10 +755,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             nav.state.borrow_mut().set_topology_failed(message.clone());
             if let Some(ui) = ui {
                 ui.toast.add_toast(plain_toast(&message));
-            }
-            if let Some(ui) = ui {
-                ui.refreshers
-                    .call_visible_among(nav, &[Page::Graph, Page::Doctor]);
+                ui.refreshers.refresh(nav, plan);
             }
         }
         AppEvent::ThumbnailLoaded { request, result } => {
@@ -805,7 +807,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 rebuild_scene_cards(&ui.live, &inventory, nav);
                 refresh_output_status_bar(nav, ui, OutputKind::Record);
                 refresh_output_status_bar(nav, ui, OutputKind::Stream);
-                ui.refreshers.call_if_visible(nav, Page::Doctor);
+                ui.refreshers.refresh(nav, plan);
             }
             super::workspace::dispatch_queued_toggle(nav);
         }
@@ -846,16 +848,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             ui.header_selectors.update_scene_collections(&collections);
             rebuild_scene_cards(&ui.live, &Default::default(), nav);
             rebuild_audio_cards(&ui.live, &[], nav);
-            ui.refreshers.call_visible_among(
-                nav,
-                &[
-                    Page::Mixer,
-                    Page::Inventory,
-                    Page::Graph,
-                    Page::Doctor,
-                    Page::Sources,
-                ],
-            );
+            ui.refreshers.refresh(nav, plan);
         }
         AppEvent::WorkspaceAudioFailed(error) => {
             if let Some(ui) = ui {
@@ -879,9 +872,18 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         AppEvent::ReplaySaved(path) => {
             super::event_reconciliation::replay_saved(&mut nav.state.borrow_mut(), path, now);
         }
-        AppEvent::Connecting => show_no_session_ui(nav, ui, &ObsStatus::Connecting, now),
-
-        AppEvent::Disconnected => show_no_session_ui(nav, ui, &ObsStatus::Disconnected, now),
+        AppEvent::Connecting => {
+            show_no_session_ui(nav, ui, &ObsStatus::Connecting, now);
+            if let Some(ui) = ui {
+                ui.refreshers.refresh(nav, plan);
+            }
+        }
+        AppEvent::Disconnected => {
+            show_no_session_ui(nav, ui, &ObsStatus::Disconnected, now);
+            if let Some(ui) = ui {
+                ui.refreshers.refresh(nav, plan);
+            }
+        }
 
         AppEvent::Connected(info) => {
             tracing::info!(
@@ -959,7 +961,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 if !super::persist::after_registry_import(move || {
                     if scoped.is_current() {
                         super::persist::reconcile_registry(&scoped);
-                        refresh_scene_inventory_views(&scoped, after_ui.as_ref());
+                        refresh_scene_inventory_views(&scoped, after_ui.as_ref(), plan);
                     }
                 }) {
                     report_failure(
@@ -971,7 +973,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 }
             } else {
                 super::persist::reconcile_registry(nav);
-                refresh_scene_inventory_views(nav, ui);
+                refresh_scene_inventory_views(nav, ui, plan);
             }
         }
 
@@ -1008,10 +1010,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 if let Some(ui) = &ui_after {
                     let inventory = scoped.state.borrow().scene_inventory.clone();
                     rebuild_scene_cards(&ui.live, &inventory, &scoped);
-                    ui.refreshers.call_visible_among(
-                        &scoped,
-                        &[Page::Inventory, Page::Doctor, Page::Mixer, Page::Graph],
-                    );
+                    ui.refreshers.refresh(&scoped, plan);
                 }
             });
             if !admitted {
@@ -1052,10 +1051,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                     drop(state);
                     rebuild_scene_cards(&ui.live, &inventory, &refresh_nav);
                     rebuild_audio_cards(&ui.live, &inputs, &refresh_nav);
-                    ui.refreshers.call_visible_among(
-                        &refresh_nav,
-                        &[Page::Inventory, Page::Doctor, Page::Mixer, Page::Graph],
-                    );
+                    ui.refreshers.refresh(&refresh_nav, plan);
                 }
             });
         }
@@ -1082,7 +1078,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             if let Some(ui) = ui {
                 let inputs = nav.state.borrow().audio_inputs.clone();
                 rebuild_audio_cards(&ui.live, &inputs, nav);
-                ui.refreshers.call_if_visible(nav, Page::Mixer);
+                ui.refreshers.refresh(nav, plan);
             }
         }
 
@@ -1096,6 +1092,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             // Surface the error as a dismissable toast so it's visible even
             // when the user is on a different page.
             if let Some(ui) = ui {
+                ui.refreshers.refresh(nav, plan);
                 let toast = plain_toast(&fl!(
                     LANGUAGE_LOADER,
                     "window-toast-obs-error",
@@ -1112,7 +1109,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 .borrow_mut()
                 .set_mixer_audio_success(request, inputs);
             if let Some(ui) = ui {
-                apply_mixer_audio_transition(nav, &ui.refreshers, transition);
+                apply_mixer_audio_transition(nav, &ui.refreshers, transition, plan);
             }
         }
 
@@ -1122,7 +1119,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
                 .borrow_mut()
                 .set_mixer_audio_failure(request, message);
             if let Some(ui) = ui {
-                apply_mixer_audio_transition(nav, &ui.refreshers, transition);
+                apply_mixer_audio_transition(nav, &ui.refreshers, transition, plan);
             }
         }
 
@@ -1179,8 +1176,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         AppEvent::GraphUpdated(graph) => {
             nav.state.borrow_mut().set_topology_ready(graph);
             if let Some(ui) = ui {
-                ui.refreshers
-                    .call_visible_among(nav, &[Page::Graph, Page::Doctor]);
+                ui.refreshers.refresh(nav, plan);
             }
         }
 
@@ -1201,7 +1197,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             // History is recorded on every sample; only redraw when the charts
             // are actually on screen (embedded, or in a detached pop-out).
             if let Some(ui) = ui {
-                ui.refreshers.refresh_stats(nav);
+                ui.refreshers.refresh(nav, plan);
             }
         }
     }
@@ -1215,12 +1211,13 @@ fn apply_mixer_audio_transition(
     nav: &NavigationContext,
     refreshers: &PageRefreshers,
     transition: MixerAudioRefreshTransition,
+    plan: RefreshPlan,
 ) {
     if transition.is_stale() {
         tracing::debug!(?transition, "ignored stale mixer audio refresh");
         return;
     }
-    refreshers.call_if_visible(nav, Page::Mixer);
+    refreshers.refresh(nav, plan);
 }
 
 /// Put every surface back to "there is no OBS session".
@@ -1228,7 +1225,8 @@ fn apply_mixer_audio_transition(
 /// Connecting, disconnecting, and failing all show the same thing: no scenes,
 /// no audio, no profile or collection lists, no performance counters — only
 /// the status and the Live page hint that follows from it differ. They used
-/// to say so in three copied blocks, and the copies had drifted.
+/// to say so in three copied blocks, and the copies had drifted. The caller
+/// then runs the page refreshers its event's plan names.
 fn show_no_session_ui(
     nav: &NavigationContext,
     ui: Option<&EventUiContext>,
@@ -1257,17 +1255,6 @@ fn show_no_session_ui(
 
     // The header lists belong to the session that just ended.
     ui.header_selectors.clear();
-    ui.refreshers.call_visible_among(
-        nav,
-        &[
-            Page::Mixer,
-            Page::Inventory,
-            Page::Graph,
-            Page::Doctor,
-            Page::Sources,
-        ],
-    );
-    ui.refreshers.refresh_stats(nav);
 }
 
 /// The Live page hint for a status with no session. Callers never pass
@@ -1459,34 +1446,21 @@ struct EventUiContext {
 }
 
 impl PageRefreshers {
-    /// Refresh `page`, but only when it is the page currently on screen.
+    /// Run the refreshers `plan` names: the page on screen when the plan
+    /// names it, then an open stats pop-out when the plan reaches it.
     ///
     /// Most events land while the user is looking at something else, and
     /// rebuilding a hidden page is wasted work that the page's own `map`
     /// handler would redo on the way back in anyway.
-    fn call_if_visible(&self, nav: &NavigationContext, page: Page) {
-        if nav.state.borrow().current_page == page {
+    fn refresh(&self, nav: &NavigationContext, plan: RefreshPlan) {
+        let current = nav.state.borrow().current_page;
+        if let Some(page) = plan.visible_page(current) {
             self.call(page);
         }
-    }
-
-    /// Refresh the Stats page when it is on screen, and the pop-out window
-    /// whenever one is open, regardless of which page the sidebar shows.
-    fn refresh_stats(&self, nav: &NavigationContext) {
-        self.call_if_visible(nav, Page::Stats);
-        if let Some(popout_refresh) = self.stats_popout.borrow().as_ref() {
-            popout_refresh();
-        }
-    }
-
-    /// Refresh the visible page when it is one of `pages`.
-    ///
-    /// For data that several pages render — an inventory update reaches
-    /// Mixer, Inventory, and Doctor — only the one on screen needs rebuilding.
-    fn call_visible_among(&self, nav: &NavigationContext, pages: &[Page]) {
-        let page = nav.state.borrow().current_page;
-        if pages.contains(&page) {
-            self.call(page);
+        if plan.reaches_stats_popout() {
+            if let Some(popout_refresh) = self.stats_popout.borrow().as_ref() {
+                popout_refresh();
+            }
         }
     }
 

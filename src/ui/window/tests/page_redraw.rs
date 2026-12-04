@@ -139,7 +139,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             assert!(card.is_sensitive());
             for (page, widget, child) in &pages {
                 nav.state.borrow_mut().current_page = *page;
-                ui.refreshers.call_if_visible(&nav, *page);
+                ui.refreshers.call(*page);
                 assert_eq!(
                     widget.first_child(),
                     *child,

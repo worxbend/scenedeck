@@ -96,7 +96,9 @@ live for a surviving Stats pop-out. Last-window removal or shutdown releases the
 pump. The widgets needed by event application are grouped in an `EventUiContext`,
 keeping the event adapter's dependency boundary explicit as the window grows. Connection and output event families are applied
 by focused handlers; the general handler owns scene, audio, graph, diagnostic,
-and statistics updates. Transport ingress advances mutation/topology fences
+and statistics updates. Which page refreshers an event runs comes from
+`ui/window/refresh_plan.rs`, a pure function of the event; only the page on
+screen refreshes, plus an open stats pop-out when the plan reaches it. Transport ingress advances mutation/topology fences
 before GTK publication, using a 64-item handoff plus one selected publication;
 overflow retires the connection and reports incomplete evidence instead of
 stalling safety invalidation or growing the queue. Workspace state reconciliation lives separately in
