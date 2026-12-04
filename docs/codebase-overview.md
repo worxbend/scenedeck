@@ -511,7 +511,8 @@ GTK and libadwaita UI.
   cairo chart/gauge renderers used by Stats. The Sources inspector
   (`operating_panel.rs`) builds its media timing in
   `operating_panel/media_progress.rs` and its monitoring, sync, balance and
-  track editors in `operating_panel/advanced_audio.rs`.
+  track editors in `operating_panel/advanced_audio.rs`. The audio card builds
+  its `+1 dB`, reset and `-1 dB` buttons in `audio_card/fine_controls.rs`.
   `operating_panel/tests.rs` and
   `audio_card/tests.rs` (tests only) hold those widgets' tests.
 - `test_support.rs` (tests only): the `native_test!` runner that runs each

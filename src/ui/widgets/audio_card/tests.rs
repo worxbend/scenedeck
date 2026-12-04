@@ -25,6 +25,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
     crate::ui::native_test!(|| {
         use super::*;
         use crate::ui::test_support::{navigation, pump};
+        use gtk4::Button;
         use std::time::Duration;
 
         fn minus_button(widget: &gtk4::Widget) -> Option<Button> {
