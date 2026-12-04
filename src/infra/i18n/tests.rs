@@ -191,26 +191,7 @@ const KEPT_IN_ENGLISH: &[&str] = &[
 
 /// `(locale, message id)` translations still missing. The list only shrinks:
 /// an entry whose message is translated fails the test until it is removed.
-const NOT_YET_TRANSLATED: &[(&str, &str)] = &[
-    ("de-CH", "theme-adwaita-default-name"),
-    ("de-CH", "theme-dracula-inspired-name"),
-    ("de-CH", "theme-high-contrast-name"),
-    ("de-CH", "theme-scenedeck-dark-name"),
-    ("de-CH", "theme-scenedeck-light-name"),
-    ("de-CH", "theme-solarized-dark-name"),
-    ("de-CH", "theme-stream-red-name"),
-    ("de-CH", "theme-studio-purple-name"),
-    ("de-CH", "theme-ubuntu-violet-name"),
-    ("pl", "theme-adwaita-default-name"),
-    ("pl", "theme-dracula-inspired-name"),
-    ("pl", "theme-high-contrast-name"),
-    ("pl", "theme-scenedeck-dark-name"),
-    ("pl", "theme-scenedeck-light-name"),
-    ("pl", "theme-solarized-dark-name"),
-    ("pl", "theme-stream-red-name"),
-    ("pl", "theme-studio-purple-name"),
-    ("pl", "theme-ubuntu-violet-name"),
-];
+const NOT_YET_TRANSLATED: &[(&str, &str)] = &[];
 
 /// The literal text of every message, keyed by id: value, attributes and
 /// select variants, with each placeable replaced by a space and whitespace

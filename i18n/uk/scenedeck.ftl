@@ -1,4 +1,4 @@
-## SceneDeck UI strings (English, source locale).
+## SceneDeck UI strings (Ukrainian).
 ##
 ## Grouped by the module each message is used from. Message ids are prefixed
 ## with the module name to keep them unambiguous in this single shared file.

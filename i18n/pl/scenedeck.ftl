@@ -1,4 +1,4 @@
-## SceneDeck UI strings (Polish translation).
+## SceneDeck UI strings (Polish).
 ##
 ## Grouped by the module each message is used from. Message ids are prefixed
 ## with the module name to keep them unambiguous in this single shared file.
@@ -491,11 +491,11 @@ theme-variant-dark = Ciemny
 
 ## theme.rs
 
-theme-adwaita-default-name = Adwaita Default
+theme-adwaita-default-name = Domyślny Adwaita
 theme-adwaita-default-desc = Neutralny styl zgodny z domyślnymi ustawieniami GNOME.
-theme-scenedeck-dark-name = SceneDeck Dark
+theme-scenedeck-dark-name = SceneDeck ciemny
 theme-scenedeck-dark-desc = Stonowany ciemny motyw konsolowy do pracy na żywo.
-theme-scenedeck-light-name = SceneDeck Light
+theme-scenedeck-light-name = SceneDeck jasny
 theme-scenedeck-light-desc = Wyrazisty jasny motyw konsolowy o stonowanym kontraście.
 theme-obs-name = OBS
 theme-obs-desc = Domyślny wygląd OBS Studio w interpretacji libadwaity.
@@ -503,17 +503,17 @@ theme-obsidian-name = Obsidian
 theme-obsidian-desc = Bardzo czytelne grafitowe powierzchnie z chłodnymi akcentami.
 theme-nord-name = Nord
 theme-nord-desc = Chłodne niebiesko-szare powierzchnie z lodowymi akcentami.
-theme-dracula-inspired-name = Dracula Inspired
+theme-dracula-inspired-name = Inspirowany Draculą
 theme-dracula-inspired-desc = Ciemna, ekspresyjna paleta z oryginalnym kodem CSS.
-theme-solarized-dark-name = Solarized Dark
+theme-solarized-dark-name = Solarized ciemny
 theme-solarized-dark-desc = Kontrast bez efektu olśnienia, z akcentami w kolorze morskim i bursztynowym.
-theme-high-contrast-name = High Contrast
+theme-high-contrast-name = Wysoki kontrast
 theme-high-contrast-desc = Wyraźniejsze obrysy i kontrast dla kluczowych elementów sterujących.
-theme-stream-red-name = Stream Red
+theme-stream-red-name = Czerwony Stream
 theme-stream-red-desc = Czerwone akcenty w duchu nadawczym dla stanów na żywo.
-theme-studio-purple-name = Studio Purple
+theme-studio-purple-name = Fioletowy Studio
 theme-studio-purple-desc = Stonowane fioletowe akcenty bez dominowania nad powierzchniami.
-theme-ubuntu-violet-name = Ubuntu Violet
+theme-ubuntu-violet-name = Fioletowy Ubuntu
 theme-ubuntu-violet-desc = Fioletowe powierzchnie inspirowane Ubuntu z ciepłym akcentem na żywo.
 theme-custom-css-read-failed = Nie udało się odczytać niestandardowego CSS z { $path }: { $err }
 theme-custom-css-no-matching-file = Niestandardowy CSS jest włączony, ale nie ustawiono odpowiedniego pliku jasny/ciemny.
