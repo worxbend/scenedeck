@@ -128,7 +128,7 @@ cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_s
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo build --locked
 cargo audit &&
-  cargo deny --locked --all-features check advisories bans licenses sources
+  cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
 python3 tools/test-native.py
 ```
 

@@ -40,7 +40,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo clippy --workspace --all-targets --locked -- -D warnings   # default (shipped) features
 cargo build --locked
 cargo audit &&
-  cargo deny --locked --all-features check advisories bans licenses sources
+  cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
 ```
 
 Run the locale test by exact name because Fluent loader state is global. It
@@ -79,6 +79,19 @@ The same rules hold: the path is derived and the parent demands one pass.
 The dependency gate ignores no advisory: `deny.toml` has no `ignore` list and
 `cargo audit` gets no ignore flags. `tools/test_workflows.py` fails if
 `deny.toml` gains an ignore, because cargo-deny cannot enforce an expiry date.
+
+The two scanners cover different crate sets. `cargo audit` reads the whole
+`Cargo.lock`, which also lists optional crates no feature enables (today
+chrono, rustix and the zbus/zvariant family). It fails on a vulnerability
+there and only warns on unmaintained or unsound crates. cargo-deny evaluates
+the graph SceneDeck builds: all features, on `x86_64-unknown-linux-gnu` and
+`aarch64-unknown-linux-gnu`. There it fails on any vulnerable, unmaintained,
+unsound or yanked crate, on a second version of a crate not in the `skip` list,
+on a `skip` entry that no longer matches a duplicate (`--deny unmatched-skip`,
+because deny.toml cannot set that level), on the TLS crates (`rustls`,
+`native-tls`, `openssl` and their Tokio wrappers), and on a license that is
+not allowed or an allowed license no crate uses. Run the CI-pinned cargo-deny
+0.20.2 locally so local and CI results match.
 
 The native runner requires `xvfb`, `xauth`, `dbus-run-session`, and GNU `timeout`
 (or private equivalents on `PATH`). Run the publication/CI contract fixtures with

@@ -73,7 +73,7 @@ class WorkflowContracts(unittest.TestCase):
         for command in ["cargo fmt --all -- --check", "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
                         "cargo clippy --workspace --all-targets --locked -- -D warnings",
                         "cargo test --workspace --all-features --locked\n", "cargo audit",
-                        "cargo deny --locked --all-features check advisories bans licenses sources", "python3 tools/test-native.py"]:
+                        "cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources", "python3 tools/test-native.py"]:
             self.assertIn(command, commands)
         self.assertIn("infra::i18n::tests::every_shipped_locale_parses_and_loads -- --exact --ignored --test-threads=1", commands)
         self.assertNotIn("RUSTSEC-2026-0173", commands)
@@ -98,7 +98,7 @@ class WorkflowContracts(unittest.TestCase):
         self.assertNotIn("if", dependencies)
         self.assertNotIn("continue-on-error", dependencies)
         runs = [step.get("run", "") for step in dependencies["steps"]]
-        for scanner in ["cargo audit", "cargo deny --locked --all-features check advisories bans licenses sources"]:
+        for scanner in ["cargo audit", "cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources"]:
             self.assertEqual(runs.count(scanner), 1, scanner)
             scanned = dependencies["steps"][runs.index(scanner)]
             self.assertNotIn("continue-on-error", scanned)
@@ -113,6 +113,23 @@ class WorkflowContracts(unittest.TestCase):
         self.assertNotIn("ignore", advisories)
         self.assertEqual(advisories["unused-ignored-advisory"], "deny")
         self.assertEqual(advisories["yanked"], "deny")
+
+    def test_dependency_policy_gates_the_shipped_graph(self):
+        policy = tomllib.loads((ROOT / "deny.toml").read_text())
+        self.assertTrue(policy["graph"]["all-features"])
+        # cargo audit reads the whole lockfile, so the crate-level advisory
+        # kinds are gated here, on the crates the graph builds.
+        for kind in ["unmaintained", "unsound"]:
+            self.assertEqual(policy["advisories"][kind], "all", kind)
+        self.assertEqual(policy["licenses"]["unused-allowed-license"], "deny")
+        self.assertNotIn("LGPL-2.1-or-later", policy["licenses"]["allow"])
+        bans = policy["bans"]
+        self.assertEqual(bans["multiple-versions"], "deny")
+        banned = {entry["crate"] for entry in bans["deny"]}
+        tls = {"rustls", "tokio-rustls", "native-tls", "tokio-native-tls", "openssl", "openssl-sys"}
+        self.assertLessEqual(tls, banned)
+        for entry in bans["deny"] + bans["skip"]:
+            self.assertTrue(entry.get("reason", "").strip(), entry["crate"])
 
     def test_site_validation_gates_ci_and_pages_before_upload(self):
         ci = workflow("ci.yml")

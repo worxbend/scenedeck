@@ -156,8 +156,8 @@ jobs:
           cargo install cargo-audit --version 0.22.2 --locked
           cargo install cargo-deny --version 0.20.2 --locked
 
-      - name: Audit RustSec advisories (no stale exceptions)
+      - name: Audit RustSec vulnerabilities in the full lockfile
         run: cargo audit
 
       - name: Check dependency policy
-        run: cargo deny --locked --all-features check advisories bans licenses sources
+        run: cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
