@@ -12,10 +12,19 @@ export function checkedOutBuildID(siteDir) {
   return commit
 }
 
-async function latestRelease() {
-  const response = await fetch(RELEASE_API, {
-    headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(8000),
-  })
+// Release runs and manual dispatches exist to publish the current release links,
+// so they must not deploy the authored ones. Main pushes keep that fallback.
+const RELEASE_REQUIRED_EVENTS = new Set(['release', 'workflow_dispatch'])
+
+export function releaseRequired(env) {
+  return RELEASE_REQUIRED_EVENTS.has(env.GITHUB_EVENT_NAME)
+}
+
+// Anonymous calls share the runner IP's 60 requests per hour; the workflow token does not.
+export async function latestRelease({ fetchImpl = fetch, token = process.env.GH_TOKEN } = {}) {
+  const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetchImpl(RELEASE_API, { headers, signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error(`GitHub release lookup: HTTP ${response.status}`)
   return response.json()
 }
@@ -29,11 +38,14 @@ async function filesIn(directory) {
   return nested.flat()
 }
 
-export async function stampSite({ siteDir, build, resolveRelease = latestRelease, warn = console.warn }) {
+export async function stampSite({ siteDir, build, resolveRelease = latestRelease, requireRelease = false, warn = console.warn }) {
   if (!/^[A-Za-z0-9]+$/.test(build)) throw new Error('Build ID must be alphanumeric')
   let release
   try { release = normalizeRelease(await resolveRelease()) }
-  catch (error) { warn(`stamp-release: ${error.message}; retaining authored release links`) }
+  catch (error) {
+    if (requireRelease) throw new Error(`stamp-release: ${error.message}`, { cause: error })
+    warn(`stamp-release: ${error.message}; retaining authored release links`)
+  }
   const files = [join(siteDir, 'index.html')]
   for (const dir of ['scripts', 'fonts', 'styles']) {
     files.push(...(await filesIn(join(siteDir, dir)).catch(error => {
@@ -62,5 +74,5 @@ export async function stampSite({ siteDir, build, resolveRelease = latestRelease
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const siteDir = fileURLToPath(new URL('../', import.meta.url))
-  await stampSite({ siteDir, build: checkedOutBuildID(siteDir) })
+  await stampSite({ siteDir, build: checkedOutBuildID(siteDir), requireRelease: releaseRequired(process.env) })
 }

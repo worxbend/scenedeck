@@ -71,3 +71,43 @@ test('successful deploy stamping persists only validated assets and matching met
     assert.deepEqual(JSON.parse(await readFile(join(siteDir, 'release.json'), 'utf8')), raw)
   } finally { await rm(siteDir, { recursive: true, force: true }) }
 })
+
+test('release lookup authenticates with GH_TOKEN and pins the REST API version', async () => {
+  const { latestRelease } = await import('../stamp-release.mjs')
+  const requests = []
+  const fetchImpl = async (url, options) => {
+    requests.push({ url, headers: options.headers })
+    return { ok: true, json: async () => ({ tag_name: 'v1.2.3', assets: [] }) }
+  }
+  assert.deepEqual(await latestRelease({ fetchImpl, token: 'fixture-token' }), { tag_name: 'v1.2.3', assets: [] })
+  await latestRelease({ fetchImpl, token: '' })
+  assert.equal(requests[0].url, 'https://api.github.com/repos/worxbend/scenedeck/releases/latest')
+  assert.equal(requests[0].headers.Authorization, 'Bearer fixture-token')
+  for (const { headers } of requests) assert.equal(headers['X-GitHub-Api-Version'], '2022-11-28')
+  assert.equal('Authorization' in requests[1].headers, false)
+})
+
+test('a required release lookup that fails rejects before any file changes', async () => {
+  const { latestRelease, stampSite } = await import('../stamp-release.mjs')
+  const siteDir = await mkdtemp(join(tmpdir(), 'scenedeck-stamp-test-'))
+  const authored = '<script src="./scripts/main.js?v=old"></script><span data-release-version>v0.4.0</span>'
+  const rateLimited = async () => ({ ok: false, status: 403 })
+  const warnings = []
+  try {
+    await writeFile(join(siteDir, 'index.html'), authored)
+    await assert.rejects(stampSite({ siteDir, build: 'abc123', requireRelease: true, warn: message => warnings.push(message),
+      resolveRelease: () => latestRelease({ fetchImpl: rateLimited, token: 'fixture-token' }) }), /HTTP 403/)
+    await assert.rejects(stampSite({ siteDir, build: 'abc123', requireRelease: true,
+      resolveRelease: async () => ({ tag_name: 'not-semver', assets: [] }) }), /vX\.Y\.Z release/)
+    assert.equal(await readFile(join(siteDir, 'index.html'), 'utf8'), authored)
+    assert.deepEqual(warnings, [])
+  } finally { await rm(siteDir, { recursive: true, force: true }) }
+})
+
+test('release and manual Pages runs require the release; main pushes keep the authored fallback', async () => {
+  const { releaseRequired } = await import('../stamp-release.mjs')
+  assert.equal(releaseRequired({ GITHUB_EVENT_NAME: 'release' }), true)
+  assert.equal(releaseRequired({ GITHUB_EVENT_NAME: 'workflow_dispatch' }), true)
+  assert.equal(releaseRequired({ GITHUB_EVENT_NAME: 'push' }), false)
+  assert.equal(releaseRequired({}), false)
+})

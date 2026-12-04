@@ -106,10 +106,13 @@ not old filenames under `/latest/download/`. To refresh the authored fallback,
 retrieve the official release JSON, review the assets, save that inventory as
 `release.json`, then use `normalizeRelease` + `renderReleaseHTML` from
 `scripts/release.js` to regenerate `index.html`. `check.mjs` rejects disagreement.
-A failed deploy lookup retains those fallbacks. Independently, **every** deploy
+The lookup authenticates with the workflow's `GH_TOKEN`. On a `main` push a
+failed lookup retains those fallbacks; a `release` or `workflow_dispatch` run
+exists to publish the current links, so there a failed lookup or a malformed
+release fails the deploy before any file changes. Independently, **every** deploy
 stamps local HTML asset URLs, nested module imports and CSS font URLs with the
-**full checked-out source commit SHA**, including when GitHub is offline or
-returns a non-semver tag. It does not use the triggering event's `GITHUB_SHA`:
+**full checked-out source commit SHA**, including a push deploy whose lookup
+failed or returned a non-semver tag. It does not use the triggering event's `GITHUB_SHA`:
 release events redeploy current default-branch source, not the historical tag.
 The CLI requires a Git checkout and fails rather than guessing an identity.
 

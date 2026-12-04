@@ -332,6 +332,9 @@ class WorkflowContracts(unittest.TestCase):
         self.assertLess(checked, strip)
         self.assertLess(strip, upload)
         self.assertNotIn("continue-on-error", steps[checked])
+        # The stamp script authenticates its release lookup with this token; keep producer and consumer together.
+        self.assertEqual(steps[stamp]["env"], {"GH_TOKEN": "${{ github.token }}"})
+        self.assertIn("process.env.GH_TOKEN", (ROOT / "site/tools/stamp-release.mjs").read_text())
 
     def test_every_resource_build_installs_xmllint(self):
         # glib-compile-resources needs xmllint for xml-stripblanks; build.rs refuses to build without it.
