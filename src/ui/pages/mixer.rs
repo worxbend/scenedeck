@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use adw::{prelude::*, ComboRow, EntryRow, PreferencesGroup, PreferencesPage};
-use gtk4::{Align, Box as GtkBox, Button, FlowBox, StringList};
+use gtk4::{Align, Box as GtkBox, Button, FlowBox};
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::{
@@ -28,6 +28,9 @@ use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::fader_level_text;
 use crate::ui::widgets::{audio_card, status_page::status_page};
 use crate::ui::{index_of, insert_compact_flow_child, string_list};
+
+mod scene_row;
+use scene_row::build_scene_row;
 
 type MixerBinding = (
     u64,
@@ -583,55 +586,6 @@ fn build_mode_row(
             {
                 let mut state = nav.state.borrow_mut();
                 state.mixer.mode = mode;
-            }
-            request_visible_mixer_scene_audio(
-                &nav,
-                &refresh_tracker,
-                MixerRefreshRequestIntent::Explicit,
-            );
-            persist_mixer_selection(&nav);
-            refresh_tracker.refresh();
-        }
-    });
-
-    row
-}
-
-fn build_scene_row(
-    nav: &NavigationContext,
-    scenes: &[crate::domain::program::scene::Scene],
-    selected_scene: Option<&str>,
-    refresh_tracker: &MixerRefreshTracker,
-) -> ComboRow {
-    let names: Vec<&str> = scenes.iter().map(|scene| scene.id.as_str()).collect();
-    let model = StringList::new(&names);
-    let selected = selected_scene
-        .and_then(|selected| scenes.iter().position(|scene| scene.id == selected))
-        .unwrap_or(0) as u32;
-
-    let row = ComboRow::builder()
-        .use_markup(false)
-        .title(fl!(LANGUAGE_LOADER, "mixer-scene-row-title"))
-        .subtitle(fl!(LANGUAGE_LOADER, "mixer-scene-row-subtitle"))
-        .model(&model)
-        .selected(selected)
-        .build();
-    row.add_css_class("scenedeck-combo-row");
-
-    row.connect_selected_notify({
-        let nav = nav.clone();
-        let refresh_tracker = Rc::downgrade(refresh_tracker);
-        let scene_ids: Vec<_> = scenes.iter().map(|scene| scene.id.clone()).collect();
-        move |row| {
-            let Some(refresh_tracker) = refresh_tracker.upgrade() else {
-                return;
-            };
-            if let Some(scene_id) = scene_ids.get(row.selected() as usize) {
-                let mut state = nav.state.borrow_mut();
-                state.mixer.selected_scene = Some(scene_id.clone());
-                if state.mixer.mode == MixerMode::PinnedScene {
-                    state.mixer.pinned_scene = Some(scene_id.clone());
-                }
             }
             request_visible_mixer_scene_audio(
                 &nav,

@@ -490,7 +490,8 @@ GTK and libadwaita UI.
 - `pages/`: Live, Stats, Mixer, Graph, Inventory, Doctor, Settings, and Help pages.
   The Live, Stats, Mixer, Inventory and Settings pages keep their tests in
   `<page>/tests.rs` (tests only); Mixer's layout suite sits beside it in
-  `mixer/layout_tests.rs`.
+  `mixer/layout_tests.rs`, and `mixer/scene_row.rs` builds the Mixer scene
+  dropdown.
 - `presenters/`: text formatters, icon names and style classes for domain
   values; `output_status` renders the stream and record labels and elapsed
   time; `save_error` renders the detail of a failed local save, including a
