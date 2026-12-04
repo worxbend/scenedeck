@@ -20,7 +20,8 @@ pub fn config_path() -> PathBuf {
     config_dir().join(CONFIG_FILE)
 }
 
-/// Path to the scene registry file, `registry.json`.
+/// Path to the legacy registry file, `registry.json`, from before show
+/// workspaces.
 pub fn registry_path() -> PathBuf {
     config_dir().join(REGISTRY_FILE)
 }

@@ -3,7 +3,7 @@
 //! Local persistence deliberately does not travel through the
 //! `AppCommand`/`AppEvent` stream: the config snapshot lives in
 //! `AppState`, page callbacks edit it, and the blocking write goes out through
-//! `ui::background_io`. That protocol has three steps that are easy to get
+//! `ui::background_io`. That protocol has four steps that are easy to get
 //! subtly wrong — take the borrow, edit the cached snapshot, clone it before it
 //! moves into the worker thread, and let the borrow go before the write starts
 //! — so it lives here once instead of being retyped at every call site.

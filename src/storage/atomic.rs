@@ -30,8 +30,9 @@ const ABANDONED_AFTER: Duration = Duration::from_secs(60 * 60);
 ///
 /// `std::fs::write` truncates the target and then fills it, so a crash, a full
 /// disk, or two writers racing can leave a file that is empty or half-written.
-/// The loaders treat an unparsable file as absent, so that costs the user their
-/// whole configuration.
+/// A file that no longer parses costs the user its contents: startup moves an
+/// unparsable config aside and runs on defaults, and an unparsable registry
+/// fails to load while every save refuses to replace it.
 ///
 /// This writes a sibling temporary file, flushes it all the way to disk, and
 /// then renames it over the target. `rename` within a directory is atomic on

@@ -550,8 +550,10 @@ pub fn write_config(config: &AppConfig) -> Result<(), StorageError> {
 /// Replace the config at `path` with `config`.
 ///
 /// Refused with `io::ErrorKind::Unsupported` when either side comes from a
-/// newer build: this build would write back only the fields it knows, and
-/// as [`StorageError::is_busy`] while another process saves it.
+/// newer build, because this build would write back only the fields it knows.
+/// Refused as [`StorageError::is_busy`] while another process holds the store
+/// lock, and refused while the file on disk does not parse, so a defaults-based
+/// save never destroys it.
 pub fn write_config_to_path(path: &Path, config: &AppConfig) -> Result<(), StorageError> {
     if config.version > CURRENT_VERSION {
         return Err(schema_version::refuse_newer(path, config.version, CURRENT_VERSION).into());
@@ -567,8 +569,8 @@ pub fn write_config_to_path(path: &Path, config: &AppConfig) -> Result<(), Stora
         raw.len() as u64,
         crate::storage::small_file::CONFIG_LIMIT,
     )?;
-    // Whole-file replacement: a half-written file would be unparsable, and the
-    // loaders treat unparsable as absent.
+    // Whole-file replacement: an interrupted write leaves the old file, never
+    // a half-written one that no longer parses.
     Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
 }
 

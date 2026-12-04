@@ -1,5 +1,13 @@
-//! Scene role registry — the local metadata layer that augments the raw OBS
-//! scene list with roles, tags, and protection flags.
+//! Show curation storage: `SceneRegistry`, the serde form of one show
+//! workspace's curation, and the legacy registry file `registry.json`.
+//!
+//! Curation covers per-scene roles, tags, favorites, protection, accent colors
+//! and icons; scene order and retained scenes; the scene view and its decks;
+//! action bindings and Live pins; audio rules, presets and input icons; and
+//! the graph validation rules.
+//!
+//! `SceneRegistry` is also the in-memory curation `AppState` edits; splitting
+//! the storage DTO from a domain aggregate is planned (ADR 0001).
 
 mod decks;
 mod identity;
@@ -601,9 +609,10 @@ fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, RegistryStora
 
 /// Pretty-print registry JSON to an explicit path, creating parents as needed.
 ///
-/// Refused with `io::ErrorKind::Unsupported` over a file from a newer build:
-/// this build would write back only the fields it knows, and as
-/// [`StorageError::is_busy`] while another process saves it.
+/// Refused with `io::ErrorKind::Unsupported` over a file from a newer build,
+/// because this build would write back only the fields it knows. Refused as
+/// [`StorageError::is_busy`] while another process holds the store lock, and
+/// refused while the file on disk does not parse.
 pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> Result<(), StorageError> {
     let _lock = crate::storage::lock::lock_store(path)?;
     ensure_replaceable(path)?;
@@ -616,8 +625,8 @@ pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> Result<(
         raw.len() as u64,
         crate::storage::small_file::REGISTRY_LIMIT,
     )?;
-    // Whole-file replacement: a half-written file would be unparsable, and the
-    // loaders treat unparsable as absent.
+    // Whole-file replacement: an interrupted write leaves the old file, never
+    // a half-written one that no longer parses.
     Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
 }
 

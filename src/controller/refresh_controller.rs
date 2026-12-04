@@ -43,6 +43,10 @@ pub(crate) async fn publish_profiles_after(
     let _ = tx.send(event).await;
 }
 
+/// Publish the outcome of a scene-collection switch: on success, reread the
+/// profile and collection lists and the live data under the stored audio
+/// filter; on failure, report which step failed.
+///
 /// When the switch landed but the stored audio filter is unusable, the
 /// readback is skipped and reported instead of applying a default filter.
 pub(crate) async fn refresh_after_collection_change(

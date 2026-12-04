@@ -398,7 +398,6 @@ impl AppController {
         self.session.shutdown()
     }
 
-    /// Clone the current client if connected, then call `f` with it.
     /// The live OBS client, if a session is currently connected.
     ///
     /// The lock is taken and released here; the returned client is a cheap
