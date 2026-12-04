@@ -10,16 +10,12 @@ use std::str::FromStr;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EndpointError {
     EmptyHost,
-    /// The host holds whitespace or a character that would change the
-    /// meaning of the `ws://host:port` URI built from it.
+    /// The host is neither an IP address nor a DNS name made of ASCII
+    /// letters, digits, `-`, `_` and `.`.
     InvalidHost,
     /// The port is not a number from 1 to 65535.
     InvalidPort,
 }
-
-/// Characters that end or restructure the URI authority, so a DNS host
-/// holding one would connect somewhere other than it reads.
-const URI_DELIMITERS: [char; 7] = ['/', '@', '?', '#', '[', ']', ':'];
 
 /// An OBS host: an IP address, or a DNS name exactly as it was written.
 ///
@@ -53,15 +49,22 @@ impl FromStr for ObsHost {
             return Ok(Self::Ip(IpAddr::V6(address)));
         }
         // A lone dot is the DNS root, which no OBS listens on.
-        if text == "."
-            || text
-                .chars()
-                .any(|c| c.is_whitespace() || URI_DELIMITERS.contains(&c))
-        {
+        if text == "." || !text.chars().all(is_dns_host_char) {
             return Err(EndpointError::InvalidHost);
         }
         Ok(Self::Dns(text.to_owned()))
     }
+}
+
+/// Whether `c` may appear in a DNS host.
+///
+/// An allow-list, so no control, percent, backslash or URI delimiter
+/// character can reach the `ws://host:port` URI. ASCII only: the WebSocket
+/// client refuses any other byte in a URI, so an internationalised name
+/// connects only in its `xn--` form. `_` stays allowed for container and
+/// NetBIOS-style names.
+fn is_dns_host_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')
 }
 
 impl ObsHost {
@@ -204,6 +207,23 @@ mod tests {
     }
 
     #[test]
+    fn dns_names_of_ascii_letters_digits_hyphens_underscores_and_dots_are_accepted() {
+        for host in [
+            "studio_1",
+            "obs-host.example",
+            "xn--bcher-kva.example",
+            "a.b.c.",
+            "0123",
+        ] {
+            assert_eq!(
+                host.parse::<ObsHost>(),
+                Ok(ObsHost::Dns(host.to_owned())),
+                "{host:?}"
+            );
+        }
+    }
+
+    #[test]
     fn ipv6_addresses_are_keyed_in_brackets() {
         for (host, bracketed) in [("::1", "[::1]:4455"), ("[0:0:0:0:0:0:0:1]", "[::1]:4455")] {
             assert_eq!(key(host, "4455").as_deref(), Ok(bracketed), "{host}");
@@ -211,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn hosts_that_would_reshape_the_uri_are_refused() {
+    fn hosts_that_are_neither_an_ip_nor_a_dns_name_are_refused() {
         assert_eq!(key("", "4455"), Err(EndpointError::EmptyHost));
         for host in [
             ".",
@@ -226,6 +246,16 @@ mod tests {
             "studio]",
             "studio:4455",
             "[::1",
+            "studio\0",
+            "stu\u{7}dio",
+            "studio\r\n",
+            "stu%64io",
+            "stu\\dio",
+            "stu+dio",
+            "stu=dio",
+            "stu\u{a0}dio",
+            "stu\u{200b}dio",
+            "bücher.example",
         ] {
             assert_eq!(
                 key(host, "4455"),
