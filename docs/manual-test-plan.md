@@ -130,10 +130,10 @@ failed or unconfirmed. Never substitute a real broadcast for a local test.
 3. Check custom light/dark examples, previous custom selectors, System switching,
    desktop/App Motion preferences and high contrast. Record GTK CSS warnings and
    measured contrast: normal text 4.5:1, large text and key boundaries/focus 3:1.
-4. Resize Inventory Scene/Role headers; select every role. Test numeric width
-   controls/reset by keyboard, refresh/restart persistence, invalid widths, drag
-   and keyboard ordering, icons/accents and YAML metadata roundtrip. Check role
-   values remain readable in compact/enlarged layouts.
+4. Select every role in Inventory. Check that scene names and role descriptions
+   wrap and that the role controls move below the scene details at compact and
+   enlarged widths. Test drag and keyboard ordering, refresh/restart
+   persistence, icons/accents and the YAML metadata roundtrip.
 5. Traverse cards, topbar Studio, transition/Take, audio, outputs and contextual
    source editing by keyboard. Refresh images/state during focus and drafts.
    Inspect AT-SPI names/state and run Orca separately where available.

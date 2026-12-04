@@ -27,7 +27,7 @@ keep local metadata about how scenes are used.
 - **Sources:** a focused scene-item list and input details, opened from the
   topbar. Inspect visibility, shared-source usage, media, built-in text, filters
   and advanced audio without switching Program.
-- **Organization and telemetry:** readable, resizable Inventory columns, local
+- **Organization and telemetry:** a responsive Inventory list, local
   roles/icons/accents, keyboard or drag ordering, registry YAML import/export,
   nested-scene Graph, structural Doctor checks, and bounded Stats history.
 - **Show workspaces:** saved OBS connections with separate credentials and

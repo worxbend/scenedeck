@@ -320,8 +320,8 @@ request traces and screenshots in the current verification index.
 - Run output confirmations and supported record/replay/camera actions; distinguish
   configuration rejection from success and acknowledgement from file evidence.
 - Verify Sources visibility/media/filter/audio/text actions and conflict handling.
-- Check Inventory role readability, header/numeric resizing, persistence/reset,
-  ordering and registry YAML.
+- Check Inventory name and role wrapping and role-control reflow at compact and
+  enlarged widths, ordering, persistence and Scene Registry YAML.
 - Inspect all theme variants, custom CSS/motion, compact/enlarged/localized
   layouts, keyboard focus and accessibility. Record Orca speech separately.
 - Hash preserved workflow/config files; confirm retired features perform no

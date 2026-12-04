@@ -62,10 +62,10 @@ only while the selected media detail is visible on Sources.
 
 ## Inventory
 
-Inventory uses the available page width and native draggable Scene/Role column
-dividers. Role values wrap instead of disappearing into an ellipsis. **Column
-widths** provides keyboard-accessible numeric widths and a reset action. Widths
-survive refresh/restart; compact fitting does not replace the saved values.
+Inventory is a responsive list, not a table. Scene names and role descriptions
+wrap instead of disappearing into an ellipsis, and the role controls move below
+the scene details in narrow windows. There are no column dividers or width
+settings.
 
 Use the scene icon picker beside its name. The row options menu holds accent
 color and keyboard move-up/move-down actions; the drag handle changes the same
