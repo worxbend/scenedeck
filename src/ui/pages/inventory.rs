@@ -127,6 +127,20 @@ impl InventoryPresentation {
             retained: state.registry.retained_scenes.clone(),
         }
     }
+
+    /// Whether the page rendered from `previous` can be patched to show `self`.
+    /// Only a ready registry renders scene rows; other statuses render none.
+    fn reconciles_from(&self, previous: &Self) -> bool {
+        use crate::controller::state::RegistryStatus::Ready;
+        previous.scope == self.scope
+            && previous.epoch == self.epoch
+            && previous.registry_generation == self.registry_generation
+            && previous.registry_status == Ready
+            && self.registry_status == Ready
+            && previous.language == self.language
+            && previous.has_inventory
+            && self.has_inventory
+    }
 }
 
 pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
@@ -150,22 +164,14 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
             if previous.as_ref() == Some(&next) {
                 return;
             }
-            let incremental = previous.as_ref().is_some_and(|previous| {
-                previous.scope == next.scope
-                    && previous.epoch == next.epoch
-                    && previous.registry_generation == next.registry_generation
-                    && next.registry_status == crate::controller::state::RegistryStatus::Ready
-                    && previous.language == next.language
-                    && previous.has_inventory
-                    && next.has_inventory
-            });
-            if let Some((previous, compact)) = previous
+            let patched = previous
                 .as_ref()
+                .filter(|previous| next.reconciles_from(previous))
                 .zip(compact.upgrade())
-                .filter(|_| incremental)
-            {
-                update_rows(&container, &nav, previous, &next, &compact);
-            } else {
+                .and_then(|(previous, compact)| {
+                    update_rows(&container, &nav, previous, &next, &compact)
+                });
+            if patched.is_none() {
                 crate::ui::rebuild_page(&container, |container| {
                     populate(container, &nav, &compact)
                 });
@@ -211,19 +217,19 @@ fn inventory_widget(root: &impl IsA<gtk4::Widget>, name: &str) -> Option<gtk4::W
     None
 }
 
+/// Patches the rendered scene list in place. Returns `None` when the page lacks
+/// a widget the patch needs; the caller then rebuilds the whole page.
 fn update_rows(
     container: &GtkBox,
     nav: &NavigationContext,
     previous: &InventoryPresentation,
     next: &InventoryPresentation,
     compact: &adw::Breakpoint,
-) {
-    let bound = nav.registry_scoped();
-    let nav = &bound;
-    let list = inventory_widget(container, "inventory-scenes")
-        .unwrap()
+) -> Option<()> {
+    let nav = &nav.registry_scoped();
+    let list = inventory_widget(container, "inventory-scenes")?
         .downcast::<gtk4::ListBox>()
-        .unwrap();
+        .ok()?;
     if let Some(controls) = inventory_widget(container, "scene-deck-controls") {
         crate::ui::widgets::deck_controls::sync(&controls);
     }
@@ -253,10 +259,7 @@ fn update_rows(
     while let Some(widget) = child {
         child = widget.next_sibling();
         if let Some(id) = widget.widget_name().strip_prefix("scene-order-") {
-            existing.insert(
-                id.to_string(),
-                widget.downcast::<gtk4::ListBoxRow>().unwrap(),
-            );
+            existing.insert(id.to_string(), widget.downcast::<gtk4::ListBoxRow>().ok()?);
         }
     }
     let desired: std::collections::HashMap<_, _> =
@@ -272,16 +275,14 @@ fn update_rows(
         }
     }
     for (position, scene) in next.rows.iter().enumerate() {
-        let row = existing.remove(&scene.id);
-        if let Some(row) = row {
+        if let Some(row) = existing.remove(&scene.id) {
             if row.index() != position as i32 {
                 list.remove(&row);
                 list.insert(&row, position as i32);
             }
-            let selector = inventory_widget(&row, &format!("inventory-role-{}", scene.id))
-                .unwrap()
+            let selector = inventory_widget(&row, &format!("inventory-role-{}", scene.id))?
                 .downcast::<DropDown>()
-                .unwrap();
+                .ok()?;
             if selector.selected() != role_row(scene.role) {
                 selector.set_selected(role_row(scene.role));
             }
@@ -296,9 +297,8 @@ fn update_rows(
                 drag.set_sensitive(!next.filter.is_active());
             }
             if order_changed || previous.filter != next.filter {
-                let options =
-                    inventory_widget(&row, &format!("inventory-options-{}", scene.id)).unwrap();
-                let controls = options.parent().unwrap().downcast::<GtkBox>().unwrap();
+                let options = inventory_widget(&row, &format!("inventory-options-{}", scene.id))?;
+                let controls = options.parent()?.downcast::<GtkBox>().ok()?;
                 controls.remove(&options);
                 controls.append(&build_scene_options(&scene.id, &ordered, nav, container));
             }
@@ -310,10 +310,9 @@ fn update_rows(
         }
     }
     if previous.stale != next.stale || previous.retained != next.retained {
-        let page = inventory_widget(container, "inventory-content")
-            .unwrap()
+        let page = inventory_widget(container, "inventory-content")?
             .downcast::<GtkBox>()
-            .unwrap();
+            .ok()?;
         if let Some(stale) = inventory_widget(&page, "inventory-stale") {
             page.remove(&stale);
         }
@@ -324,6 +323,7 @@ fn update_rows(
             page.append(&group);
         }
     }
+    Some(())
 }
 
 // ── Page population ───────────────────────────────────────────────────────────
@@ -1503,5 +1503,7 @@ fn parent_window(button: &Button) -> Option<gtk4::Window> {
         .and_then(|root| root.downcast::<gtk4::Window>().ok())
 }
 
+#[cfg(test)]
+mod reconcile_tests;
 #[cfg(test)]
 mod tests;
