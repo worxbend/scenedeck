@@ -425,7 +425,7 @@ mod tests {
             action: OperatorAction::OpenSource {
                 target: ActionTarget {
                     name: "Microphone".into(),
-                    uuid: ObsUuid::new("input-1"),
+                    uuid: ObsUuid::parse("input-1"),
                 },
             },
             enabled: true,

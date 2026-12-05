@@ -233,7 +233,7 @@ mod tests {
         fn new() -> Self {
             let target = ActionTarget {
                 name: "Mic".into(),
-                uuid: ObsUuid::new("mic-id"),
+                uuid: ObsUuid::parse("mic-id"),
             };
             Self {
                 start: Instant::now(),
@@ -319,7 +319,7 @@ mod tests {
     fn a_new_reading_or_a_rule_change_is_evaluated_at_once() {
         let mut f = Fixture::new();
         f.feed(0, 0.1, 0.1);
-        f.inputs[0].target.uuid = ObsUuid::new("replacement");
+        f.inputs[0].target.uuid = ObsUuid::parse("replacement");
         let reading = f.start + Duration::from_millis(50);
         f.levels.update_at(
             vec![input_levels_from_mul("Mic".into(), &[[0.1; 3]])],
@@ -459,7 +459,7 @@ mod tests {
             AudioState::Monitoring
         );
         f.inputs[0].target.name = "Mic".into();
-        f.inputs[0].target.uuid = ObsUuid::new("replacement");
+        f.inputs[0].target.uuid = ObsUuid::parse("replacement");
         f.feed(2, 0.0, 0.0);
         assert_eq!(
             f.monitor.states(f.start + Duration::from_secs(2))[0].1,

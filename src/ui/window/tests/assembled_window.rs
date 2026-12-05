@@ -228,7 +228,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
                 vec![crate::domain::diagnostics::health::audio_rule::AudioRule {
                     target: crate::domain::kernel::identity::ActionTarget {
                         name: "Microphone".into(),
-                        uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
+                        uuid: crate::domain::kernel::identity::ObsUuid::parse("input-1"),
                     },
                     enabled: true,
                     silence: true,

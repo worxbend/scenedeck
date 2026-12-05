@@ -105,7 +105,7 @@ pub(crate) struct ObsUuid(String);
 
 impl ObsUuid {
     /// `None` when `value` carries no identity: empty, or the nil UUID.
-    pub(crate) fn new(value: impl Into<String>) -> Option<Self> {
+    pub(crate) fn parse(value: impl Into<String>) -> Option<Self> {
         let value = value.into();
         (!value.is_empty() && value != NIL_UUID).then_some(Self(value))
     }
@@ -115,7 +115,7 @@ impl TryFrom<String> for ObsUuid {
     type Error = &'static str;
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::new(value).ok_or("an OBS uuid must be neither empty nor nil")
+        Self::parse(value).ok_or("an OBS uuid must be neither empty nor nil")
     }
 }
 
@@ -246,7 +246,7 @@ mod tests {
     fn reference(name: &str, uuid: Option<&str>) -> ObsRef<String> {
         ObsRef {
             name: name.into(),
-            uuid: uuid.and_then(ObsUuid::new),
+            uuid: uuid.and_then(ObsUuid::parse),
         }
     }
 
@@ -266,10 +266,10 @@ mod tests {
 
     #[test]
     fn a_uuid_carries_identity_only_when_it_is_neither_empty_nor_nil() {
-        assert_eq!(ObsUuid::new(""), None);
-        assert_eq!(ObsUuid::new(NIL_UUID), None);
+        assert_eq!(ObsUuid::parse(""), None);
+        assert_eq!(ObsUuid::parse(NIL_UUID), None);
         assert_eq!(
-            ObsUuid::new("00000000-0000-0000-0000-000000000001").as_deref(),
+            ObsUuid::parse("00000000-0000-0000-0000-000000000001").as_deref(),
             Some("00000000-0000-0000-0000-000000000001")
         );
     }

@@ -23,14 +23,14 @@ impl Fixture {
         let start = Instant::now();
         let mic = InputRef {
             name: "Mic".into(),
-            uuid: ObsUuid::new("mic-id"),
+            uuid: ObsUuid::parse("mic-id"),
         };
         let mut fixture = Self {
             plan: PreflightPlan {
                 expected_collection: "Show".into(),
                 required_scenes: vec![SceneRef {
                     name: "Camera".into(),
-                    uuid: ObsUuid::new("scene-id"),
+                    uuid: ObsUuid::parse("scene-id"),
                 }],
                 microphone: Some(mic.clone()),
                 manual_items: vec!["Guests ready".into()],
@@ -171,7 +171,7 @@ fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
     fixture.scenes[0].id = "Camera".into();
     fixture.scenes[0].uuid = Some("replacement".into());
     fixture.inputs[0].target.name = "Mic".into();
-    fixture.inputs[0].target.uuid = ObsUuid::new("replacement");
+    fixture.inputs[0].target.uuid = ObsUuid::parse("replacement");
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
     assert_eq!(report.scenes, [CheckStatus::Failed]);
     assert_eq!(report.microphone.present, CheckStatus::Failed);
@@ -180,7 +180,7 @@ fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
 fn a_missing_microphone_fails_presence_but_an_ambiguous_one_stays_unknown() {
     use CheckStatus::{Failed, Unknown};
     let mut missing = Fixture::new();
-    missing.inputs[0].target.uuid = ObsUuid::new("replacement");
+    missing.inputs[0].target.uuid = ObsUuid::parse("replacement");
     let report = missing
         .review()
         .evaluate(&missing.plan, missing.snapshot(), missing.start);

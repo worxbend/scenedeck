@@ -107,7 +107,7 @@ mod tests {
     fn reads_merge_by_identity_but_never_fall_back_to_a_reused_name() {
         let target = ActionTarget {
             name: "Old".into(),
-            uuid: ObsUuid::new("one"),
+            uuid: ObsUuid::parse("one"),
         };
         let mut reads = vec![InputRead {
             target: target.clone(),
@@ -117,7 +117,7 @@ mod tests {
         InputRead {
             target: ActionTarget {
                 name: "Renamed".into(),
-                uuid: ObsUuid::new("one"),
+                uuid: ObsUuid::parse("one"),
             },
             media: false,
             filters: true,
@@ -128,7 +128,7 @@ mod tests {
         let mut inventory = vec![InputIdentity {
             target: ActionTarget {
                 name: "Renamed".into(),
-                uuid: ObsUuid::new("one"),
+                uuid: ObsUuid::parse("one"),
             },
             kind: "media".into(),
         }];
@@ -138,7 +138,7 @@ mod tests {
         );
         inventory[0].target = ActionTarget {
             name: "Old".into(),
-            uuid: ObsUuid::new("two"),
+            uuid: ObsUuid::parse("two"),
         };
         assert!(resolve_input(&inventory, &target).is_none());
         inventory[0].target = target.clone();

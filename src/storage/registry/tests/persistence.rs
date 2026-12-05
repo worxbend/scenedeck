@@ -146,7 +146,7 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
         action: OperatorAction::Scene {
             target: ActionTarget {
                 name: "Camera".into(),
-                uuid: ObsUuid::new("scene-1"),
+                uuid: ObsUuid::parse("scene-1"),
             },
         },
         enabled: true,
@@ -184,7 +184,7 @@ fn audio_expectations_round_trip_locally_and_require_review_after_import() {
         audio_alerts: vec![AudioRule {
             target: ActionTarget {
                 name: "Mic".into(),
-                uuid: ObsUuid::new("mic-one"),
+                uuid: ObsUuid::parse("mic-one"),
             },
             enabled: true,
             silence: true,
@@ -225,7 +225,7 @@ fn live_pins_keep_order_and_identity_locally_but_import_disabled() {
                 action: OperatorAction::SetMuted {
                     target: ActionTarget {
                         name: "Old name".into(),
-                        uuid: ObsUuid::new("mic-1"),
+                        uuid: ObsUuid::parse("mic-1"),
                     },
                     muted: true,
                 },

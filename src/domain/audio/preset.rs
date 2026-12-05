@@ -125,7 +125,7 @@ mod tests {
             let input = PresetInput {
                 target: InputRef {
                     name: "Microphone".into(),
-                    uuid: ObsUuid::new("input-1"),
+                    uuid: ObsUuid::parse("input-1"),
                 },
                 muted: false,
                 gain: PresetGain::try_from(gain).unwrap(),

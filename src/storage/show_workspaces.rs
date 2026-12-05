@@ -329,7 +329,7 @@ mod tests {
             .push(crate::domain::diagnostics::health::audio_rule::AudioRule {
                 target: crate::domain::kernel::identity::ActionTarget {
                     name: "Mic".into(),
-                    uuid: crate::domain::kernel::identity::ObsUuid::new("mic-one"),
+                    uuid: crate::domain::kernel::identity::ObsUuid::parse("mic-one"),
                 },
                 enabled: true,
                 silence: true,

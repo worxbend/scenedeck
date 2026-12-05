@@ -225,7 +225,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 for audio in &state.workspace.audio {
                     let target = ActionTarget {
                         name: audio.id.to_string(),
-                        uuid: audio.uuid.clone().and_then(ObsUuid::new),
+                        uuid: audio.uuid.clone().and_then(ObsUuid::parse),
                     };
                     if resolve_input(inputs, &target).is_some()
                         && !rows

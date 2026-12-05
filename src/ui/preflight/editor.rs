@@ -68,7 +68,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 .iter()
                 .map(|audio| ActionTarget {
                     name: audio.id.to_string(),
-                    uuid: audio.uuid.clone().and_then(ObsUuid::new),
+                    uuid: audio.uuid.clone().and_then(ObsUuid::parse),
                 })
                 .filter(|target| {
                     state
@@ -154,7 +154,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                     .iter()
                     .map(|scene| ActionTarget {
                         name: scene.id.to_string(),
-                        uuid: scene.uuid.clone().and_then(ObsUuid::new),
+                        uuid: scene.uuid.clone().and_then(ObsUuid::parse),
                     })
                     .collect()
             } else {

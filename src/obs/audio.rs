@@ -52,7 +52,7 @@ impl ObsClient {
             .into_iter()
             .map(|input| InputIdentity {
                 target: ActionTarget {
-                    uuid: ObsUuid::new(input.id.uuid.to_string()),
+                    uuid: ObsUuid::parse(input.id.uuid.to_string()),
                     name: input.id.name,
                 },
                 kind: input.kind,

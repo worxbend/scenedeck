@@ -339,7 +339,7 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
         let action = OperatorAction::OpenSource {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: ObsUuid::new("input-1"),
+                uuid: ObsUuid::parse("input-1"),
             },
         };
         nav.state.borrow_mut().registry.action_bindings = vec![ActionBinding {

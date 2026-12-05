@@ -171,7 +171,7 @@ mod tests {
         let input = PresetInput {
             target: ActionTarget {
                 name: "Mic".into(),
-                uuid: ObsUuid::new("one"),
+                uuid: ObsUuid::parse("one"),
             },
             gain: PresetGain::try_from(0.5).unwrap(),
             muted: false,

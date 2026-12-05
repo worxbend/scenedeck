@@ -66,7 +66,7 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
                 .push(InputIdentity {
                     target: ActionTarget {
                         name: "Music <b>literal</b>".into(),
-                        uuid: ObsUuid::new("music"),
+                        uuid: ObsUuid::parse("music"),
                     },
                     kind: "audio".into(),
                 });
@@ -147,7 +147,7 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
                 .as_mut()
                 .unwrap()[0]
                 .target
-                .uuid = ObsUuid::new("replacement");
+                .uuid = ObsUuid::parse("replacement");
         }
         pump(Duration::from_millis(300));
         save(&editor);

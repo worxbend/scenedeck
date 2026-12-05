@@ -67,7 +67,7 @@ pub(super) fn entries(state: &AppState, now: Instant) -> Vec<Entry> {
             OperatorAction::Scene {
                 target: ActionTarget {
                     name: scene.id.to_string(),
-                    uuid: scene.uuid.clone().and_then(ObsUuid::new),
+                    uuid: scene.uuid.clone().and_then(ObsUuid::parse),
                 },
             },
             (state.registry.scenes.get(scene.id.as_str()))

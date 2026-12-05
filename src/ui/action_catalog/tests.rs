@@ -64,7 +64,7 @@ pub(crate) fn connected() -> AppState {
         crate::domain::workspace::operator_input::InputIdentity {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: ObsUuid::new("input-1"),
+                uuid: ObsUuid::parse("input-1"),
             },
             kind: "audio".into(),
         },
@@ -78,7 +78,7 @@ pub(crate) fn connected() -> AppState {
         vec![crate::domain::workspace::operator_input::InputObservation {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: ObsUuid::new("input-1"),
+                uuid: ObsUuid::parse("input-1"),
             },
             media: None,
             filters: Some(Ok(state.workspace.detail.as_ref().unwrap().filters.clone())),
@@ -99,7 +99,7 @@ fn scene() -> OperatorAction {
     OperatorAction::Scene {
         target: ActionTarget {
             name: "Camera <b>One</b>".into(),
-            uuid: ObsUuid::new("scene-1"),
+            uuid: ObsUuid::parse("scene-1"),
         },
     }
 }

@@ -519,7 +519,7 @@ mod tests {
         state.workspace.selected_input = Some("Editor".into());
         let target = ActionTarget {
             name: "Clip".into(),
-            uuid: ObsUuid::new("clip-1"),
+            uuid: ObsUuid::parse("clip-1"),
         };
         let token = state.workspace.inspect_operator_input(target.clone());
         let mut event = completion(&state);

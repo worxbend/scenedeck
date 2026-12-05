@@ -433,7 +433,7 @@ mod tests {
         state.workspace.selected_input = Some("Sources editor".into());
         let target = ActionTarget {
             name: "Clip".into(),
-            uuid: ObsUuid::new("clip-1"),
+            uuid: ObsUuid::parse("clip-1"),
         };
         state.registry.action_bindings.push(ActionBinding {
             action: OperatorAction::SetFilterEnabled {
@@ -458,7 +458,7 @@ mod tests {
                 action: OperatorAction::ToggleFilter {
                     target: ActionTarget {
                         name: "Renamed".into(),
-                        uuid: ObsUuid::new("clip-1"),
+                        uuid: ObsUuid::parse("clip-1"),
                     },
                     filter: "Crop".into(),
                 },

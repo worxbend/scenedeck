@@ -198,11 +198,11 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
                 expected_collection: "Missing collection".into(),
                 required_scenes: vec![ActionTarget {
                     name: "Missing <b>scene</b>".into(),
-                    uuid: ObsUuid::new("absent"),
+                    uuid: ObsUuid::parse("absent"),
                 }],
                 microphone: Some(ActionTarget {
                     name: "Missing microphone".into(),
-                    uuid: ObsUuid::new("absent-mic"),
+                    uuid: ObsUuid::parse("absent-mic"),
                 }),
                 ..Default::default()
             },

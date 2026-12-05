@@ -85,7 +85,7 @@ impl Show {
 fn microphone() -> ActionTarget {
     ActionTarget {
         name: "Microphone".into(),
-        uuid: ObsUuid::new("input-1"),
+        uuid: ObsUuid::parse("input-1"),
     }
 }
 
@@ -101,7 +101,7 @@ fn scene() -> OperatorAction {
     OperatorAction::Scene {
         target: ActionTarget {
             name: CAMERA.into(),
-            uuid: ObsUuid::new("scene-1"),
+            uuid: ObsUuid::parse("scene-1"),
         },
     }
 }
@@ -225,7 +225,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
         "repeated uses of one input are one target"
     );
     let mut conflicting = show.inputs[0].clone();
-    conflicting.target.uuid = ObsUuid::new("different");
+    conflicting.target.uuid = ObsUuid::parse("different");
     show.inputs.push(conflicting);
     assert!(
         open.resolve(&show.context()).is_none(),
@@ -233,7 +233,7 @@ fn source_intents_never_invert_or_target_a_replacement() {
     );
 
     let mut replaced = Show::new();
-    replaced.inputs[0].target.uuid = ObsUuid::new("replacement");
+    replaced.inputs[0].target.uuid = ObsUuid::parse("replacement");
     assert!(open.resolve(&replaced.context()).is_none());
 }
 
@@ -309,7 +309,7 @@ fn replay_and_source_controls_require_current_observations() {
 
     let target = ActionTarget {
         name: "Old".into(),
-        uuid: ObsUuid::new("id"),
+        uuid: ObsUuid::parse("id"),
     };
     assert!(target.matches("Renamed", Some("id")));
     assert!(!target.matches("Old", None));
@@ -442,7 +442,7 @@ fn observations_report_state_instead_of_requested_values() {
         assert_eq!(muted.observe(&unready), None);
     }
     let mut replaced = Show::new();
-    replaced.inputs[0].target.uuid = ObsUuid::new("replacement");
+    replaced.inputs[0].target.uuid = ObsUuid::parse("replacement");
     assert_eq!(observe(&muted, &replaced), None);
 }
 

@@ -518,7 +518,7 @@ mod tests {
         OperatorAction::SetMuted {
             target: ActionTarget {
                 name: "Microphone".into(),
-                uuid: ObsUuid::new("input-1"),
+                uuid: ObsUuid::parse("input-1"),
             },
             muted: true,
         }
@@ -737,7 +737,7 @@ mod tests {
                 action: OperatorAction::ToggleMuted {
                     target: ActionTarget {
                         name: "Microphone".into(),
-                        uuid: ObsUuid::new("input-1"),
+                        uuid: ObsUuid::parse("input-1"),
                     },
                 },
                 enabled: true,
