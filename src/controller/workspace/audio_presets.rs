@@ -2,7 +2,13 @@
 use super::*;
 use crate::{
     controller::lifecycle::OperationKind,
-    domain::{audio::preset::*, revision::Generation, workspace::operator_input::resolve_input},
+    domain::{
+        audio::preset::{
+            PlannedInput, PresetInput, PresetOutcome, PresetPhase, PresetPlan, PresetProperty,
+        },
+        revision::Generation,
+        workspace::operator_input::resolve_input,
+    },
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -16,13 +22,13 @@ impl WorkspaceController {
             .preset_task
             .as_ref()
             .is_some_and(|task| !task.is_finished());
-        let admitted = plan.valid(Instant::now()) && !busy;
+        let admitted = plan.holds(Instant::now()) && !busy;
         let client = crate::infra::sync::lock_or_recover(self.slot.as_ref()).clone();
         let Some(client) = client.filter(|_| admitted) else {
-            self.publish_preset_rejection(plan.epoch, plan.id);
+            self.publish_preset_rejection(plan.epoch(), plan.id());
             return;
         };
-        let (epoch, run) = (plan.epoch, plan.id);
+        let (epoch, run) = (plan.epoch(), plan.id());
         let tx = self.tx.scoped(&self.scope);
         let cancellation = self.preset_cancellation.clone();
         let ticket = cancellation.load(Ordering::Acquire);
@@ -30,7 +36,7 @@ impl WorkspaceController {
         // Spawning is the only scope-activity check, so a scope that retires
         // after the client was read still answers the run.
         self.preset_task = self.scope.spawn_reserved(&self.runtime, async move {
-            for (index, input) in plan.inputs.iter().enumerate() {
+            for (index, input) in plan.inputs().iter().enumerate() {
                 let topology = scope.graph_revision();
                 let valid = || {
                     cancellation.load(Ordering::Acquire) == ticket
@@ -43,7 +49,7 @@ impl WorkspaceController {
                     outcome.phase = PresetPhase::Cancelled;
                 } else if input.before.is_none() {
                     outcome.phase = PresetPhase::Missing;
-                } else if !plan.valid(Instant::now()) {
+                } else if !plan.holds(Instant::now()) {
                     outcome.phase = PresetPhase::Changed;
                 } else {
                     outcome.phase = PresetPhase::Running;
@@ -90,8 +96,8 @@ async fn publish(
     outcome: &PresetOutcome,
 ) -> Result<(), ()> {
     tx.send(AppEvent::PresetProgress {
-        epoch: plan.epoch,
-        run: plan.id,
+        epoch: plan.epoch(),
+        run: plan.id(),
         index,
         outcome: outcome.clone(),
     })
@@ -107,7 +113,7 @@ async fn apply_input(
     valid: &(impl Fn() -> bool + Sync),
     outcome: &mut PresetOutcome,
 ) -> Result<(), String> {
-    bounded_workspace_read(client, validate_scope(client, &plan.scope)).await?;
+    bounded_workspace_read(client, validate_scope(client, plan.scope())).await?;
     if !valid() {
         outcome.phase = PresetPhase::Cancelled;
         return Ok(());
@@ -130,8 +136,8 @@ async fn apply_input(
         return Ok(());
     };
     outcome.observed = Some(observed.clone());
-    bounded_workspace_read(client, validate_scope(client, &plan.scope)).await?;
-    if !plan.valid(Instant::now()) {
+    bounded_workspace_read(client, validate_scope(client, plan.scope())).await?;
+    if !plan.holds(Instant::now()) {
         outcome.phase = PresetPhase::Changed;
         return Ok(());
     }
@@ -166,7 +172,7 @@ async fn apply_input(
         if !changed {
             continue;
         }
-        bounded_workspace_read(client, validate_scope(client, &plan.scope)).await?;
+        bounded_workspace_read(client, validate_scope(client, plan.scope())).await?;
         if !valid() {
             outcome.phase = PresetPhase::Cancelled;
             return Ok(());
@@ -174,8 +180,8 @@ async fn apply_input(
         let evidence = tx
             .operation(
                 OperationKind::AudioPreset {
-                    epoch: plan.epoch,
-                    run: plan.id,
+                    epoch: plan.epoch(),
+                    run: plan.id(),
                     index,
                     property,
                     input: identity.target.clone(),
@@ -231,7 +237,7 @@ async fn apply_input(
             return Ok(());
         };
         outcome.observed = Some(readback.clone());
-        bounded_workspace_read(client, validate_scope(client, &plan.scope)).await?;
+        bounded_workspace_read(client, validate_scope(client, plan.scope())).await?;
         if !valid() {
             outcome.phase = PresetPhase::Unconfirmed;
             return Ok(());

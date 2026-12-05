@@ -255,7 +255,8 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
             state
                 .registry
                 .audio_presets
-                .insert("Interview".into(), AudioPreset::try_new(inputs).unwrap());
+                .save("Interview", AudioPreset::try_new(inputs).unwrap(), None)
+                .unwrap();
         }
         let parent = adw::Window::new();
         parent.present();
@@ -273,16 +274,23 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
         );
         click(&editor, "preset-review");
         click(&editor, "preset-apply");
-        let plan = nav.state.borrow().preset_run.as_ref().unwrap().plan.clone();
+        let plan = nav
+            .state
+            .borrow()
+            .preset_run
+            .as_ref()
+            .unwrap()
+            .plan()
+            .clone();
         click(&editor, "preset-apply");
         assert_eq!(
-            nav.state.borrow().preset_run.as_ref().unwrap().plan.id,
-            plan.id
+            nav.state.borrow().preset_run.as_ref().unwrap().plan().id(),
+            plan.id()
         );
         editor.close();
         nav.state.borrow_mut().preset_progress(
-            plan.epoch,
-            plan.id,
+            plan.epoch(),
+            plan.id(),
             0,
             crate::domain::audio::preset::PresetOutcome {
                 phase: crate::domain::audio::preset::PresetPhase::Unconfirmed,

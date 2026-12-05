@@ -231,9 +231,12 @@ Application data types that do not depend on GTK or OBS crate types.
   modes, the persisted `MixerPreference` (mode, scene selection, grouping),
   the session-only `MixerSession` (search text, fader locks), and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
-  named input snapshots; `AudioPreset::try_new` is the only way to build one,
-  and loading a file goes through it. `audio/preset/run.rs` a reviewed preset
-  run; `PresetPlan::is_fresh(now)` takes the clock reading from its caller.
+  named input snapshots; `AudioPreset::try_new` is the only way to build one.
+  `audio/preset/library.rs`: `PresetLibrary` admits a preset name (exact, at
+  most 80 characters) and the 64-preset cap on save, rename, delete and load.
+  `audio/preset/run.rs`: `PresetPlan::review` parses a plan against the
+  observed inputs; `PresetPlan::is_fresh(now)` takes the clock from its caller;
+  `PresetRun` changes a step only through its transitions.
   `audio/settings.rs`: an input's advanced audio settings, its
   `AudioMonitoring` mode, and the range-checked values a control carries for
   them: `AudioSyncOffset`, `AudioBalance` and `AudioTracks`.

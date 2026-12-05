@@ -4,10 +4,17 @@ use crate::domain::audio::gain::PRESET_RANGE;
 use crate::domain::kernel::identity::{targets_distinct, InputRef};
 use crate::domain::kernel::label::LabelPolicy;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
+mod library;
 mod run;
-pub(crate) use run::*;
+
+pub(crate) use library::{PresetLibrary, PresetLibraryError};
+#[cfg(test)]
+pub(crate) use run::PRESET_REVIEW_WINDOW;
+pub(crate) use run::{
+    matching_input, PlannedInput, PresetOutcome, PresetPhase, PresetPlan, PresetProperty,
+    PresetRun, ReviewedPlan, StepNote,
+};
 
 pub(crate) const PRESET_LIMIT: usize = 64;
 pub(crate) const INPUT_LIMIT: usize = 64;
@@ -92,20 +99,6 @@ fn valid_targets(targets: &[&InputRef]) -> bool {
         && targets_distinct(targets)
 }
 
-pub(crate) fn deserialize_presets<'de, D>(
-    deserializer: D,
-) -> Result<BTreeMap<String, AudioPreset>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let presets = BTreeMap::<String, AudioPreset>::deserialize(deserializer)?;
-    if presets.len() > PRESET_LIMIT || presets.keys().any(|name| NAME_POLICY.admit(name).is_none())
-    {
-        return Err(serde::de::Error::custom(INVALID_PRESETS));
-    }
-    Ok(presets)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,7 +124,7 @@ mod tests {
                 gain: PresetGain::try_from(gain).unwrap(),
             };
             let preset = AudioPreset::try_new(vec![input]).unwrap();
-            registry.audio_presets.insert(name.into(), preset);
+            registry.audio_presets.save(name, preset, None).unwrap();
         }
         let loaded: SceneRegistry =
             serde_json::from_str(&serde_json::to_string(&registry).unwrap()).unwrap();

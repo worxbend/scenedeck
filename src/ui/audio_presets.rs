@@ -5,7 +5,6 @@ use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, CheckButton, Label, Orientation};
 use std::{
     cell::{Cell, RefCell},
-    collections::BTreeMap,
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -14,8 +13,8 @@ use crate::{
     controller::state::AppState,
     domain::{
         audio::preset::{
-            AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun, NAME_POLICY,
-            PRESET_LIMIT,
+            matching_input, AudioPreset, PlannedInput, PresetGain, PresetInput, PresetLibrary,
+            PresetLibraryError, PresetPlan, PresetRun, NAME_POLICY,
         },
         connection::capabilities::ObsCapability,
         kernel::identity::ActionTarget,
@@ -66,11 +65,16 @@ fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
 }
 
 fn resolve<'a>(inputs: &'a [PresetInput], target: &ActionTarget) -> Option<&'a PresetInput> {
-    let mut matches = inputs
-        .iter()
-        .filter(|input| target.matches(&input.target.name, input.target.uuid.as_deref()));
-    let input = matches.next()?;
-    matches.next().is_none().then_some(input)
+    matching_input(inputs, target)
+}
+fn preset_run_heading(run: &PresetRun) -> String {
+    let plan = run.plan();
+    format!(
+        "{} · {}\n{}",
+        plan.name(),
+        plan.scope().collection,
+        plan.scope().endpoint
+    )
 }
 fn value(input: &PresetInput) -> String {
     let mute = if input.muted {
@@ -95,7 +99,7 @@ struct Row {
 struct Editor {
     nav: NavigationContext,
     window: glib::WeakRef<adw::Window>,
-    baseline: RefCell<BTreeMap<String, AudioPreset>>,
+    baseline: RefCell<PresetLibrary>,
     selected: RefCell<Option<String>>,
     invalid: Cell<bool>,
     picker: GtkBox,
@@ -129,14 +133,7 @@ fn capable(state: &AppState) -> bool {
     state.capabilities.contains_all(&PRESET_CAPABILITIES)
 }
 fn review_matches(plan: &PresetPlan, inputs: &[PresetInput]) -> bool {
-    plan.valid(Instant::now())
-        && plan.inputs.iter().all(
-            |row| match (&row.before, resolve(inputs, &row.desired.target)) {
-                (None, None) => true,
-                (Some(before), Some(now)) => before.same_values(now),
-                _ => false,
-            },
-        )
+    plan.review(inputs).is_some() && plan.is_fresh(Instant::now())
 }
 
 impl Editor {
@@ -205,7 +202,7 @@ impl Editor {
             self.picker.append(&select);
         }
     }
-    fn replace(self: &Rc<Self>, next: BTreeMap<String, AudioPreset>, selected: Option<String>) {
+    fn replace(self: &Rc<Self>, next: PresetLibrary, selected: Option<String>) {
         if super::persist::persist_registry(&self.nav, "audio presets", |registry| {
             if registry.audio_presets == next {
                 return false;
@@ -232,18 +229,17 @@ impl Editor {
             .filter(|row| row.selected.is_active())
             .map(|row| resolve(inputs.as_deref()?, &row.target).cloned())
             .collect();
-        let preset = selected.and_then(|inputs| AudioPreset::try_new(inputs).ok());
-        let admitted = preset.filter(|_| {
-            NAME_POLICY.admit(&name).is_some()
-                && (!next.contains_key(&name) || self.selected.borrow().as_ref() == Some(&name))
-                && (next.contains_key(&name) || next.len() < PRESET_LIMIT)
-        });
-        let Some(preset) = admitted else {
+        let Some(preset) = selected.and_then(|inputs| AudioPreset::try_new(inputs).ok()) else {
             self.invalid.set(true);
             self.render();
             return;
         };
-        next.insert(name.clone(), preset);
+        let selected = self.selected.borrow().clone();
+        if next.save(&name, preset, selected.as_deref()).is_err() {
+            self.invalid.set(true);
+            self.render();
+            return;
+        }
         self.invalid.set(false);
         self.replace(next, Some(name));
     }
@@ -256,16 +252,14 @@ impl Editor {
         };
         let name = self.name.text().trim().to_string();
         let mut next = self.baseline.borrow().clone();
-        if NAME_POLICY.admit(&name).is_none() || next.contains_key(&name) {
-            self.invalid.set(true);
-            self.render();
-            return;
+        match next.rename(&old, &name) {
+            Ok(()) => self.replace(next, Some(name)),
+            Err(PresetLibraryError::Missing) => {}
+            Err(_) => {
+                self.invalid.set(true);
+                self.render();
+            }
         }
-        let Some(preset) = next.remove(&old) else {
-            return;
-        };
-        next.insert(name.clone(), preset);
-        self.replace(next, Some(name));
     }
     fn delete(self: &Rc<Self>) {
         if !self.current() {
@@ -275,7 +269,9 @@ impl Editor {
             return;
         };
         let mut next = self.baseline.borrow().clone();
-        next.remove(&name);
+        if next.delete(&name).is_err() {
+            return;
+        }
         self.replace(next, None);
     }
     fn render(&self) {
@@ -302,7 +298,7 @@ impl Editor {
                     inputs
                         .as_deref()
                         .is_some_and(|inputs| review_matches(plan, inputs))
-                        && plan.inputs.iter().any(|row| row.before.is_some())
+                        && plan.inputs().iter().any(|row| row.before.is_some())
                 }),
         );
         self.cancel.set_sensitive(active && self.nav.is_current());
@@ -330,10 +326,10 @@ impl Editor {
                 .as_ref()
                 .map(|run| {
                     let rows = run
-                        .plan
-                        .inputs
+                        .plan()
+                        .inputs()
                         .iter()
-                        .zip(&run.outcomes)
+                        .zip(run.outcomes())
                         .map(|(input, outcome)| {
                             format!(
                                 "{}: {}",
@@ -343,10 +339,7 @@ impl Editor {
                         })
                         .collect::<Vec<_>>()
                         .join("\n\n");
-                    format!(
-                        "{} · {}\n{}\n{rows}",
-                        run.plan.name, run.plan.scope.collection, run.plan.scope.endpoint
-                    )
+                    format!("{}\n{rows}", preset_run_heading(run))
                 })
                 .unwrap_or_default(),
         );
@@ -402,7 +395,7 @@ impl Editor {
                         .iter()
                         .map(|saved| {
                             let reviewed = self.review.borrow().as_ref().and_then(|plan| {
-                                plan.inputs
+                                plan.inputs()
                                     .iter()
                                     .find(|row| {
                                         row.desired.target.matches(
@@ -481,13 +474,13 @@ impl Editor {
         let Some(inputs) = snapshot(&state) else {
             return;
         };
-        let plan = PresetPlan {
-            id: Generation::default(),
-            epoch: state.workspace.epoch,
-            scope: state.workflow_scope().clone(),
+        let plan = PresetPlan::draft(
+            Generation::default(),
+            state.workspace.epoch,
             name,
-            reviewed: Instant::now(),
-            inputs: preset
+            state.workflow_scope().clone(),
+            Instant::now(),
+            preset
                 .inputs()
                 .iter()
                 .map(|desired| PlannedInput {
@@ -495,7 +488,7 @@ impl Editor {
                     desired: desired.clone(),
                 })
                 .collect(),
-        };
+        );
         drop(state);
         *self.review.borrow_mut() = Some(plan);
         self.render();
@@ -508,7 +501,7 @@ impl Editor {
             return;
         };
         if !snapshot(&self.nav.state.borrow()).is_some_and(|inputs| review_matches(&plan, &inputs))
-            || !plan.inputs.iter().any(|row| row.before.is_some())
+            || !plan.inputs().iter().any(|row| row.before.is_some())
         {
             return;
         }
@@ -521,7 +514,7 @@ impl Editor {
             self.review.borrow_mut().take();
             self.nav
                 .dispatch(crate::controller::command::AppCommand::ApplyAudioPreset(
-                    plan,
+                    plan.into(),
                 ));
         }
         self.render();

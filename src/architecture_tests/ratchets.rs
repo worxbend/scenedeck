@@ -90,7 +90,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("storage/report_export.rs::csv", 117),
     ("ui/action_shortcuts.rs::editor", 173),
     ("ui/action_shortcuts.rs::show", 196),
-    ("ui/audio_presets.rs::Editor::render", 186),
+    ("ui/audio_presets.rs::Editor::render", 183),
     ("ui/audio_presets.rs::show", 188),
     ("ui/bookmarks.rs::show", 213),
     ("ui/command_palette.rs::build", 254),

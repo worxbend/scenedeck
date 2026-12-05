@@ -80,13 +80,15 @@ pub struct SceneRegistry {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) audio_alerts: Vec<crate::domain::diagnostics::health::audio_rule::AudioRule>,
     /// Named gain/mute snapshots belonging only to this connection/collection.
+    ///
+    /// [`PresetLibrary`](crate::domain::audio::preset::PresetLibrary) admits
+    /// the name and the cap on load and on every edit, and the JSON object
+    /// stays a map of name to preset.
     #[serde(
         default,
-        deserialize_with = "crate::domain::audio::preset::deserialize_presets",
-        skip_serializing_if = "std::collections::BTreeMap::is_empty"
+        skip_serializing_if = "crate::domain::audio::preset::PresetLibrary::is_empty"
     )]
-    pub(crate) audio_presets:
-        std::collections::BTreeMap<String, crate::domain::audio::preset::AudioPreset>,
+    pub(crate) audio_presets: crate::domain::audio::preset::PresetLibrary,
     /// Per-audio-input metadata keyed by OBS input name.
     ///
     /// Audio inputs have no roles or ordering, only presentation, so they get

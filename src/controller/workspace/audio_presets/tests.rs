@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::audio::preset::{PresetGain, INPUT_LIMIT};
 use crate::domain::kernel::identity::ActionTarget;
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::test_support::revision::generation;
@@ -49,20 +50,20 @@ fn initial() -> Vec<(&'static str, Reply)> {
     script
 }
 fn plan(client: &ObsClient) -> PresetPlan {
-    PresetPlan {
-        id: generation(1),
-        epoch: generation(2),
-        name: "Interview".into(),
-        scope: ProductionScope {
+    PresetPlan::draft(
+        generation(1),
+        generation(2),
+        "Interview",
+        ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Show".into(),
         },
-        reviewed: Instant::now(),
-        inputs: vec![PlannedInput {
+        Instant::now(),
+        vec![PlannedInput {
             desired: setting(false, 2.0),
             before: Some(setting(true, 1.0)),
         }],
-    }
+    )
 }
 async fn run(
     script: Vec<(&'static str, Reply)>,
@@ -111,7 +112,7 @@ async fn preset_gain_is_read_back_before_unmute_and_missing_inputs_are_reported(
         let mut missing = setting(false, 0.5);
         missing.target.name = "Missing".into();
         missing.target.uuid = ObsUuid::parse("00000000-0000-0000-0000-000000000002");
-        plan.inputs.push(PlannedInput {
+        plan.inputs_mut().push(PlannedInput {
             desired: missing,
             before: None,
         });
@@ -171,7 +172,7 @@ async fn preset_failure_changed_values_and_reused_names_never_unmute() {
         .iter()
         .all(|request| request["d"]["requestType"] != "SetInputMute"));
     let (outcomes, requests) = run(initial(), |plan| {
-        plan.inputs[0].before.as_mut().unwrap().muted = false
+        plan.inputs_mut()[0].before.as_mut().unwrap().muted = false
     })
     .await;
     assert_eq!(outcomes.last().unwrap().phase, PresetPhase::Changed);
@@ -216,7 +217,7 @@ async fn a_failed_input_does_not_hide_another_inputs_confirmed_result() {
             muted: true,
             ..before.clone()
         };
-        plan.inputs.push(PlannedInput {
+        plan.inputs_mut().push(PlannedInput {
             desired,
             before: Some(before),
         });
@@ -376,11 +377,11 @@ async fn readback_timeout_keeps_gain_ack_and_cancels_unsent_inputs_without_repla
         Arc::new(Mutex::new(Some(mock.client.clone()))),
     );
     let mut plan = plan(&mock.client);
-    let mut next = plan.inputs[0].clone();
+    let mut next = plan.inputs()[0].clone();
     next.desired.target.name = "Next".into();
     next.desired.target.uuid = ObsUuid::parse("00000000-0000-0000-0000-000000000002");
     next.before.as_mut().unwrap().target = next.desired.target.clone();
-    plan.inputs.push(next);
+    plan.inputs_mut().push(next);
     controller.preset(plan);
     tokio::time::timeout(std::time::Duration::from_secs(3), mock.started)
         .await
@@ -446,7 +447,7 @@ async fn all_64_selected_inputs_receive_results_without_the_single_input_task_li
             before: Some(input),
         });
     }
-    let (outcomes, requests) = run(script, |plan| plan.inputs = inputs).await;
+    let (outcomes, requests) = run(script, |plan| *plan.inputs_mut() = inputs).await;
     assert_eq!(
         outcomes
             .iter()

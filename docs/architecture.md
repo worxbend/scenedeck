@@ -839,8 +839,14 @@ save/replace reuses ordered registry persistence and same-value retries. Window
 callbacks hold weak editor references; the bounded refresh source releases state
 when the window closes.
 
-`domain::audio::preset::run` separates immutable reviewed intent from per-input
-results. The UI admits one fresh review through NavigationContext/AppCommand;
+`domain::audio::preset::run` separates a reviewed plan from per-input results.
+`PresetPlan::review` is the one parse against the inputs the operator saw.
+Dispatch still checks the plan's shape and review window, and the worker
+compares each input with what OBS reports before it writes. `PresetRun` opens,
+records, fails and finishes a step, and folds a terminal acknowledgement.
+The controller logs those notes and does not write the run. `PresetLibrary`
+admits each saved name exactly, at most 80 characters, and refuses a 65th
+preset. The UI admits one fresh review through NavigationContext/AppCommand;
 `controller::workspace::audio_presets` owns one sequential session-scoped worker.
 It resolves current identities and checks previewed values before writing; gains
 compare with `LinearGain::matches_at_obs_precision`, because OBS keeps gain at

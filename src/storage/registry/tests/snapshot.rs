@@ -105,7 +105,7 @@ fn collection_serde_names() -> Vec<String> {
 }
 
 fn is_collection(ty: &syn::Type) -> bool {
-    // shortcut: direct Vec/HashMap/BTreeMap fields only, upgrade when a collection is a type alias
+    // shortcut: direct Vec/HashMap/BTreeMap plus PresetLibrary, upgrade when another named collection appears
     let syn::Type::Path(path) = ty else {
         return false;
     };
@@ -115,7 +115,7 @@ fn is_collection(ty: &syn::Type) -> bool {
             .last()
             .map(|segment| segment.ident.to_string())
             .as_deref(),
-        Some("Vec" | "HashMap" | "BTreeMap")
+        Some("Vec" | "HashMap" | "BTreeMap" | "PresetLibrary")
     )
 }
 
