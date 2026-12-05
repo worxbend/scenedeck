@@ -4,8 +4,8 @@ use super::{
     activity::ActivityRecord,
     bookmark::Bookmark,
     redaction::{Matching, Scrubber, REDACTED},
-    stats::{ObsStats, StreamHealth},
 };
+use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::outputs::{output::OutputKind, output_result::OutputResult};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;

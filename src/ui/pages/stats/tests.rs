@@ -93,8 +93,8 @@ fn native_popout_application_removal_releases_refresh_subscription() {
     });
 }
 
-fn stats_sample(configured_fps: Option<f64>) -> crate::domain::reporting::stats::ObsStats {
-    crate::domain::reporting::stats::ObsStats {
+fn stats_sample(configured_fps: Option<f64>) -> crate::domain::diagnostics::observation::ObsStats {
+    crate::domain::diagnostics::observation::ObsStats {
         configured_fps,
         active_fps: 120.0,
         disk_space_mb: None,
@@ -141,7 +141,7 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
             .tooltip_text()
             .unwrap()
             .contains(&fl!(LANGUAGE_LOADER, "output-state-unknown"))));
-        let stream = crate::domain::reporting::stats::StreamHealth {
+        let stream = crate::domain::diagnostics::observation::StreamHealth {
             active: true,
             reconnecting: false,
             congestion: 0.8,
@@ -190,7 +190,7 @@ fn native_stats_fixture_exposes_congestion_and_configured_fps_health() {
             2_000,
             stats_sample(None),
             None,
-            Some(crate::domain::reporting::stats::StreamHealth {
+            Some(crate::domain::diagnostics::observation::StreamHealth {
                 congestion: 0.1,
                 ..stream
             }),

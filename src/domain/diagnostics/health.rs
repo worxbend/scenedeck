@@ -6,11 +6,9 @@ pub(crate) mod stats_alerts;
 mod sustained;
 
 use crate::domain::{
+    diagnostics::observation::{ObsStats, StreamHealth},
     outputs::output::{OutputKind, OutputStatus},
-    reporting::{
-        session_report::{HealthAlertKind, HealthPhase},
-        stats::{ObsStats, StreamHealth},
-    },
+    reporting::session_report::{HealthAlertKind, HealthPhase},
 };
 use audio_alerts::AudioAlerts;
 use output_alerts::OutputAlerts;

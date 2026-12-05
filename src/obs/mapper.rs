@@ -13,10 +13,10 @@ use crate::domain::audio::gain::LinearGain;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
 use crate::domain::connection::id::ConnectionId;
 use crate::domain::connection::server_info::ConnectionInfo;
+use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::InputName;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
-use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::domain::workspace::source::MediaState;
 use crate::obs::event::ObsEvent;
 

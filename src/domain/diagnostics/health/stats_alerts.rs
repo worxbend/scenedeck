@@ -4,14 +4,14 @@ use super::{
     Alert, AlertKind,
 };
 use crate::domain::{
+    diagnostics::observation::{ObsStats, StreamHealth},
     kernel::observation::fresh_within,
     outputs::output::OutputKind,
-    reporting::stats::{ObsStats, StreamHealth},
 };
 use std::{collections::BTreeMap, time::Instant};
 
 /// Share of frames skipped between two samples that raises an alert. The
-/// Stats page judges the cumulative share instead (`reporting::stats::severity`).
+/// Stats page judges the cumulative share instead (`diagnostics::stats_severity`).
 const SKIPPED_RATIO: f64 = 0.01;
 const LOW_DISK_MIB: f64 = 1024.0;
 

@@ -12,8 +12,8 @@ use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::connection::obs_lists::ObsNamedList;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
-use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::infra::clock::Now;
 
 use crate::controller::test_support::output;

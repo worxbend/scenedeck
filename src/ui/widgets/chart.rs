@@ -11,7 +11,7 @@ use std::{
     rc::Rc,
 };
 
-use crate::domain::reporting::stats::severity::HealthSeverity;
+use crate::domain::diagnostics::stats_severity::HealthSeverity;
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
@@ -550,7 +550,7 @@ pub(crate) fn clamp_fraction(value: f64, max: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::reporting::stats::severity::congestion_severity;
+    use crate::domain::diagnostics::stats_severity::congestion_severity;
 
     #[test]
     #[ignore = "requires a native GTK display"]

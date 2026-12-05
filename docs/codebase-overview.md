@@ -266,6 +266,10 @@ Application data types that do not depend on GTK or OBS crate types.
 - `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
   the Doctor diagnostic model and `diagnostics/doctor.rs` the Doctor rules,
   which return unlocalized findings in a stable order;
+  `diagnostics/observation.rs` holds `ObsStats` and `StreamHealth`, the OBS
+  performance statistics and stream health the session poll reads;
+  `diagnostics/stats_severity.rs` judges one reading as a `HealthSeverity`
+  against the Stats page thresholds;
   `diagnostics/health.rs` turns recent OBS observations into sustained alerts: `health/sustained.rs` is one
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
   rendering, encoding, network and disk conditions (`stats_alerts/tests.rs`,
@@ -320,11 +324,8 @@ Application data types that do not depend on GTK or OBS crate types.
   recording time; `reporting/session_report.rs` bounded session reports and
   their redacted export copies; `reporting/redaction.rs` the `Scrubber` that
   writes `[redacted]` over identifiers quoted in free text, anywhere or as
-  whole tokens only; and `reporting/stats.rs` OBS performance statistics,
-  stream health, and the
-  bounded `StatsHistory` ring buffer backing the Stats page charts;
-  `reporting/stats/severity.rs` judges one reading as a `HealthSeverity`
-  against the Stats page thresholds.
+  whole tokens only; and `reporting/stats.rs` the bounded `StatsHistory`
+  ring buffer of recent statistics polls backing the Stats page charts.
 - `revision.rs`: the two fence counters.
   [ADR 0002](adr/0002-observation-fences-and-counters.md) gives the policy.
   `Generation` is the equality fence behind AppState's workspace epoch and

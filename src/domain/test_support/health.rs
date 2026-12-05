@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use crate::domain::diagnostics::health::{
     stats_alerts::StatsObservation, AlertKind, HealthMonitor,
 };
-use crate::domain::reporting::stats::{ObsStats, StreamHealth};
+use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 
 /// Healthy statistics: nothing skipped, plenty of disk.
 pub(crate) fn stats() -> ObsStats {

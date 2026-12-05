@@ -1,11 +1,11 @@
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::meter::InputLevels;
 use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
+use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::program::scene::SceneInventory;
-use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::infra::error::AppError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

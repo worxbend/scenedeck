@@ -147,7 +147,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             },
             Now::fixture(0),
         );
-        let sample = crate::domain::reporting::stats::ObsStats {
+        let sample = crate::domain::diagnostics::observation::ObsStats {
             disk_space_mb: Some(1024.0),
             cpu_usage_percent: 41.0,
             memory_usage_mb: 512.0,
@@ -167,7 +167,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
                     revision: 1,
                     event: Box::new(AppEvent::StatsUpdated {
                         observed_at: std::time::Instant::now(),
-                        stats: crate::domain::reporting::stats::ObsStats {
+                        stats: crate::domain::diagnostics::observation::ObsStats {
                             cpu_usage_percent: cpu,
                             ..sample
                         },

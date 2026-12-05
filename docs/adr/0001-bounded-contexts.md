@@ -58,8 +58,8 @@ Each step lands behind shims, and the build stays green between steps.
 | Audio | core | Inputs, gain and dB, meters, mixer selection, audio presets and runs, audio settings |
 | Session | supporting | OBS connection lifecycle, endpoint, connection profiles, credentials, server info and capabilities, session generation, retirement |
 | Show curation | supporting | Per-show-workspace curation: scene roles, order, accent, icons, retained scenes, decks, filters; the show-workspace store |
-| Diagnostics | supporting | Doctor findings, health alerts, preflight checks, stats health severity |
-| Reporting | supporting | Activity log, session reports, report history, bookmarks, CSV export |
+| Diagnostics | supporting | Doctor findings, OBS statistics and stream health, health alerts, preflight checks, stats health severity |
+| Reporting | supporting | Activity log, session reports, report history, statistics history, bookmarks, CSV export |
 | Appearance | generic | Theme mode and id, density, language, motion, custom CSS preference |
 
 The core contexts are what the operator drives during a show, so operator
@@ -107,11 +107,12 @@ The domain imports below come from the `crate::domain::` paths under
 | `workspace` | `kernel`, `program`, `outputs`, `audio` | `workspace/request.rs` carries `OutputStatus` |
 | `control` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `connection` | `ControlAction` wraps each context's command; `control/resolution.rs` resolves operator actions into `ControlAction` |
 | `curation` | `kernel`, `program` | |
-| `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts read `ObsStats`, `StreamHealth` and the alert kinds from `reporting` |
-| `reporting` | `kernel`, `outputs` | |
+| `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts convert their kinds to the report kinds in `reporting` |
+| `reporting` | `kernel`, `outputs`, `diagnostics` | Session reports and the statistics history carry `ObsStats` and `StreamHealth` |
 | `appearance` | `kernel` | |
 
-No pair imports each other.
+Only `diagnostics` and `reporting` import each other, through the alert-kind
+conversions in `diagnostics/health.rs`.
 
 ### Target relationships
 

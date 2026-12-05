@@ -474,7 +474,7 @@ The Stats page lives in `src/ui/pages/stats.rs` and draws from
 widgets are built once and refreshed in place; the cairo chart and gauge
 renderers live in `src/ui/widgets/chart.rs` and read their values through a
 closure at draw time, so a new sample only needs a `queue_draw`. The
-thresholds that colour a reading live in `domain::reporting::stats::severity`
+thresholds that colour a reading live in `domain::diagnostics::stats_severity`
 as `HealthSeverity`; the chart widget only maps it to a label and an accent.
 Its dropped-frame gauge judges the cumulative ratio, while the health alerts
 judge the share skipped between two samples, so the two may briefly disagree.

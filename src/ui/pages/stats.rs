@@ -22,7 +22,7 @@ use gtk4::{
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::AppState;
-use crate::domain::reporting::stats::severity::{
+use crate::domain::diagnostics::stats_severity::{
     congestion_severity, dropped_severity, fps_severity, frame_budget_ms, frame_time_severity,
     output_skipped_severity, render_skipped_severity, HealthSeverity, DROPPED_CRITICAL_RATIO,
 };
