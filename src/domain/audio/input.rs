@@ -3,7 +3,7 @@
 use crate::domain::kernel::identity::{InputName, ObsIdentified, SceneName};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum AudioSourceScope {
+pub(crate) enum AudioSourceScope {
     Global,
     #[default]
     ActiveScene,
@@ -12,23 +12,23 @@ pub enum AudioSourceScope {
 }
 
 #[derive(Debug, Clone)]
-pub struct AudioInput {
-    pub id: InputName,
+pub(crate) struct AudioInput {
+    pub(crate) id: InputName,
     /// Stable identity from the complete input inventory, when available.
-    pub uuid: Option<String>,
-    pub name: String,
-    pub display_name: String,
-    pub source_scope: AudioSourceScope,
-    pub parent_scene_path: Vec<SceneName>,
-    pub muted: bool,
+    pub(crate) uuid: Option<String>,
+    pub(crate) name: String,
+    pub(crate) display_name: String,
+    pub(crate) source_scope: AudioSourceScope,
+    pub(crate) parent_scene_path: Vec<SceneName>,
+    pub(crate) muted: bool,
     /// Linear gain multiplier (1.0 = 0 dB, 0.0 = silence).
-    pub volume_mul: f64,
+    pub(crate) volume_mul: f64,
     /// Gain in decibels.
-    pub volume_db: f64,
+    pub(crate) volume_db: f64,
 }
 
 impl AudioInput {
-    pub fn new(id: InputName, muted: bool, volume_mul: f64, volume_db: f64) -> Self {
+    pub(crate) fn new(id: InputName, muted: bool, volume_mul: f64, volume_db: f64) -> Self {
         Self {
             uuid: None,
             display_name: id.to_string(),
@@ -42,7 +42,7 @@ impl AudioInput {
         }
     }
 
-    pub fn with_source_context(
+    pub(crate) fn with_source_context(
         mut self,
         source_scope: AudioSourceScope,
         parent_scene_path: Vec<SceneName>,
@@ -52,12 +52,12 @@ impl AudioInput {
         self
     }
 
-    pub fn with_identity(mut self, uuid: Option<String>) -> Self {
+    pub(crate) fn with_identity(mut self, uuid: Option<String>) -> Self {
         self.uuid = uuid;
         self
     }
 
-    pub fn source_path_label(&self) -> Option<String> {
+    pub(crate) fn source_path_label(&self) -> Option<String> {
         if self.parent_scene_path.is_empty() {
             None
         } else {

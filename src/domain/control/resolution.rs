@@ -21,37 +21,37 @@ use crate::domain::workspace::source::{ControlSnapshot, MediaState};
 /// What the operating view knows now, as domain values.
 pub(crate) struct ResolutionContext<'a> {
     /// OBS is connected and a scene collection scopes the workflow.
-    pub session_ready: bool,
+    pub(crate) session_ready: bool,
     /// The show registry has loaded for that scope.
-    pub registry_ready: bool,
+    pub(crate) registry_ready: bool,
     /// The operating view's observation is fresh, with no read or write
     /// outstanding.
-    pub observation_current: bool,
+    pub(crate) observation_current: bool,
     /// Whether a scene switch stages to Preview, while the scene-control
     /// observation can be trusted.
-    pub studio_mode: Option<bool>,
-    pub capabilities: ObsCapabilities,
-    pub scenes: &'a [Scene],
+    pub(crate) studio_mode: Option<bool>,
+    pub(crate) capabilities: ObsCapabilities,
+    pub(crate) scenes: &'a [Scene],
     /// The curated role of each scene, by current scene name.
-    pub scene_roles: HashMap<&'a str, SceneRole>,
-    pub snapshot: Option<&'a ControlSnapshot>,
+    pub(crate) scene_roles: HashMap<&'a str, SceneRole>,
+    pub(crate) snapshot: Option<&'a ControlSnapshot>,
     /// The complete input inventory; empty while it is unread or failed.
-    pub inputs: &'a [InputIdentity],
-    pub audio: &'a [AudioInput],
+    pub(crate) inputs: &'a [InputIdentity],
+    pub(crate) audio: &'a [AudioInput],
     /// The targeted media and filter reads.
-    pub observations: &'a [InputObservation],
+    pub(crate) observations: &'a [InputObservation],
 }
 
 impl<'a> ResolutionContext<'a> {
     /// Whether the scene called `scene` is curated for live switching.
-    pub fn is_live_switchable(&self, scene: &str) -> bool {
+    pub(crate) fn is_live_switchable(&self, scene: &str) -> bool {
         self.scene_roles
             .get(scene)
             .is_some_and(|role| role.is_live_switchable())
     }
 
     /// The observed mute of the input `target` names.
-    pub fn observed_mute(&self, target: &ActionTarget) -> Option<bool> {
+    pub(crate) fn observed_mute(&self, target: &ActionTarget) -> Option<bool> {
         self.audio
             .iter()
             .find(|audio| target.matches(&audio.id, audio.uuid.as_deref()))
@@ -59,7 +59,7 @@ impl<'a> ResolutionContext<'a> {
     }
 
     /// The targeted media and filter reads of the input `target` names.
-    pub fn observation(&self, target: &ActionTarget) -> Option<&'a InputObservation> {
+    pub(crate) fn observation(&self, target: &ActionTarget) -> Option<&'a InputObservation> {
         self.observations
             .iter()
             .find(|input| target.matches(&input.target.name, input.target.uuid.as_deref()))
@@ -94,7 +94,7 @@ pub(crate) enum ObservedActionState {
 impl OperatorAction {
     /// Re-evaluate identity, capability, scope readiness and freshness
     /// together; `None` means the action may not run now.
-    pub fn resolve(&self, context: &ResolutionContext<'_>) -> Option<ResolvedAction> {
+    pub(crate) fn resolve(&self, context: &ResolutionContext<'_>) -> Option<ResolvedAction> {
         if !context.session_ready {
             return None;
         }
@@ -108,7 +108,7 @@ impl OperatorAction {
 
     /// The target's actual current state, independent of the requested
     /// direction; `None` while it cannot be trusted.
-    pub fn observe(&self, context: &ResolutionContext<'_>) -> Option<ObservedActionState> {
+    pub(crate) fn observe(&self, context: &ResolutionContext<'_>) -> Option<ObservedActionState> {
         if !(context.session_ready && context.observation_current && context.registry_ready) {
             return None;
         }

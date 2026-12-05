@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ScopeBinding {
-    pub endpoint: String,
-    pub collection: String,
+pub(crate) struct ScopeBinding {
+    pub(crate) endpoint: String,
+    pub(crate) collection: String,
 }

@@ -8,25 +8,25 @@ use serde::{Deserialize, Serialize};
 /// A normalized logical key and exact modifier set, independent of scene order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ActionShortcut {
-    pub key: String,
-    pub modifiers: Modifiers,
+    pub(crate) key: String,
+    pub(crate) modifiers: Modifiers,
 }
 
 /// A single workspace's explicit operator binding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ActionBinding {
-    pub shortcut: ActionShortcut,
-    pub action: OperatorAction,
+    pub(crate) shortcut: ActionShortcut,
+    pub(crate) action: OperatorAction,
     /// Imports default to disabled until reviewed in the destination workspace.
     #[serde(default)]
-    pub enabled: bool,
+    pub(crate) enabled: bool,
 }
 
 /// A key and exact modifier set the application binds for itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AppShortcut {
-    pub key: &'static str,
-    pub modifiers: Modifiers,
+    pub(crate) key: &'static str,
+    pub(crate) modifiers: Modifiers,
 }
 
 impl AppShortcut {
@@ -66,7 +66,7 @@ pub(crate) enum ShortcutConflict {
 }
 
 impl ActionShortcut {
-    pub fn valid(&self) -> bool {
+    pub(crate) fn valid(&self) -> bool {
         if self
             .key
             .strip_prefix('F')
@@ -88,7 +88,7 @@ impl ActionShortcut {
     }
 
     /// Detect conflicts even after the positional shortcut settings change.
-    pub fn conflict(
+    pub(crate) fn conflict(
         &self,
         slots: &SceneHotkeyConfig,
         others: impl Iterator<Item = Self>,

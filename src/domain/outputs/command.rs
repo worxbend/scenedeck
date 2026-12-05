@@ -2,13 +2,13 @@
 
 /// Controls whose state is independent of the currently inspected scene/source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GlobalToggle {
+pub(crate) enum GlobalToggle {
     StudioMode,
     VirtualCamera,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum OutputCommand {
+pub(crate) enum OutputCommand {
     SetRecordingPaused(bool),
     SplitRecording,
     RecordChapter(String),

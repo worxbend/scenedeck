@@ -29,7 +29,7 @@ pub(crate) enum AlertKind {
 
 impl AlertKind {
     /// The audio input an audio alert names, as an index into `AudioAlerts`.
-    pub const fn audio_index(self) -> Option<usize> {
+    pub(crate) const fn audio_index(self) -> Option<usize> {
         match self {
             Self::AudioSilence(index) | Self::AudioClipping(index) => Some(index),
             Self::ConnectionLost
@@ -52,46 +52,46 @@ pub(crate) enum AlertPhase {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Alert {
-    pub event_id: Option<u64>,
-    pub kind: AlertKind,
-    pub phase: AlertPhase,
+    pub(crate) event_id: Option<u64>,
+    pub(crate) kind: AlertKind,
+    pub(crate) phase: AlertPhase,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
-    pub audio: AudioAlerts,
+    pub(crate) audio: AudioAlerts,
     stats: StatsAlerts,
     outputs: OutputAlerts,
 }
 impl HealthMonitor {
-    pub fn connection_requested(&mut self) {
+    pub(crate) fn connection_requested(&mut self) {
         self.outputs.connection_requested();
     }
-    pub fn connected(&mut self) {
+    pub(crate) fn connected(&mut self) {
         self.audio = Default::default();
         self.stats.clear();
         self.outputs.connected();
     }
-    pub fn disconnected(&mut self) {
+    pub(crate) fn disconnected(&mut self) {
         self.audio = Default::default();
         self.stats.clear();
         self.outputs.disconnected();
     }
     /// Called only after the controller admits an output command, not on a click.
-    pub fn output_pending(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
+    pub(crate) fn output_pending(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         self.outputs.pending(kind, status, at);
     }
-    pub fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
+    pub(crate) fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
         self.outputs.failed(kind, uncertain);
     }
-    pub fn output_activity(&self, kind: OutputKind) -> Option<bool> {
+    pub(crate) fn output_activity(&self, kind: OutputKind) -> Option<bool> {
         self.outputs.activity(kind)
     }
-    pub fn output_unobserved(&mut self, kind: OutputKind) {
+    pub(crate) fn output_unobserved(&mut self, kind: OutputKind) {
         self.outputs.unobserved(kind);
     }
     /// Only actual output observations may establish a stopped-output incident.
-    pub fn observe_output(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
+    pub(crate) fn observe_output(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         let was_running = self.outputs.seen_active(kind);
         self.outputs.observe(kind, status, at);
         if self.outputs.seen_active(kind) != was_running {
@@ -99,11 +99,11 @@ impl HealthMonitor {
         }
     }
     /// A stale UI callback cannot acknowledge a different, newer incident.
-    pub fn acknowledge(&mut self, alert: Alert) {
+    pub(crate) fn acknowledge(&mut self, alert: Alert) {
         self.outputs.acknowledge(alert);
     }
     /// A statistics sample read under the output activity this monitor observed.
-    pub fn stats_observation(
+    pub(crate) fn stats_observation(
         &self,
         stats: ObsStats,
         stream: Option<StreamHealth>,
@@ -124,13 +124,13 @@ impl HealthMonitor {
             at,
         }
     }
-    pub fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
+    pub(crate) fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
         self.stats.observe(observation, now);
     }
-    pub fn clear_samples(&mut self) {
+    pub(crate) fn clear_samples(&mut self) {
         self.stats.clear();
     }
-    pub fn alerts(&self, now: Instant) -> Vec<Alert> {
+    pub(crate) fn alerts(&self, now: Instant) -> Vec<Alert> {
         let mut alerts: Vec<_> = self.stats.alerts(now).collect();
         alerts.extend(self.outputs.alerts());
         alerts.extend(self.audio.alerts(now));

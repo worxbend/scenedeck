@@ -16,25 +16,25 @@ use std::time::{Duration, Instant};
 const SIGNAL_HOLD: Duration = Duration::from_secs(10);
 
 pub(crate) struct PreflightSnapshot<'a> {
-    pub connected: bool,
-    pub fresh: bool,
-    pub collection: Option<&'a str>,
-    pub scenes: &'a [Scene],
-    pub inputs: Option<&'a [InputIdentity]>,
-    pub audio: &'a [AudioInput],
-    pub levels: &'a InputLevelSnapshot,
-    pub disk: Option<(f64, Instant)>,
+    pub(crate) connected: bool,
+    pub(crate) fresh: bool,
+    pub(crate) collection: Option<&'a str>,
+    pub(crate) scenes: &'a [Scene],
+    pub(crate) inputs: Option<&'a [InputIdentity]>,
+    pub(crate) audio: &'a [AudioInput],
+    pub(crate) levels: &'a InputLevelSnapshot,
+    pub(crate) disk: Option<(f64, Instant)>,
 }
 
 /// Volatile evidence for one review. Never serialize checkmarks or signal latches.
 pub(crate) struct PreflightReview {
-    pub checked: Vec<bool>,
+    pub(crate) checked: Vec<bool>,
     started_at: Instant,
     signal_at: Option<Instant>,
 }
 
 impl PreflightReview {
-    pub fn new(plan: &PreflightPlan, now: Instant) -> Self {
+    pub(crate) fn new(plan: &PreflightPlan, now: Instant) -> Self {
         Self {
             checked: vec![false; plan.manual_items.len()],
             started_at: now,
@@ -42,7 +42,7 @@ impl PreflightReview {
         }
     }
 
-    pub fn evaluate(
+    pub(crate) fn evaluate(
         &mut self,
         plan: &PreflightPlan,
         data: PreflightSnapshot<'_>,
@@ -93,7 +93,7 @@ impl PreflightReview {
         }
     }
 
-    pub fn ready(&self, report: &PreflightReport) -> bool {
+    pub(crate) fn ready(&self, report: &PreflightReport) -> bool {
         std::iter::once(&report.collection)
             .chain(&report.scenes)
             .chain(report.microphone.iter())

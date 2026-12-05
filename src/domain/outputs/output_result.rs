@@ -11,7 +11,7 @@ const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum OutputResultKind {
+pub(crate) enum OutputResultKind {
     ReplaySave,
     RecordingStop,
     RecordingSplit,
@@ -19,7 +19,7 @@ pub enum OutputResultKind {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum OutputResultStatus {
+pub(crate) enum OutputResultStatus {
     Requested,
     Acknowledged,
     Observed,
@@ -27,15 +27,15 @@ pub enum OutputResultStatus {
     Unconfirmed,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct OutputResult {
-    pub id: u64,
-    pub kind: OutputResultKind,
-    pub scope: ScopeBinding,
-    pub status: OutputResultStatus,
-    pub requested_unix_ms: u64,
-    pub updated_unix_ms: u64,
-    pub path: Option<String>,
-    pub detail: Option<String>,
+pub(crate) struct OutputResult {
+    pub(crate) id: u64,
+    pub(crate) kind: OutputResultKind,
+    pub(crate) scope: ScopeBinding,
+    pub(crate) status: OutputResultStatus,
+    pub(crate) requested_unix_ms: u64,
+    pub(crate) updated_unix_ms: u64,
+    pub(crate) path: Option<String>,
+    pub(crate) detail: Option<String>,
 }
 /// One result plus the monotonic deadline OBS has to confirm it by.
 ///
@@ -47,21 +47,21 @@ struct TrackedResult {
     confirm_by: Option<Instant>,
 }
 #[derive(Debug, Clone, Default)]
-pub struct OutputResults {
+pub(crate) struct OutputResults {
     next_id: u64,
     entries: VecDeque<TrackedResult>,
 }
 impl OutputResults {
-    pub fn entries(&self) -> impl DoubleEndedIterator<Item = &OutputResult> {
+    pub(crate) fn entries(&self) -> impl DoubleEndedIterator<Item = &OutputResult> {
         self.entries.iter().map(|tracked| &tracked.result)
     }
     /// Records a request that turns Unconfirmed when OBS has not confirmed
     /// it `CONFIRMATION_TIMEOUT` later on the monotonic clock.
-    pub fn request(&mut self, kind: OutputResultKind, scope: ScopeBinding, now: Now) -> u64 {
+    pub(crate) fn request(&mut self, kind: OutputResultKind, scope: ScopeBinding, now: Now) -> u64 {
         let result = self.next_result(kind, scope, OutputResultStatus::Requested, now.unix_ms);
         self.push(result, Some(now.instant + CONFIRMATION_TIMEOUT))
     }
-    pub fn acknowledge(&mut self, id: u64, now_ms: u64) {
+    pub(crate) fn acknowledge(&mut self, id: u64, now_ms: u64) {
         if let Some(entry) = self.result_mut(id) {
             if entry.status == OutputResultStatus::Requested {
                 entry.status = OutputResultStatus::Acknowledged;
@@ -69,7 +69,7 @@ impl OutputResults {
             }
         }
     }
-    pub fn fail(&mut self, id: u64, detail: String, now_ms: u64) {
+    pub(crate) fn fail(&mut self, id: u64, detail: String, now_ms: u64) {
         if let Some(entry) = self.result_mut(id) {
             if matches!(
                 entry.status,
@@ -81,7 +81,7 @@ impl OutputResults {
             }
         }
     }
-    pub fn observe(
+    pub(crate) fn observe(
         &mut self,
         kind: OutputResultKind,
         scope: ScopeBinding,
@@ -94,7 +94,7 @@ impl OutputResults {
     }
     /// Marks every pending request past its deadline Unconfirmed and reports
     /// whether any changed. Wall-clock steps move neither deadline nor age.
-    pub fn expire(&mut self, now: Now) -> bool {
+    pub(crate) fn expire(&mut self, now: Now) -> bool {
         let mut changed = false;
         for tracked in &mut self.entries {
             let entry = &mut tracked.result;
@@ -112,7 +112,7 @@ impl OutputResults {
         }
         changed
     }
-    pub fn invalidate(&mut self, now_ms: u64) {
+    pub(crate) fn invalidate(&mut self, now_ms: u64) {
         for TrackedResult { result: entry, .. } in &mut self.entries {
             if matches!(
                 entry.status,

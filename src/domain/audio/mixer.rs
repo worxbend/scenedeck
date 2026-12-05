@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 #[allow(clippy::enum_variant_names)]
-pub enum MixerMode {
+pub(crate) enum MixerMode {
     #[default]
     ActiveScene,
     SelectedScene,
@@ -14,9 +14,9 @@ pub enum MixerMode {
 
 impl MixerMode {
     /// Every mode, in the order the Mixer page lists them.
-    pub const ALL: [Self; 3] = [Self::ActiveScene, Self::SelectedScene, Self::PinnedScene];
+    pub(crate) const ALL: [Self; 3] = [Self::ActiveScene, Self::SelectedScene, Self::PinnedScene];
 
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::ActiveScene => "active",
             Self::SelectedScene => "selected",
@@ -40,7 +40,7 @@ impl std::str::FromStr for MixerMode {
 string_enum_serde!(MixerMode);
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum MixerGrouping {
+pub(crate) enum MixerGrouping {
     #[default]
     Scope,
     ScenePath,
@@ -49,9 +49,9 @@ pub enum MixerGrouping {
 
 impl MixerGrouping {
     /// Every grouping, in the order the Mixer page lists them.
-    pub const ALL: [Self; 3] = [Self::Scope, Self::ScenePath, Self::None];
+    pub(crate) const ALL: [Self; 3] = [Self::Scope, Self::ScenePath, Self::None];
 
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Scope => "scope",
             Self::ScenePath => "scene_path",
@@ -76,38 +76,38 @@ string_enum_serde!(MixerGrouping);
 
 /// Which scene the Mixer page shows and how it groups inputs, kept in config.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MixerPreference {
+pub(crate) struct MixerPreference {
     #[serde(default)]
-    pub mode: MixerMode,
+    pub(crate) mode: MixerMode,
     #[serde(default)]
-    pub selected_scene: Option<SceneName>,
+    pub(crate) selected_scene: Option<SceneName>,
     #[serde(default)]
-    pub pinned_scene: Option<SceneName>,
+    pub(crate) pinned_scene: Option<SceneName>,
     #[serde(default)]
-    pub grouping: MixerGrouping,
+    pub(crate) grouping: MixerGrouping,
 }
 
 /// Mixer page state that lasts one app session and is never saved.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct MixerSession {
-    pub search: String,
+pub(crate) struct MixerSession {
+    pub(crate) search: String,
     /// Inputs whose faders are locked against local edits. A lock is a
     /// safeguard against accidental drags during a show, not a preference to
     /// carry into the next one.
-    pub locked_inputs: BTreeSet<InputName>,
+    pub(crate) locked_inputs: BTreeSet<InputName>,
 }
 
 /// Issued on the state-owning thread before dispatch, then echoed unchanged by
 /// the controller. Scene names cannot identify retries or session/collection ABA.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MixerAudioRequest {
+pub(crate) struct MixerAudioRequest {
     pub(crate) id: u64,
     pub(crate) scope_epoch: u64,
     pub(crate) scene: SceneName,
 }
 
 impl MixerAudioRequest {
-    pub fn scene(&self) -> &SceneName {
+    pub(crate) fn scene(&self) -> &SceneName {
         &self.scene
     }
 }

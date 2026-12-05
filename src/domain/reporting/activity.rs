@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ActivityOrigin {
+pub(crate) enum ActivityOrigin {
     Requested,
     Observed,
     Failed,
@@ -13,21 +13,21 @@ pub enum ActivityOrigin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ActivityRecord {
-    pub timestamp_unix_ms: u64,
-    pub origin: ActivityOrigin,
-    pub description: String,
+pub(crate) struct ActivityRecord {
+    pub(crate) timestamp_unix_ms: u64,
+    pub(crate) origin: ActivityOrigin,
+    pub(crate) description: String,
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct ActivityLog {
-    pub entries: VecDeque<ActivityRecord>,
+pub(crate) struct ActivityLog {
+    pub(crate) entries: VecDeque<ActivityRecord>,
     sequence: u64,
 }
 
 impl ActivityLog {
-    pub const LIMIT: usize = 200;
-    pub fn push(&mut self, entry: ActivityRecord) {
+    pub(crate) const LIMIT: usize = 200;
+    pub(crate) fn push(&mut self, entry: ActivityRecord) {
         self.sequence = self.sequence.saturating_add(1);
         while self.entries.len() >= Self::LIMIT {
             self.entries.pop_front();
@@ -36,11 +36,11 @@ impl ActivityLog {
     }
 
     /// Monotonic receipt cursor; lets longer-lived reports detect ring-buffer gaps.
-    pub fn sequence(&self) -> u64 {
+    pub(crate) fn sequence(&self) -> u64 {
         self.sequence
     }
 
-    pub fn numbered(&self) -> impl Iterator<Item = (u64, &ActivityRecord)> {
+    pub(crate) fn numbered(&self) -> impl Iterator<Item = (u64, &ActivityRecord)> {
         let first = self.sequence.saturating_sub(self.entries.len() as u64) + 1;
         self.entries
             .iter()

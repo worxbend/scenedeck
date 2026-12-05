@@ -8,8 +8,8 @@ use crate::domain::{
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct InputIdentity {
-    pub target: ActionTarget,
-    pub kind: String,
+    pub(crate) target: ActionTarget,
+    pub(crate) kind: String,
 }
 
 impl ObsIdentified for InputIdentity {
@@ -24,13 +24,13 @@ impl ObsIdentified for InputIdentity {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct InputRead {
-    pub target: ActionTarget,
-    pub media: bool,
-    pub filters: bool,
+    pub(crate) target: ActionTarget,
+    pub(crate) media: bool,
+    pub(crate) filters: bool,
 }
 
 impl InputRead {
-    pub fn for_action(action: &OperatorAction) -> Option<Self> {
+    pub(crate) fn for_action(action: &OperatorAction) -> Option<Self> {
         match action {
             OperatorAction::RestartMedia { target } => Some(Self {
                 target: target.clone(),
@@ -48,7 +48,7 @@ impl InputRead {
     }
 
     /// Multiple actions against one identity share their property reads.
-    pub fn merge_into(self, reads: &mut Vec<Self>) {
+    pub(crate) fn merge_into(self, reads: &mut Vec<Self>) {
         if let Some(existing) = reads.iter_mut().find(|read| {
             self.target
                 .matches(&read.target.name, read.target.uuid.as_deref())
@@ -63,20 +63,20 @@ impl InputRead {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct InputObservation {
-    pub target: ActionTarget,
+    pub(crate) target: ActionTarget,
     /// None means not requested; an error never means healthy/inactive.
-    pub media: Option<Result<MediaStatus, String>>,
-    pub filters: Option<Result<Vec<SourceFilter>, String>>,
+    pub(crate) media: Option<Result<MediaStatus, String>>,
+    pub(crate) filters: Option<Result<Vec<SourceFilter>, String>>,
 }
 
 impl InputObservation {
     /// The media status, when it was requested and the read succeeded.
-    pub fn media_status(&self) -> Option<&MediaStatus> {
+    pub(crate) fn media_status(&self) -> Option<&MediaStatus> {
         self.media.as_ref()?.as_ref().ok()
     }
 
     /// The filters, empty unless they were requested and the read succeeded.
-    pub fn observed_filters(&self) -> &[SourceFilter] {
+    pub(crate) fn observed_filters(&self) -> &[SourceFilter] {
         match &self.filters {
             Some(Ok(filters)) => filters,
             Some(Err(_)) | None => &[],
@@ -84,7 +84,7 @@ impl InputObservation {
     }
 
     /// The observed filter called `name`.
-    pub fn filter(&self, name: &str) -> Option<&SourceFilter> {
+    pub(crate) fn filter(&self, name: &str) -> Option<&SourceFilter> {
         self.observed_filters()
             .iter()
             .find(|filter| filter.name == name)

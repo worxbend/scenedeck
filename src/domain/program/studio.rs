@@ -3,27 +3,27 @@
 use crate::domain::kernel::identity::SceneName;
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct StudioState {
-    pub enabled: Option<bool>,
-    pub program: Option<SceneName>,
-    pub preview: Option<SceneName>,
-    pub transitions: Vec<String>,
-    pub transition: Option<String>,
-    pub transition_duration_ms: Option<i64>,
-    pub transition_fixed: bool,
+pub(crate) struct StudioState {
+    pub(crate) enabled: Option<bool>,
+    pub(crate) program: Option<SceneName>,
+    pub(crate) preview: Option<SceneName>,
+    pub(crate) transitions: Vec<String>,
+    pub(crate) transition: Option<String>,
+    pub(crate) transition_duration_ms: Option<i64>,
+    pub(crate) transition_fixed: bool,
 }
 
 /// How long the current scene transition runs. It exists only inside the
 /// range OBS accepts, so the adapter translates it and never re-checks it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TransitionDuration(i64);
+pub(crate) struct TransitionDuration(i64);
 
 impl TransitionDuration {
-    pub const MIN_MS: i64 = 50;
-    pub const MAX_MS: i64 = 20_000;
+    pub(crate) const MIN_MS: i64 = 50;
+    pub(crate) const MAX_MS: i64 = 20_000;
 
     /// The nearest valid duration, for a control already bounded to this range.
-    pub fn clamped(ms: i64) -> Self {
+    pub(crate) fn clamped(ms: i64) -> Self {
         Self(ms.clamp(Self::MIN_MS, Self::MAX_MS))
     }
 }

@@ -14,7 +14,7 @@
 /// string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum OutputKind {
+pub(crate) enum OutputKind {
     /// The stream output.
     Stream,
     /// The recording output.
@@ -23,7 +23,7 @@ pub enum OutputKind {
 
 /// OBS output lifecycle state normalized for UI display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OutputRunState {
+pub(crate) enum OutputRunState {
     /// Output is fully stopped.
     Inactive,
     /// OBS accepted a start command and is transitioning to active.
@@ -41,23 +41,23 @@ pub enum OutputRunState {
 }
 
 impl OutputRunState {
-    pub const fn is_transitioning(self) -> bool {
+    pub(crate) const fn is_transitioning(self) -> bool {
         matches!(self, Self::Starting | Self::Stopping | Self::Reconnecting)
     }
 }
 
 /// Current state for one OBS output, such as streaming or recording.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OutputStatus {
+pub(crate) struct OutputStatus {
     /// Whether OBS considers the output active.
-    pub active: bool,
+    pub(crate) active: bool,
     /// More detailed lifecycle state.
-    pub state: OutputRunState,
+    pub(crate) state: OutputRunState,
     /// Optional OBS-provided detail, such as a recording path.
-    pub detail: Option<String>,
+    pub(crate) detail: Option<String>,
     /// OBS-reported output duration from a status read, never a file offset.
     /// Transport events and command fallbacks do not supply timing evidence.
-    pub duration_ms: Option<u64>,
+    pub(crate) duration_ms: Option<u64>,
 }
 
 impl Default for OutputStatus {
@@ -68,7 +68,7 @@ impl Default for OutputStatus {
 
 impl OutputStatus {
     /// Build an output status with no extra detail.
-    pub const fn new(active: bool, state: OutputRunState) -> Self {
+    pub(crate) const fn new(active: bool, state: OutputRunState) -> Self {
         Self {
             active,
             state,
@@ -78,7 +78,7 @@ impl OutputStatus {
     }
 
     /// Whether the output runs or is changing state, so a disconnect would stop it.
-    pub const fn is_running(&self) -> bool {
+    pub(crate) const fn is_running(&self) -> bool {
         self.active || self.state.is_transitioning()
     }
 
@@ -86,7 +86,7 @@ impl OutputStatus {
     ///
     /// A changing state settles to what `active` says, and every other state
     /// stays. A failed command carries no timing evidence, so the duration goes.
-    pub fn settled_after_failed_command(&self) -> Self {
+    pub(crate) fn settled_after_failed_command(&self) -> Self {
         let state = match (self.active, self.state) {
             (true, state) if state.is_transitioning() => OutputRunState::Active,
             (false, state) if state.is_transitioning() => OutputRunState::Inactive,
@@ -101,33 +101,33 @@ impl OutputStatus {
     }
 
     /// Compare operational state without treating a clock tick as a state change.
-    pub fn same_run_state(&self, other: &Self) -> bool {
+    pub(crate) fn same_run_state(&self, other: &Self) -> bool {
         self.active == other.active && self.state == other.state && self.detail == other.detail
     }
 
     /// Build an inactive output status with no extra detail.
-    pub const fn inactive() -> Self {
+    pub(crate) const fn inactive() -> Self {
         Self::new(false, OutputRunState::Inactive)
     }
 
     /// Build an active output status with no extra detail.
-    pub const fn active() -> Self {
+    pub(crate) const fn active() -> Self {
         Self::new(true, OutputRunState::Active)
     }
 
     /// Build an active output status with a detail string.
-    pub fn active_with_detail(detail: impl Into<String>) -> Self {
+    pub(crate) fn active_with_detail(detail: impl Into<String>) -> Self {
         Self::active().with_detail(detail)
     }
 
     /// Attach a non-empty detail string, such as a completed recording path.
-    pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
+    pub(crate) fn with_detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());
         self
     }
 
     /// Attach an optional detail string.
-    pub fn with_optional_detail(mut self, detail: Option<String>) -> Self {
+    pub(crate) fn with_optional_detail(mut self, detail: Option<String>) -> Self {
         self.detail = detail;
         self
     }

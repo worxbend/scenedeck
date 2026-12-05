@@ -1,7 +1,7 @@
 //! OBS WebSocket connection status of the current session.
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum ObsStatus {
+pub(crate) enum ObsStatus {
     Disconnected,
     Connecting,
     Connected { obs_version: String },
@@ -9,7 +9,7 @@ pub enum ObsStatus {
 }
 
 impl ObsStatus {
-    pub const fn is_connected(&self) -> bool {
+    pub(crate) const fn is_connected(&self) -> bool {
         matches!(self, Self::Connected { .. })
     }
 }

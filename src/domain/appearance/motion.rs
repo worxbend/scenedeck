@@ -20,7 +20,7 @@ use crate::domain::kernel::string_enum::string_enum_serde;
 /// Every state remains readable at `Off`: animation only ever reinforces
 /// information that is already shown some other way.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum MotionLevel {
+pub(crate) enum MotionLevel {
     #[default]
     Full,
     Reduced,
@@ -29,10 +29,10 @@ pub enum MotionLevel {
 
 impl MotionLevel {
     /// All levels in the order they should appear in the Settings picker.
-    pub const ALL: [Self; 3] = [Self::Full, Self::Reduced, Self::Off];
+    pub(crate) const ALL: [Self; 3] = [Self::Full, Self::Reduced, Self::Off];
 
     /// Persisted config value.
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Full => "full",
             Self::Reduced => "reduced",
@@ -41,12 +41,12 @@ impl MotionLevel {
     }
 
     /// Whether looping animations are allowed to run at this level.
-    pub const fn allows_looping(self) -> bool {
+    pub(crate) const fn allows_looping(self) -> bool {
         matches!(self, Self::Full)
     }
 
     /// Whether one-shot transitions between states are allowed to run.
-    pub const fn allows_transitions(self) -> bool {
+    pub(crate) const fn allows_transitions(self) -> bool {
         matches!(self, Self::Full | Self::Reduced)
     }
 
@@ -56,7 +56,7 @@ impl MotionLevel {
     /// A user who has asked their whole desktop to calm down should not have
     /// to find SceneDeck's setting as well, so `Full` is demoted to `Reduced`.
     /// `Off` is never promoted: an explicit "no motion" always wins.
-    pub const fn resolve(self, desktop_allows_animation: bool) -> Self {
+    pub(crate) const fn resolve(self, desktop_allows_animation: bool) -> Self {
         match self {
             Self::Full if !desktop_allows_animation => Self::Reduced,
             other => other,

@@ -3,7 +3,7 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum SourceCommand {
+pub(crate) enum SourceCommand {
     SetItemEnabled {
         owner: SceneName,
         item_id: i64,
@@ -29,7 +29,7 @@ pub enum SourceCommand {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum MediaAction {
+pub(crate) enum MediaAction {
     Play,
     Pause,
     Stop,

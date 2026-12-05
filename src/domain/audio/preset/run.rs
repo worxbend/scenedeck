@@ -9,27 +9,27 @@ pub(crate) const PRESET_REVIEW_WINDOW: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PlannedInput {
-    pub desired: PresetInput,
-    pub before: Option<PresetInput>,
+    pub(crate) desired: PresetInput,
+    pub(crate) before: Option<PresetInput>,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct PresetPlan {
-    pub id: u64,
-    pub epoch: u64,
-    pub scope: ScopeBinding,
-    pub name: String,
-    pub reviewed: Instant,
-    pub inputs: Vec<PlannedInput>,
+    pub(crate) id: u64,
+    pub(crate) epoch: u64,
+    pub(crate) scope: ScopeBinding,
+    pub(crate) name: String,
+    pub(crate) reviewed: Instant,
+    pub(crate) inputs: Vec<PlannedInput>,
 }
 impl PresetPlan {
     /// Whether the plan may still dispatch at `now`, given its review time.
-    pub fn is_fresh(&self, now: Instant) -> bool {
+    pub(crate) fn is_fresh(&self, now: Instant) -> bool {
         now.saturating_duration_since(self.reviewed) <= PRESET_REVIEW_WINDOW
     }
 
     /// Well formed, bound to a scene collection and still fresh at `now`.
-    pub fn valid(&self, now: Instant) -> bool {
+    pub(crate) fn valid(&self, now: Instant) -> bool {
         let targets: Vec<&InputRef> = self.inputs.iter().map(|row| &row.desired.target).collect();
         NAME_POLICY.admit(&self.name).is_some()
             && !self.scope.collection.is_empty()
@@ -46,7 +46,7 @@ impl PresetPlan {
 }
 impl PresetInput {
     /// Gains compare at OBS precision, including values imported as f64.
-    pub fn same_values(&self, other: &Self) -> bool {
+    pub(crate) fn same_values(&self, other: &Self) -> bool {
         let gain = |input: &Self| LinearGain::new(f64::from(input.gain));
         self.target
             .matches(&other.target.name, other.target.uuid.as_deref())
@@ -74,25 +74,25 @@ pub(crate) enum PresetPhase {
     Cancelled,
 }
 impl PresetPhase {
-    pub fn done(self) -> bool {
+    pub(crate) fn done(self) -> bool {
         !matches!(self, Self::Pending | Self::Running)
     }
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PresetOutcome {
-    pub phase: PresetPhase,
-    pub gain_ack: bool,
-    pub mute_ack: bool,
-    pub observed: Option<PresetInput>,
-    pub detail: Option<String>,
+    pub(crate) phase: PresetPhase,
+    pub(crate) gain_ack: bool,
+    pub(crate) mute_ack: bool,
+    pub(crate) observed: Option<PresetInput>,
+    pub(crate) detail: Option<String>,
 }
 #[derive(Debug, Clone)]
 pub(crate) struct PresetRun {
-    pub plan: PresetPlan,
-    pub outcomes: Vec<PresetOutcome>,
+    pub(crate) plan: PresetPlan,
+    pub(crate) outcomes: Vec<PresetOutcome>,
 }
 impl PresetRun {
-    pub fn active(&self) -> bool {
+    pub(crate) fn active(&self) -> bool {
         self.outcomes.iter().any(|row| !row.phase.done())
     }
 }

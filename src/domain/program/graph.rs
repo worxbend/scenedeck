@@ -6,7 +6,7 @@ use crate::domain::kernel::identity::SceneName;
 
 /// Result of validating a single dependency edge against the role rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EdgeStatus {
+pub(crate) enum EdgeStatus {
     /// Edge satisfies the rules.
     Ok,
     /// Edge is allowed but discouraged (e.g. `primary → raw`).
@@ -17,7 +17,7 @@ pub enum EdgeStatus {
 
 impl EdgeStatus {
     /// Display order for graph summary chips.
-    pub const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
+    pub(crate) const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
 }
 
 /// Directed dependency graph of OBS scenes.
@@ -25,7 +25,7 @@ impl EdgeStatus {
 /// An edge `A → [B, C]` means scene A contains B and C as nested scene
 /// sources.  Used by the Graph page and the Doctor rule engine.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct SceneGraph {
+pub(crate) struct SceneGraph {
     /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
     /// order; each child list keeps the nesting order OBS reported.
     edges: BTreeMap<SceneName, Vec<SceneName>>,
@@ -34,32 +34,32 @@ pub struct SceneGraph {
 impl SceneGraph {
     /// A graph of each parent's children, in nesting order. A parent listed
     /// twice keeps its last list.
-    pub fn from_edges(edges: impl IntoIterator<Item = (SceneName, Vec<SceneName>)>) -> Self {
+    pub(crate) fn from_edges(edges: impl IntoIterator<Item = (SceneName, Vec<SceneName>)>) -> Self {
         Self {
             edges: edges.into_iter().collect(),
         }
     }
 
     /// Each parent with its children, parents in scene-id order.
-    pub fn edges(&self) -> impl Iterator<Item = (&SceneName, &[SceneName])> {
+    pub(crate) fn edges(&self) -> impl Iterator<Item = (&SceneName, &[SceneName])> {
         self.edges
             .iter()
             .map(|(parent, children)| (parent, children.as_slice()))
     }
 
     /// Whether no scene nests another.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.edges.is_empty()
     }
 
     /// Direct children of `scene`.
-    pub fn children(&self, scene: &str) -> &[SceneName] {
+    pub(crate) fn children(&self, scene: &str) -> &[SceneName] {
         self.edges.get(scene).map(Vec::as_slice).unwrap_or(&[])
     }
 
     /// One representative cyclic edge per scene, using a linear iterative SCC
     /// pass followed by deterministic report sorting. No scene depth uses call stack.
-    pub fn cycle_edges(&self) -> Vec<(&str, &str)> {
+    pub(crate) fn cycle_edges(&self) -> Vec<(&str, &str)> {
         let reverse = self.reverse_adjacency();
         let order = self.finish_order(reverse.keys().copied());
         let components = Components::new(order, &reverse);
@@ -119,7 +119,7 @@ impl SceneGraph {
 #[cfg(test)]
 impl SceneGraph {
     /// Record that `parent` nests `child`, after the children it already has.
-    pub fn insert_edge(&mut self, parent: SceneName, child: SceneName) {
+    pub(crate) fn insert_edge(&mut self, parent: SceneName, child: SceneName) {
         self.edges.entry(parent).or_default().push(child);
     }
 }

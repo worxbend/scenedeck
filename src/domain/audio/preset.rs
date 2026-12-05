@@ -39,9 +39,9 @@ impl From<PresetGain> for f64 {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PresetInput {
-    pub target: InputRef,
-    pub muted: bool,
-    pub gain: PresetGain,
+    pub(crate) target: InputRef,
+    pub(crate) muted: bool,
+    pub(crate) gain: PresetGain,
 }
 
 /// One to [`INPUT_LIMIT`] named inputs, no two sharing a name or an identity.

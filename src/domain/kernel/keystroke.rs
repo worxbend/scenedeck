@@ -13,20 +13,20 @@ use serde::{Deserialize, Serialize};
 /// binding configured as `Ctrl` + digit.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Modifiers {
+pub(crate) struct Modifiers {
     /// Control key.
-    pub ctrl: bool,
+    pub(crate) ctrl: bool,
     /// Alt / Meta key.
-    pub alt: bool,
+    pub(crate) alt: bool,
     /// Shift key.
-    pub shift: bool,
+    pub(crate) shift: bool,
     /// Super / Windows key.
-    pub logo: bool,
+    pub(crate) logo: bool,
 }
 
 impl Modifiers {
     /// No modifiers held.
-    pub const NONE: Self = Self {
+    pub(crate) const NONE: Self = Self {
         ctrl: false,
         alt: false,
         shift: false,
@@ -34,28 +34,28 @@ impl Modifiers {
     };
 
     /// Control alone.
-    pub const CTRL: Self = Self {
+    pub(crate) const CTRL: Self = Self {
         ctrl: true,
         ..Self::NONE
     };
     /// Alt alone.
-    pub const ALT: Self = Self {
+    pub(crate) const ALT: Self = Self {
         alt: true,
         ..Self::NONE
     };
     /// Shift alone.
-    pub const SHIFT: Self = Self {
+    pub(crate) const SHIFT: Self = Self {
         shift: true,
         ..Self::NONE
     };
     /// Super alone.
-    pub const SUPER: Self = Self {
+    pub(crate) const SUPER: Self = Self {
         logo: true,
         ..Self::NONE
     };
 
     /// This set with every modifier of `other` held as well.
-    pub const fn with(self, other: Self) -> Self {
+    pub(crate) const fn with(self, other: Self) -> Self {
         Self {
             ctrl: self.ctrl || other.ctrl,
             alt: self.alt || other.alt,
@@ -65,7 +65,7 @@ impl Modifiers {
     }
 
     /// Whether no modifier is held.
-    pub const fn is_empty(self) -> bool {
+    pub(crate) const fn is_empty(self) -> bool {
         !self.ctrl && !self.alt && !self.shift && !self.logo
     }
 }
@@ -74,7 +74,7 @@ impl Modifiers {
 ///
 /// `ui::hotkeys` maps GDK keyvals onto this; every other key is [`Self::Other`].
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum KeySymbol {
+pub(crate) enum KeySymbol {
     /// A digit from the number row or the keypad.
     Digit(u8),
     /// Space bar.
@@ -97,21 +97,21 @@ pub enum KeySymbol {
 
 /// One key press: a symbol plus the modifiers held with it.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub struct KeyStroke {
+pub(crate) struct KeyStroke {
     /// Key that was pressed.
-    pub key: KeySymbol,
+    pub(crate) key: KeySymbol,
     /// Modifiers held down at the time.
-    pub modifiers: Modifiers,
+    pub(crate) modifiers: Modifiers,
 }
 
 impl KeyStroke {
     /// Build a key stroke.
-    pub const fn new(key: KeySymbol, modifiers: Modifiers) -> Self {
+    pub(crate) const fn new(key: KeySymbol, modifiers: Modifiers) -> Self {
         Self { key, modifiers }
     }
 
     /// Digit pressed with no modifiers held, if any.
-    pub const fn bare_digit(self) -> Option<u8> {
+    pub(crate) const fn bare_digit(self) -> Option<u8> {
         match self.key {
             KeySymbol::Digit(digit) if self.modifiers.is_empty() => Some(digit),
             _ => None,

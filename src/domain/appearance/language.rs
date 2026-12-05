@@ -7,7 +7,7 @@ use crate::domain::kernel::string_enum::string_enum_serde;
 /// pinned locale has its own shipped translation, except `EnGb`, which has
 /// no catalog of its own and reads the English one.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
+pub(crate) enum Language {
     #[default]
     System,
     En,
@@ -24,7 +24,7 @@ pub enum Language {
 impl Language {
     /// All selectable languages in the order they should appear in the
     /// Settings language picker, `System` first.
-    pub const ALL: [Self; 10] = [
+    pub(crate) const ALL: [Self; 10] = [
         Self::System,
         Self::En,
         Self::EnGb,
@@ -38,7 +38,7 @@ impl Language {
     ];
 
     /// Persisted config value.
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::System => "system",
             Self::En => "en",
@@ -55,7 +55,7 @@ impl Language {
 
     /// Fluent/BCP-47 locale tag to request from the loader, or `None` for
     /// `System`, meaning "use the desktop locale".
-    pub const fn locale_tag(self) -> Option<&'static str> {
+    pub(crate) const fn locale_tag(self) -> Option<&'static str> {
         match self {
             Self::System => None,
             Self::En => Some("en"),

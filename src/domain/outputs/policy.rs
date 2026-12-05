@@ -4,14 +4,14 @@ use super::output::{OutputKind, OutputRunState, OutputStatus};
 
 /// What pressing an output's toggle asks OBS to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OutputAction {
+pub(crate) enum OutputAction {
     Start,
     Stop,
 }
 
 impl OutputAction {
     /// The action that toggles an output away from its current activity.
-    pub const fn toggling(active: bool) -> Self {
+    pub(crate) const fn toggling(active: bool) -> Self {
         if active {
             Self::Stop
         } else {
@@ -22,9 +22,9 @@ impl OutputAction {
 
 /// The actions on one output that the operator confirms before SceneDeck sends them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ConfirmedActions {
-    pub start: bool,
-    pub stop: bool,
+pub(crate) struct ConfirmedActions {
+    pub(crate) start: bool,
+    pub(crate) stop: bool,
 }
 
 impl ConfirmedActions {
@@ -38,14 +38,18 @@ impl ConfirmedActions {
 
 /// The operator's confirmation preferences for both outputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OutputSafety {
-    pub stream: ConfirmedActions,
-    pub record: ConfirmedActions,
+pub(crate) struct OutputSafety {
+    pub(crate) stream: ConfirmedActions,
+    pub(crate) record: ConfirmedActions,
 }
 
 impl OutputSafety {
     /// Whether `action` on the `kind` output waits for the operator.
-    pub const fn requires_confirmation(&self, kind: OutputKind, action: OutputAction) -> bool {
+    pub(crate) const fn requires_confirmation(
+        &self,
+        kind: OutputKind,
+        action: OutputAction,
+    ) -> bool {
         let confirmed = match kind {
             OutputKind::Stream => self.stream,
             OutputKind::Record => self.record,
@@ -57,7 +61,7 @@ impl OutputSafety {
     ///
     /// An output whose state is unknown or changing always asks, because the
     /// disconnect may stop it; an active output asks when its stop does.
-    pub fn requires_disconnect_confirmation(
+    pub(crate) fn requires_disconnect_confirmation(
         &self,
         stream: &OutputStatus,
         record: &OutputStatus,
@@ -73,7 +77,7 @@ impl OutputSafety {
 }
 
 /// Whether disconnecting would stop a running stream or recording.
-pub fn disconnect_stops_outputs(stream: &OutputStatus, record: &OutputStatus) -> bool {
+pub(crate) fn disconnect_stops_outputs(stream: &OutputStatus, record: &OutputStatus) -> bool {
     stream.is_running() || record.is_running()
 }
 

@@ -6,7 +6,7 @@ use crate::domain::kernel::identity::InputName;
 
 /// Each command sets one audio setting of one input.
 #[derive(Debug, Clone, PartialEq)]
-pub enum AudioCommand {
+pub(crate) enum AudioCommand {
     Mute {
         input: InputName,
         muted: bool,
@@ -35,7 +35,7 @@ pub enum AudioCommand {
 
 /// The audio setting a command writes, whatever value it carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum AudioSetting {
+pub(crate) enum AudioSetting {
     Mute,
     Volume,
     Monitoring,
@@ -47,14 +47,14 @@ pub enum AudioSetting {
 /// One audio setting of one input. Commands for the same input audio setting
 /// overwrite each other in OBS, so only their order matters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct InputAudioSetting {
-    pub input: InputName,
-    pub setting: AudioSetting,
+pub(crate) struct InputAudioSetting {
+    pub(crate) input: InputName,
+    pub(crate) setting: AudioSetting,
 }
 
 impl AudioCommand {
     /// The input audio setting this command overwrites.
-    pub fn input_setting(&self) -> InputAudioSetting {
+    pub(crate) fn input_setting(&self) -> InputAudioSetting {
         let (input, setting) = match self {
             Self::Mute { input, .. } => (input, AudioSetting::Mute),
             Self::Volume { input, .. } => (input, AudioSetting::Volume),

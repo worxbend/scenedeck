@@ -17,7 +17,7 @@ const FRAME_TIME_CRITICAL_RATIO: f64 = 0.80;
 /// Cumulative dropped-frame ratios, matching the thresholds streamers act on.
 const DROPPED_WARNING_RATIO: f64 = 0.01;
 /// The dropped-frame ratio at which a stream is critical.
-pub const DROPPED_CRITICAL_RATIO: f64 = 0.05;
+pub(crate) const DROPPED_CRITICAL_RATIO: f64 = 0.05;
 /// Network congestion reported by OBS.
 const CONGESTION_WARNING: f64 = 0.30;
 const CONGESTION_CRITICAL: f64 = 0.60;
@@ -27,7 +27,7 @@ const CONGESTION_CRITICAL: f64 = 0.60;
 /// Not a `DiagnosticSeverity`: a reading can be unknown, and a healthy one
 /// is good rather than informational.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HealthSeverity {
+pub(crate) enum HealthSeverity {
     /// No authoritative target or observation is available.
     Unknown,
     /// Within the expected operating range.
@@ -56,12 +56,12 @@ fn usable(rate: Option<f64>) -> Option<f64> {
 }
 
 /// Milliseconds available to render one frame at `target` FPS.
-pub fn frame_budget_ms(target: Option<f64>) -> Option<f64> {
+pub(crate) fn frame_budget_ms(target: Option<f64>) -> Option<f64> {
     usable(target).map(|target| 1_000.0 / target)
 }
 
 /// FPS is inverted relative to the other metrics: falling behind is the failure.
-pub fn fps_severity(fps: f64, target: Option<f64>) -> HealthSeverity {
+pub(crate) fn fps_severity(fps: f64, target: Option<f64>) -> HealthSeverity {
     let Some(target) = usable(target) else {
         return HealthSeverity::Unknown;
     };
@@ -78,7 +78,7 @@ pub fn fps_severity(fps: f64, target: Option<f64>) -> HealthSeverity {
 }
 
 /// Frame render time measured against the frame budget.
-pub fn frame_time_severity(value_ms: f64, budget_ms: Option<f64>) -> HealthSeverity {
+pub(crate) fn frame_time_severity(value_ms: f64, budget_ms: Option<f64>) -> HealthSeverity {
     let Some(budget_ms) = usable(budget_ms) else {
         return HealthSeverity::Unknown;
     };
@@ -93,17 +93,17 @@ pub fn frame_time_severity(value_ms: f64, budget_ms: Option<f64>) -> HealthSever
 }
 
 /// A cumulative dropped-frame ratio.
-pub fn dropped_severity(ratio: f64) -> HealthSeverity {
+pub(crate) fn dropped_severity(ratio: f64) -> HealthSeverity {
     HealthSeverity::from_thresholds(ratio, DROPPED_WARNING_RATIO, DROPPED_CRITICAL_RATIO)
 }
 
 /// Network congestion as OBS reports it, a `0.0..=1.0` fraction.
-pub fn congestion_severity(congestion: f64) -> HealthSeverity {
+pub(crate) fn congestion_severity(congestion: f64) -> HealthSeverity {
     HealthSeverity::from_thresholds(congestion, CONGESTION_WARNING, CONGESTION_CRITICAL)
 }
 
 /// Output-thread frames skipped in one poll interval: any is a dropped frame.
-pub fn output_skipped_severity(skipped: f64) -> HealthSeverity {
+pub(crate) fn output_skipped_severity(skipped: f64) -> HealthSeverity {
     if skipped > 0.0 {
         HealthSeverity::Critical
     } else {
@@ -112,7 +112,7 @@ pub fn output_skipped_severity(skipped: f64) -> HealthSeverity {
 }
 
 /// Render-thread frames missed in one poll interval: worth watching.
-pub fn render_skipped_severity(missed: f64) -> HealthSeverity {
+pub(crate) fn render_skipped_severity(missed: f64) -> HealthSeverity {
     if missed > 0.0 {
         HealthSeverity::Warning
     } else {

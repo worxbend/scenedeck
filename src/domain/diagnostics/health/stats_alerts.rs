@@ -32,14 +32,14 @@ fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
 /// One OBS statistics sample and the output activity observed when it was read.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct StatsObservation {
-    pub stats: ObsStats,
-    pub stream: Option<StreamHealth>,
+    pub(crate) stats: ObsStats,
+    pub(crate) stream: Option<StreamHealth>,
     /// Observed recording activity; only an active recording checks disk space.
-    pub recording: Option<bool>,
+    pub(crate) recording: Option<bool>,
     /// Observed encoding by any output; only a running encoder can overload.
-    pub encoding: Option<bool>,
+    pub(crate) encoding: Option<bool>,
     /// Receipt time of the sample.
-    pub at: Instant,
+    pub(crate) at: Instant,
 }
 
 impl StatsObservation {

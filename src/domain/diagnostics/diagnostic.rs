@@ -2,7 +2,7 @@
 
 /// Severity used to sort and group diagnostics in the Doctor page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum DiagnosticSeverity {
+pub(crate) enum DiagnosticSeverity {
     /// Informational issue that does not block normal workflows.
     Info,
     /// Suspicious setup that is allowed but likely worth correcting.
@@ -13,10 +13,10 @@ pub enum DiagnosticSeverity {
 
 impl DiagnosticSeverity {
     /// Display order for summaries and grouped diagnostic rows.
-    pub const DISPLAY_ORDER: [Self; 3] = [Self::Error, Self::Warning, Self::Info];
+    pub(crate) const DISPLAY_ORDER: [Self; 3] = [Self::Error, Self::Warning, Self::Info];
 
     /// Count diagnostics with this severity.
-    pub fn count_in(self, diagnostics: &[Diagnostic]) -> usize {
+    pub(crate) fn count_in(self, diagnostics: &[Diagnostic]) -> usize {
         diagnostics.iter().filter(|d| d.severity == self).count()
     }
 }
@@ -26,18 +26,18 @@ impl DiagnosticSeverity {
 /// Rule evaluation only constructs these values; localized labels and Fluent
 /// lookups belong to `ui::presenters::diagnostics::format_finding`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DoctorFinding {
+pub(crate) struct DoctorFinding {
     /// Importance used for the stable, most-severe-first ordering.
-    pub severity: DiagnosticSeverity,
+    pub(crate) severity: DiagnosticSeverity,
     /// Scene reported by the rule (also the parent argument for a cycle).
-    pub scene: String,
+    pub(crate) scene: String,
     /// Rule identity and typed arguments, independent of the active locale.
-    pub kind: DoctorFindingKind,
+    pub(crate) kind: DoctorFindingKind,
 }
 
 /// Doctor rule identities; child names stay literal until presentation.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DoctorFindingKind {
+pub(crate) enum DoctorFindingKind {
     NoRole,
     StaleEntry,
     ProtectedSwitchable {
@@ -68,20 +68,20 @@ pub enum DoctorFindingKind {
 
 /// A single architecture or configuration finding shown in the Doctor page.
 #[derive(Debug, Clone)]
-pub struct Diagnostic {
+pub(crate) struct Diagnostic {
     /// Importance and grouping for the finding.
-    pub severity: DiagnosticSeverity,
+    pub(crate) severity: DiagnosticSeverity,
     /// Scene name this diagnostic refers to, if any.
-    pub scene: Option<String>,
+    pub(crate) scene: Option<String>,
     /// Short user-facing description of the problem.
-    pub message: String,
+    pub(crate) message: String,
     /// Short human-readable fix suggestion.
-    pub suggestion: Option<String>,
+    pub(crate) suggestion: Option<String>,
 }
 
 impl Diagnostic {
     /// User-facing row title combining scene context and message.
-    pub fn title(&self) -> String {
+    pub(crate) fn title(&self) -> String {
         self.scene
             .as_deref()
             .map(|scene| format!("{scene}: {}", self.message))

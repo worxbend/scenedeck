@@ -11,22 +11,22 @@ use crate::domain::kernel::identity::InputName;
 pub(crate) mod ballistics;
 
 /// Quietest level the meter shows. Anything below reads as empty.
-pub const METER_FLOOR_DB: f64 = -60.0;
+pub(crate) const METER_FLOOR_DB: f64 = -60.0;
 /// Loudest level the meter shows; OBS clamps input levels at unity.
-pub const METER_CEILING_DB: f64 = 0.0;
+pub(crate) const METER_CEILING_DB: f64 = 0.0;
 /// Level at which the meter leaves the green zone.
-pub const METER_WARNING_DB: f64 = -20.0;
+pub(crate) const METER_WARNING_DB: f64 = -20.0;
 /// Level at which the meter enters the red zone.
-pub const METER_ERROR_DB: f64 = -9.0;
+pub(crate) const METER_ERROR_DB: f64 = -9.0;
 /// Post-fader peak at or below which an input counts as silent.
-pub const SIGNAL_FLOOR_DB: f64 = -50.0;
+pub(crate) const SIGNAL_FLOOR_DB: f64 = -50.0;
 
 /// Which of the meter's three zones a level falls in.
 ///
 /// The thresholds match OBS Studio's own volume meter, so a level that looks
 /// safe in OBS looks safe here.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
-pub enum MeterZone {
+pub(crate) enum MeterZone {
     /// Green: background music, alerts, and anything that should stay under the
     /// voice.
     #[default]
@@ -39,13 +39,13 @@ pub enum MeterZone {
 
 impl MeterZone {
     /// Zones from quietest to loudest, the order they stack up the meter.
-    pub const ALL: [Self; 3] = [Self::Nominal, Self::Warning, Self::Error];
+    pub(crate) const ALL: [Self; 3] = [Self::Nominal, Self::Warning, Self::Error];
 
     /// Decibel span this zone covers, as `(low, high)`.
     ///
     /// The spans tile the whole meter with no gaps, so a bar drawn zone by zone
     /// leaves no seams.
-    pub const fn span(self) -> (f64, f64) {
+    pub(crate) const fn span(self) -> (f64, f64) {
         match self {
             Self::Nominal => (METER_FLOOR_DB, METER_WARNING_DB),
             Self::Warning => (METER_WARNING_DB, METER_ERROR_DB),
@@ -54,7 +54,7 @@ impl MeterZone {
     }
 
     /// Zone a decibel level falls into.
-    pub fn for_db(db: f64) -> Self {
+    pub(crate) fn for_db(db: f64) -> Self {
         if db >= METER_ERROR_DB {
             Self::Error
         } else if db >= METER_WARNING_DB {
@@ -70,13 +70,13 @@ impl MeterZone {
 /// All three values are decibels relative to full scale, and are
 /// [`f64::NEG_INFINITY`] for digital silence.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ChannelLevel {
+pub(crate) struct ChannelLevel {
     /// Sound pressure — the closest of the three to perceived loudness.
-    pub magnitude_db: f64,
+    pub(crate) magnitude_db: f64,
     /// Sample peak after OBS applies the input's fader.
-    pub peak_db: f64,
+    pub(crate) peak_db: f64,
     /// Sample peak before the fader, so it shows what the device sends in.
-    pub input_peak_db: f64,
+    pub(crate) input_peak_db: f64,
 }
 
 /// The channels reported for one input in a single update.
@@ -85,18 +85,18 @@ pub struct ChannelLevel {
 /// surround runs front left, front right, front centre, LFE, rear left, rear
 /// right, side left, side right.
 #[derive(Debug, Clone, PartialEq)]
-pub struct InputLevels {
+pub(crate) struct InputLevels {
     /// Input the reading belongs to.
-    pub input: InputName,
+    pub(crate) input: InputName,
     /// Preserve malformed transport values before display conversion maps them to silence.
-    pub valid: bool,
+    pub(crate) valid: bool,
     /// One entry per active channel.
-    pub channels: Vec<ChannelLevel>,
+    pub(crate) channels: Vec<ChannelLevel>,
 }
 
 impl InputLevels {
     /// Whether any channel's post-fader peak rises above [`SIGNAL_FLOOR_DB`].
-    pub fn has_signal(&self) -> bool {
+    pub(crate) fn has_signal(&self) -> bool {
         self.channels
             .iter()
             .any(|channel| channel.peak_db > SIGNAL_FLOOR_DB)
@@ -106,7 +106,7 @@ impl InputLevels {
 /// Which peaks every channel of a reading must report as a level or as digital
 /// silence before the reading counts as evidence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MeterEvidence {
+pub(crate) enum MeterEvidence {
     /// The post-fader peak only: all that the preflight signal check reads.
     PostFader,
     /// Both peaks: health alerts read the post-fader peak for silence and the
@@ -135,16 +135,16 @@ impl MeterEvidence {
 /// which is what lets an input that stopped reporting decay to silence instead
 /// of freezing on its last value.
 #[derive(Debug, Default, Clone)]
-pub struct InputLevelSnapshot {
+pub(crate) struct InputLevelSnapshot {
     /// Receipt time from the OBS event reader, not the later GTK publication.
-    pub observed_at: Option<std::time::Instant>,
+    pub(crate) observed_at: Option<std::time::Instant>,
     sequence: u64,
     levels: std::collections::HashMap<InputName, InputLevels>,
 }
 
 impl InputLevelSnapshot {
     /// Replace the snapshot with a fresh set of readings.
-    pub fn update_at(&mut self, levels: Vec<InputLevels>, observed_at: std::time::Instant) {
+    pub(crate) fn update_at(&mut self, levels: Vec<InputLevels>, observed_at: std::time::Instant) {
         self.observed_at = Some(observed_at);
         self.sequence = self.sequence.wrapping_add(1);
         self.levels.clear();
@@ -157,7 +157,7 @@ impl InputLevelSnapshot {
     }
 
     /// Forget every reading, e.g. when the OBS connection drops.
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.observed_at = None;
         if self.levels.is_empty() {
             return;
@@ -167,19 +167,19 @@ impl InputLevelSnapshot {
     }
 
     /// Counter that changes on every update, including one that clears levels.
-    pub const fn sequence(&self) -> u64 {
+    pub(crate) const fn sequence(&self) -> u64 {
         self.sequence
     }
 
     /// Latest reading for one input, if OBS reported it in the last update.
-    pub fn get(&self, input: &str) -> Option<&InputLevels> {
+    pub(crate) fn get(&self, input: &str) -> Option<&InputLevels> {
         self.levels.get(input)
     }
 
     /// Latest reading for one input and its receipt time, when it can serve as
     /// evidence: OBS sent the input once in the update, with at least one
     /// channel, and every channel passes `evidence`.
-    pub fn trusted(
+    pub(crate) fn trusted(
         &self,
         input: &str,
         evidence: MeterEvidence,
@@ -196,7 +196,7 @@ impl InputLevelSnapshot {
 
     /// Whether any input reported levels in the last update.
     #[cfg(test)]
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.levels.is_empty()
     }
 }

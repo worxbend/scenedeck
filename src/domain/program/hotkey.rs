@@ -16,13 +16,13 @@ use serde::{Deserialize, Serialize};
 pub(crate) mod resolver;
 
 /// Number of scene cards reachable by a digit key: `1`–`9` then `0`.
-pub const MAX_SLOTS: usize = 10;
+pub(crate) const MAX_SLOTS: usize = 10;
 
 /// Slot index for a digit key, or `None` when the digit has no slot.
 ///
 /// `1`–`9` map to the first nine cards and `0` maps to the tenth, matching the
 /// row of digits on a keyboard rather than their numeric value.
-pub const fn slot_for_digit(digit: u8) -> Option<usize> {
+pub(crate) const fn slot_for_digit(digit: u8) -> Option<usize> {
     match digit {
         1..=9 => Some(digit as usize - 1),
         0 => Some(9),
@@ -31,7 +31,7 @@ pub const fn slot_for_digit(digit: u8) -> Option<usize> {
 }
 
 /// Digit key that activates `slot`, or `None` for slots past [`MAX_SLOTS`].
-pub const fn digit_for_slot(slot: usize) -> Option<u8> {
+pub(crate) const fn digit_for_slot(slot: usize) -> Option<u8> {
     match slot {
         0..=8 => Some(slot as u8 + 1),
         9 => Some(0),
@@ -40,7 +40,7 @@ pub const fn digit_for_slot(slot: usize) -> Option<u8> {
 }
 
 /// Label printed on a scene card's shortcut badge.
-pub fn slot_badge(slot: usize) -> Option<String> {
+pub(crate) fn slot_badge(slot: usize) -> Option<String> {
     digit_for_slot(slot).map(|digit| digit.to_string())
 }
 
@@ -48,7 +48,7 @@ pub fn slot_badge(slot: usize) -> Option<String> {
 
 /// How a scene slot is reached from the keyboard.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
-pub enum SceneHotkeyStyle {
+pub(crate) enum SceneHotkeyStyle {
     /// Bare digit keys, with no modifier held.
     Plain,
     /// `Ctrl` + digit. The default: it cannot fire while typing.
@@ -70,7 +70,7 @@ pub enum SceneHotkeyStyle {
 
 impl SceneHotkeyStyle {
     /// Stable display order used by the Settings picker.
-    pub const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 8] = [
         Self::Plain,
         Self::Ctrl,
         Self::Alt,
@@ -82,7 +82,7 @@ impl SceneHotkeyStyle {
     ];
 
     /// Persisted config value.
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Plain => "plain",
             Self::Ctrl => "ctrl",
@@ -97,7 +97,7 @@ impl SceneHotkeyStyle {
 
     /// Modifiers that must be held with the digit, or `None` for [`Self::Leader`],
     /// which is driven by [`resolver`] instead.
-    pub const fn modifiers(self) -> Option<Modifiers> {
+    pub(crate) const fn modifiers(self) -> Option<Modifiers> {
         match self {
             Self::Plain => Some(Modifiers::NONE),
             Self::Ctrl => Some(Modifiers::CTRL),
@@ -135,7 +135,7 @@ string_enum_serde!(SceneHotkeyStyle);
 
 /// Key that starts a vim-style two-stroke scene shortcut.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
-pub enum LeaderKey {
+pub(crate) enum LeaderKey {
     /// Space bar — the vim convention.
     #[default]
     Space,
@@ -151,7 +151,7 @@ pub enum LeaderKey {
 
 impl LeaderKey {
     /// Stable display order used by the Settings picker.
-    pub const ALL: [Self; 5] = [
+    pub(crate) const ALL: [Self; 5] = [
         Self::Space,
         Self::Comma,
         Self::Semicolon,
@@ -160,7 +160,7 @@ impl LeaderKey {
     ];
 
     /// Persisted config value.
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Space => "space",
             Self::Comma => "comma",
@@ -171,7 +171,7 @@ impl LeaderKey {
     }
 
     /// Key symbol this leader is pressed as.
-    pub const fn symbol(self) -> KeySymbol {
+    pub(crate) const fn symbol(self) -> KeySymbol {
         match self {
             Self::Space => KeySymbol::Space,
             Self::Comma => KeySymbol::Comma,
@@ -202,27 +202,27 @@ string_enum_serde!(LeaderKey);
 // ── Configuration ─────────────────────────────────────────────────────────────
 
 /// Smallest leader window a user can configure, in milliseconds.
-pub const MIN_LEADER_TIMEOUT_MS: u64 = 250;
+pub(crate) const MIN_LEADER_TIMEOUT_MS: u64 = 250;
 /// Largest leader window a user can configure, in milliseconds.
-pub const MAX_LEADER_TIMEOUT_MS: u64 = 5_000;
+pub(crate) const MAX_LEADER_TIMEOUT_MS: u64 = 5_000;
 /// Leader window applied when none is configured.
-pub const DEFAULT_LEADER_TIMEOUT_MS: u64 = 1_500;
+pub(crate) const DEFAULT_LEADER_TIMEOUT_MS: u64 = 1_500;
 
 /// User preferences for Live-page scene shortcuts.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
-pub struct SceneHotkeyConfig {
+pub(crate) struct SceneHotkeyConfig {
     /// Whether digit shortcuts switch scenes at all.
     #[serde(default = "default_enabled")]
-    pub enabled: bool,
+    pub(crate) enabled: bool,
     /// Which key combination activates a scene slot.
     #[serde(default)]
-    pub style: SceneHotkeyStyle,
+    pub(crate) style: SceneHotkeyStyle,
     /// Leader key used when `style` is [`SceneHotkeyStyle::Leader`].
     #[serde(default)]
-    pub leader: LeaderKey,
+    pub(crate) leader: LeaderKey,
     /// How long an armed leader waits for its digit, in milliseconds.
     #[serde(default = "default_leader_timeout_ms")]
-    pub leader_timeout_ms: u64,
+    pub(crate) leader_timeout_ms: u64,
 }
 
 const fn default_enabled() -> bool {
@@ -249,7 +249,7 @@ impl SceneHotkeyConfig {
     ///
     /// Hand-edited config files can hold anything; clamping here keeps a `0`
     /// from making the leader impossible to use.
-    pub const fn leader_timeout(self) -> std::time::Duration {
+    pub(crate) const fn leader_timeout(self) -> std::time::Duration {
         let millis = if self.leader_timeout_ms < MIN_LEADER_TIMEOUT_MS {
             MIN_LEADER_TIMEOUT_MS
         } else if self.leader_timeout_ms > MAX_LEADER_TIMEOUT_MS {

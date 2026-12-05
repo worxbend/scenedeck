@@ -4,7 +4,7 @@ use std::{collections::VecDeque, time::Duration};
 
 use crate::domain::audio::gain::LinearGain;
 
-pub const VOLUME_SLIDER_DEBOUNCE: Duration = Duration::from_millis(120);
+pub(crate) const VOLUME_SLIDER_DEBOUNCE: Duration = Duration::from_millis(120);
 
 /// Smallest loudness change worth a round trip to OBS.
 ///
@@ -24,14 +24,14 @@ const VOLUME_MEANINGFUL_DELTA_DB: f64 = 0.1;
 const MAX_SENT_GAIN_HISTORY: usize = 32;
 
 #[derive(Debug, Clone)]
-pub struct VolumeChangeDebouncer {
+pub(crate) struct VolumeChangeDebouncer {
     last_sent: Option<f64>,
     pending: Option<f64>,
     sent_history: VecDeque<f64>,
 }
 
 impl VolumeChangeDebouncer {
-    pub fn new(initial_volume: f64) -> Self {
+    pub(crate) fn new(initial_volume: f64) -> Self {
         Self {
             last_sent: Some(clamped_to_fader(initial_volume)),
             pending: None,
@@ -39,11 +39,11 @@ impl VolumeChangeDebouncer {
         }
     }
 
-    pub fn queue(&mut self, volume_mul: f64) {
+    pub(crate) fn queue(&mut self, volume_mul: f64) {
         self.pending = Some(clamped_to_fader(volume_mul));
     }
 
-    pub fn take_due(&mut self) -> Option<f64> {
+    pub(crate) fn take_due(&mut self) -> Option<f64> {
         let pending = self.pending.take()?;
         if self.should_send(pending) {
             self.mark_sent(pending);
@@ -53,7 +53,7 @@ impl VolumeChangeDebouncer {
         }
     }
 
-    pub fn mark_sent(&mut self, volume_mul: f64) {
+    pub(crate) fn mark_sent(&mut self, volume_mul: f64) {
         let volume_mul = clamped_to_fader(volume_mul);
         self.last_sent = Some(volume_mul);
         if self.sent_history.len() == MAX_SENT_GAIN_HISTORY {
@@ -68,7 +68,7 @@ impl VolumeChangeDebouncer {
     /// fader at the newer send. An echo of the newest send cannot supersede a
     /// newer unsent edit. Other observations remain authoritative, including
     /// readback after a failed send.
-    pub fn reset_to_observed(&mut self, volume_mul: f64) -> bool {
+    pub(crate) fn reset_to_observed(&mut self, volume_mul: f64) -> bool {
         let observed = LinearGain::new(volume_mul).clamped_to_fader();
         let echoed = self
             .sent_history

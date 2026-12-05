@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 
 /// Fader levels in decibels. The floor is exact digital silence; the ceiling
 /// is 0 dB by design, because SceneDeck's audio controls never boost.
-pub const FADER_RANGE: RangeInclusive<f64> = -100.0..=0.0;
+pub(crate) const FADER_RANGE: RangeInclusive<f64> = -100.0..=0.0;
 
 /// Linear gain an audio preset may store. Presets save observed OBS gain
 /// exactly, and OBS gain can sit above 0 dB, so this range reaches past the
@@ -17,15 +17,15 @@ const CEILING_DB: f64 = *FADER_RANGE.end();
 
 /// A linear gain multiplier as OBS reports it: 1.0 is 0 dB, 0.0 is silence.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LinearGain(f64);
+pub(crate) struct LinearGain(f64);
 
 impl LinearGain {
-    pub fn new(mul: f64) -> Self {
+    pub(crate) fn new(mul: f64) -> Self {
         Self(mul)
     }
 
     /// This gain in decibels; an invalid or nonpositive gain is silence.
-    pub fn to_db(self) -> Decibels {
+    pub(crate) fn to_db(self) -> Decibels {
         if !self.0.is_finite() || self.0 <= 0.0 {
             Decibels(f64::NEG_INFINITY)
         } else {
@@ -34,7 +34,7 @@ impl LinearGain {
     }
 
     /// The nearest gain the fader can reach; a non-finite gain is silence.
-    pub fn clamped_to_fader(self) -> Self {
+    pub(crate) fn clamped_to_fader(self) -> Self {
         if self.0.is_finite() {
             Self(self.0.clamp(0.0, VolumeDb(CEILING_DB).to_gain().0))
         } else {
@@ -43,14 +43,14 @@ impl LinearGain {
     }
 
     /// The fader level that shows this gain.
-    pub fn fader_level(self) -> VolumeDb {
+    pub(crate) fn fader_level(self) -> VolumeDb {
         self.to_db().fader_level()
     }
 
     /// Whether OBS holds both gains as the same value. OBS keeps gain at
     /// single precision, so a gain read back matches the one sent only to
     /// f32 precision, even when SceneDeck stored it as f64.
-    pub fn matches_at_obs_precision(self, other: Self) -> bool {
+    pub(crate) fn matches_at_obs_precision(self, other: Self) -> bool {
         self.0 as f32 == other.0 as f32
     }
 }
@@ -63,16 +63,16 @@ impl From<LinearGain> for f64 {
 
 /// A level in decibels as observed; negative infinity is silence.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Decibels(f64);
+pub(crate) struct Decibels(f64);
 
 impl Decibels {
-    pub fn new(db: f64) -> Self {
+    pub(crate) fn new(db: f64) -> Self {
         Self(db)
     }
 
     /// The fader level that shows this level: it lands on the nearer bound
     /// when out of range, and on silence when it is not finite.
-    pub fn fader_level(self) -> VolumeDb {
+    pub(crate) fn fader_level(self) -> VolumeDb {
         if self.0.is_finite() {
             VolumeDb(self.0.clamp(SILENCE_DB, CEILING_DB))
         } else {
@@ -89,11 +89,11 @@ impl From<Decibels> for f64 {
 
 /// A fader level SceneDeck sends to OBS: finite and inside [`FADER_RANGE`].
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct VolumeDb(f64);
+pub(crate) struct VolumeDb(f64);
 
 impl VolumeDb {
     /// The nearest fader level; an infinity lands on its bound, NaN on silence.
-    pub fn clamped(db: f64) -> Self {
+    pub(crate) fn clamped(db: f64) -> Self {
         if db.is_nan() {
             Self(SILENCE_DB)
         } else {
@@ -102,12 +102,12 @@ impl VolumeDb {
     }
 
     /// Whether this is the fader floor, which denotes exact digital silence.
-    pub fn is_silence(self) -> bool {
+    pub(crate) fn is_silence(self) -> bool {
         self.0 <= SILENCE_DB
     }
 
     /// The linear gain OBS applies at this level; the floor is exactly 0.0.
-    pub fn to_gain(self) -> LinearGain {
+    pub(crate) fn to_gain(self) -> LinearGain {
         if self.is_silence() {
             LinearGain(0.0)
         } else {
@@ -116,7 +116,7 @@ impl VolumeDb {
     }
 
     /// This level moved by `delta_db`, kept inside the fader range.
-    pub fn nudged(self, delta_db: f64) -> Self {
+    pub(crate) fn nudged(self, delta_db: f64) -> Self {
         Self((self.0 + delta_db).clamp(SILENCE_DB, CEILING_DB))
     }
 }

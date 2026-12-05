@@ -11,7 +11,7 @@ use crate::domain::program::command::ProgramCommand;
 use crate::domain::workspace::command::SourceCommand;
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum ControlAction {
+pub(crate) enum ControlAction {
     Program(ProgramCommand),
     Output(OutputCommand),
     Audio(AudioCommand),
@@ -43,7 +43,7 @@ impl From<SourceCommand> for ControlAction {
 }
 
 impl ControlAction {
-    pub fn global_toggle(&self) -> Option<GlobalToggle> {
+    pub(crate) fn global_toggle(&self) -> Option<GlobalToggle> {
         match self {
             Self::Program(ProgramCommand::SetStudioMode(_)) => Some(GlobalToggle::StudioMode),
             Self::Output(OutputCommand::SetVirtualCamera(_)) => Some(GlobalToggle::VirtualCamera),

@@ -16,7 +16,7 @@ use crate::domain::program::scene::SceneInventory;
 /// Most severe first. Ties keep rule order, then traversal order: OBS
 /// inventory order for scene coverage, scene-id order for registry entries
 /// and graph parents, and OBS nesting order for children within a parent.
-pub fn evaluate(
+pub(crate) fn evaluate(
     inventory: &SceneInventory,
     registry: &SceneRegistrySnapshot,
     graph: &SceneGraph,

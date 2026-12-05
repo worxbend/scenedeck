@@ -12,11 +12,11 @@ use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 /// Cadence of the session-owned statistics poll. One second matches OBS's own
 /// stats dock and keeps the Stats page charts smooth without flooding the
 /// WebSocket connection.
-pub const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
+pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Number of samples kept for the Stats page charts. At the one-second poll
 /// cadence this is two minutes of history.
-pub const STATS_HISTORY_CAPACITY: usize = 120;
+pub(crate) const STATS_HISTORY_CAPACITY: usize = 120;
 
 /// One point in the recent statistics history.
 ///
@@ -24,24 +24,24 @@ pub const STATS_HISTORY_CAPACITY: usize = 120;
 /// started, so the deltas are derived on insert: they are what a "frames
 /// dropped right now" chart needs, and the cumulative totals cannot show.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct StatsSample {
+pub(crate) struct StatsSample {
     /// Local receive time, comparable with session activity timestamps.
-    pub timestamp_unix_ms: u64,
+    pub(crate) timestamp_unix_ms: u64,
     /// Process counters at the time of this sample.
-    pub stats: ObsStats,
+    pub(crate) stats: ObsStats,
     /// Rolling stream bitrate derived from consecutive byte counter reads.
-    pub bitrate_kbps: Option<f64>,
+    pub(crate) bitrate_kbps: Option<f64>,
     /// Stream output health, when the stream status read succeeded.
-    pub stream: Option<StreamHealth>,
+    pub(crate) stream: Option<StreamHealth>,
     /// Render-thread frames missed since the previous sample.
-    pub render_skipped_delta: u32,
+    pub(crate) render_skipped_delta: u32,
     /// Output-thread frames skipped since the previous sample.
-    pub output_skipped_delta: u32,
+    pub(crate) output_skipped_delta: u32,
 }
 
 /// A metric that can be plotted as a time series from [`StatsHistory`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StatsMetric {
+pub(crate) enum StatsMetric {
     /// Frames per second currently rendered by OBS.
     Fps,
     /// Average frame render time in milliseconds.
@@ -54,7 +54,7 @@ pub enum StatsMetric {
 
 impl StatsMetric {
     /// Extract this metric's plottable value from a sample.
-    pub fn value(self, sample: &StatsSample) -> f64 {
+    pub(crate) fn value(self, sample: &StatsSample) -> f64 {
         match self {
             Self::Fps => sample.stats.active_fps,
             Self::FrameRenderTimeMs => sample.stats.average_frame_render_time_ms,
@@ -66,7 +66,7 @@ impl StatsMetric {
 
 /// Bounded ring buffer of recent statistics samples.
 #[derive(Debug, Clone)]
-pub struct StatsHistory {
+pub(crate) struct StatsHistory {
     samples: VecDeque<StatsSample>,
     capacity: usize,
 }
@@ -80,7 +80,7 @@ impl Default for StatsHistory {
 impl StatsHistory {
     /// Create a history that keeps at most `capacity` samples. A zero capacity
     /// is treated as one so the latest sample is always retrievable.
-    pub fn with_capacity(capacity: usize) -> Self {
+    pub(crate) fn with_capacity(capacity: usize) -> Self {
         let capacity = capacity.max(1);
         Self {
             samples: VecDeque::with_capacity(capacity),
@@ -94,7 +94,7 @@ impl StatsHistory {
     ///
     /// Counters that move backwards (OBS restarted, or the stream output was
     /// restarted) record a zero delta rather than a nonsensical spike.
-    pub fn push_at(
+    pub(crate) fn push_at(
         &mut self,
         timestamp_unix_ms: u64,
         stats: ObsStats,
@@ -126,17 +126,17 @@ impl StatsHistory {
     }
 
     /// Most recent sample, if any poll has completed.
-    pub fn latest(&self) -> Option<&StatsSample> {
+    pub(crate) fn latest(&self) -> Option<&StatsSample> {
         self.samples.back()
     }
 
     /// Retained samples, oldest first.
-    pub fn samples(&self) -> &VecDeque<StatsSample> {
+    pub(crate) fn samples(&self) -> &VecDeque<StatsSample> {
         &self.samples
     }
 
     /// Oldest-to-newest values for `metric`, ready to plot.
-    pub fn series(&self, metric: StatsMetric) -> Vec<f64> {
+    pub(crate) fn series(&self, metric: StatsMetric) -> Vec<f64> {
         self.samples
             .iter()
             .map(|sample| metric.value(sample))
@@ -145,18 +145,18 @@ impl StatsHistory {
 
     /// Number of samples currently retained.
     #[cfg(test)]
-    pub fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.samples.len()
     }
 
     /// Whether no sample has been recorded yet.
     #[cfg(test)]
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.samples.is_empty()
     }
 
     /// Drop every retained sample, e.g. when the OBS session ends.
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.samples.clear();
     }
 }

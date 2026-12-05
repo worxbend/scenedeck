@@ -11,13 +11,13 @@ macro_rules! obs_capabilities {
     ($($capability:ident),+ $(,)?) => {
         /// One OBS request a control needs before it is enabled.
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum ObsCapability {
+        pub(crate) enum ObsCapability {
             $($capability),+
         }
 
         impl ObsCapability {
             /// Every capability, in declaration order.
-            pub const ALL: &'static [Self] = &[$(Self::$capability),+];
+            pub(crate) const ALL: &'static [Self] = &[$(Self::$capability),+];
         }
     };
 }
@@ -71,16 +71,16 @@ impl ObsCapability {
 
 /// The capabilities a connected OBS advertised; empty while disconnected.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ObsCapabilities(u64);
+pub(crate) struct ObsCapabilities(u64);
 
 impl ObsCapabilities {
     /// Whether OBS accepts the request behind `capability`.
-    pub fn contains(self, capability: ObsCapability) -> bool {
+    pub(crate) fn contains(self, capability: ObsCapability) -> bool {
         self.0 & capability.bit() != 0
     }
 
     /// Whether OBS accepts every request in `capabilities`.
-    pub fn contains_all(self, capabilities: &[ObsCapability]) -> bool {
+    pub(crate) fn contains_all(self, capabilities: &[ObsCapability]) -> bool {
         capabilities
             .iter()
             .all(|capability| self.contains(*capability))

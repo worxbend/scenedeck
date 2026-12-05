@@ -4,7 +4,7 @@ use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum ThemeMode {
+pub(crate) enum ThemeMode {
     #[default]
     System,
     Light,
@@ -12,7 +12,7 @@ pub enum ThemeMode {
 }
 
 impl ThemeMode {
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::System => "system",
             Self::Light => "light",
@@ -37,17 +37,17 @@ impl std::str::FromStr for ThemeMode {
 string_enum_serde!(ThemeMode);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ThemeId(pub String);
+pub(crate) struct ThemeId(pub(crate) String);
 
 /// Theme the app falls back to when no selection has been persisted.
-pub const DEFAULT_THEME_ID: &str = "adwaita-default";
+pub(crate) const DEFAULT_THEME_ID: &str = "adwaita-default";
 
 impl ThemeId {
-    pub fn new(id: impl Into<String>) -> Self {
+    pub(crate) fn new(id: impl Into<String>) -> Self {
         Self(id.into())
     }
 
-    pub fn as_str(&self) -> &str {
+    pub(crate) fn as_str(&self) -> &str {
         &self.0
     }
 }

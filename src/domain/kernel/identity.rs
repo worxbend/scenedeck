@@ -136,14 +136,14 @@ impl Deref for ObsUuid {
 /// A reference to an OBS object: its name, plus its UUID when OBS reported one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ObsRef<N> {
-    pub name: N,
-    pub uuid: Option<ObsUuid>,
+    pub(crate) name: N,
+    pub(crate) uuid: Option<ObsUuid>,
 }
 
 impl<N: AsRef<str>> ObsRef<N> {
     /// A known UUID never falls back to a reused name. New identity information
     /// also retires an old name-only reference until it is selected again.
-    pub fn matches(&self, name: &str, uuid: Option<&str>) -> bool {
+    pub(crate) fn matches(&self, name: &str, uuid: Option<&str>) -> bool {
         match (&self.uuid, uuid) {
             (Some(expected), Some(actual)) => **expected == *actual,
             (None, None) => self.name.as_ref() == name,

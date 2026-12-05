@@ -3,17 +3,17 @@
 //! accepts, so the adapter translates them and never re-checks them.
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct AudioSettings {
-    pub balance: f32,
-    pub sync_offset_ms: i64,
-    pub monitor: AudioMonitoring,
-    pub tracks: [bool; AUDIO_TRACK_COUNT],
+pub(crate) struct AudioSettings {
+    pub(crate) balance: f32,
+    pub(crate) sync_offset_ms: i64,
+    pub(crate) monitor: AudioMonitoring,
+    pub(crate) tracks: [bool; AUDIO_TRACK_COUNT],
 }
 
 /// Where OBS plays an input for the operator to hear: nowhere, only on the
 /// monitoring device, or there and in the output.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum AudioMonitoring {
+pub(crate) enum AudioMonitoring {
     Off,
     MonitorOnly,
     MonitorAndOutput,
@@ -21,14 +21,14 @@ pub enum AudioMonitoring {
 
 /// How far an input's audio is delayed against its video.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AudioSyncOffset(i64);
+pub(crate) struct AudioSyncOffset(i64);
 
 impl AudioSyncOffset {
-    pub const MIN_MS: i64 = -950;
-    pub const MAX_MS: i64 = 20_000;
+    pub(crate) const MIN_MS: i64 = -950;
+    pub(crate) const MAX_MS: i64 = 20_000;
 
     /// The nearest valid offset, for a control already bounded to this range.
-    pub fn clamped(ms: i64) -> Self {
+    pub(crate) fn clamped(ms: i64) -> Self {
         Self(ms.clamp(Self::MIN_MS, Self::MAX_MS))
     }
 }
@@ -53,16 +53,16 @@ impl From<AudioSyncOffset> for i64 {
 
 /// Stereo balance: 0 is full left, 1 full right. Never NaN.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct AudioBalance(f32);
+pub(crate) struct AudioBalance(f32);
 
 impl AudioBalance {
-    pub const MIN: f32 = 0.0;
-    pub const MAX: f32 = 1.0;
+    pub(crate) const MIN: f32 = 0.0;
+    pub(crate) const MAX: f32 = 1.0;
     /// OBS's default balance; a NaN control reading falls back to it.
-    pub const CENTER: f32 = 0.5;
+    pub(crate) const CENTER: f32 = 0.5;
 
     /// The nearest valid balance, for a control already bounded to this range.
-    pub fn clamped(balance: f32) -> Self {
+    pub(crate) fn clamped(balance: f32) -> Self {
         if balance.is_nan() {
             Self(Self::CENTER)
         } else {
@@ -90,11 +90,11 @@ impl From<AudioBalance> for f32 {
 }
 
 /// OBS mixes every input into this many audio tracks.
-pub const AUDIO_TRACK_COUNT: usize = 6;
+pub(crate) const AUDIO_TRACK_COUNT: usize = 6;
 
 /// Which audio tracks an input feeds, in OBS track order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AudioTracks([bool; AUDIO_TRACK_COUNT]);
+pub(crate) struct AudioTracks([bool; AUDIO_TRACK_COUNT]);
 
 impl From<[bool; AUDIO_TRACK_COUNT]> for AudioTracks {
     fn from(enabled: [bool; AUDIO_TRACK_COUNT]) -> Self {
@@ -103,7 +103,7 @@ impl From<[bool; AUDIO_TRACK_COUNT]> for AudioTracks {
 }
 
 impl AudioTracks {
-    pub fn enabled(self) -> [bool; AUDIO_TRACK_COUNT] {
+    pub(crate) fn enabled(self) -> [bool; AUDIO_TRACK_COUNT] {
         self.0
     }
 }

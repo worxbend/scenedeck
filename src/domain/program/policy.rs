@@ -5,29 +5,29 @@ use crate::domain::program::role::SceneRole;
 
 /// Typed role dependency rule.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub struct RoleDependency {
+pub(crate) struct RoleDependency {
     /// Parent scene role.
-    pub from: SceneRole,
+    pub(crate) from: SceneRole,
     /// Nested child scene role.
-    pub to: SceneRole,
+    pub(crate) to: SceneRole,
 }
 
 impl RoleDependency {
     /// Build a typed role dependency rule.
-    pub const fn new(from: SceneRole, to: SceneRole) -> Self {
+    pub(crate) const fn new(from: SceneRole, to: SceneRole) -> Self {
         Self { from, to }
     }
 }
 
 /// Graph validation policy used by Doctor and the Graph page.
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct GraphDependencyPolicy {
+pub(crate) struct GraphDependencyPolicy {
     /// Roles that Primary scenes may depend on without warning.
-    pub primary_can_depend_on: Vec<SceneRole>,
+    pub(crate) primary_can_depend_on: Vec<SceneRole>,
     /// Roles that Module scenes may depend on without warning.
-    pub module_can_depend_on: Vec<SceneRole>,
+    pub(crate) module_can_depend_on: Vec<SceneRole>,
     /// Role pairs that are always invalid.
-    pub forbidden_edges: Vec<RoleDependency>,
+    pub(crate) forbidden_edges: Vec<RoleDependency>,
 }
 
 impl Default for GraphDependencyPolicy {
@@ -42,7 +42,7 @@ impl GraphDependencyPolicy {
     /// These mirror the Doctor findings users already expect: Primary scenes
     /// should not depend on Debug or Raw scenes, Modules should not depend on
     /// Primary scenes, and Raw scenes should stay leaf nodes.
-    pub fn scene_architecture_defaults() -> Self {
+    pub(crate) fn scene_architecture_defaults() -> Self {
         Self {
             primary_can_depend_on: vec![
                 SceneRole::Primary,
@@ -71,19 +71,25 @@ impl GraphDependencyPolicy {
     }
 
     /// Set the Primary-scene allow-list.
-    pub fn primary_can_depend_on(mut self, roles: impl IntoIterator<Item = SceneRole>) -> Self {
+    pub(crate) fn primary_can_depend_on(
+        mut self,
+        roles: impl IntoIterator<Item = SceneRole>,
+    ) -> Self {
         self.primary_can_depend_on = roles.into_iter().collect();
         self
     }
 
     /// Set the Module-scene allow-list.
-    pub fn module_can_depend_on(mut self, roles: impl IntoIterator<Item = SceneRole>) -> Self {
+    pub(crate) fn module_can_depend_on(
+        mut self,
+        roles: impl IntoIterator<Item = SceneRole>,
+    ) -> Self {
         self.module_can_depend_on = roles.into_iter().collect();
         self
     }
 
     /// Add one forbidden role pair to the policy.
-    pub fn forbid(mut self, from: SceneRole, to: SceneRole) -> Self {
+    pub(crate) fn forbid(mut self, from: SceneRole, to: SceneRole) -> Self {
         let edge = RoleDependency::new(from, to);
         if !self.forbidden_edges.contains(&edge) {
             self.forbidden_edges.push(edge);
@@ -99,7 +105,7 @@ impl GraphDependencyPolicy {
     /// 3. A non-empty allow-list for the source role that doesn't list the
     ///    target role → `Warning`. An empty list means no constraint.
     /// 4. Otherwise → `Ok`.
-    pub fn classify(&self, from: Option<SceneRole>, to: Option<SceneRole>) -> EdgeStatus {
+    pub(crate) fn classify(&self, from: Option<SceneRole>, to: Option<SceneRole>) -> EdgeStatus {
         let (Some(from), Some(to)) = (from, to) else {
             return EdgeStatus::Ok;
         };

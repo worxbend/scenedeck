@@ -12,7 +12,7 @@ use crate::domain::program::hotkey::{slot_for_digit, SceneHotkeyConfig, SceneHot
 
 /// What a key press means for the Live page.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum HotkeyOutcome {
+pub(crate) enum HotkeyOutcome {
     /// Not a scene shortcut. The key event must keep propagating.
     Ignored,
     /// A leader key was pressed; the next digit selects a scene.
@@ -25,7 +25,7 @@ pub enum HotkeyOutcome {
 
 impl HotkeyOutcome {
     /// Whether the key event was consumed and must not propagate further.
-    pub const fn consumes_event(self) -> bool {
+    pub(crate) const fn consumes_event(self) -> bool {
         !matches!(self, Self::Ignored)
     }
 }
@@ -36,29 +36,29 @@ impl HotkeyOutcome {
 /// window. Configuration is passed per call rather than stored, so changing the
 /// binding in Settings takes effect on the very next key press.
 #[derive(Debug, Default)]
-pub struct SceneHotkeyResolver {
+pub(crate) struct SceneHotkeyResolver {
     armed_at: Option<Instant>,
 }
 
 impl SceneHotkeyResolver {
     /// Create a resolver with no leader armed.
-    pub const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self { armed_at: None }
     }
 
     /// Whether a leader is armed and has not yet timed out.
-    pub fn is_armed(&self, config: &SceneHotkeyConfig, now: Instant) -> bool {
+    pub(crate) fn is_armed(&self, config: &SceneHotkeyConfig, now: Instant) -> bool {
         self.armed_at
             .is_some_and(|armed_at| now.duration_since(armed_at) <= config.leader_timeout())
     }
 
     /// Drop any armed leader, e.g. when the Live page is left or OBS drops.
-    pub fn disarm(&mut self) {
+    pub(crate) fn disarm(&mut self) {
         self.armed_at = None;
     }
 
     /// Decide what `stroke` does under `config`.
-    pub fn resolve(
+    pub(crate) fn resolve(
         &mut self,
         config: &SceneHotkeyConfig,
         stroke: KeyStroke,

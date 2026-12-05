@@ -9,9 +9,9 @@
 
 /// One entry in the icon picker.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub struct IconChoice {
+pub(crate) struct IconChoice {
     /// Stable key persisted in `registry.json`.
-    pub key: &'static str,
+    pub(crate) key: &'static str,
 }
 
 /// Icons offered for scenes and audio sources, in picker order.
@@ -19,7 +19,7 @@ pub struct IconChoice {
 /// One shared catalogue rather than two: a scene called "Podcast" and a source
 /// called "Podcast" want the same glyph, and a single list is one list to
 /// translate.
-pub const ICON_CATALOGUE: [IconChoice; 30] = [
+pub(crate) const ICON_CATALOGUE: [IconChoice; 30] = [
     IconChoice { key: "camera" },
     IconChoice { key: "desktop" },
     IconChoice { key: "game" },
@@ -56,7 +56,7 @@ pub const ICON_CATALOGUE: [IconChoice; 30] = [
 ///
 /// Unknown keys return `None` rather than a placeholder: a registry written by
 /// a newer build, or hand-edited, should lose the icon and keep everything else.
-pub fn icon_choice(key: &str) -> Option<IconChoice> {
+pub(crate) fn icon_choice(key: &str) -> Option<IconChoice> {
     ICON_CATALOGUE.iter().copied().find(|icon| icon.key == key)
 }
 

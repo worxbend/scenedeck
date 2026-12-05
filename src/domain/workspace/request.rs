@@ -12,37 +12,37 @@ use crate::domain::workspace::source::{
 use std::time::Instant;
 
 #[derive(Debug, Clone)]
-pub struct WorkspaceRequest {
-    pub operator_reads: Vec<InputRead>,
+pub(crate) struct WorkspaceRequest {
+    pub(crate) operator_reads: Vec<InputRead>,
     /// Stable target for explicit actions; never fall back to its cached name.
-    pub target_uuid: Option<String>,
-    pub epoch: u64,
-    pub sequence: u64,
-    pub scope: ScopeBinding,
-    pub scene: Option<SceneName>,
-    pub input: Option<InputName>,
-    pub include_sources: bool,
-    pub screenshot: bool,
-    pub result_id: Option<u64>,
+    pub(crate) target_uuid: Option<String>,
+    pub(crate) epoch: u64,
+    pub(crate) sequence: u64,
+    pub(crate) scope: ScopeBinding,
+    pub(crate) scene: Option<SceneName>,
+    pub(crate) input: Option<InputName>,
+    pub(crate) include_sources: bool,
+    pub(crate) screenshot: bool,
+    pub(crate) result_id: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
-pub struct WorkspaceObservation {
+pub(crate) struct WorkspaceObservation {
     /// Transport observation clock issued before this read starts.
-    pub audio_revision: u64,
-    pub input_catalog: Result<Vec<InputIdentity>, String>,
-    pub operator_inputs: Vec<InputObservation>,
-    pub snapshot: ControlSnapshot,
-    pub detail: Option<SourceDetail>,
-    pub usage: Vec<SourceItem>,
-    pub audio: Vec<AudioInput>,
-    pub stream_status: Option<OutputStatus>,
-    pub stream_observed_at: Instant,
-    pub record_status: Option<OutputStatus>,
-    pub record_observed_at: Instant,
-    pub screenshot: Option<String>,
-    pub warnings: Vec<InventoryReadWarning>,
-    pub observed_at: Instant,
+    pub(crate) audio_revision: u64,
+    pub(crate) input_catalog: Result<Vec<InputIdentity>, String>,
+    pub(crate) operator_inputs: Vec<InputObservation>,
+    pub(crate) snapshot: ControlSnapshot,
+    pub(crate) detail: Option<SourceDetail>,
+    pub(crate) usage: Vec<SourceItem>,
+    pub(crate) audio: Vec<AudioInput>,
+    pub(crate) stream_status: Option<OutputStatus>,
+    pub(crate) stream_observed_at: Instant,
+    pub(crate) record_status: Option<OutputStatus>,
+    pub(crate) record_observed_at: Instant,
+    pub(crate) screenshot: Option<String>,
+    pub(crate) warnings: Vec<InventoryReadWarning>,
+    pub(crate) observed_at: Instant,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

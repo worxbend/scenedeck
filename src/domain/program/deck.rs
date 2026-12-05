@@ -10,50 +10,50 @@ use crate::domain::program::role::SceneRole;
 
 /// One scene OBS reports, with what the show curation says about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeckScene {
-    pub name: SceneName,
+pub(crate) struct DeckScene {
+    pub(crate) name: SceneName,
     /// `None` when the curation has not assigned a role.
-    pub role: Option<SceneRole>,
-    pub favorite: bool,
+    pub(crate) role: Option<SceneRole>,
+    pub(crate) favorite: bool,
     /// Whether the current search and deck filter keep this scene.
-    pub matches_filter: bool,
+    pub(crate) matches_filter: bool,
 }
 
 /// The scenes OBS reports, in the curation's display order.
 ///
 /// The curation store builds it; Program reads it to assign deck slots.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct SceneDeckView {
+pub(crate) struct SceneDeckView {
     scenes: Vec<DeckScene>,
 }
 
 /// A scene card on Live: the scene and the shortcut slot it holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeckSlot {
-    pub slot: usize,
-    pub scene: SceneName,
+pub(crate) struct DeckSlot {
+    pub(crate) slot: usize,
+    pub(crate) scene: SceneName,
 }
 
 impl SceneDeckView {
     /// A view over `scenes`, which must already be in display order.
-    pub fn new(scenes: Vec<DeckScene>) -> Self {
+    pub(crate) fn new(scenes: Vec<DeckScene>) -> Self {
         Self { scenes }
     }
 
     /// Whether any scene holds a slot, whatever the filter shows.
-    pub fn has_slots(&self) -> bool {
+    pub(crate) fn has_slots(&self) -> bool {
         self.slotted().next().is_some()
     }
 
     /// Scene bound to `slot`, or `None` when that slot is empty.
-    pub fn scene_for_slot(&self, slot: usize) -> Option<&SceneName> {
+    pub(crate) fn scene_for_slot(&self, slot: usize) -> Option<&SceneName> {
         self.slotted().nth(slot).map(|scene| &scene.name)
     }
 
     /// Cards Live shows: slotted scenes the filter keeps, favorites first.
     ///
     /// Within favorites and within the rest, cards keep slot order.
-    pub fn visible_slots(&self) -> Vec<DeckSlot> {
+    pub(crate) fn visible_slots(&self) -> Vec<DeckSlot> {
         let mut visible: Vec<_> = self
             .slotted()
             .enumerate()

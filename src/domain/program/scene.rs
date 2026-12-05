@@ -5,11 +5,11 @@ use crate::domain::kernel::identity::{ObsIdentified, SceneName};
 /// OBS scene identity. The id is the user-visible name OBS reports
 /// (`sceneName`); OBS has no separate display name for scenes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Scene {
+pub(crate) struct Scene {
     /// Current OBS scene name.
-    pub id: SceneName,
+    pub(crate) id: SceneName,
     /// Persistent OBS identity, when the server supplies a non-nil UUID.
-    pub uuid: Option<String>,
+    pub(crate) uuid: Option<String>,
 }
 
 impl ObsIdentified for Scene {
@@ -24,16 +24,16 @@ impl ObsIdentified for Scene {
 
 /// Full scene list plus the currently active scene.
 #[derive(Debug, Default, Clone)]
-pub struct SceneInventory {
+pub(crate) struct SceneInventory {
     /// OBS scenes in switcher order.
-    pub scenes: Vec<Scene>,
+    pub(crate) scenes: Vec<Scene>,
     /// Currently active program scene id, if OBS has reported one.
-    pub current_id: Option<SceneName>,
-    pub previous_id: Option<SceneName>,
+    pub(crate) current_id: Option<SceneName>,
+    pub(crate) previous_id: Option<SceneName>,
 }
 
 impl SceneInventory {
-    pub fn set_current_scene(&mut self, scene_id: SceneName) {
+    pub(crate) fn set_current_scene(&mut self, scene_id: SceneName) {
         if self.current_id.as_ref() != Some(&scene_id) {
             self.previous_id = self.current_id.replace(scene_id);
         }

@@ -17,33 +17,33 @@ use crate::domain::audio::meter::{ChannelLevel, InputLevels, METER_CEILING_DB, M
 ///
 /// Matches the "Fast" audio meter decay rate in OBS's audio settings, which is
 /// what a fresh OBS install uses.
-pub const PEAK_DECAY_DB_PER_SECOND: f64 = 23.53;
+pub(crate) const PEAK_DECAY_DB_PER_SECOND: f64 = 23.53;
 
 /// How long the peak-hold marker stays put before it drops to the live peak.
-pub const PEAK_HOLD: Duration = Duration::from_secs(20);
+pub(crate) const PEAK_HOLD: Duration = Duration::from_secs(20);
 
 /// How long a channel keeps its last reading before it is treated as silent.
 ///
 /// OBS stops sending updates for an input that goes inactive; without this the
 /// bar would freeze wherever it happened to be.
-pub const LEVEL_STALE_AFTER: Duration = Duration::from_millis(500);
+pub(crate) const LEVEL_STALE_AFTER: Duration = Duration::from_millis(500);
 
 /// Ready-to-draw values for one channel.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MeterChannelDisplay {
+pub(crate) struct MeterChannelDisplay {
     /// Peak bar, after fall-off. `None` means the bar is empty.
-    pub peak_db: Option<f64>,
+    pub(crate) peak_db: Option<f64>,
     /// Sound pressure, the closest of the three to perceived loudness.
-    pub magnitude_db: Option<f64>,
+    pub(crate) magnitude_db: Option<f64>,
     /// Loudest peak within the hold window.
-    pub hold_db: Option<f64>,
+    pub(crate) hold_db: Option<f64>,
     /// Pre-fader peak, which shows what the device itself is sending.
-    pub input_peak_db: Option<f64>,
+    pub(crate) input_peak_db: Option<f64>,
 }
 
 impl MeterChannelDisplay {
     /// Nothing to draw.
-    pub const EMPTY: Self = Self {
+    pub(crate) const EMPTY: Self = Self {
         peak_db: None,
         magnitude_db: None,
         hold_db: None,
@@ -53,7 +53,7 @@ impl MeterChannelDisplay {
 
 /// Peak, hold, and loudness state for one channel.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct MeterChannelState {
+pub(crate) struct MeterChannelState {
     peak_db: Option<f64>,
     magnitude_db: Option<f64>,
     input_peak_db: Option<f64>,
@@ -64,7 +64,7 @@ pub struct MeterChannelState {
 
 impl MeterChannelState {
     /// A channel that has never received a reading.
-    pub const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             peak_db: None,
             magnitude_db: None,
@@ -79,7 +79,7 @@ impl MeterChannelState {
     ///
     /// The peak bar only ever jumps *up* here; coming down is [`Self::advance`]'s
     /// job, which is what makes a brief transient visible at all.
-    pub fn observe(&mut self, level: ChannelLevel) {
+    pub(crate) fn observe(&mut self, level: ChannelLevel) {
         self.since_update = Duration::ZERO;
         self.magnitude_db = visible_db(level.magnitude_db);
 
@@ -100,7 +100,7 @@ impl MeterChannelState {
     }
 
     /// Advance the fall-off and the hold timer by `elapsed`.
-    pub fn advance(&mut self, elapsed: Duration) {
+    pub(crate) fn advance(&mut self, elapsed: Duration) {
         if elapsed.is_zero() {
             return;
         }
@@ -127,7 +127,7 @@ impl MeterChannelState {
     }
 
     /// Current values to draw.
-    pub const fn display(&self) -> MeterChannelDisplay {
+    pub(crate) const fn display(&self) -> MeterChannelDisplay {
         MeterChannelDisplay {
             peak_db: self.peak_db,
             magnitude_db: self.magnitude_db,
@@ -139,13 +139,13 @@ impl MeterChannelState {
 
 /// Meter state for one input, one entry per channel.
 #[derive(Debug, Clone, Default)]
-pub struct InputMeterState {
+pub(crate) struct InputMeterState {
     channels: Vec<MeterChannelState>,
 }
 
 impl InputMeterState {
     /// A meter that has never received a reading.
-    pub const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             channels: Vec::new(),
         }
@@ -155,7 +155,7 @@ impl InputMeterState {
     ///
     /// The count changes when OBS switches an input between mono, stereo, and
     /// surround, so the meter follows rather than keeping stale columns.
-    pub fn observe(&mut self, levels: &InputLevels) {
+    pub(crate) fn observe(&mut self, levels: &InputLevels) {
         self.channels
             .resize(levels.channels.len(), MeterChannelState::new());
         for (state, level) in self.channels.iter_mut().zip(levels.channels.iter()) {
@@ -164,7 +164,7 @@ impl InputMeterState {
     }
 
     /// Advance every channel's ballistics by `elapsed`.
-    pub fn advance(&mut self, elapsed: Duration) {
+    pub(crate) fn advance(&mut self, elapsed: Duration) {
         for channel in &mut self.channels {
             channel.advance(elapsed);
         }
@@ -172,18 +172,18 @@ impl InputMeterState {
 
     /// How many channels are being metered.
     #[cfg(test)]
-    pub fn channel_count(&self) -> usize {
+    pub(crate) fn channel_count(&self) -> usize {
         self.channels.len()
     }
 
     /// Values to draw, one per channel.
-    pub fn display(&self) -> Vec<MeterChannelDisplay> {
+    pub(crate) fn display(&self) -> Vec<MeterChannelDisplay> {
         self.channels.iter().map(|state| state.display()).collect()
     }
 
     /// Whether every channel is empty, so the widget can skip a redraw.
     #[cfg(test)]
-    pub fn is_idle(&self) -> bool {
+    pub(crate) fn is_idle(&self) -> bool {
         self.channels
             .iter()
             .all(|channel| channel.display() == MeterChannelDisplay::EMPTY)
@@ -194,7 +194,7 @@ impl InputMeterState {
 ///
 /// The scale is linear in decibels, matching the ruler printed beside the
 /// fader, so a mark and a level at the same height mean the same thing.
-pub fn meter_fraction(db: f64) -> f64 {
+pub(crate) fn meter_fraction(db: f64) -> f64 {
     if !db.is_finite() {
         return 0.0;
     }

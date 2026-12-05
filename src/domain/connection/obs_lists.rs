@@ -2,23 +2,23 @@
 
 /// Named OBS resources plus the currently selected item.
 #[derive(Debug, Default, Clone)]
-pub struct ObsNamedList {
+pub(crate) struct ObsNamedList {
     /// Available resource names in OBS order.
-    pub items: Vec<String>,
+    pub(crate) items: Vec<String>,
     /// Current resource name, if OBS reported one.
-    pub current: Option<String>,
+    pub(crate) current: Option<String>,
 }
 
 impl ObsNamedList {
     /// Position of the current item inside `items`, if both are known.
-    pub fn current_index(&self) -> Option<usize> {
+    pub(crate) fn current_index(&self) -> Option<usize> {
         self.current
             .as_ref()
             .and_then(|current| self.items.iter().position(|item| item == current))
     }
 
     /// Whether the list contains any selectable items.
-    pub fn has_items(&self) -> bool {
+    pub(crate) fn has_items(&self) -> bool {
         !self.items.is_empty()
     }
 }

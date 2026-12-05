@@ -21,17 +21,17 @@ pub(crate) enum RecordingTime {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Bookmark {
-    pub id: u64,
-    pub name: String,
-    pub created_unix_ms: u64,
-    pub session_id: u64,
-    pub session_started_unix_ms: u64,
-    pub session_elapsed_ms: u64,
-    pub connection_id: String,
-    pub endpoint: String,
-    pub collection: Option<String>,
-    pub scene: Option<String>,
-    pub recording: RecordingTime,
+    pub(crate) id: u64,
+    pub(crate) name: String,
+    pub(crate) created_unix_ms: u64,
+    pub(crate) session_id: u64,
+    pub(crate) session_started_unix_ms: u64,
+    pub(crate) session_elapsed_ms: u64,
+    pub(crate) connection_id: String,
+    pub(crate) endpoint: String,
+    pub(crate) collection: Option<String>,
+    pub(crate) scene: Option<String>,
+    pub(crate) recording: RecordingTime,
 }
 
 pub(crate) const BOOKMARK_LIMIT: usize = 2_000;

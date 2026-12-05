@@ -6,45 +6,45 @@
 
 /// Snapshot of OBS-reported performance counters, refreshed on a timer.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ObsStats {
+pub(crate) struct ObsStats {
     /// Free space on the OBS recording volume, in MiB; unknown is not zero.
-    pub disk_space_mb: Option<f64>,
+    pub(crate) disk_space_mb: Option<f64>,
     /// OBS process CPU usage in percent, as reported by OBS itself.
-    pub cpu_usage_percent: f64,
+    pub(crate) cpu_usage_percent: f64,
     /// Memory currently used by OBS, in megabytes.
-    pub memory_usage_mb: f64,
+    pub(crate) memory_usage_mb: f64,
     /// Configured video FPS from GetVideoSettings, independent of measured FPS.
     /// None means the target could not be observed or the ratio was invalid.
-    pub configured_fps: Option<f64>,
+    pub(crate) configured_fps: Option<f64>,
     /// Current FPS being rendered by OBS.
-    pub active_fps: f64,
+    pub(crate) active_fps: f64,
     /// Average time in milliseconds OBS takes to render a frame.
-    pub average_frame_render_time_ms: f64,
+    pub(crate) average_frame_render_time_ms: f64,
     /// Frames skipped by the render thread since OBS started.
-    pub render_skipped_frames: u32,
+    pub(crate) render_skipped_frames: u32,
     /// Total frames produced by the render thread since OBS started.
-    pub render_total_frames: u32,
+    pub(crate) render_total_frames: u32,
     /// Frames skipped by the output (encoder) thread since OBS started.
-    pub output_skipped_frames: u32,
+    pub(crate) output_skipped_frames: u32,
     /// Total frames produced by the output thread since OBS started.
-    pub output_total_frames: u32,
+    pub(crate) output_total_frames: u32,
 }
 
 impl ObsStats {
     /// Frames dropped by the output encoder, the number streamers care about most.
-    pub const fn dropped_frames(&self) -> u32 {
+    pub(crate) const fn dropped_frames(&self) -> u32 {
         self.output_skipped_frames
     }
 
     /// Share of render-thread frames that were missed, as a `0.0..=1.0`
     /// fraction. Zero while OBS has not produced any frames yet.
-    pub fn render_skipped_ratio(&self) -> f64 {
+    pub(crate) fn render_skipped_ratio(&self) -> f64 {
         skipped_ratio(self.render_skipped_frames, self.render_total_frames)
     }
 
     /// Share of output-thread frames that were skipped, as a `0.0..=1.0`
     /// fraction. Zero while OBS has not produced any frames yet.
-    pub fn output_skipped_ratio(&self) -> f64 {
+    pub(crate) fn output_skipped_ratio(&self) -> f64 {
         skipped_ratio(self.output_skipped_frames, self.output_total_frames)
     }
 }
@@ -59,25 +59,25 @@ fn skipped_ratio(skipped: u32, total: u32) -> f64 {
 /// Stream-output health from `GetStreamStatus`. Only meaningful while the
 /// stream output is active; OBS reports zeroed counters otherwise.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct StreamHealth {
+pub(crate) struct StreamHealth {
     /// Whether the stream output is currently active.
-    pub active: bool,
+    pub(crate) active: bool,
     /// Whether the stream output is trying to reconnect to the ingest server.
-    pub reconnecting: bool,
+    pub(crate) reconnecting: bool,
     /// Network congestion reported by OBS as a `0.0..=1.0` fraction.
-    pub congestion: f64,
+    pub(crate) congestion: f64,
     /// Frames dropped by the stream output since it started.
-    pub skipped_frames: u32,
+    pub(crate) skipped_frames: u32,
     /// Total frames handled by the stream output since it started.
-    pub total_frames: u32,
+    pub(crate) total_frames: u32,
     /// Cumulative bytes sent by the stream output.
-    pub bytes: u64,
+    pub(crate) bytes: u64,
 }
 
 impl StreamHealth {
     /// Share of stream-output frames that were dropped, as a `0.0..=1.0`
     /// fraction. Zero before the output has handled any frames.
-    pub fn dropped_ratio(&self) -> f64 {
+    pub(crate) fn dropped_ratio(&self) -> f64 {
         skipped_ratio(self.skipped_frames, self.total_frames)
     }
 }

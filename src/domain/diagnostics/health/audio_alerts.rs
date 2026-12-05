@@ -24,9 +24,9 @@ pub(crate) enum AudioState {
 }
 
 pub(crate) struct AudioSnapshot<'a> {
-    pub inputs: Option<&'a [InputIdentity]>,
-    pub audio: &'a [AudioInput],
-    pub levels: &'a InputLevelSnapshot,
+    pub(crate) inputs: Option<&'a [InputIdentity]>,
+    pub(crate) audio: &'a [AudioInput],
+    pub(crate) levels: &'a InputLevelSnapshot,
 }
 
 #[derive(Debug, Clone)]
@@ -138,7 +138,7 @@ pub(crate) struct AudioAlerts {
     evaluated: Option<(u64, Instant)>,
 }
 impl AudioAlerts {
-    pub fn observe(
+    pub(crate) fn observe(
         &mut self,
         scope: Option<(u64, u64)>,
         rules: &[AudioRule],
@@ -169,13 +169,13 @@ impl AudioAlerts {
             seen == sequence && now.saturating_duration_since(at) < REEVALUATE_AFTER
         })
     }
-    pub fn name(&self, index: usize) -> String {
+    pub(crate) fn name(&self, index: usize) -> String {
         self.watches
             .get(index)
             .map(|watch| watch.name.clone())
             .unwrap_or_default()
     }
-    pub fn states(&self, now: Instant) -> Vec<(String, AudioState)> {
+    pub(crate) fn states(&self, now: Instant) -> Vec<(String, AudioState)> {
         self.watches
             .iter()
             .map(|watch| {

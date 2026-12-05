@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 /// Local classification assigned to an OBS scene.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum SceneRole {
+pub(crate) enum SceneRole {
     /// Live-switchable program scene.
     Primary,
     /// Valid scene hidden from Live by default.
@@ -23,7 +23,7 @@ pub enum SceneRole {
 
 impl SceneRole {
     /// Stable display order used by role selectors and summaries.
-    pub const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Primary,
         Self::Secondary,
         Self::Module,
@@ -33,7 +33,7 @@ impl SceneRole {
     ];
 
     /// Parse the lowercase policy key used by config and registry files.
-    pub const fn from_rule_key(key: &str) -> Option<Self> {
+    pub(crate) const fn from_rule_key(key: &str) -> Option<Self> {
         match key.as_bytes() {
             b"primary" => Some(Self::Primary),
             b"secondary" => Some(Self::Secondary),
@@ -46,7 +46,7 @@ impl SceneRole {
     }
 
     /// Whether this role is directly switchable from the Live page.
-    pub const fn is_live_switchable(self) -> bool {
+    pub(crate) const fn is_live_switchable(self) -> bool {
         matches!(self, Self::Primary)
     }
 }

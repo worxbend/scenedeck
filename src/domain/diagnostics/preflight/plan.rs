@@ -6,14 +6,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct PreflightPlan {
-    pub expected_collection: String,
-    pub required_scenes: Vec<SceneRef>,
-    pub check_microphone: bool,
-    pub microphone: Option<InputRef>,
+    pub(crate) expected_collection: String,
+    pub(crate) required_scenes: Vec<SceneRef>,
+    pub(crate) check_microphone: bool,
+    pub(crate) microphone: Option<InputRef>,
     /// None explicitly skips the recording-space check; zero is invalid.
-    pub minimum_disk_mib: Option<u64>,
-    pub manual_items: Vec<String>,
-    pub review_before_output: bool,
+    pub(crate) minimum_disk_mib: Option<u64>,
+    pub(crate) manual_items: Vec<String>,
+    pub(crate) review_before_output: bool,
 }
 
 impl Default for PreflightPlan {
@@ -57,7 +57,7 @@ impl PreflightPlan {
 /// An expectation follows the connected production, not the OBS collection picker.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SavedPreflight {
-    pub connection: String,
-    pub endpoint: String,
-    pub plan: PreflightPlan,
+    pub(crate) connection: String,
+    pub(crate) endpoint: String,
+    pub(crate) plan: PreflightPlan,
 }

@@ -20,8 +20,8 @@ pub(crate) const HISTORY_LIMIT: usize = 32;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct HistoryPolicy {
-    pub enabled: bool,
-    pub retain_sessions: usize,
+    pub(crate) enabled: bool,
+    pub(crate) retain_sessions: usize,
 }
 
 impl Default for HistoryPolicy {
@@ -34,7 +34,7 @@ impl Default for HistoryPolicy {
 }
 
 impl HistoryPolicy {
-    pub fn limit(&self) -> usize {
+    pub(crate) fn limit(&self) -> usize {
         self.retain_sessions.clamp(1, HISTORY_LIMIT)
     }
 }
@@ -142,7 +142,7 @@ impl ReportEndReason {
     ];
 
     /// The stored text: a stable code, or legacy free text kept verbatim.
-    pub fn as_str(&self) -> &str {
+    pub(crate) fn as_str(&self) -> &str {
         match self {
             Self::Reconnected => "reconnected",
             Self::AppClosed => "app_closed",
@@ -171,22 +171,22 @@ impl Serialize for ReportEndReason {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ReportRecord {
-    pub timestamp_unix_ms: u64,
-    pub collection: Option<String>,
-    pub event: ReportEvent,
+    pub(crate) timestamp_unix_ms: u64,
+    pub(crate) collection: Option<String>,
+    pub(crate) event: ReportEvent,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ReportSample {
-    pub timestamp_unix_ms: u64,
-    pub cpu_percent: Option<f64>,
-    pub fps: Option<f64>,
-    pub render_ms: Option<f64>,
-    pub free_disk_mib: Option<f64>,
-    pub bitrate_kbps: Option<f64>,
-    pub render_skipped_frames: u32,
-    pub output_skipped_frames: u32,
-    pub stream_skipped_frames: Option<u32>,
+    pub(crate) timestamp_unix_ms: u64,
+    pub(crate) cpu_percent: Option<f64>,
+    pub(crate) fps: Option<f64>,
+    pub(crate) render_ms: Option<f64>,
+    pub(crate) free_disk_mib: Option<f64>,
+    pub(crate) bitrate_kbps: Option<f64>,
+    pub(crate) render_skipped_frames: u32,
+    pub(crate) output_skipped_frames: u32,
+    pub(crate) stream_skipped_frames: Option<u32>,
 }
 
 fn measured(value: f64) -> Option<f64> {
@@ -194,7 +194,7 @@ fn measured(value: f64) -> Option<f64> {
 }
 
 impl ReportSample {
-    pub fn new(
+    pub(crate) fn new(
         timestamp_unix_ms: u64,
         stats: ObsStats,
         bitrate: Option<f64>,
@@ -219,33 +219,33 @@ impl ReportSample {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SessionReport {
-    pub version: u32,
-    pub id: String,
-    pub session_id: u64,
-    pub connection_id: String,
+    pub(crate) version: u32,
+    pub(crate) id: String,
+    pub(crate) session_id: u64,
+    pub(crate) connection_id: String,
     #[serde(default)]
-    pub connection_name: Option<String>,
-    pub endpoint: String,
-    pub started_unix_ms: u64,
-    pub ended_unix_ms: Option<u64>,
+    pub(crate) connection_name: Option<String>,
+    pub(crate) endpoint: String,
+    pub(crate) started_unix_ms: u64,
+    pub(crate) ended_unix_ms: Option<u64>,
     /// Loaded from a previous app run without a recorded session end.
     #[serde(default)]
-    pub interrupted: bool,
-    pub collection: Option<String>,
-    pub events: VecDeque<ReportRecord>,
-    pub omitted_events: u64,
-    pub activity_gaps: u64,
-    pub samples: VecDeque<ReportSample>,
-    pub samples_seen: u64,
-    pub omitted_samples: u64,
-    pub peak_cpu_percent: Option<f64>,
-    pub minimum_fps: Option<f64>,
+    pub(crate) interrupted: bool,
+    pub(crate) collection: Option<String>,
+    pub(crate) events: VecDeque<ReportRecord>,
+    pub(crate) omitted_events: u64,
+    pub(crate) activity_gaps: u64,
+    pub(crate) samples: VecDeque<ReportSample>,
+    pub(crate) samples_seen: u64,
+    pub(crate) omitted_samples: u64,
+    pub(crate) peak_cpu_percent: Option<f64>,
+    pub(crate) minimum_fps: Option<f64>,
     /// Resolve against the separately saved bookmark archive; deletion stays deletion.
-    pub bookmark_ids: Vec<u64>,
+    pub(crate) bookmark_ids: Vec<u64>,
 }
 
 impl SessionReport {
-    pub fn new(
+    pub(crate) fn new(
         session_id: u64,
         started_unix_ms: u64,
         connection_id: String,
@@ -274,7 +274,7 @@ impl SessionReport {
         }
     }
 
-    pub fn push(&mut self, timestamp_unix_ms: u64, event: ReportEvent) {
+    pub(crate) fn push(&mut self, timestamp_unix_ms: u64, event: ReportEvent) {
         if let ReportEvent::Scene { collection, .. } = &event {
             self.collection = collection.clone();
         }
@@ -289,7 +289,7 @@ impl SessionReport {
         });
     }
 
-    pub fn sample(&mut self, sample: ReportSample) {
+    pub(crate) fn sample(&mut self, sample: ReportSample) {
         self.samples_seen += 1;
         if let Some(cpu) = sample.cpu_percent {
             self.peak_cpu_percent = Some(
@@ -307,7 +307,7 @@ impl SessionReport {
         self.samples.push_back(sample);
     }
 
-    pub fn bookmarks(&self, archive: &[Bookmark]) -> Vec<Bookmark> {
+    pub(crate) fn bookmarks(&self, archive: &[Bookmark]) -> Vec<Bookmark> {
         archive
             .iter()
             .filter(|note| {
@@ -323,8 +323,8 @@ impl SessionReport {
 /// A review/export snapshot. Bookmarks use their latest saved/local names.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct ReportDocument {
-    pub report: SessionReport,
-    pub bookmarks: Vec<Bookmark>,
+    pub(crate) report: SessionReport,
+    pub(crate) bookmarks: Vec<Bookmark>,
 }
 
 impl ReportDocument {
@@ -335,7 +335,7 @@ impl ReportDocument {
     /// Run [`Self::redact_host_paths`] first when both apply: a path that
     /// quotes the host or connection name no longer matches once those are
     /// scrubbed, and the rest of the path would leak.
-    pub fn redact_endpoint(&mut self) {
+    pub(crate) fn redact_endpoint(&mut self) {
         let scrubber = Scrubber::new(self.connection_identifiers(), Matching::WholeToken);
         self.scrub_free_text(&scrubber);
         self.report.endpoint = REDACTED.into();
@@ -351,7 +351,7 @@ impl ReportDocument {
     }
 
     /// Leave out every OBS host path, including paths quoted in free text.
-    pub fn redact_host_paths(&mut self) {
+    pub(crate) fn redact_host_paths(&mut self) {
         let paths: Vec<String> = self
             .output_results()
             .filter_map(|result| result.path.clone())

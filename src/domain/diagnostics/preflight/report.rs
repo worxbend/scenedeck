@@ -10,24 +10,24 @@ pub(crate) enum CheckStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PreflightReport {
-    pub collection: CheckStatus,
-    pub scenes: Vec<CheckStatus>,
-    pub microphone: MicrophoneChecks,
-    pub microphone_name: Option<String>,
-    pub disk: CheckStatus,
+    pub(crate) collection: CheckStatus,
+    pub(crate) scenes: Vec<CheckStatus>,
+    pub(crate) microphone: MicrophoneChecks,
+    pub(crate) microphone_name: Option<String>,
+    pub(crate) disk: CheckStatus,
 }
 
 /// The planned microphone's checks, in the order each one gates the next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MicrophoneChecks {
-    pub present: CheckStatus,
-    pub unmuted: CheckStatus,
+    pub(crate) present: CheckStatus,
+    pub(crate) unmuted: CheckStatus,
     /// Recent post-fader signal.
-    pub signal: CheckStatus,
+    pub(crate) signal: CheckStatus,
 }
 
 impl MicrophoneChecks {
-    pub const fn uniform(status: CheckStatus) -> Self {
+    pub(crate) const fn uniform(status: CheckStatus) -> Self {
         Self {
             present: status,
             unmuted: status,
@@ -35,7 +35,7 @@ impl MicrophoneChecks {
         }
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = &CheckStatus> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &CheckStatus> {
         [&self.present, &self.unmuted, &self.signal].into_iter()
     }
 }

@@ -37,7 +37,7 @@ pub(crate) enum OperatorAction {
 
 impl OperatorAction {
     /// The OBS object the action acts on; saving the replay acts on none.
-    pub fn target(&self) -> Option<&ActionTarget> {
+    pub(crate) fn target(&self) -> Option<&ActionTarget> {
         match self {
             Self::Scene { target }
             | Self::OpenSource { target }
@@ -54,9 +54,9 @@ impl OperatorAction {
 /// One explicitly enabled control in the workspace's ordered Live strip.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct OperatorPin {
-    pub action: OperatorAction,
+    pub(crate) action: OperatorAction,
     #[serde(default)]
-    pub enabled: bool,
+    pub(crate) enabled: bool,
 }
 
 #[cfg(test)]

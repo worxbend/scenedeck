@@ -5,11 +5,11 @@ use crate::domain::kernel::identity::ActionTarget;
 /// Explicit opt-in audio expectations, stored in the show curation of the show workspace.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct AudioRule {
-    pub target: ActionTarget,
+    pub(crate) target: ActionTarget,
     #[serde(default)]
-    pub enabled: bool,
+    pub(crate) enabled: bool,
     #[serde(default)]
-    pub silence: bool,
+    pub(crate) silence: bool,
     #[serde(default)]
-    pub clipping: bool,
+    pub(crate) clipping: bool,
 }

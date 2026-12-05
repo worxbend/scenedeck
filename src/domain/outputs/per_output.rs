@@ -10,14 +10,14 @@ pub(crate) struct PerOutput<T> {
 }
 
 impl<T> PerOutput<T> {
-    pub fn get(&self, kind: OutputKind) -> &T {
+    pub(crate) fn get(&self, kind: OutputKind) -> &T {
         match kind {
             OutputKind::Stream => &self.stream,
             OutputKind::Record => &self.record,
         }
     }
 
-    pub fn get_mut(&mut self, kind: OutputKind) -> &mut T {
+    pub(crate) fn get_mut(&mut self, kind: OutputKind) -> &mut T {
         match kind {
             OutputKind::Stream => &mut self.stream,
             OutputKind::Record => &mut self.record,

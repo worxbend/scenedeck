@@ -7,14 +7,14 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum UiDensity {
+pub(crate) enum UiDensity {
     Compact,
     #[default]
     Comfortable,
 }
 
 impl UiDensity {
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Compact => "compact",
             Self::Comfortable => "comfortable",
@@ -37,30 +37,30 @@ impl std::str::FromStr for UiDensity {
 string_enum_serde!(UiDensity);
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CustomCssPreference {
+pub(crate) struct CustomCssPreference {
     #[serde(default)]
-    pub enabled: bool,
+    pub(crate) enabled: bool,
     #[serde(default)]
-    pub light_path: Option<PathBuf>,
+    pub(crate) light_path: Option<PathBuf>,
     #[serde(default)]
-    pub dark_path: Option<PathBuf>,
+    pub(crate) dark_path: Option<PathBuf>,
     #[serde(default, rename = "path", skip_serializing)]
     legacy_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ThemePreference {
+pub(crate) struct ThemePreference {
     #[serde(default)]
-    pub mode: ThemeMode,
+    pub(crate) mode: ThemeMode,
     #[serde(default = "default_selected_theme", rename = "theme")]
-    pub selected_theme: Option<ThemeId>,
+    pub(crate) selected_theme: Option<ThemeId>,
     #[serde(default)]
-    pub ui_density: UiDensity,
+    pub(crate) ui_density: UiDensity,
     /// How much animation the interface may use. See [`MotionLevel`].
     #[serde(default)]
-    pub motion: MotionLevel,
+    pub(crate) motion: MotionLevel,
     #[serde(default)]
-    pub custom_css: CustomCssPreference,
+    pub(crate) custom_css: CustomCssPreference,
 }
 
 impl Default for ThemePreference {
@@ -76,18 +76,18 @@ impl Default for ThemePreference {
 }
 
 impl ThemePreference {
-    pub fn selected_theme_id(&self) -> &str {
+    pub(crate) fn selected_theme_id(&self) -> &str {
         self.selected_theme
             .as_ref()
             .map(ThemeId::as_str)
             .unwrap_or(DEFAULT_THEME_ID)
     }
 
-    pub fn custom_css_enabled(&self) -> bool {
+    pub(crate) fn custom_css_enabled(&self) -> bool {
         self.custom_css.enabled
     }
 
-    pub fn custom_css_path(&self) -> Option<&PathBuf> {
+    pub(crate) fn custom_css_path(&self) -> Option<&PathBuf> {
         self.custom_css
             .light_path
             .as_ref()
@@ -95,7 +95,7 @@ impl ThemePreference {
             .or(self.custom_css.legacy_path.as_ref())
     }
 
-    pub fn custom_css_path_for_mode(&self, mode: ThemeMode) -> Option<&PathBuf> {
+    pub(crate) fn custom_css_path_for_mode(&self, mode: ThemeMode) -> Option<&PathBuf> {
         match mode {
             ThemeMode::Light => self
                 .custom_css
@@ -111,7 +111,7 @@ impl ThemePreference {
         }
     }
 
-    pub fn migrate_legacy_custom_css_path(&mut self) -> bool {
+    pub(crate) fn migrate_legacy_custom_css_path(&mut self) -> bool {
         let Some(path) = self.custom_css.legacy_path.take() else {
             return false;
         };

@@ -8,73 +8,73 @@ use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::studio::StudioState;
 
 /// How long an observed control value may steer a toggle or a scene action.
-pub const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
+pub(crate) const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
 
 /// Whether a value observed at `observed_at` may still steer a control at
 /// `now`. Ages compare in whole seconds, so up to 30.999 s still counts as
 /// fresh; a `now` before the observation counts as age zero.
-pub fn is_fresh(observed_at: Instant, now: Instant) -> bool {
+pub(crate) fn is_fresh(observed_at: Instant, now: Instant) -> bool {
     now.saturating_duration_since(observed_at).as_secs() <= CONTROL_FRESHNESS.as_secs()
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct ControlSnapshot {
+pub(crate) struct ControlSnapshot {
     /// Complete membership from the same GetSceneList used for Studio state.
-    pub scenes: Vec<crate::domain::program::scene::Scene>,
-    pub scene: Option<SceneName>,
-    pub items: Vec<SourceItem>,
-    pub warnings: Vec<InventoryReadWarning>,
-    pub studio: StudioState,
-    pub replay_active: Option<bool>,
-    pub last_replay_path: Option<String>,
-    pub virtual_camera_active: Option<bool>,
+    pub(crate) scenes: Vec<crate::domain::program::scene::Scene>,
+    pub(crate) scene: Option<SceneName>,
+    pub(crate) items: Vec<SourceItem>,
+    pub(crate) warnings: Vec<InventoryReadWarning>,
+    pub(crate) studio: StudioState,
+    pub(crate) replay_active: Option<bool>,
+    pub(crate) last_replay_path: Option<String>,
+    pub(crate) virtual_camera_active: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SourceItem {
-    pub owner: SceneName,
-    pub item_id: i64,
-    pub input: String,
-    pub input_uuid: String,
-    pub kind: Option<String>,
-    pub path: Vec<SceneName>,
-    pub enabled: bool,
-    pub ancestor_enabled: bool,
-    pub is_group: bool,
-    pub is_scene: bool,
+pub(crate) struct SourceItem {
+    pub(crate) owner: SceneName,
+    pub(crate) item_id: i64,
+    pub(crate) input: String,
+    pub(crate) input_uuid: String,
+    pub(crate) kind: Option<String>,
+    pub(crate) path: Vec<SceneName>,
+    pub(crate) enabled: bool,
+    pub(crate) ancestor_enabled: bool,
+    pub(crate) is_group: bool,
+    pub(crate) is_scene: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SourceDetail {
-    pub input: InputName,
-    pub kind: String,
-    pub filters: Vec<SourceFilter>,
-    pub media: Option<MediaStatus>,
-    pub audio: Option<AudioSettings>,
-    pub muted: Option<bool>,
-    pub volume_db: Option<f64>,
+pub(crate) struct SourceDetail {
+    pub(crate) input: InputName,
+    pub(crate) kind: String,
+    pub(crate) filters: Vec<SourceFilter>,
+    pub(crate) media: Option<MediaStatus>,
+    pub(crate) audio: Option<AudioSettings>,
+    pub(crate) muted: Option<bool>,
+    pub(crate) volume_db: Option<f64>,
     /// Present only when the source kind has a text-editing contract; the OBS
     /// adapter decides which kinds do.
-    pub text: Option<String>,
-    pub text_from_file: bool,
-    pub warnings: Vec<String>,
+    pub(crate) text: Option<String>,
+    pub(crate) text_from_file: bool,
+    pub(crate) warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SourceFilter {
-    pub name: String,
-    pub kind: String,
-    pub enabled: bool,
+pub(crate) struct SourceFilter {
+    pub(crate) name: String,
+    pub(crate) kind: String,
+    pub(crate) enabled: bool,
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct MediaStatus {
-    pub state: MediaState,
-    pub duration_ms: Option<i64>,
-    pub cursor_ms: Option<i64>,
+pub(crate) struct MediaStatus {
+    pub(crate) state: MediaState,
+    pub(crate) duration_ms: Option<i64>,
+    pub(crate) cursor_ms: Option<i64>,
 }
 /// A partial source inventory read. `detail` fields carry raw OBS error text.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum InventoryReadWarning {
+pub(crate) enum InventoryReadWarning {
     IdentityLookup {
         detail: String,
     },
@@ -104,7 +104,7 @@ pub enum InventoryReadWarning {
 
 /// OBS media-source playback state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaState {
+pub(crate) enum MediaState {
     None,
     Playing,
     Opening,
