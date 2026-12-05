@@ -3,7 +3,7 @@
 use crate::domain::{
     kernel::identity::{resolve, ActionTarget, ObsIdentified, ObsUuid},
     workspace::operator_action::OperatorAction,
-    workspace::source::{MediaStatus, SourceFilter},
+    workspace::source::{FilterName, MediaStatus, SourceFilter},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,10 +84,10 @@ impl InputObservation {
     }
 
     /// The observed filter called `name`.
-    pub(crate) fn filter(&self, name: &str) -> Option<&SourceFilter> {
+    pub(crate) fn filter(&self, name: &FilterName) -> Option<&SourceFilter> {
         self.observed_filters()
             .iter()
-            .find(|filter| filter.name == name)
+            .find(|filter| filter.name == *name)
     }
 }
 

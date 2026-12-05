@@ -5,7 +5,7 @@ use std::fmt;
 use std::time::Duration;
 
 use crate::domain::audio::settings::AudioSettings;
-use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
+use crate::domain::kernel::identity::{obs_name, InputName, ObsUuid, SceneName};
 use crate::domain::program::studio::StudioState;
 
 /// How long an observed control value may steer a toggle or a scene action,
@@ -81,9 +81,16 @@ pub(crate) struct SourceDetail {
     pub(crate) warnings: Vec<String>,
 }
 
+obs_name!(
+    /// The name of a filter on an OBS source, `filterName` in the protocol.
+    /// OBS keeps it unique among one source's filters, and the user can
+    /// rename it.
+    FilterName
+);
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SourceFilter {
-    pub(crate) name: String,
+    pub(crate) name: FilterName,
     pub(crate) kind: String,
     pub(crate) enabled: bool,
 }

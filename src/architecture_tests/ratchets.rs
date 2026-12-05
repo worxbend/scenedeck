@@ -19,7 +19,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("controller/state.rs", 1021),
-    ("obs/client.rs", 851),
+    ("obs/client.rs", 844),
     ("ui/pages/inventory.rs", 1504),
     ("ui/pages/live.rs", 850),
     ("ui/pages/mixer.rs", 1159),
@@ -79,9 +79,9 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "obs/client.rs::ObsClient::execute_control_with_identity_if",
         283,
     ),
-    ("obs/client.rs::ObsClient::get_source_detail", 126),
+    ("obs/client.rs::ObsClient::get_source_detail", 119),
     ("obs/mapper.rs::map_event", 95),
-    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 92),
+    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 88),
     ("obs/sources.rs::ObsClient::scan_source_paths", 85),
     (
         "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",

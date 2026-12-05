@@ -16,7 +16,7 @@ use crate::domain::program::{command::ProgramCommand, role::SceneRole, scene::Sc
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::domain::workspace::operator_action::OperatorAction;
 use crate::domain::workspace::operator_input::{resolve_input, InputIdentity, InputObservation};
-use crate::domain::workspace::source::{ControlSnapshot, MediaState};
+use crate::domain::workspace::source::{ControlSnapshot, FilterName, MediaState};
 
 /// How far the operating view is bound: first to a scene collection of the
 /// connected session, then to the show curation for that collection.
@@ -195,7 +195,8 @@ fn source_control(
     input: &ActionTarget,
 ) -> Option<ControlAction> {
     let supports = |capability| context.capabilities.contains(capability);
-    let filter_enabled = |filter: &str| Some(context.observation(input)?.filter(filter)?.enabled);
+    let filter_enabled =
+        |filter: &FilterName| Some(context.observation(input)?.filter(filter)?.enabled);
     let name = InputName::from(input.name.as_str());
     let control = match action {
         OperatorAction::SetMuted { muted, .. } if supports(ObsCapability::SetInputMute) => {
@@ -234,10 +235,10 @@ fn source_control(
     Some(control)
 }
 
-fn set_filter_enabled(input: InputName, filter: &str, enabled: bool) -> ControlAction {
+fn set_filter_enabled(input: InputName, filter: &FilterName, enabled: bool) -> ControlAction {
     ControlAction::Source(SourceCommand::SetFilterEnabled {
         input,
-        filter: filter.to_owned(),
+        filter: filter.clone(),
         enabled,
     })
 }

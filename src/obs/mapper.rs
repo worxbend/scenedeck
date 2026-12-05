@@ -3,6 +3,7 @@
 //! All OBS-specific types stop here.  Nothing above this module imports from `obws`.
 
 use obws::events::{Event, OutputState};
+use obws::responses::filters::SourceFilter as ObsSourceFilter;
 use obws::responses::general::{Stats, Version};
 use obws::responses::media_inputs::MediaState as ObsMediaState;
 use obws::responses::recording::RecordStatus;
@@ -20,7 +21,7 @@ use crate::domain::kernel::identity::{InputName, ObsUuid};
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::program::studio::{CurrentTransition, TransitionDuration};
-use crate::domain::workspace::source::MediaState;
+use crate::domain::workspace::source::{FilterName, MediaState, SourceFilter};
 use crate::obs::event::ObsEvent;
 
 mod capabilities;
@@ -309,6 +310,14 @@ fn map_channel_level([magnitude, peak, input_peak]: [f32; 3]) -> ChannelLevel {
 /// for silence without picking an arbitrary threshold.
 fn db_from_mul(mul: f32) -> f64 {
     LinearGain::new(f64::from(mul)).to_db().into()
+}
+
+pub(crate) fn map_source_filter(filter: ObsSourceFilter) -> SourceFilter {
+    SourceFilter {
+        name: FilterName::from(filter.name),
+        kind: filter.kind,
+        enabled: filter.enabled,
+    }
 }
 
 pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {

@@ -129,7 +129,7 @@ fn mute(input: &str, muted: bool) -> Option<ResolvedAction> {
 fn set_filter(enabled: bool) -> Option<ResolvedAction> {
     Some(ResolvedAction::Control(set_filter_enabled(
         "Microphone".into(),
-        "Limiter",
+        &"Limiter".into(),
         enabled,
     )))
 }

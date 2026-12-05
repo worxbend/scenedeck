@@ -21,7 +21,7 @@ use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
 use crate::domain::program::{command::ProgramCommand, scene::SceneInventory, studio::StudioMode};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
-use crate::domain::workspace::source::{ControlSnapshot, MediaStatus, SourceDetail, SourceFilter};
+use crate::domain::workspace::source::{ControlSnapshot, MediaStatus, SourceDetail};
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEventStream;
 use crate::obs::mapper;
@@ -457,14 +457,7 @@ impl ObsClient {
             .await
         {
             Ok(filters) => {
-                detail.filters = filters
-                    .into_iter()
-                    .map(|f| SourceFilter {
-                        name: f.name,
-                        kind: f.kind,
-                        enabled: f.enabled,
-                    })
-                    .collect()
+                detail.filters = filters.into_iter().map(mapper::map_source_filter).collect()
             }
             Err(error) => detail.warnings.push(format!("Filters: {error}")),
         }

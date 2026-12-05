@@ -1104,7 +1104,7 @@ fn build_source_detail(
         let filters = column(6);
         for filter in &detail.filters {
             let check = CheckButton::builder()
-                .label(&filter.name)
+                .label(filter.name.as_str())
                 .active(filter.enabled)
                 .sensitive(supports(ObsCapability::SetSourceFilterEnabled))
                 .build();

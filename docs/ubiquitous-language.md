@@ -153,6 +153,15 @@ Code: `SourceItem` and `SceneItemId` (built with `SceneItemId::parse`) in
 `domain::workspace::source`.
 _Avoid_: item id (bare), source id.
 
+**Source filter**:
+A filter OBS runs on one source, named by a name that is unique among that
+source's filters and that the user can rename. An operator action that sets
+or toggles a filter stores the name as plain text, so the saved format does
+not change.
+Code: `SourceFilter` and `FilterName` in `domain::workspace::source`; the OBS
+adapter builds them in `obs::mapper::map_source_filter`.
+_Avoid_: effect.
+
 **Inventory read warning**:
 A warning that a source inventory read was partial: truncated, a failed
 lookup, or a stopped nested scan.

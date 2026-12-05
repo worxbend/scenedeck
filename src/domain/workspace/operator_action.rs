@@ -1,6 +1,7 @@
 //! Stable operator intentions, resolved against current observations at execution.
 
 use crate::domain::kernel::identity::ActionTarget;
+use crate::domain::workspace::source::FilterName;
 use serde::{Deserialize, Serialize};
 
 /// Actions shared by the palette and configurable operator controls.
@@ -26,12 +27,12 @@ pub(crate) enum OperatorAction {
     },
     SetFilterEnabled {
         target: ActionTarget,
-        filter: String,
+        filter: FilterName,
         enabled: bool,
     },
     ToggleFilter {
         target: ActionTarget,
-        filter: String,
+        filter: FilterName,
     },
 }
 
@@ -69,7 +70,7 @@ mod tests {
             name: "Mic".into(),
             uuid: None,
         };
-        let filter = String::from("Gate");
+        let filter = FilterName::from("Gate");
         let targeted = [
             OperatorAction::Scene {
                 target: target.clone(),
