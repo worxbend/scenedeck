@@ -29,6 +29,12 @@ string_enum! {
         Unconfirmed => "unconfirmed",
     }
 }
+impl OutputResultStatus {
+    /// Whether OBS may still acknowledge or fail the request.
+    pub(crate) const fn is_pending(self) -> bool {
+        matches!(self, Self::Requested | Self::Acknowledged)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct OutputResult {
     pub(crate) id: u64,
@@ -39,6 +45,13 @@ pub(crate) struct OutputResult {
     pub(crate) updated_unix_ms: u64,
     pub(crate) path: Option<String>,
     pub(crate) detail: Option<String>,
+}
+impl OutputResult {
+    /// Stops waiting for OBS: the request's outcome is no longer knowable.
+    pub(crate) fn mark_unconfirmed(&mut self, now_ms: u64) {
+        self.status = OutputResultStatus::Unconfirmed;
+        self.updated_unix_ms = now_ms;
+    }
 }
 /// One result plus the monotonic deadline OBS has to confirm it by.
 ///
@@ -70,7 +83,7 @@ impl OutputResults {
         self.push(result, Some(now.instant + CONFIRMATION_TIMEOUT))
     }
     pub(crate) fn acknowledge(&mut self, id: u64, now_ms: u64) {
-        if let Some(entry) = self.result_mut(id) {
+        if let Some(entry) = self.pending_mut(id) {
             if entry.status == OutputResultStatus::Requested {
                 entry.status = OutputResultStatus::Acknowledged;
                 entry.updated_unix_ms = now_ms;
@@ -78,15 +91,10 @@ impl OutputResults {
         }
     }
     pub(crate) fn fail(&mut self, id: u64, detail: String, now_ms: u64) {
-        if let Some(entry) = self.result_mut(id) {
-            if matches!(
-                entry.status,
-                OutputResultStatus::Requested | OutputResultStatus::Acknowledged
-            ) {
-                entry.status = OutputResultStatus::Failed;
-                entry.detail = Some(detail);
-                entry.updated_unix_ms = now_ms;
-            }
+        if let Some(entry) = self.pending_mut(id) {
+            entry.status = OutputResultStatus::Failed;
+            entry.detail = Some(detail);
+            entry.updated_unix_ms = now_ms;
         }
     }
     pub(crate) fn observe(
@@ -105,37 +113,32 @@ impl OutputResults {
     pub(crate) fn expire(&mut self, now: Now) -> bool {
         let mut changed = false;
         for tracked in &mut self.entries {
-            let entry = &mut tracked.result;
-            if matches!(
-                entry.status,
-                OutputResultStatus::Requested | OutputResultStatus::Acknowledged
-            ) && tracked
-                .confirm_by
-                .is_some_and(|deadline| deadline <= now.instant)
+            if tracked.result.status.is_pending()
+                && tracked
+                    .confirm_by
+                    .is_some_and(|deadline| deadline <= now.instant)
             {
                 changed = true;
-                entry.status = OutputResultStatus::Unconfirmed;
-                entry.updated_unix_ms = now.unix_ms;
+                tracked.result.mark_unconfirmed(now.unix_ms);
             }
         }
         changed
     }
     pub(crate) fn invalidate(&mut self, now_ms: u64) {
-        for TrackedResult { result: entry, .. } in &mut self.entries {
-            if matches!(
-                entry.status,
-                OutputResultStatus::Requested | OutputResultStatus::Acknowledged
-            ) {
-                entry.status = OutputResultStatus::Unconfirmed;
-                entry.updated_unix_ms = now_ms;
+        for TrackedResult { result, .. } in &mut self.entries {
+            if result.status.is_pending() {
+                result.mark_unconfirmed(now_ms);
             }
         }
     }
-    fn result_mut(&mut self, id: u64) -> Option<&mut OutputResult> {
+    /// The result `id` while OBS may still settle it; settled or evicted
+    /// results never change again.
+    fn pending_mut(&mut self, id: u64) -> Option<&mut OutputResult> {
         self.entries
             .iter_mut()
             .map(|tracked| &mut tracked.result)
-            .find(|entry| entry.id == id)
+            .find(|result| result.id == id)
+            .filter(|result| result.status.is_pending())
     }
     fn next_result(
         &mut self,

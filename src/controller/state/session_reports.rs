@@ -75,22 +75,19 @@ pub(super) fn end_reason(status: &ObsStatus) -> ReportEndReason {
 
 impl AppState {
     pub(crate) fn prepare_report_exit(&mut self, now: Now) -> Option<ReportExit> {
-        use crate::domain::outputs::output_result::OutputResultStatus;
         self.collect_report(now);
         let baseline = self.reports.output_baseline;
         let report = self.reports.current()?;
         // Uncertainty belongs to this report's observation boundary. Leave live
         // request state intact: a cancelled exit can still receive its real ack.
-        for result in self.workspace.output_results.entries().filter(|result| {
-            result.id > baseline
-                && matches!(
-                    result.status,
-                    OutputResultStatus::Requested | OutputResultStatus::Acknowledged
-                )
-        }) {
+        for result in self
+            .workspace
+            .output_results
+            .entries()
+            .filter(|result| result.id > baseline && result.status.is_pending())
+        {
             let mut result = result.clone();
-            result.status = OutputResultStatus::Unconfirmed;
-            result.updated_unix_ms = now.unix_ms;
+            result.mark_unconfirmed(now.unix_ms);
             report.push(now.unix_ms, ReportEvent::Output(result));
         }
         report.push(

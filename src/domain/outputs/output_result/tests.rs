@@ -153,6 +153,114 @@ fn confirmation_deadline_is_exactly_the_timeout_after_the_request() {
 }
 
 #[test]
+fn only_requested_and_acknowledged_results_are_pending() {
+    let pending: Vec<_> = OutputResultStatus::ALL
+        .into_iter()
+        .filter(|status| status.is_pending())
+        .collect();
+
+    assert_eq!(
+        pending,
+        [
+            OutputResultStatus::Requested,
+            OutputResultStatus::Acknowledged
+        ]
+    );
+}
+
+#[test]
+fn pending_lookup_finds_unsettled_requests_only() {
+    let mut results = OutputResults::default();
+    let requested = results.request(
+        OutputResultKind::ReplaySave,
+        ProductionScope::default(),
+        Now::fixture(1),
+    );
+    let acknowledged = results.request(
+        OutputResultKind::RecordingStop,
+        ProductionScope::default(),
+        Now::fixture(2),
+    );
+    results.acknowledge(acknowledged, 3);
+    let failed = results.request(
+        OutputResultKind::RecordingSplit,
+        ProductionScope::default(),
+        Now::fixture(4),
+    );
+    results.fail(failed, "Unsupported format".into(), 5);
+    let observed = results.observe(
+        OutputResultKind::ReplaySave,
+        ProductionScope::default(),
+        None,
+        6,
+    );
+
+    assert_eq!(
+        results.pending_mut(requested).map(|result| result.id),
+        Some(requested)
+    );
+    assert_eq!(
+        results.pending_mut(acknowledged).map(|result| result.id),
+        Some(acknowledged)
+    );
+    assert!(results.pending_mut(failed).is_none());
+    assert!(results.pending_mut(observed).is_none());
+    assert!(results.pending_mut(observed + 1).is_none());
+}
+
+#[test]
+fn settled_results_ignore_late_acknowledgements_and_failures() {
+    let mut results = OutputResults::default();
+    let id = results.request(
+        OutputResultKind::RecordingChapter,
+        ProductionScope::default(),
+        Now::fixture(1),
+    );
+    results.fail(id, "first".into(), 2);
+    results.acknowledge(id, 3);
+    results.fail(id, "second".into(), 4);
+
+    let entry = results.entries().next().expect("result is retained");
+    assert_eq!(entry.status, OutputResultStatus::Failed);
+    assert_eq!(entry.detail.as_deref(), Some("first"));
+    assert_eq!(entry.updated_unix_ms, 2);
+}
+
+#[test]
+fn invalidation_marks_every_pending_request_unconfirmed_at_that_time() {
+    let mut results = OutputResults::default();
+    let requested = results.request(
+        OutputResultKind::ReplaySave,
+        ProductionScope::default(),
+        Now::fixture(1),
+    );
+    let acknowledged = results.request(
+        OutputResultKind::RecordingStop,
+        ProductionScope::default(),
+        Now::fixture(2),
+    );
+    results.acknowledge(acknowledged, 3);
+    let observed = results.observe(
+        OutputResultKind::ReplaySave,
+        ProductionScope::default(),
+        None,
+        4,
+    );
+
+    results.invalidate(9);
+
+    for id in [requested, acknowledged] {
+        let entry = results
+            .entries()
+            .find(|entry| entry.id == id)
+            .expect("result is retained");
+        assert_eq!(entry.status, OutputResultStatus::Unconfirmed);
+        assert_eq!(entry.updated_unix_ms, 9);
+    }
+    assert_eq!(status_of(&results, observed), OutputResultStatus::Observed);
+}
+
+#[test]
 fn observed_results_never_expire() {
     let observed_at = Now::fixture(0);
     let mut results = OutputResults::default();
