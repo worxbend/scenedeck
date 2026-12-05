@@ -59,10 +59,12 @@ Test-only fitness functions that run with `cargo test`.
   `layers.rs` holds `LAYER_RULES`, one row per top-level module listing the
   layers (or modules inside one, such as `infra::i18n`) it may import and
   whether it may use GTK, and one test that reports every refused import; a
-  top-level module without a row fails. `domain.rs` keeps the domain free of
-  presentation (`domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`,
-  `css_class` and `-symbolic` under `src/domain/`, held at zero), with a
-  kernel that imports no other domain module;
+  top-level module without a row fails. `domain.rs` holds the domain
+  context map (`DOMAIN_CONTEXT_EDGES`, one acyclic row per module under
+  `src/domain/` listing the domain modules it may import), bans
+  `Now::capture` in the domain and keeps it free of presentation
+  (`domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class`
+  and `-symbolic` under `src/domain/`, held at zero);
   `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
   `src/obs/`; `ui.rs` keeps
   pages off `AppController`, toasts, status pages, preferences rows and
@@ -287,7 +289,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `preflight/review.rs` (the volatile `PreflightReview`: `evaluate` runs the
   checks, and `record_signal` keeps the recent-signal latch).
 - `kernel.rs`: the shared kernel every context may use. It imports no other
-  domain module, and `architecture_tests` enforces that.
+  domain module, and `DOMAIN_CONTEXT_EDGES` in `architecture_tests` enforces
+  that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
   never empty and never nil; a stored one that is either fails to parse.
   `ObsRef<N>` is a name plus an optional `ObsUuid`, and `matches` never falls

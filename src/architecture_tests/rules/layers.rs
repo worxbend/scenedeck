@@ -74,10 +74,11 @@ const LAYER_RULES: &[LayerRule] = &[
     },
     // The domain is innermost: every layer may use its types and it uses
     // none of theirs, so a rule about scenes or audio is tested by calling
-    // it. Protocol types stay out too; only src/obs/ names `obws`.
+    // it. Protocol types stay out too; only src/obs/ names `obws`. Of the
+    // clock it names only the `Now` type it is handed, never `unix_ms`.
     LayerRule {
         layer: "crate::domain",
-        may_import: &["crate::infra::error", "crate::infra::clock"],
+        may_import: &["crate::infra::error", "crate::infra::clock::Now"],
         may_use_gtk: false,
         remedy: "Move the shared concept into the domain, or pass the value in",
     },

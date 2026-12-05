@@ -213,7 +213,8 @@ name before it matches them, so a relative path meets the same rules.
 `rules/layers.rs` holds the dependency directions in one table,
 `LAYER_RULES`: one row per top-level module lists the layers it may import
 and whether it may use GTK, and every other layer is refused. The domain is
-innermost and names only `infra::error` and `infra::clock`; storage and the
+innermost and names only `infra::error` and the `infra::clock::Now` type,
+which it takes as a value and never captures; storage and the
 OBS adapter see only the domain and `infra` (storage also reads
 `app_info`); `infra` is a leaf that imports no application module (so
 `i18n::init` takes a locale tag, not a domain `Language`).
@@ -221,8 +222,10 @@ OBS adapter see only the domain and `infra` (storage also reads
 no layer under it imports it. The controller may not name the UI, the UI may
 not name the OBS adapter or `app`, and only `app` and `ui` use GTK. A new
 top-level module fails until it has a row. Inside the domain,
-`rules/domain.rs` keeps the shared kernel (`domain::kernel`) from
-importing any other domain module, and its `domain_has_no_presentation`
+`rules/domain.rs` holds the context map, `DOMAIN_CONTEXT_EDGES`: one row
+per module under `src/domain/` lists the domain modules it may import, the
+shared kernel (`kernel`, `revision`) imports none, a module without a row
+fails, and the table must stay acyclic. Its `domain_has_no_presentation`
 rule bans translated text and styling tokens under `src/domain/`
 (see `src/presentation/` below). That ban is a rule held at zero, not a
 ratchet: no file may hold a match, and there is no ceiling to lower.

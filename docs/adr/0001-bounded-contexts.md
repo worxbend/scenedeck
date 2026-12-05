@@ -82,10 +82,12 @@ This is what the code has on 2026-12-05:
   as strings.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**
   `SceneRegistry` is both the DTO and the aggregate, as described above.
-- **Between domain contexts: modules, but no checked boundary.** Each context
-  is a child module of `src/domain/`. Only the kernel's edge is checked
-  (`the_domain_kernel_depends_on_no_other_domain_module`). Cross-context
-  transitions still sit on `AppState` next to per-context fields.
+- **Between domain contexts: modules with a checked map.** Each context is a
+  child module of `src/domain/`. `DOMAIN_CONTEXT_EDGES` in
+  `src/architecture_tests/rules/domain.rs` lists the domain modules each one
+  may import (`domain_modules_import_only_what_the_context_map_allows`).
+  Cross-context transitions still sit on `AppState` next to per-context
+  fields.
 - **Shared kernel: built.** `domain/kernel/` holds OBS identity references,
   key strokes, the production scope (still named `ScopeBinding`), operator label policies,
   observation freshness and the string-enum serde macro. `domain/revision.rs`
@@ -111,7 +113,13 @@ The domain imports below come from the `crate::domain::` paths under
 | `reporting` | `kernel`, `outputs`, `diagnostics` | Session reports and the statistics history carry `ObsStats` and `StreamHealth`; `session_report.rs` converts health alert kinds and phases into the kinds a report records |
 | `appearance` | `kernel` | |
 
-No pair imports each other.
+No pair imports each other. `DOMAIN_CONTEXT_EDGES` allows these edges and
+some that no code uses yet: every context may import the shared kernel,
+`revision` included, and every context but `curation` and `appearance` may
+import `connection`. The kernel and `revision` import nothing else in the
+domain. A domain module without a row fails
+`every_domain_module_has_one_context_row`, and a table that reaches back to
+an importer fails `the_domain_context_map_has_no_cycle`.
 
 ### Target relationships
 
@@ -153,7 +161,7 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 |---|---|---|
 | `app_info` | `app_info` only | `LAYER_RULES` |
 | `infra` | `infra` only | `LAYER_RULES` |
-| `domain` | `domain`, `infra::{error, clock}` | `LAYER_RULES`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic`; `the_domain_kernel_depends_on_no_other_domain_module` keeps the kernel a leaf |
+| `domain` | `domain` (per `DOMAIN_CONTEXT_EDGES`), `infra::error`, the `infra::clock::Now` type | `LAYER_RULES`; `domain_modules_import_only_what_the_context_map_allows`; `the_domain_never_captures_the_time` bans `Now::capture`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic` |
 | `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
 | `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
 | `obs` | `domain`, `infra` | `LAYER_RULES` |
