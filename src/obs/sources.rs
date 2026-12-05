@@ -11,7 +11,8 @@ use crate::domain::program::graph::SceneGraph;
 use crate::domain::workspace::source::{InventoryReadWarning, SceneItemId, SourceItem};
 use crate::infra::error::{AppError, ObsRequestError};
 
-use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
+use super::client::ObsClient;
 use super::error::{from_gate, from_gate_about, refused, warning_detail};
 
 pub(super) const MAX_INSPECTED_ITEMS: usize = 4096;

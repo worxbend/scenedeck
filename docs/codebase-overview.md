@@ -487,9 +487,13 @@ OBS WebSocket integration.
 - `audio_presets.rs`: one preset input's current mute and gain, and one
   preset step: the exact linear gain or the mute, addressed by UUID when
   OBS reported one.
+- `bounded.rs`: `collect_bounded_ordered`, which runs independent reads
+  eight at a time and keeps input order.
 - `client.rs`: `ObsClient`, the cheaply cloned session handle around
-  `obws::Client`, and `collect_bounded_ordered`, which runs independent reads
-  eight at a time in input order. `client/tests.rs`
+  `obws::Client`: connect, disconnect and request admission. Context
+  methods live beside it: `client/session_reads.rs`, `client/snapshot.rs`,
+  `client/screenshots.rs`, `client/source_detail.rs`, `client/stats.rs`,
+  `client/outputs.rs` and `client/control.rs`. `client/tests.rs`
   (tests only) covers connection, bounded collection and stats;
   `client/control_tests.rs` (tests only) covers control execution, scene
   snapshots and thumbnails; `client/command_wire_tests.rs` (tests only)

@@ -5,6 +5,7 @@
 
 mod audio;
 mod audio_presets;
+mod bounded;
 mod connect;
 mod error;
 mod operator_inputs;

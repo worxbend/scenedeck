@@ -4,8 +4,12 @@ SceneDeck uses the `obws` crate to communicate with OBS Studio. Only `src/obs/`
 imports `obws`; the `only_the_obs_adapter_imports_obws` architecture test
 enforces it. Inside the adapter:
 
-- `client.rs` holds `ObsClient`, the session handle: connect, disconnect, the
-  session reads and the `ControlAction` writes.
+- `client.rs` holds `ObsClient`, the session handle: connect, disconnect and
+  request admission. Session reads, snapshots, screenshots, source detail,
+  stats, output status and `ControlAction` writes live in sibling modules
+  under `client/`.
+- `bounded.rs` runs independent reads eight at a time without reordering
+  them.
 - `connect.rs` maps a failed handshake to `AppError::Auth` (close code 4009)
   or `AppError::Connection`.
 - `requests.rs` admits every ordinary request: at most eight in flight, a
@@ -78,7 +82,7 @@ SceneDeck currently reads:
   images, not video.
 
 Scene-item enabled-state, audio-state and operator input property reads run
-eight at a time (`collect_bounded_ordered` in `client.rs`), and results keep
+eight at a time (`collect_bounded_ordered` in `bounded.rs`), and results keep
 OBS input order. The graph scan reads one scene or group at a time. Optional
 thumbnail transactions use one additional single-flight lane on the same socket;
 its unanswered request does not consume an ordinary slot or inherit the ordinary
@@ -303,9 +307,10 @@ restoration are not part of the operating UI. Native extra canvases also remain
 outside the current single-workspace model. Plugin/vendor requests and chat
 service integrations are excluded.
 
-Add a protocol call to the `src/obs/` module for its area (`client.rs` only for
-session-wide reads and `ControlAction` writes), map the response into domain
-values in `mapper.rs`, and route work through controller commands/events. A
+Add a protocol call to the `src/obs/` module for its area (`client/` for
+session reads, snapshots, screenshots, source detail, stats, output status
+and `ControlAction` writes), map the response into domain values in
+`mapper.rs`, and route work through controller commands/events. A
 write that a control checks before enabling also needs an `ObsCapability` and
 its row in `obs/mapper/capabilities.rs`. Local scene metadata
 and appearance remain config/registry data. Retired workflow files are preserved

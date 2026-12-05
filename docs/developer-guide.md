@@ -317,8 +317,9 @@ Add a new OBS capability:
 
 1. Wrap the `obws` call in the `src/obs/` module for its area: `audio.rs`,
    `sources.rs`, `operator_inputs.rs`, `scene_activation.rs`,
-   `audio_presets.rs`, or `client.rs` for session-wide reads and
-   `ControlAction` writes.
+   `audio_presets.rs`, or the `client/` module for session reads, snapshots,
+   screenshots, source detail, stats, output status and `ControlAction`
+   writes.
 2. Convert external OBS types into domain types in `src/obs/mapper.rs` before
    returning. A control that checks the request first needs an
    `ObsCapability` and its row in `src/obs/mapper/capabilities.rs`.

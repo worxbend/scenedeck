@@ -1,6 +1,7 @@
 //! Bounded property reads for saved actions and independent input inspection.
 
-use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
+use super::client::ObsClient;
 use crate::domain::{
     workspace::operator_input::{resolve_input, InputIdentity, InputObservation, InputRead},
     workspace::source::MediaStatus,

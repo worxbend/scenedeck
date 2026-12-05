@@ -4,6 +4,7 @@ use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
     outputs::command::OutputCommand,
+    program::command::ProgramCommand,
     program::studio::StudioMode,
     test_support::workspace::scene_item_id,
     workspace::command::{MediaAction, SourceCommand},

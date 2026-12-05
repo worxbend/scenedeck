@@ -12,7 +12,8 @@ use crate::domain::audio::input::{AudioInput, AudioSourceScope};
 use crate::domain::kernel::identity::{ObsUuid, SceneName};
 use crate::infra::error::{AppError, ObsRequestError};
 
-use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
+use super::client::ObsClient;
 use super::error::{from_gate, from_gate_about, item_visibility, protocol, refused, refused_about};
 use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};

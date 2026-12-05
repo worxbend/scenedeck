@@ -6,7 +6,7 @@ use futures_util::SinkExt;
 use serde_json::json;
 use tokio_websockets::{CloseCode, Message};
 
-use super::collect_bounded_ordered;
+use super::super::bounded::collect_bounded_ordered;
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
 use crate::obs::testing::scripted::mock_client;
