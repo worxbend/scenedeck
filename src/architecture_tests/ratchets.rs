@@ -25,7 +25,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/mixer.rs", 1161),
     ("ui/pages/settings.rs", 804),
     ("ui/pages/stats.rs", 841),
-    ("ui/widgets/operating_panel.rs", 1462),
+    ("ui/widgets/operating_panel.rs", 1461),
     ("ui/window.rs", 1488),
 ];
 
@@ -140,7 +140,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/widgets/deck_controls.rs::build", 82),
     ("ui/widgets/operating_panel.rs::build", 176),
     ("ui/widgets/operating_panel.rs::build_source_detail", 246),
-    ("ui/widgets/operating_panel.rs::populate", 416),
+    ("ui/widgets/operating_panel.rs::populate", 415),
     ("ui/widgets/operating_panel.rs::update_detail_values", 90),
     ("ui/widgets/operating_panel.rs::update_status", 102),
     ("ui/widgets/operating_panel/advanced_audio.rs::build", 171),

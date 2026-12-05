@@ -327,16 +327,19 @@ fn control_freshness_is_judged_at_the_instant_the_caller_passes() {
     let stale = observed + Duration::from_millis(31_000);
     let earlier = observed - Duration::from_millis(1);
 
-    for now in [earlier, observed, fresh] {
+    for now in [observed, fresh] {
         assert!(workspace.can_control(now));
         assert_eq!(workspace.scene_studio_mode(now), Some(false));
         let toggle = workspace.toggle_value(GlobalToggle::VirtualCamera, now);
         assert_eq!(toggle, Some(true));
         assert!(workspace.scene_action(&"Target".into(), now).is_some());
     }
-    assert!(!workspace.can_control(stale));
-    assert_eq!(workspace.scene_studio_mode(stale), None);
-    let toggle = workspace.toggle_value(GlobalToggle::VirtualCamera, stale);
-    assert_eq!(toggle, None);
-    assert!(workspace.scene_action(&"Target".into(), stale).is_none());
+    // A caller's instant from before the read cannot vouch for it.
+    for now in [earlier, stale] {
+        assert!(!workspace.can_control(now));
+        assert_eq!(workspace.scene_studio_mode(now), None);
+        let toggle = workspace.toggle_value(GlobalToggle::VirtualCamera, now);
+        assert_eq!(toggle, None);
+        assert!(workspace.scene_action(&"Target".into(), now).is_none());
+    }
 }

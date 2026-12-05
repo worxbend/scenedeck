@@ -2,7 +2,6 @@
 //! `Rc<RefCell<AppState>>` on the GTK main thread.
 
 use crate::controller::event::OutputCommandFailureRecovery;
-use crate::domain::appearance::theme::ThemeMode;
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::audio::{input::AudioInput, mixer::MixerPreference};
 use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
@@ -12,14 +11,13 @@ use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::{command::ProgramCommand, graph::SceneGraph, scene::SceneInventory};
 use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
-use crate::domain::{connection::capabilities::ObsCapabilities, workspace::source::is_fresh};
+use crate::domain::{appearance::theme::ThemeMode, connection::capabilities::ObsCapabilities};
 use crate::domain::{connection::status::ObsStatus, control::ControlAction};
+use crate::domain::{kernel::observation::fresh_within, workspace::source::CONTROL_FRESHNESS};
 use crate::domain::{reporting::stats::StatsHistory, revision::Generation, revision::Revision};
-use crate::fl;
 use crate::infra::{clock::Now, i18n::LANGUAGE_LOADER};
-use crate::presentation::LocalizedLabel;
-use crate::storage::config::AppConfig;
-use crate::storage::registry::SceneRegistry;
+use crate::storage::{config::AppConfig, registry::SceneRegistry};
+use crate::{fl, presentation::LocalizedLabel};
 use std::time::Instant;
 
 mod action_context;
@@ -130,7 +128,7 @@ impl WorkspaceState {
             GlobalToggle::VirtualCamera => self.virtual_camera_observation,
         };
         if let Some((value, at)) = observed {
-            return value.filter(|_| is_fresh(at, now));
+            return value.filter(|_| fresh_within(at, now, CONTROL_FRESHNESS));
         }
         // Initial snapshots also support callers before the first GTK refresh.
         if !self.can_control(now) {
@@ -196,10 +194,12 @@ impl WorkspaceState {
     pub fn can_control(&self, now: Instant) -> bool {
         // A background read does not invalidate a recent observation. A mutation
         // may supersede that read; epoch/sequence fencing rejects its late reply.
-        !self.pending
-            && !self.dirty
-            && self.error.is_none()
-            && self.observed_at.is_some_and(|time| is_fresh(time, now))
+        !self.pending && !self.dirty && self.error.is_none() && self.observation_is_fresh(now)
+    }
+    /// Whether the last completed read may still steer a control at `now`.
+    pub fn observation_is_fresh(&self, now: Instant) -> bool {
+        self.observed_at
+            .is_some_and(|at| fresh_within(at, now, CONTROL_FRESHNESS))
     }
     pub fn scene_action(&self, scene: &SceneName, now: Instant) -> Option<ControlAction> {
         Some(ControlAction::Program(ProgramCommand::ActivateScene {
@@ -213,7 +213,7 @@ impl WorkspaceState {
             let studio = &self.snapshot.as_ref()?.studio;
             return studio.enabled.filter(|_| self.can_control(now));
         };
-        let trusted = is_fresh(observed_at, now)
+        let trusted = fresh_within(observed_at, now, CONTROL_FRESHNESS)
             && self.error.is_none()
             && !(self.pending && self.pending_scene.is_none());
         trusted.then_some(enabled)

@@ -1,21 +1,16 @@
 //! The operating view's source inventory: scene items, the inspected source's
 //! detail, and how long an observation may steer a control.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::domain::audio::settings::AudioSettings;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::studio::StudioState;
 
-/// How long an observed control value may steer a toggle or a scene action.
-const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
-
-/// Whether a value observed at `observed_at` may still steer a control at
-/// `now`. Ages compare in whole seconds, so up to 30.999 s still counts as
-/// fresh; a `now` before the observation counts as age zero.
-pub(crate) fn is_fresh(observed_at: Instant, now: Instant) -> bool {
-    now.saturating_duration_since(observed_at).as_secs() <= CONTROL_FRESHNESS.as_secs()
-}
+/// How long an observed control value may steer a toggle or a scene action,
+/// judged with `kernel::observation::fresh_within`. Thirty whole seconds: any
+/// age under 31 s still steers.
+pub(crate) const CONTROL_FRESHNESS: Duration = Duration::new(30, 999_999_999);
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ControlSnapshot {
@@ -119,18 +114,32 @@ pub(crate) enum MediaState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::observation::fresh_within;
+    use std::time::Instant;
 
-    #[test]
-    fn control_freshness_truncates_to_whole_seconds() {
-        let observed = Instant::now();
-        assert!(is_fresh(observed, observed));
-        assert!(is_fresh(observed, observed + Duration::from_millis(30_999)));
-        assert!(!is_fresh(observed, observed + Duration::from_secs(31)));
+    fn control_fresh(observed: Instant, now: Instant) -> bool {
+        fresh_within(observed, now, CONTROL_FRESHNESS)
     }
 
     #[test]
-    fn a_now_before_the_observation_counts_as_age_zero() {
+    fn a_control_observation_steers_through_its_thirtieth_second() {
+        let observed = Instant::now();
+        assert!(control_fresh(observed, observed));
+        assert!(control_fresh(
+            observed,
+            observed + Duration::from_millis(30_999)
+        ));
+        assert!(control_fresh(observed, observed + CONTROL_FRESHNESS));
+        assert!(!control_fresh(observed, observed + Duration::from_secs(31)));
+    }
+
+    #[test]
+    fn a_control_observation_stamped_after_now_does_not_steer() {
         let observed = Instant::now() + Duration::from_secs(60);
-        assert!(is_fresh(observed, observed - Duration::from_secs(60)));
+        assert!(!control_fresh(
+            observed,
+            observed - Duration::from_millis(1)
+        ));
+        assert!(!control_fresh(observed, observed - Duration::from_secs(60)));
     }
 }

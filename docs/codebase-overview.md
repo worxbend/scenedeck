@@ -315,10 +315,12 @@ Application data types that do not depend on GTK or OBS crate types.
   names, at most 120 characters); `Exact` refuses surrounding whitespace so a
   name round-trips (audio preset names, at most 80). Each context keeps its
   own `NAME_POLICY`.
-- `kernel/observation.rs`: `fresh_within`, whether an observation is at
-  most a given age; a receipt time later than now is never fresh. Preflight
-  and health pass the stats and meter limits above; output stop intents pass
-  their own window.
+- `kernel/observation.rs`: `fresh_within`, the one freshness rule: whether
+  an observation is at most a given age, compared below the second; a
+  receipt time later than now is never fresh. Each caller passes its own
+  limit: the stats and meter limits above for preflight and health,
+  `CONTROL_FRESHNESS` for operating controls, `PRESET_REVIEW_WINDOW` for a
+  reviewed preset, and the output stop-intent window.
 - `kernel/scope.rs`: `ScopeBinding`, the production scope (endpoint and scene
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed

@@ -27,4 +27,17 @@ mod tests {
         ));
         assert!(!fresh_within(at + Duration::from_millis(1), at, limit));
     }
+
+    #[test]
+    fn ages_compare_below_a_second() {
+        let at = Instant::now();
+        let limit = Duration::from_secs(2);
+        assert!(fresh_within(at, at + Duration::from_millis(1_999), limit));
+        assert!(!fresh_within(
+            at,
+            at + limit + Duration::from_nanos(1),
+            limit
+        ));
+        assert!(!fresh_within(at + Duration::from_nanos(1), at, limit));
+    }
 }

@@ -1,7 +1,7 @@
 //! A reviewed intent and factual per-input results, independent of the editor.
 use super::*;
 use crate::domain::audio::gain::LinearGain;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::{observation::fresh_within, scope::ScopeBinding};
 use std::time::{Duration, Instant};
 
 /// How long a reviewed plan may still dispatch changes to OBS.
@@ -25,7 +25,7 @@ pub(crate) struct PresetPlan {
 impl PresetPlan {
     /// Whether the plan may still dispatch at `now`, given its review time.
     pub(crate) fn is_fresh(&self, now: Instant) -> bool {
-        now.saturating_duration_since(self.reviewed) <= PRESET_REVIEW_WINDOW
+        fresh_within(self.reviewed, now, PRESET_REVIEW_WINDOW)
     }
 
     /// Well formed, bound to a scene collection and still fresh at `now`.
@@ -94,5 +94,31 @@ pub(crate) struct PresetRun {
 impl PresetRun {
     pub(crate) fn active(&self) -> bool {
         self.outcomes.iter().any(|row| !row.phase.done())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reviewed_at(reviewed: Instant) -> PresetPlan {
+        PresetPlan {
+            id: 0,
+            epoch: 0,
+            scope: ScopeBinding::default(),
+            name: String::new(),
+            reviewed,
+            inputs: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_plan_dispatches_through_its_review_window_and_never_before_its_review() {
+        let reviewed = Instant::now();
+        let plan = reviewed_at(reviewed);
+        assert!(plan.is_fresh(reviewed));
+        assert!(plan.is_fresh(reviewed + PRESET_REVIEW_WINDOW));
+        assert!(!plan.is_fresh(reviewed + PRESET_REVIEW_WINDOW + Duration::from_nanos(1)));
+        assert!(!reviewed_at(reviewed + Duration::from_millis(1)).is_fresh(reviewed));
     }
 }

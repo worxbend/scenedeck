@@ -15,7 +15,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
-use crate::domain::workspace::source::{is_fresh, InventoryReadWarning, SourceDetail, SourceItem};
+use crate::domain::workspace::source::{InventoryReadWarning, SourceDetail, SourceItem};
 use crate::ui::{navigation::NavigationContext, workspace};
 use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
 
@@ -554,7 +554,7 @@ fn update_status(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<Loca
         let state = nav.state.borrow();
         let workspace = &state.workspace;
         let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
-        let fresh = !workspace.dirty && workspace.observed_at.is_some_and(|at| is_fresh(at, now));
+        let fresh = !workspace.dirty && workspace.observation_is_fresh(now);
         (
             connected,
             workspace.loading,
@@ -694,7 +694,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
             .as_ref()
             .and_then(|snapshot| snapshot.scene.clone())
     });
-    let observed = state.workspace.observed_at;
+    let fresh = !dirty && state.workspace.observation_is_fresh(Instant::now());
     let connected = matches!(state.obs_status, ObsStatus::Connected { .. });
     let capabilities = state.capabilities;
     let can_toggle_items = capabilities.contains(ObsCapability::SetSceneItemEnabled);
@@ -796,7 +796,6 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
         update_status(root, nav, local);
         return;
     };
-    let fresh = observed.is_some_and(|time| time.elapsed().as_secs() <= 30) && !dirty;
     let mutations_allowed = !pending && fresh && nav.state.borrow().workspace.error.is_none();
     let search = gtk4::SearchEntry::builder()
         .placeholder_text(fl!(LANGUAGE_LOADER, "control-source-search"))
