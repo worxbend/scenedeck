@@ -173,8 +173,8 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
 #[test]
 fn audio_expectations_round_trip_locally_and_require_review_after_import() {
     use crate::domain::{
+        diagnostics::health::audio_rule::AudioRule,
         kernel::identity::{ActionTarget, ObsUuid},
-        workspace::audio_rule::AudioRule,
     };
     assert!(serde_json::from_str::<SceneRegistry>("{}")
         .unwrap()

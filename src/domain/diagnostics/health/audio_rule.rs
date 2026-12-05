@@ -2,7 +2,7 @@
 
 use crate::domain::kernel::identity::ActionTarget;
 
-/// Explicit opt-in audio expectations, stored in the connection/collection registry.
+/// Explicit opt-in audio expectations, stored in the show curation of the show workspace.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct AudioRule {
     pub target: ActionTarget,

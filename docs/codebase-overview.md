@@ -270,8 +270,9 @@ Application data types that do not depend on GTK or OBS crate types.
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
   rendering, encoding, network and disk conditions (`stats_alerts/tests.rs`,
   tests only, holds their tests), `health/output_alerts.rs`
-  connection loss and unexpected output stops, and `health/audio_alerts.rs`
-  the selected-input silence and clipping checks; `diagnostics/preflight.rs` is the preflight root, with
+  connection loss and unexpected output stops, `health/audio_alerts.rs`
+  the selected-input silence and clipping checks, and `health/audio_rule.rs`
+  the `AudioRule` an operator sets on an input; `diagnostics/preflight.rs` is the preflight root, with
   `preflight/plan.rs` (the saved `PreflightPlan` and the editor's text caps), `preflight/report.rs`
   (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
   `preflight/checks.rs` (one pure function per check) and
@@ -357,10 +358,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `WorkspaceRequest` asks the controller for a scoped OBS read,
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
   one scene still. `workspace/operator_action.rs` holds operator actions,
-  `workspace/operator_input.rs` observed operator inputs,
+  `workspace/operator_input.rs` observed operator inputs, and
   `workspace/action_shortcut.rs` action key bindings and
-  `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take, and
-  `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
+  `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
   `SourceItem`, `SourceDetail`, media status, `InventoryReadWarning`) and
   `CONTROL_FRESHNESS`; `workspace/command.rs` holds `SourceCommand`, the

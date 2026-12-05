@@ -71,7 +71,7 @@ pub struct SceneRegistry {
     pub(crate) quick_actions: Vec<crate::domain::workspace::operator_action::OperatorPin>,
     /// Audio expectations are opt-in and scoped to this production's inputs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) audio_alerts: Vec<crate::domain::workspace::audio_rule::AudioRule>,
+    pub(crate) audio_alerts: Vec<crate::domain::diagnostics::health::audio_rule::AudioRule>,
     /// Named gain/mute snapshots belonging only to this connection/collection.
     #[serde(
         default,

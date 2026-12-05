@@ -1,5 +1,6 @@
 //! Sustained incidents from recent OBS observations, never cumulative totals alone.
 pub(crate) mod audio_alerts;
+pub(crate) mod audio_rule;
 mod output_alerts;
 pub(crate) mod stats_alerts;
 mod sustained;

@@ -1,8 +1,9 @@
 //! Workspace-owned opt-in rules; unavailable targets remain explicitly selected.
 use super::*;
 use crate::domain::{
+    diagnostics::health::audio_rule::AudioRule,
     kernel::identity::{ActionTarget, ObsUuid},
-    workspace::{audio_rule::AudioRule, operator_input::resolve_input},
+    workspace::operator_input::resolve_input,
 };
 use gtk4::CheckButton;
 

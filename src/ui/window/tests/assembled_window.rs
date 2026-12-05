@@ -224,15 +224,16 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             state.workspace.input_catalog = fixture.workspace.input_catalog;
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.dirty = false;
-            state.registry.audio_alerts = vec![crate::domain::workspace::audio_rule::AudioRule {
-                target: crate::domain::kernel::identity::ActionTarget {
-                    name: "Microphone".into(),
-                    uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
-                },
-                enabled: true,
-                silence: true,
-                clipping: true,
-            }];
+            state.registry.audio_alerts =
+                vec![crate::domain::diagnostics::health::audio_rule::AudioRule {
+                    target: crate::domain::kernel::identity::ActionTarget {
+                        name: "Microphone".into(),
+                        uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
+                    },
+                    enabled: true,
+                    silence: true,
+                    clipping: true,
+                }];
             assert!(state.observe_audio_health(Instant::now() - Duration::from_secs(2)));
         }
         for observed_at in [Instant::now() - Duration::from_secs(1), Instant::now()] {

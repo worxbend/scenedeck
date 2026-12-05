@@ -1,8 +1,7 @@
-//! The operating workspace: source inventory reads, operator actions, action
-//! shortcuts and audio watch rules.
+//! The operating workspace: source inventory reads, operator actions and action
+//! shortcuts.
 
 pub(crate) mod action_shortcut;
-pub(crate) mod audio_rule;
 pub(crate) mod command;
 pub(crate) mod operator_action;
 pub(crate) mod operator_input;

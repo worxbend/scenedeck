@@ -1,15 +1,12 @@
 //! Selected-input expectations: fresh observations are required for both failure and recovery.
-use super::{sustained::Sustained, Alert, AlertKind};
+use super::{audio_rule::AudioRule, sustained::Sustained, Alert, AlertKind};
 use crate::domain::{
     audio::{
         input::AudioInput,
         meter::{InputLevelSnapshot, InputLevels, MeterEvidence},
     },
     kernel::{identity::resolve, observation::fresh_within},
-    workspace::{
-        audio_rule::AudioRule,
-        operator_input::{resolve_input, InputIdentity},
-    },
+    workspace::operator_input::{resolve_input, InputIdentity},
 };
 use std::time::{Duration, Instant};
 
