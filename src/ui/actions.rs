@@ -8,7 +8,7 @@ use adw::prelude::*;
 use crate::app_info::{APP_ID, APP_NAME, APP_VERSION};
 use crate::controller::command::AppCommand;
 use crate::controller::state::Page;
-use crate::domain::{program::hotkey::Modifiers, workspace::action_shortcut::AppShortcut};
+use crate::domain::{kernel::keystroke::Modifiers, workspace::action_shortcut::AppShortcut};
 use crate::ui::navigation::NavigationContext;
 
 pub(super) fn install(

@@ -282,6 +282,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
+- `kernel/keystroke.rs`: `KeyStroke`, `KeySymbol` and `Modifiers`, the keys
+  and exact modifier sets scene hotkeys, operator action bindings and
+  application shortcuts are matched against.
 - `kernel/label.rs`: `LabelPolicy`, how a context admits a name the operator
   types. `Trimmed` stores the text without surrounding whitespace (bookmark
   names, at most 120 characters); `Exact` refuses surrounding whitespace so a
@@ -330,8 +333,7 @@ Application data types that do not depend on GTK or OBS crate types.
   which roles may nest which and classifies each graph edge against it,
   `program/deck.rs` the deck slots (`SceneDeckView::visible_slots` gives the
   Live scene cards, `scene_for_slot` the scene a shortcut switches to), and
-  `program/hotkey.rs` Live scene-shortcut preferences, slot numbering, and the key symbols and modifier sets
-  shortcuts are matched against. `program/studio.rs` holds `StudioState`
+  `program/hotkey.rs` Live scene-shortcut preferences and slot numbering. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, Preview, transitions) and the range-checked
   `TransitionDuration`; `program/command.rs` holds `ProgramCommand`, the
   scene activation, Studio Mode and transition controls.

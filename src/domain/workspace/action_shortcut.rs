@@ -1,6 +1,7 @@
 //! Persisted application shortcuts and conflicts independent of GTK.
 
-use crate::domain::program::hotkey::{Modifiers, SceneHotkeyConfig, SceneHotkeyStyle};
+use crate::domain::kernel::keystroke::Modifiers;
+use crate::domain::program::hotkey::{SceneHotkeyConfig, SceneHotkeyStyle};
 use crate::domain::workspace::operator_action::OperatorAction;
 use serde::{Deserialize, Serialize};
 

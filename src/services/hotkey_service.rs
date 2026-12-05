@@ -7,9 +7,8 @@
 
 use std::time::Instant;
 
-use crate::domain::program::hotkey::{
-    slot_for_digit, KeyStroke, KeySymbol, SceneHotkeyConfig, SceneHotkeyStyle,
-};
+use crate::domain::kernel::keystroke::{KeyStroke, KeySymbol};
+use crate::domain::program::hotkey::{slot_for_digit, SceneHotkeyConfig, SceneHotkeyStyle};
 
 /// What a key press means for the Live page.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -136,7 +135,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::domain::program::hotkey::{LeaderKey, Modifiers};
+    use crate::domain::{kernel::keystroke::Modifiers, program::hotkey::LeaderKey};
 
     fn ctrl_config() -> SceneHotkeyConfig {
         SceneHotkeyConfig::default()

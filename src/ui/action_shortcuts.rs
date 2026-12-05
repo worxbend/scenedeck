@@ -2,7 +2,7 @@
 
 use crate::controller::state::AppState;
 use crate::domain::{
-    program::hotkey::Modifiers,
+    kernel::keystroke::Modifiers,
     workspace::action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict},
 };
 use crate::fl;

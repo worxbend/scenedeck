@@ -420,8 +420,10 @@ mod tests {
     #[test]
     fn pinned_properties_share_reads_with_bindings_and_independent_inspectors() {
         use crate::domain::{
-            kernel::identity::{ActionTarget, ObsUuid},
-            program::hotkey::Modifiers,
+            kernel::{
+                identity::{ActionTarget, ObsUuid},
+                keystroke::Modifiers,
+            },
             workspace::{
                 action_shortcut::{ActionBinding, ActionShortcut},
                 operator_action::{OperatorAction, OperatorPin},

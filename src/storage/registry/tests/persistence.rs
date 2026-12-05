@@ -128,8 +128,10 @@ fn yaml_export_writes_only_the_explicitly_selected_target() {
 #[test]
 fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact() {
     use crate::domain::{
-        kernel::identity::{ActionTarget, ObsUuid},
-        program::hotkey::Modifiers,
+        kernel::{
+            identity::{ActionTarget, ObsUuid},
+            keystroke::Modifiers,
+        },
         workspace::{
             action_shortcut::{ActionBinding, ActionShortcut},
             operator_action::OperatorAction,

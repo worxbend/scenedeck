@@ -91,7 +91,7 @@ whether a session event still belongs to the controller's current scope.
 Live scene shortcuts join this same path rather than bypassing it. A
 window-level `EventControllerKey` runs in the capture phase, so bare digits and
 the leader key are seen before a focused widget consumes them. It translates the
-GDK key event into a `domain::program::hotkey::KeyStroke`, asks
+GDK key event into a `domain::kernel::keystroke::KeyStroke`, asks
 `services::hotkey_service::SceneHotkeyResolver` what the stroke means, and
 dispatches the resulting `AppCommand::SwitchPrimaryScene`. The resolver holds
 the leader-armed state and takes the current `Instant` as an argument, which
@@ -319,7 +319,7 @@ policies, appearance preferences, and OBS named lists. Each bounded context
 deck slots, scene hotkeys), `domain/audio/`, `domain/outputs/`, `domain/workspace/` (the
 operating workspace), `domain/curation/` (show curation),
 `domain/diagnostics/`, `domain/reporting/` and `domain/appearance/`.
-`domain/kernel/` (OBS identity, production scope, operator label policies,
+`domain/kernel/` (OBS identity, key strokes, production scope, operator label policies,
 observation freshness, the string-enum serde macro) and `domain/revision.rs` are the shared kernel.
 Session concepts sit in
 `domain/connection/`, `domain/capabilities.rs` and `domain/obs.rs`, and

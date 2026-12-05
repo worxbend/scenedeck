@@ -306,7 +306,7 @@ mod tests {
             .push(crate::domain::workspace::action_shortcut::ActionBinding {
                 shortcut: crate::domain::workspace::action_shortcut::ActionShortcut {
                     key: "F8".into(),
-                    modifiers: crate::domain::program::hotkey::Modifiers::NONE,
+                    modifiers: crate::domain::kernel::keystroke::Modifiers::NONE,
                 },
                 action: crate::domain::workspace::operator_action::OperatorAction::SaveReplay,
                 enabled: true,

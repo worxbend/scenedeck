@@ -6,8 +6,10 @@
 //! preceded by a vim-style leader key.
 //!
 //! Everything here is GTK-free. `services::hotkey_service` owns the leader
-//! state machine, and `ui::window` translates GDK key events into [`KeyStroke`].
+//! state machine, and `ui::hotkeys` translates GDK key events into
+//! [`KeyStroke`](crate::domain::kernel::keystroke::KeyStroke).
 
+use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
 use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
 
@@ -38,71 +40,6 @@ pub const fn digit_for_slot(slot: usize) -> Option<u8> {
 /// Label printed on a scene card's shortcut badge.
 pub fn slot_badge(slot: usize) -> Option<String> {
     digit_for_slot(slot).map(|digit| digit.to_string())
-}
-
-// ── Modifiers ─────────────────────────────────────────────────────────────────
-
-/// Modifier keys held down when a key was pressed.
-///
-/// Compared for equality, never as a subset: `Ctrl+Alt+1` must not trigger a
-/// binding configured as `Ctrl` + digit.
-#[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Modifiers {
-    /// Control key.
-    pub ctrl: bool,
-    /// Alt / Meta key.
-    pub alt: bool,
-    /// Shift key.
-    pub shift: bool,
-    /// Super / Windows key.
-    pub logo: bool,
-}
-
-impl Modifiers {
-    /// No modifiers held.
-    pub const NONE: Self = Self {
-        ctrl: false,
-        alt: false,
-        shift: false,
-        logo: false,
-    };
-
-    /// Control alone.
-    pub const CTRL: Self = Self {
-        ctrl: true,
-        ..Self::NONE
-    };
-    /// Alt alone.
-    pub const ALT: Self = Self {
-        alt: true,
-        ..Self::NONE
-    };
-    /// Shift alone.
-    pub const SHIFT: Self = Self {
-        shift: true,
-        ..Self::NONE
-    };
-    /// Super alone.
-    pub const SUPER: Self = Self {
-        logo: true,
-        ..Self::NONE
-    };
-
-    /// This set with every modifier of `other` held as well.
-    pub const fn with(self, other: Self) -> Self {
-        Self {
-            ctrl: self.ctrl || other.ctrl,
-            alt: self.alt || other.alt,
-            shift: self.shift || other.shift,
-            logo: self.logo || other.logo,
-        }
-    }
-
-    /// Whether no modifier is held.
-    pub const fn is_empty(self) -> bool {
-        !self.ctrl && !self.alt && !self.shift && !self.logo
-    }
 }
 
 // ── Binding style ─────────────────────────────────────────────────────────────
@@ -260,57 +197,6 @@ impl std::str::FromStr for LeaderKey {
 
 string_enum_serde!(LeaderKey);
 
-// ── Key strokes ───────────────────────────────────────────────────────────────
-
-/// The subset of keyboard keys scene hotkeys care about.
-///
-/// `ui::window` maps GDK keyvals onto this; every other key is [`Self::Other`].
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum KeySymbol {
-    /// A digit from the number row or the keypad.
-    Digit(u8),
-    /// Space bar.
-    Space,
-    /// `,`
-    Comma,
-    /// `;`
-    Semicolon,
-    /// `\`
-    Backslash,
-    /// `` ` ``
-    Grave,
-    /// Escape, which cancels an armed leader.
-    Escape,
-    /// A modifier key on its own. Never cancels an armed leader.
-    Modifier,
-    /// Any other key.
-    Other,
-}
-
-/// One key press: a symbol plus the modifiers held with it.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub struct KeyStroke {
-    /// Key that was pressed.
-    pub key: KeySymbol,
-    /// Modifiers held down at the time.
-    pub modifiers: Modifiers,
-}
-
-impl KeyStroke {
-    /// Build a key stroke.
-    pub const fn new(key: KeySymbol, modifiers: Modifiers) -> Self {
-        Self { key, modifiers }
-    }
-
-    /// Digit pressed with no modifiers held, if any.
-    pub const fn bare_digit(self) -> Option<u8> {
-        match self.key {
-            KeySymbol::Digit(digit) if self.modifiers.is_empty() => Some(digit),
-            _ => None,
-        }
-    }
-}
-
 // ── Configuration ─────────────────────────────────────────────────────────────
 
 /// Smallest leader window a user can configure, in milliseconds.
@@ -466,18 +352,5 @@ mod tests {
         assert_eq!(timeout(0), MIN_LEADER_TIMEOUT_MS);
         assert_eq!(timeout(900), 900);
         assert_eq!(timeout(60_000), MAX_LEADER_TIMEOUT_MS);
-    }
-
-    #[test]
-    fn bare_digit_requires_an_empty_modifier_set() {
-        let bare = KeyStroke::new(KeySymbol::Digit(4), Modifiers::NONE);
-        let with_ctrl = KeyStroke::new(KeySymbol::Digit(4), Modifiers::CTRL);
-
-        assert_eq!(bare.bare_digit(), Some(4));
-        assert_eq!(with_ctrl.bare_digit(), None);
-        assert_eq!(
-            KeyStroke::new(KeySymbol::Space, Modifiers::NONE).bare_digit(),
-            None
-        );
     }
 }

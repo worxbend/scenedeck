@@ -86,7 +86,7 @@ This is what the code has on 2026-12-05:
   (`the_domain_kernel_depends_on_no_other_domain_module`). Cross-context
   transitions still sit on `AppState` next to per-context fields.
 - **Shared kernel: built.** `domain/kernel/` holds OBS identity references,
-  the production scope (still named `ScopeBinding`), operator label policies,
+  key strokes, the production scope (still named `ScopeBinding`), operator label policies,
   observation freshness and the string-enum serde macro. `domain/revision.rs`
   holds `Generation` and `Revision`.
 
