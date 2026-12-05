@@ -10,6 +10,7 @@ use crate::domain::control::ControlAction;
 use crate::domain::outputs::command::OutputCommand;
 use crate::domain::program::command::ProgramCommand;
 use crate::domain::program::studio::TransitionDuration;
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::request_data;
@@ -242,7 +243,7 @@ fn source_cases() -> Vec<WireCase> {
         WireCase::new(
             SourceCommand::SetItemEnabled {
                 owner: "Live".into(),
-                item_id: 7,
+                item_id: scene_item_id(7),
                 enabled: true,
             },
             "SetSceneItemEnabled",

@@ -16,6 +16,7 @@ use crate::domain::outputs::output::OutputStatus;
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::test_support::meter::input_levels_from_mul;
 use crate::domain::test_support::revision::generation;
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::infra::clock::Now;
 
 fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
@@ -56,7 +57,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         detail: Some(crate::domain::workspace::source::SourceDetail::default()),
         usage: vec![crate::domain::workspace::source::SourceItem {
             owner: "A".into(),
-            item_id: 1,
+            item_id: scene_item_id(1),
             input: "Mic".into(),
             input_uuid: ObsUuid::parse("fixture"),
             kind: Some("audio".into()),

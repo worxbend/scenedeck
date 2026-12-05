@@ -144,6 +144,15 @@ Today: `WorkspaceRequest`, `WorkspaceObservation`.
 Target: `OperatingRead`, `OperatingObservation` *(planned)*.
 _Avoid_: workspace request, refresh.
 
+**Scene item**:
+One use of a source inside a scene or group. OBS numbers it from zero up, and
+the number is unique only within its owner, so an item is addressed by owner
+and number together. The OBS adapter refuses a negative number at the
+boundary, because obs-websocket refuses one in every request.
+Code: `SourceItem` and `SceneItemId` (built with `SceneItemId::parse`) in
+`domain::workspace::source`.
+_Avoid_: item id (bare), source id.
+
 **Inventory read warning**:
 A warning that a source inventory read was partial: truncated, a failed
 lookup, or a stopped nested scan.

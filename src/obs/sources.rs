@@ -8,7 +8,7 @@ use obws::responses::scene_items::{SceneItem, SourceType};
 
 use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::program::graph::SceneGraph;
-use crate::domain::workspace::source::{InventoryReadWarning, SourceItem};
+use crate::domain::workspace::source::{InventoryReadWarning, SceneItemId, SourceItem};
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
@@ -188,26 +188,20 @@ impl ObsClient {
                 items.into_iter().take(count),
                 MAX_CONCURRENT_OBS_REQUESTS,
                 |item| async {
-                    let enabled = self
-                        .request(
-                            self.inner
-                                .scene_items()
-                                .enabled(SceneId::Name(&owner), item.id),
-                        )
-                        .await;
-                    Ok::<_, std::convert::Infallible>((item, enabled))
+                    let visibility = self.read_visibility(&owner, item.id).await;
+                    Ok::<_, std::convert::Infallible>((item, visibility))
                 },
             )
             .await
             .unwrap_or_else(|never| match never {});
-            for (item, enabled) in observed {
-                let enabled = match enabled {
-                    Ok(enabled) => enabled,
-                    Err(error) => {
+            for (item, visibility) in observed {
+                let (item_id, enabled) = match visibility {
+                    Ok(visibility) => visibility,
+                    Err(detail) => {
                         warnings.push(InventoryReadWarning::VisibilityUnavailable {
                             owner: owner.to_string(),
                             item: item.source_name.clone(),
-                            detail: error.to_string(),
+                            detail,
                         });
                         continue;
                     }
@@ -216,7 +210,7 @@ impl ObsClient {
                 let is_group = item.is_group.unwrap_or(false);
                 result.push(SourceItem {
                     owner: owner.clone(),
-                    item_id: item.id,
+                    item_id,
                     input: item.source_name.clone(),
                     input_uuid: identities.get(&item.source_name).cloned(),
                     kind: item.input_kind,
@@ -241,6 +235,26 @@ impl ObsClient {
             }
         }
         result
+    }
+
+    /// Whether the item is enabled in `owner`, or the warning detail for why
+    /// that is unknown. An id OBS could never address fails before any request.
+    async fn read_visibility(
+        &self,
+        owner: &SceneName,
+        raw_id: i64,
+    ) -> Result<(SceneItemId, bool), String> {
+        let item_id = SceneItemId::parse(raw_id)
+            .ok_or_else(|| format!("OBS reported an invalid scene item id {raw_id}"))?;
+        let enabled = self
+            .request(
+                self.inner
+                    .scene_items()
+                    .enabled(SceneId::Name(owner), item_id.get()),
+            )
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok((item_id, enabled))
     }
 
     /// All usage paths, including disabled ancestors. Failures and truncation

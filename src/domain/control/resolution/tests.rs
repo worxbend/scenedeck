@@ -4,6 +4,7 @@ use super::*;
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::program::studio::{StudioMode, StudioState};
 use crate::domain::test_support::audio::observed_input;
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::domain::workspace::source::{MediaStatus, SourceFilter, SourceItem};
 
 const CAMERA: &str = "Camera <b>One</b>";
@@ -33,7 +34,7 @@ impl Show {
                 replay_active: Some(true),
                 items: vec![SourceItem {
                     owner: CAMERA.into(),
-                    item_id: 1,
+                    item_id: scene_item_id(1),
                     input: "Microphone".into(),
                     input_uuid: ObsUuid::parse("input-1"),
                     kind: None,

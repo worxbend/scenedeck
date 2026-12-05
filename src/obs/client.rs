@@ -591,7 +591,7 @@ impl ObsClient {
                         .scene_items()
                         .set_enabled(obws::requests::scene_items::SetEnabled {
                             scene: SceneId::Name(owner),
-                            item_id: *item_id,
+                            item_id: item_id.get(),
                             enabled: *enabled,
                         }),
                 )

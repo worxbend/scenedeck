@@ -5,6 +5,7 @@ use crate::domain::{
     control::ControlAction,
     outputs::command::OutputCommand,
     program::studio::StudioMode,
+    test_support::workspace::scene_item_id,
     workspace::command::{MediaAction, SourceCommand},
 };
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
@@ -24,7 +25,7 @@ async fn directional_actions_preserve_scene_item_owner_and_explicit_state() {
     client
         .execute_control(&ControlAction::Source(SourceCommand::SetItemEnabled {
             owner: "Nested group".into(),
-            item_id: 42,
+            item_id: scene_item_id(42),
             enabled: false,
         }))
         .await

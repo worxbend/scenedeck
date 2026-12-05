@@ -1,12 +1,13 @@
 //! Source controls an operator sends to OBS from the operating view.
 
 use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::workspace::source::SceneItemId;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum SourceCommand {
     SetItemEnabled {
         owner: SceneName,
-        item_id: i64,
+        item_id: SceneItemId,
         enabled: bool,
     },
     Media {

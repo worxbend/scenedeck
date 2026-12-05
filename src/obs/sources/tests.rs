@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{scene, scene_item, Reply};
 use serde_json::json;
@@ -40,7 +41,7 @@ async fn recursive_inventory_keeps_disabled_group_owner_and_input_identity() {
     assert!(warnings.is_empty());
     assert_eq!(items.len(), 2);
     assert_eq!(items[1].owner, "Group");
-    assert_eq!(items[1].item_id, 9);
+    assert_eq!(items[1].item_id, scene_item_id(9));
     assert_eq!(items[1].path, ["Program", "Group"]);
     assert!(items[1].enabled);
     assert!(!items[1].ancestor_enabled);
@@ -209,4 +210,35 @@ async fn failure_warning_samples_are_bounded_without_losing_omitted_count() {
     assert_eq!(warnings.len(), 33);
     assert_eq!(warnings.last(), Some(&InventoryReadWarning::Omitted(8)));
     assert_eq!(server.finish().await.len(), 43);
+}
+
+#[tokio::test]
+async fn a_negative_scene_item_id_is_reported_without_a_visibility_read() {
+    let (client, server) = ScriptedObs::ordered(vec![
+        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
+        (
+            "GetSceneItemList",
+            Reply::Ok(json!({"sceneItems":[scene_item(-1,"Broken"),scene_item(2,"Camera")]})),
+        ),
+        (
+            "GetSceneItemEnabled",
+            Reply::Ok(json!({"sceneItemEnabled":true})),
+        ),
+    ])
+    .connect()
+    .await;
+    let (items, warnings) = client.scan_source_items("Program", 4096).await;
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].input, "Camera");
+    assert!(matches!(
+        warnings.as_slice(),
+        [InventoryReadWarning::VisibilityUnavailable { item, .. }] if item == "Broken"
+    ));
+    let requests = server.finish().await;
+    let visibility_reads: Vec<_> = requests
+        .iter()
+        .filter(|r| r["d"]["requestType"] == "GetSceneItemEnabled")
+        .map(|r| r["d"]["requestData"]["sceneItemId"].clone())
+        .collect();
+    assert_eq!(visibility_reads, [json!(2)]);
 }

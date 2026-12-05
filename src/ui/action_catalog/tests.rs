@@ -2,6 +2,7 @@ use super::*;
 use crate::controller::state::RegistryStatus;
 use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::domain::{
     kernel::identity::ObsUuid,
     program::{
@@ -42,7 +43,7 @@ pub(crate) fn connected() -> AppState {
         replay_active: Some(true),
         items: vec![SourceItem {
             owner: "Camera <b>One</b>".into(),
-            item_id: 1,
+            item_id: scene_item_id(1),
             input: "Microphone".into(),
             input_uuid: ObsUuid::parse("input-1"),
             kind: None,

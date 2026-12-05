@@ -1,6 +1,7 @@
 //! The operating view's source inventory: scene items, the inspected source's
 //! detail, and how long an observation may steer a control.
 
+use std::fmt;
 use std::time::Duration;
 
 use crate::domain::audio::settings::AudioSettings;
@@ -11,6 +12,31 @@ use crate::domain::program::studio::StudioState;
 /// judged with `kernel::observation::fresh_within`. Thirty whole seconds: any
 /// age under 31 s still steers.
 pub(crate) const CONTROL_FRESHNESS: Duration = Duration::new(30, 999_999_999);
+
+/// The number OBS gives a scene item, `sceneItemId` in the protocol. It is
+/// unique only within the scene or group that owns the item, so it addresses
+/// the item only together with that owner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct SceneItemId(i64);
+
+impl SceneItemId {
+    /// `None` for a negative number: OBS numbers scene items from zero up, and
+    /// obs-websocket refuses a negative `sceneItemId` in every request.
+    pub(crate) fn parse(raw: i64) -> Option<Self> {
+        (raw >= 0).then_some(Self(raw))
+    }
+
+    /// The number to send back to OBS.
+    pub(crate) fn get(self) -> i64 {
+        self.0
+    }
+}
+
+impl fmt::Display for SceneItemId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}", self.0)
+    }
+}
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ControlSnapshot {
@@ -28,7 +54,7 @@ pub(crate) struct ControlSnapshot {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SourceItem {
     pub(crate) owner: SceneName,
-    pub(crate) item_id: i64,
+    pub(crate) item_id: SceneItemId,
     pub(crate) input: String,
     pub(crate) input_uuid: Option<ObsUuid>,
     pub(crate) kind: Option<String>,
@@ -119,6 +145,22 @@ mod tests {
 
     fn control_fresh(observed: Instant, now: Instant) -> bool {
         fresh_within(observed, now, CONTROL_FRESHNESS)
+    }
+
+    #[test]
+    fn a_scene_item_id_is_zero_or_more() {
+        assert_eq!(SceneItemId::parse(0).map(SceneItemId::get), Some(0));
+        assert_eq!(SceneItemId::parse(42).map(SceneItemId::get), Some(42));
+        assert_eq!(SceneItemId::parse(-1), None);
+        assert_eq!(SceneItemId::parse(i64::MIN), None);
+    }
+
+    #[test]
+    fn a_scene_item_id_displays_as_its_number() {
+        assert_eq!(
+            SceneItemId::parse(7).map(|id| id.to_string()).as_deref(),
+            Some("7")
+        );
     }
 
     #[test]

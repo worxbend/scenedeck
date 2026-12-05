@@ -24,6 +24,7 @@ use crate::controller::test_support::workspace::request;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::test_support::workspace::scene_item_id;
 use crate::domain::workspace::command::SourceCommand;
 use crate::infra::clock::Now;
 use crate::infra::error::AppError;
@@ -263,7 +264,7 @@ async fn real_session_retirement_preserves_workspace_ack_and_unknown_outcomes() 
             request,
             action: ControlAction::Source(SourceCommand::SetItemEnabled {
                 owner: "A".into(),
-                item_id: 1,
+                item_id: scene_item_id(1),
                 enabled: true,
             }),
             expected_text: None,

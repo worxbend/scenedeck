@@ -730,7 +730,7 @@ mod tests {
             },
             Some(ControlAction::Source(SourceCommand::SetItemEnabled {
                 owner: "Scene".into(),
-                item_id: 7,
+                item_id: crate::domain::test_support::workspace::scene_item_id(7),
                 enabled: false,
             })),
             None,

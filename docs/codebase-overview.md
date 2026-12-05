@@ -402,8 +402,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `workspace/action_shortcut.rs` action key bindings and
   `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
-  `SourceItem`, `SourceDetail`, media status, `InventoryReadWarning`) and
-  `CONTROL_FRESHNESS`; `workspace/command.rs` holds `SourceCommand`, the
+  `SourceItem` and its `SceneItemId`, `SourceDetail`, media status,
+  `InventoryReadWarning`) and `CONTROL_FRESHNESS`; `workspace/command.rs` holds `SourceCommand`, the
   scene item, filter, media and text controls, and its `MediaAction`.
 
 `src/infra/`

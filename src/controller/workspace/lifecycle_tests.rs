@@ -1,6 +1,7 @@
 //! Loopback protocol fixtures for workspace lifecycle invariants.
 
 use super::*;
+use crate::domain::test_support::workspace::scene_item_id;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -263,7 +264,7 @@ async fn acknowledged_write_is_published_before_gated_readback_and_deadline_neve
         request(&mock.client, 1),
         Some(ControlAction::Source(SourceCommand::SetItemEnabled {
             owner: "Program".into(),
-            item_id: 1,
+            item_id: scene_item_id(1),
             enabled: true,
         })),
         None,
