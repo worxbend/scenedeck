@@ -86,6 +86,12 @@ impl ObsRequestError {
     pub(crate) const ITEM_VISIBILITY: &'static str = "item-visibility";
     /// A named container or input failed, and the sentence is its name plus the cause.
     pub(crate) const NAMED: &'static str = "named-failure";
+    /// The request gate hit its deadline before OBS answered.
+    pub(crate) const GATE_TIMEOUT: &'static str = "gate-timeout";
+    /// The caller's check failed, so the request was not sent.
+    pub(crate) const STALE: &'static str = "request-stale";
+    /// This connection's admission was retired before the request finished.
+    pub(crate) const CONNECTION_RETIRED: &'static str = "connection-retired";
 
     /// One failed request. `source` is the cause chain, already boxed.
     pub(crate) fn new(

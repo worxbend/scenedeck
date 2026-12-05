@@ -175,7 +175,7 @@ pub(super) fn control_request(action: &ControlAction) -> &'static str {
 }
 
 fn situated(request: &'static str, subject: Option<&str>, error: GateError) -> AppError {
-    let notice = notice_for(request);
+    let notice = notice_for(request, &error);
     let kind = kind_of(&error);
     AppError::Obs(ObsRequestError::new(
         request,
@@ -186,14 +186,34 @@ fn situated(request: &'static str, subject: Option<&str>, error: GateError) -> A
     ))
 }
 
-/// Catalog id for the requests whose operator sentence is not the raw cause.
-fn notice_for(request: &'static str) -> &'static str {
+/// Catalog id for a sentence that is not the raw cause.
+///
+/// A request that already has a sentence keeps it, and the cause stays in
+/// that sentence's detail. Otherwise a gate failure names itself, so the
+/// catalog does not have to search the English cause text.
+fn notice_for(request: &'static str, error: &GateError) -> &'static str {
+    match request_notice(request) {
+        "" => gate_notice(error),
+        specific => specific,
+    }
+}
+
+fn request_notice(request: &'static str) -> &'static str {
     match request {
         "GetInputMute" => ObsRequestError::INPUT_MUTE,
         "GetInputVolume" => ObsRequestError::INPUT_VOLUME,
         "GetSceneItemEnabled" => ObsRequestError::ITEM_VISIBILITY,
         "GetSceneItemList" | "GetGroupSceneItemList" => ObsRequestError::NAMED,
         _ => "",
+    }
+}
+
+fn gate_notice(error: &GateError) -> &'static str {
+    match error {
+        GateError::Timeout => ObsRequestError::GATE_TIMEOUT,
+        GateError::Stale => ObsRequestError::STALE,
+        GateError::Retired => ObsRequestError::CONNECTION_RETIRED,
+        GateError::Upstream(_) => "",
     }
 }
 
@@ -327,5 +347,55 @@ mod tests {
         let text = error.to_string();
         assert!(text.contains("no such scene"), "{text}");
         assert!(text.contains("API error"), "{text}");
+    }
+
+    #[test]
+    fn a_gate_failure_names_its_catalog_id() {
+        let cases = [
+            (
+                GateError::Timeout,
+                ObsErrorKind::Timeout,
+                ObsRequestError::GATE_TIMEOUT,
+            ),
+            (
+                GateError::Stale,
+                ObsErrorKind::Refused,
+                ObsRequestError::STALE,
+            ),
+            (
+                GateError::Retired,
+                ObsErrorKind::Disconnected,
+                ObsRequestError::CONNECTION_RETIRED,
+            ),
+        ];
+        for (gate, kind, notice) in cases {
+            let AppError::Obs(error) = from_gate("GetSceneList", gate) else {
+                panic!("typed request error");
+            };
+            assert_eq!(error.kind, kind);
+            assert_eq!(error.notice, notice);
+        }
+    }
+
+    #[test]
+    fn an_upstream_timeout_is_not_a_gate_deadline() {
+        let AppError::Obs(error) = from_gate(
+            "GetSceneList",
+            GateError::Upstream(obws::error::Error::Timeout),
+        ) else {
+            panic!("typed request error");
+        };
+        assert_eq!(error.kind, ObsErrorKind::Timeout);
+        assert!(error.notice.is_empty());
+    }
+
+    #[test]
+    fn a_named_mute_keeps_its_sentence_when_the_gate_times_out() {
+        let AppError::Obs(error) = from_gate_about("GetInputMute", "Mic", GateError::Timeout)
+        else {
+            panic!("typed request error");
+        };
+        assert_eq!(error.notice, ObsRequestError::INPUT_MUTE);
+        assert_eq!(error.kind, ObsErrorKind::Timeout);
     }
 }

@@ -8,7 +8,7 @@ use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::workspace::source::SourceReadWarning;
-use crate::infra::error::{AppError, ObsErrorKind, ObsRequestError, ObsRetirement};
+use crate::infra::error::{AppError, ObsRequestError, ObsRetirement};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// The sentence an operator reads for `error`.
@@ -31,13 +31,7 @@ pub(crate) fn retirement_message(reason: ObsRetirement) -> String {
 }
 
 fn sentence(error: &ObsRequestError) -> String {
-    if let Some(text) = catalog_sentence(error) {
-        return text;
-    }
-    if let Some(text) = kind_sentence(error) {
-        return text;
-    }
-    error.to_string()
+    catalog_sentence(error).unwrap_or_else(|| error.to_string())
 }
 
 fn catalog_sentence(error: &ObsRequestError) -> Option<String> {
@@ -85,21 +79,9 @@ fn catalog_sentence(error: &ObsRequestError) -> Option<String> {
             subject = subject,
             detail = detail.as_str()
         ),
-        _ => return None,
-    };
-    Some(text)
-}
-
-fn kind_sentence(error: &ObsRequestError) -> Option<String> {
-    let cause = error.cause();
-    let text = match error.kind {
-        ObsErrorKind::Timeout if cause.contains("request deadline") => {
-            fl!(LANGUAGE_LOADER, "obs-error-gate-timeout")
-        }
-        ObsErrorKind::Refused if cause.contains("no longer matches the current OBS state") => {
-            fl!(LANGUAGE_LOADER, "obs-error-stale")
-        }
-        ObsErrorKind::Disconnected if cause.contains("connection was retired") => {
+        ObsRequestError::GATE_TIMEOUT => fl!(LANGUAGE_LOADER, "obs-error-gate-timeout"),
+        ObsRequestError::STALE => fl!(LANGUAGE_LOADER, "obs-error-stale"),
+        ObsRequestError::CONNECTION_RETIRED => {
             fl!(LANGUAGE_LOADER, "obs-error-connection-retired")
         }
         _ => return None,
@@ -152,6 +134,7 @@ impl LocalizedLabel for SourceReadWarning {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::error::ObsErrorKind;
 
     #[test]
     fn a_cancelled_thumbnail_uses_the_catalog_sentence() {
@@ -180,5 +163,38 @@ mod tests {
         let text = user_message(&error);
         assert!(text.contains("Mic mute unavailable"), "{text}");
         assert!(text.contains("socket closed"), "{text}");
+    }
+
+    #[test]
+    fn a_gate_deadline_uses_its_catalog_id_not_the_cause_text() {
+        let error = AppError::Obs(ObsRequestError::new(
+            "GetSceneList",
+            ObsErrorKind::Timeout,
+            ObsRequestError::GATE_TIMEOUT,
+            None,
+            Some(std::sync::Arc::new(std::io::Error::other(
+                "unrelated protocol text",
+            ))),
+        ));
+        assert_eq!(
+            user_message(&error),
+            "OBS request failed: OBS did not answer before the request deadline; the outcome is unknown and the request was not retried"
+        );
+    }
+
+    #[test]
+    fn a_timeout_without_the_gate_id_keeps_the_cause() {
+        let error = AppError::Obs(ObsRequestError::new(
+            "GetSceneList",
+            ObsErrorKind::Timeout,
+            "",
+            None,
+            Some(std::sync::Arc::new(std::io::Error::other(
+                "request deadline in the protocol text",
+            ))),
+        ));
+        let text = user_message(&error);
+        assert!(text.contains("protocol text"), "{text}");
+        assert!(!text.contains("was not retried"), "{text}");
     }
 }
