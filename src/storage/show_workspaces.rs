@@ -320,7 +320,7 @@ mod tests {
         registry
             .audio_alerts
             .push(crate::domain::workspace::audio_rule::AudioRule {
-                target: crate::domain::workspace::operator_action::ActionTarget {
+                target: crate::domain::kernel::identity::ActionTarget {
                     name: "Mic".into(),
                     uuid: crate::domain::kernel::identity::ObsUuid::new("mic-one"),
                 },

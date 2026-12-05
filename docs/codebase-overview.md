@@ -277,8 +277,8 @@ Application data types that do not depend on GTK or OBS crate types.
   back from a known uuid to a reused name. `resolve` returns a `Resolution`
   (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and
   `targets_distinct` checks that no two references in one configured set share
-  a name or an identity. `workspace::operator_action::ActionTarget` is
-  `ObsRef<String>`.
+  a name or an identity. `ActionTarget` (what an operator action points at),
+  `SceneRef` and `InputRef` are all still `ObsRef<String>`.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.
@@ -348,9 +348,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `workspace/request.rs` holds the operating-view read messages:
   `WorkspaceRequest` asks the controller for a scoped OBS read,
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
-  one scene still. `workspace/operator_action.rs` holds operator actions and
-  their `ActionTarget`, `workspace/operator_input.rs` observed operator
-  inputs, `workspace/resolution.rs` action resolution: a `ResolutionContext`
+  one scene still. `workspace/operator_action.rs` holds operator actions,
+  `workspace/operator_input.rs` observed operator inputs,
+  `workspace/resolution.rs` action resolution: a `ResolutionContext`
   of current observations, `OperatorAction::resolve` (may the action run, and
   what does it send) and `OperatorAction::observe` (`ObservedActionState`, what
   its target is doing now), `workspace/action_shortcut.rs` action key bindings and

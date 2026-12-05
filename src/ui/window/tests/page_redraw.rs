@@ -52,7 +52,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 Some("Main".into()),
                 Ok(vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)]),
             );
-            let target = crate::domain::workspace::operator_action::ActionTarget {
+            let target = crate::domain::kernel::identity::ActionTarget {
                 name: "Mic".into(),
                 uuid: None,
             };

@@ -467,8 +467,8 @@ mod tests {
         domain::{
             audio::command::AudioCommand,
             control::ControlAction,
-            kernel::identity::ObsUuid,
-            workspace::operator_action::{ActionTarget, OperatorAction},
+            kernel::identity::{ActionTarget, ObsUuid},
+            workspace::operator_action::OperatorAction,
         },
         ui::{
             action_catalog::CatalogAction,

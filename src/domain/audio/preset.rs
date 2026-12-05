@@ -1,9 +1,8 @@
 //! Saved audio values retain exact observed gain and stable input identity.
 
 use crate::domain::audio::gain::PRESET_RANGE;
-use crate::domain::kernel::identity::targets_distinct;
+use crate::domain::kernel::identity::{targets_distinct, InputRef};
 use crate::domain::kernel::label::LabelPolicy;
-use crate::domain::workspace::operator_action::ActionTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -40,7 +39,7 @@ impl From<PresetGain> for f64 {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PresetInput {
-    pub target: ActionTarget,
+    pub target: InputRef,
     pub muted: bool,
     pub gain: PresetGain,
 }
@@ -65,7 +64,7 @@ pub(crate) const NAME_POLICY: LabelPolicy = LabelPolicy::Exact { max_chars: 80 }
 
 impl AudioPreset {
     pub(crate) fn try_new(inputs: Vec<PresetInput>) -> Result<Self, &'static str> {
-        let targets: Vec<&ActionTarget> = inputs.iter().map(|input| &input.target).collect();
+        let targets: Vec<&InputRef> = inputs.iter().map(|input| &input.target).collect();
         if valid_targets(&targets) {
             Ok(Self { inputs })
         } else {
@@ -86,7 +85,7 @@ impl TryFrom<PresetRecord> for AudioPreset {
 }
 
 /// The input targets one preset, or one reviewed plan of it, may hold.
-fn valid_targets(targets: &[&ActionTarget]) -> bool {
+fn valid_targets(targets: &[&InputRef]) -> bool {
     !targets.is_empty()
         && targets.len() <= INPUT_LIMIT
         && targets.iter().all(|target| !target.name.is_empty())
@@ -124,7 +123,7 @@ mod tests {
             ("Boost", 20.0),
         ] {
             let input = PresetInput {
-                target: ActionTarget {
+                target: InputRef {
                     name: "Microphone".into(),
                     uuid: ObsUuid::new("input-1"),
                 },

@@ -156,9 +156,9 @@ mod tests {
     use crate::domain::connection::status::ObsStatus;
     use crate::{
         controller::lifecycle::{OperationEvidence, OperationKind},
-        domain::{
-            kernel::{identity::ObsUuid, scope::ScopeBinding},
-            workspace::operator_action::ActionTarget,
+        domain::kernel::{
+            identity::{ActionTarget, ObsUuid},
+            scope::ScopeBinding,
         },
     };
     fn fixture() -> (AppState, PresetPlan) {

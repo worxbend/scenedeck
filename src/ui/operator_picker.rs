@@ -6,7 +6,7 @@ use super::{
 };
 use crate::fl;
 use crate::{
-    domain::workspace::operator_action::{ActionTarget, OperatorAction},
+    domain::{kernel::identity::ActionTarget, workspace::operator_action::OperatorAction},
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;

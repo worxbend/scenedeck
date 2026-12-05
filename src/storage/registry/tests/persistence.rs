@@ -128,11 +128,11 @@ fn yaml_export_writes_only_the_explicitly_selected_target() {
 #[test]
 fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact() {
     use crate::domain::{
-        kernel::identity::ObsUuid,
+        kernel::identity::{ActionTarget, ObsUuid},
         program::hotkey::Modifiers,
         workspace::{
             action_shortcut::{ActionBinding, ActionShortcut},
-            operator_action::{ActionTarget, OperatorAction},
+            operator_action::OperatorAction,
         },
     };
     let mut registry = SceneRegistry::default();
@@ -171,8 +171,8 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
 #[test]
 fn audio_expectations_round_trip_locally_and_require_review_after_import() {
     use crate::domain::{
-        kernel::identity::ObsUuid,
-        workspace::{audio_rule::AudioRule, operator_action::ActionTarget},
+        kernel::identity::{ActionTarget, ObsUuid},
+        workspace::audio_rule::AudioRule,
     };
     assert!(serde_json::from_str::<SceneRegistry>("{}")
         .unwrap()
@@ -210,8 +210,8 @@ fn audio_expectations_round_trip_locally_and_require_review_after_import() {
 #[test]
 fn live_pins_keep_order_and_identity_locally_but_import_disabled() {
     use crate::domain::{
-        kernel::identity::ObsUuid,
-        workspace::operator_action::{ActionTarget, OperatorAction, OperatorPin},
+        kernel::identity::{ActionTarget, ObsUuid},
+        workspace::operator_action::{OperatorAction, OperatorPin},
     };
     assert!(serde_json::from_str::<SceneRegistry>("{}")
         .unwrap()

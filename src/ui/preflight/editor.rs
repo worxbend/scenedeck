@@ -1,8 +1,8 @@
 //! Edit saved requirements without changing OBS or adopting its collection implicitly.
 use super::*;
 use crate::domain::{
-    diagnostics::preflight::SavedPreflight, kernel::identity::ObsUuid,
-    workspace::operator_action::ActionTarget,
+    diagnostics::preflight::SavedPreflight,
+    kernel::identity::{ActionTarget, ObsUuid},
 };
 use crate::ui::presenters::save_error::save_error_text;
 use std::cell::Cell;

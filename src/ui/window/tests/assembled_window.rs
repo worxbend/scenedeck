@@ -225,7 +225,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.dirty = false;
             state.registry.audio_alerts = vec![crate::domain::workspace::audio_rule::AudioRule {
-                target: crate::domain::workspace::operator_action::ActionTarget {
+                target: crate::domain::kernel::identity::ActionTarget {
                     name: "Microphone".into(),
                     uuid: crate::domain::kernel::identity::ObsUuid::new("input-1"),
                 },

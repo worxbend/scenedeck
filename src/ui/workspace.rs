@@ -420,11 +420,11 @@ mod tests {
     #[test]
     fn pinned_properties_share_reads_with_bindings_and_independent_inspectors() {
         use crate::domain::{
-            kernel::identity::ObsUuid,
+            kernel::identity::{ActionTarget, ObsUuid},
             program::hotkey::Modifiers,
             workspace::{
                 action_shortcut::{ActionBinding, ActionShortcut},
-                operator_action::{ActionTarget, OperatorAction, OperatorPin},
+                operator_action::{OperatorAction, OperatorPin},
             },
         };
         let mut state = super::super::action_catalog::tests::connected();

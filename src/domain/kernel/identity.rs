@@ -158,6 +158,18 @@ impl<N: AsRef<str>> ObsRef<N> {
     }
 }
 
+/// What an operator action points at: a scene or an input, with a name
+/// fallback for older servers.
+pub(crate) type ActionTarget = ObsRef<String>;
+
+/// A reference to an OBS scene. Its name is still a plain `String`, so the
+/// compiler does not yet tell it apart from an [`InputRef`].
+pub(crate) type SceneRef = ObsRef<String>;
+
+/// A reference to an OBS input. Its name is still a plain `String`, so the
+/// compiler does not yet tell it apart from a [`SceneRef`].
+pub(crate) type InputRef = ObsRef<String>;
+
 /// An observed OBS object that a reference can resolve to.
 pub(crate) trait ObsIdentified {
     fn obs_name(&self) -> &str;

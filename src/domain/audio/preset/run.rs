@@ -30,8 +30,7 @@ impl PresetPlan {
 
     /// Well formed, bound to a scene collection and still fresh at `now`.
     pub fn valid(&self, now: Instant) -> bool {
-        let targets: Vec<&ActionTarget> =
-            self.inputs.iter().map(|row| &row.desired.target).collect();
+        let targets: Vec<&InputRef> = self.inputs.iter().map(|row| &row.desired.target).collect();
         NAME_POLICY.admit(&self.name).is_some()
             && !self.scope.collection.is_empty()
             && self.is_fresh(now)

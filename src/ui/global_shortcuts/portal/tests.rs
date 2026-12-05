@@ -323,11 +323,11 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
         use crate::{
             controller::state::Page,
             domain::{
-                kernel::identity::ObsUuid,
+                kernel::identity::{ActionTarget, ObsUuid},
                 program::hotkey::Modifiers,
                 workspace::{
                     action_shortcut::{ActionBinding, ActionShortcut},
-                    operator_action::{ActionTarget, OperatorAction},
+                    operator_action::OperatorAction,
                 },
             },
         };

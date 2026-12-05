@@ -10,11 +10,11 @@ use std::collections::HashMap;
 use crate::domain::audio::{command::AudioCommand, input::AudioInput};
 use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::control::ControlAction;
-use crate::domain::kernel::identity::{self, InputName};
+use crate::domain::kernel::identity::{self, ActionTarget, InputName};
 use crate::domain::outputs::command::OutputCommand;
 use crate::domain::program::{command::ProgramCommand, role::SceneRole, scene::Scene};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
-use crate::domain::workspace::operator_action::{ActionTarget, OperatorAction};
+use crate::domain::workspace::operator_action::OperatorAction;
 use crate::domain::workspace::operator_input::{resolve_input, InputIdentity, InputObservation};
 use crate::domain::workspace::source::{ControlSnapshot, MediaState};
 

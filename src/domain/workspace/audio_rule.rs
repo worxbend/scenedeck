@@ -1,6 +1,6 @@
 //! Which audio inputs the operator asked to watch for silence or clipping.
 
-use crate::domain::workspace::operator_action::ActionTarget;
+use crate::domain::kernel::identity::ActionTarget;
 
 /// Explicit opt-in audio expectations, stored in the connection/collection registry.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

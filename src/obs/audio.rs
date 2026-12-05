@@ -36,8 +36,8 @@ impl ObsClient {
         &self,
     ) -> Result<Vec<crate::domain::workspace::operator_input::InputIdentity>, AppError> {
         use crate::domain::{
-            kernel::identity::ObsUuid,
-            workspace::{operator_action::ActionTarget, operator_input::InputIdentity},
+            kernel::identity::{ActionTarget, ObsUuid},
+            workspace::operator_input::InputIdentity,
         };
         let inputs = self
             .request(self.inner.inputs().list(None))

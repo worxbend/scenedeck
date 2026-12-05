@@ -1,15 +1,15 @@
 //! What the operator expects to be ready before going live.
 
-use crate::domain::workspace::operator_action::ActionTarget;
+use crate::domain::kernel::identity::{InputRef, SceneRef};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct PreflightPlan {
     pub expected_collection: String,
-    pub required_scenes: Vec<ActionTarget>,
+    pub required_scenes: Vec<SceneRef>,
     pub check_microphone: bool,
-    pub microphone: Option<ActionTarget>,
+    pub microphone: Option<InputRef>,
     /// None explicitly skips the recording-space check; zero is invalid.
     pub minimum_disk_mib: Option<u64>,
     pub manual_items: Vec<String>,

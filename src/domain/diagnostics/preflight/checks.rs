@@ -4,11 +4,10 @@ use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightSnapshot};
 use crate::domain::{
     audio::meter::{InputLevelSnapshot, MeterEvidence},
     kernel::{
-        identity::{resolve, Resolution},
+        identity::{resolve, InputRef, Resolution, SceneRef},
         observation::fresh_within,
     },
     program::scene::Scene,
-    workspace::operator_action::ActionTarget,
 };
 use std::time::{Duration, Instant};
 
@@ -38,7 +37,7 @@ pub(super) fn collection(plan: &PreflightPlan, data: &PreflightSnapshot<'_>) -> 
 
 /// Each required scene, looked up only once the planned collection is open.
 pub(super) fn scenes(
-    required: &[ActionTarget],
+    required: &[SceneRef],
     scenes: &[Scene],
     collection: CheckStatus,
 ) -> Vec<CheckStatus> {
@@ -114,7 +113,7 @@ impl MicrophoneFinding {
 /// collection is not confirmed open; every check is then unknown. Meter
 /// readings received before `since` never count.
 pub(super) fn microphone(
-    target: Option<&ActionTarget>,
+    target: Option<&InputRef>,
     data: &PreflightSnapshot<'_>,
     since: Instant,
     now: Instant,

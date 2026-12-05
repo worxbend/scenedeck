@@ -411,12 +411,9 @@ pub(super) fn controls(nav: &NavigationContext) -> gtk4::Box {
 mod tests {
     use super::*;
     use crate::domain::{
-        kernel::identity::ObsUuid,
+        kernel::identity::{ActionTarget, ObsUuid},
         program::hotkey::Modifiers,
-        workspace::{
-            action_shortcut::ActionShortcut,
-            operator_action::{ActionTarget, OperatorAction},
-        },
+        workspace::{action_shortcut::ActionShortcut, operator_action::OperatorAction},
     };
 
     #[test]

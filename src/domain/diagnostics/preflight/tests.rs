@@ -4,9 +4,9 @@ use crate::domain::{
         input::AudioInput,
         meter::{ChannelLevel, InputLevelSnapshot, InputLevels},
     },
-    kernel::identity::ObsUuid,
+    kernel::identity::{InputRef, ObsUuid, SceneRef},
     program::scene::Scene,
-    workspace::{operator_action::ActionTarget, operator_input::InputIdentity},
+    workspace::operator_input::InputIdentity,
 };
 use std::time::{Duration, Instant};
 
@@ -21,14 +21,14 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let start = Instant::now();
-        let mic = ActionTarget {
+        let mic = InputRef {
             name: "Mic".into(),
             uuid: ObsUuid::new("mic-id"),
         };
         let mut fixture = Self {
             plan: PreflightPlan {
                 expected_collection: "Show".into(),
-                required_scenes: vec![ActionTarget {
+                required_scenes: vec![SceneRef {
                     name: "Camera".into(),
                     uuid: ObsUuid::new("scene-id"),
                 }],

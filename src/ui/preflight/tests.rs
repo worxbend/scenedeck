@@ -3,9 +3,8 @@ use crate::infra::clock::Now;
 use crate::{
     domain::{
         diagnostics::preflight::SavedPreflight,
-        kernel::identity::ObsUuid,
+        kernel::identity::{ActionTarget, ObsUuid},
         outputs::output::{OutputKind, OutputStatus},
-        workspace::operator_action::ActionTarget,
     },
     ui::test_support::{navigation, pump, pump_until},
 };

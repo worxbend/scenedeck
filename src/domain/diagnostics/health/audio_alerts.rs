@@ -219,9 +219,9 @@ impl AudioAlerts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::identity::{ActionTarget, ObsUuid};
     use crate::domain::{
-        diagnostics::health::AlertPhase, kernel::identity::ObsUuid,
-        test_support::meter::input_levels_from_mul, workspace::operator_action::ActionTarget,
+        diagnostics::health::AlertPhase, test_support::meter::input_levels_from_mul,
     };
 
     struct Fixture {

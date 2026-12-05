@@ -511,9 +511,9 @@ mod tests {
 
     #[test]
     fn operator_observations_follow_workspace_fences_and_preserve_inspection_intent() {
-        use crate::domain::workspace::{
-            operator_action::ActionTarget,
-            operator_input::{InputIdentity, InputObservation},
+        use crate::domain::{
+            kernel::identity::ActionTarget,
+            workspace::operator_input::{InputIdentity, InputObservation},
         };
         let mut state = app_state();
         state.workspace.selected_input = Some("Editor".into());

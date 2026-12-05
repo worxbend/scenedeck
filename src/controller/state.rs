@@ -68,7 +68,7 @@ pub(crate) fn update_active_since(active: bool, active_since: &mut Option<Instan
 
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceState {
-    pub operator_inspections: Vec<(u64, crate::domain::workspace::operator_action::ActionTarget)>,
+    pub operator_inspections: Vec<(u64, crate::domain::kernel::identity::ActionTarget)>,
     next_operator_inspection: Generation,
     pub input_catalog:
         Option<Result<Vec<crate::domain::workspace::operator_input::InputIdentity>, String>>,
@@ -109,7 +109,7 @@ pub struct WorkspaceState {
 impl WorkspaceState {
     pub fn inspect_operator_input(
         &mut self,
-        target: crate::domain::workspace::operator_action::ActionTarget,
+        target: crate::domain::kernel::identity::ActionTarget,
     ) -> u64 {
         self.next_operator_inspection.advance();
         let token = self.next_operator_inspection.get();

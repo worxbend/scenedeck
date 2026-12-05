@@ -105,7 +105,7 @@ Operating workspace.
 | `obs` | `connection`, `capabilities` | `ConnectionInfo` carries the `ConnectionId` and `ObsCapabilities` |
 | `program` | `kernel` | |
 | `outputs` | `kernel` | |
-| `audio` | `kernel`, `workspace` | `audio/preset.rs` names `ActionTarget`, a `workspace` alias of the kernel's `ObsRef<String>` |
+| `audio` | `kernel` | |
 | `workspace` | `kernel`, `program`, `outputs`, `audio`, `control`, `capabilities` | `workspace/resolution.rs` resolves operator actions into `ControlAction`; `workspace/request.rs` carries `OutputStatus` |
 | `control` | `program`, `outputs`, `audio`, `workspace` | `ControlAction` wraps each context's command |
 | `curation` | `kernel`, `program` | |
@@ -113,8 +113,7 @@ Operating workspace.
 | `reporting` | `kernel`, `outputs` | |
 | `appearance` | `kernel` | |
 
-Two pairs import each other: `audio` and `workspace` (only through the
-`ActionTarget` alias), and `workspace` and `control`.
+One pair imports each other: `workspace` and `control`.
 
 ### Target relationships
 

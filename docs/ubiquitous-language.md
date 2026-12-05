@@ -76,7 +76,8 @@ reference with a uuid matches only that uuid, never a reused name, so it
 survives a rename in OBS. A name-only reference matches by name, for servers
 that report no uuid.
 Today: `ObsRef<N> { name, uuid: Option<ObsUuid> }` in `domain::kernel::identity`,
-with `ActionTarget = ObsRef<String>`. Scene and input names are the `SceneName`
+with `SceneRef`, `InputRef` and `ActionTarget` (what an operator action points
+at) all still `ObsRef<String>`. Scene and input names are the `SceneName`
 and `InputName` newtypes in the same module, and the controller, OBS adapter
 and UI hold them as those types. These still keep a plain `String`: a scene
 item's `SourceItem.input`, because the item can be a nested scene or group;

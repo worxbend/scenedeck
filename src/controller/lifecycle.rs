@@ -67,7 +67,7 @@ pub(crate) enum OperationKind {
         run: u64,
         index: usize,
         property: crate::domain::audio::preset::PresetProperty,
-        input: crate::domain::workspace::operator_action::ActionTarget,
+        input: crate::domain::kernel::identity::ActionTarget,
     },
 }
 
