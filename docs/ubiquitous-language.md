@@ -130,8 +130,8 @@ it saves observed OBS gain exactly.
 Today: `LinearGain`, `Decibels`, `VolumeDb`, `FADER_RANGE` and `PRESET_RANGE`
 in `domain::audio::gain`. `AudioInput` holds both scales as `volume_mul`
 (`LinearGain`) and `volume_db` (`Decibels`), named after the OBS fields
-`inputVolumeMul` and `inputVolumeDb`; the volume events and the debouncer
-still carry plain `f64`.
+`inputVolumeMul` and `inputVolumeDb`. Volume events still carry plain `f64`.
+The fader debouncer carries `LinearGain`.
 _Avoid_: volume (bare), when it is unclear which scale is meant.
 
 **Input audio setting**:
