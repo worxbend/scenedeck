@@ -268,7 +268,9 @@ Application data types that do not depend on GTK or OBS crate types.
   a `From` impl: `Program(ProgramCommand)`, `Output(OutputCommand)`,
   `Audio(AudioCommand)` and `Source(SourceCommand)`. `global_toggle` names
   the Studio Mode and virtual camera toggles. `control/resolution.rs` holds
-  action resolution: a `ResolutionContext` of current observations,
+  action resolution: a `ResolutionContext` of current observations and its
+  `Readiness` (`Loading`, `CollectionReady` once a connected session names
+  its collection, `Ready` once the show curation for it has loaded),
   `OperatorAction::resolve` (may the action run, and what does it send) and
   `OperatorAction::observe` (`ObservedActionState`, what its target is doing
   now).

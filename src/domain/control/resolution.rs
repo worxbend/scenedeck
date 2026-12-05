@@ -18,12 +18,30 @@ use crate::domain::workspace::operator_action::OperatorAction;
 use crate::domain::workspace::operator_input::{resolve_input, InputIdentity, InputObservation};
 use crate::domain::workspace::source::{ControlSnapshot, MediaState};
 
+/// How far the operating view is bound: first to a scene collection of the
+/// connected session, then to the show curation for that collection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Readiness {
+    /// OBS is not connected, or no scene collection scopes the workflow yet.
+    Loading,
+    /// A connected session names its scene collection; the show curation for
+    /// it has not loaded.
+    CollectionReady,
+    /// The show curation for the connected collection has loaded too.
+    Ready,
+}
+
+impl Readiness {
+    /// A connected session names its scene collection, whether or not the
+    /// show curation has loaded.
+    pub(crate) fn has_collection(self) -> bool {
+        self != Self::Loading
+    }
+}
+
 /// What the operating view knows now, as domain values.
 pub(crate) struct ResolutionContext<'a> {
-    /// OBS is connected and a scene collection scopes the workflow.
-    pub(crate) session_ready: bool,
-    /// The show registry has loaded for that scope.
-    pub(crate) registry_ready: bool,
+    pub(crate) readiness: Readiness,
     /// The operating view's observation is fresh, with no read or write
     /// outstanding.
     pub(crate) observation_current: bool,
@@ -95,7 +113,7 @@ impl OperatorAction {
     /// Re-evaluate identity, capability, scope readiness and freshness
     /// together; `None` means the action may not run now.
     pub(crate) fn resolve(&self, context: &ResolutionContext<'_>) -> Option<ResolvedAction> {
-        if !context.session_ready {
+        if !context.readiness.has_collection() {
             return None;
         }
         match self {
@@ -109,7 +127,7 @@ impl OperatorAction {
     /// The target's actual current state, independent of the requested
     /// direction; `None` while it cannot be trusted.
     pub(crate) fn observe(&self, context: &ResolutionContext<'_>) -> Option<ObservedActionState> {
-        if !(context.session_ready && context.observation_current && context.registry_ready) {
+        if !(context.readiness == Readiness::Ready && context.observation_current) {
             return None;
         }
         match self {
@@ -125,7 +143,7 @@ impl OperatorAction {
 }
 
 fn resolve_scene(context: &ResolutionContext<'_>, target: &ActionTarget) -> Option<ResolvedAction> {
-    if !context.registry_ready {
+    if context.readiness != Readiness::Ready {
         return None;
     }
     let scene = identity::resolve(context.scenes, target).unique()?;

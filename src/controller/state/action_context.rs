@@ -3,8 +3,7 @@
 use std::time::Instant;
 
 use super::{AppState, RegistryStatus};
-use crate::domain::connection::status::ObsStatus;
-use crate::domain::control::resolution::ResolutionContext;
+use crate::domain::control::resolution::{Readiness, ResolutionContext};
 
 impl AppState {
     /// What the operating view knows now, for resolving and observing
@@ -12,9 +11,7 @@ impl AppState {
     pub(crate) fn resolution_context(&self, now: Instant) -> ResolutionContext<'_> {
         let workspace = &self.workspace;
         ResolutionContext {
-            session_ready: matches!(self.obs_status, ObsStatus::Connected { .. })
-                && self.workflow_scope().has_collection(),
-            registry_ready: self.show_registry.status == RegistryStatus::Ready,
+            readiness: self.readiness(),
             observation_current: workspace.can_control(now),
             studio_mode: workspace.scene_studio_mode(now),
             capabilities: self.capabilities,
@@ -31,12 +28,28 @@ impl AppState {
             observations: &workspace.operator_inputs,
         }
     }
+
+    /// A connected session names its collection, then the show curation for
+    /// it loads.
+    fn readiness(&self) -> Readiness {
+        let collection_ready =
+            self.obs_status.is_connected() && self.workflow_scope().has_collection();
+        match (
+            collection_ready,
+            self.show_registry.status == RegistryStatus::Ready,
+        ) {
+            (false, _) => Readiness::Loading,
+            (true, false) => Readiness::CollectionReady,
+            (true, true) => Readiness::Ready,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
+    use crate::domain::connection::status::ObsStatus;
     use crate::domain::program::{role::SceneRole, studio::StudioState};
     use crate::domain::workspace::source::ControlSnapshot;
     use crate::storage::registry::SceneEntry;
@@ -60,37 +73,33 @@ mod tests {
     }
 
     #[test]
-    fn readiness_follows_the_session_the_registry_and_the_observation() {
+    fn readiness_follows_the_session_the_curation_and_the_observation() {
         let state = connected();
         let context = state.resolution_context(Instant::now());
-        assert!(context.session_ready && context.registry_ready);
+        assert_eq!(context.readiness, Readiness::Ready);
         assert!(context.observation_current);
         assert_eq!(context.studio_mode, Some(true));
 
         for (unready, expected) in [
             (
                 (|s: &mut AppState| s.obs_status = ObsStatus::Disconnected) as fn(&mut AppState),
-                [false, true, true],
+                (Readiness::Loading, true),
             ),
-            (|s| s.scope.set_collection(None), [false, true, true]),
+            (|s| s.scope.set_collection(None), (Readiness::Loading, true)),
             (
                 |s| s.show_registry.status = RegistryStatus::Loading,
-                [true, false, true],
+                (Readiness::CollectionReady, true),
             ),
-            (|s| s.workspace.pending = true, [true, true, false]),
-            (|s| s.workspace.observed_at = None, [true, true, false]),
+            (|s| s.workspace.pending = true, (Readiness::Ready, false)),
+            (
+                |s| s.workspace.observed_at = None,
+                (Readiness::Ready, false),
+            ),
         ] {
             let mut state = connected();
             unready(&mut state);
             let context = state.resolution_context(Instant::now());
-            assert_eq!(
-                [
-                    context.session_ready,
-                    context.registry_ready,
-                    context.observation_current
-                ],
-                expected
-            );
+            assert_eq!((context.readiness, context.observation_current), expected);
         }
     }
 

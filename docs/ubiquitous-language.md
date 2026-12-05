@@ -153,7 +153,9 @@ and what it sends. The observed action state is what the action's target is
 doing now, whatever direction the action asks for.
 Today: `OperatorAction::resolve` and `OperatorAction::observe` over a
 `ResolutionContext`, returning `ResolvedAction` and `ObservedActionState`, in
-`domain::control::resolution`.
+`domain::control::resolution`. Scope readiness is `Readiness`: `Loading`,
+`CollectionReady` (a connected session names its collection) or `Ready` (the
+show curation for it has loaded too).
 _Avoid_: pin state, requested state.
 
 ## Show curation

@@ -60,8 +60,7 @@ impl Show {
 
     fn context(&self) -> ResolutionContext<'_> {
         ResolutionContext {
-            session_ready: true,
-            registry_ready: true,
+            readiness: Readiness::Ready,
             observation_current: true,
             studio_mode: self.snapshot.studio.enabled,
             capabilities: [
@@ -181,11 +180,11 @@ fn scene_resolution_retains_identity_and_requires_role_freshness_and_capability(
             ..show.context()
         },
         ResolutionContext {
-            registry_ready: false,
+            readiness: Readiness::CollectionReady,
             ..show.context()
         },
         ResolutionContext {
-            session_ready: false,
+            readiness: Readiness::Loading,
             ..show.context()
         },
     ] {
@@ -260,6 +259,19 @@ fn audio_actions_keep_identity_across_renames() {
 }
 
 #[test]
+fn replay_and_source_controls_do_not_wait_for_the_show_curation() {
+    let show = Show::new();
+    let curation_loading = ResolutionContext {
+        readiness: Readiness::CollectionReady,
+        ..show.context()
+    };
+    assert!(OperatorAction::SaveReplay
+        .resolve(&curation_loading)
+        .is_some());
+    assert_eq!(OperatorAction::SaveReplay.observe(&curation_loading), None);
+}
+
+#[test]
 fn replay_and_source_controls_require_current_observations() {
     let show = Show::new();
     assert_eq!(
@@ -284,7 +296,7 @@ fn replay_and_source_controls_require_current_observations() {
             ..show.context()
         },
         ResolutionContext {
-            session_ready: false,
+            readiness: Readiness::Loading,
             ..show.context()
         },
         ResolutionContext {
@@ -415,11 +427,11 @@ fn observations_report_state_instead_of_requested_values() {
             ..show.context()
         },
         ResolutionContext {
-            session_ready: false,
+            readiness: Readiness::Loading,
             ..show.context()
         },
         ResolutionContext {
-            registry_ready: false,
+            readiness: Readiness::CollectionReady,
             ..show.context()
         },
         ResolutionContext {
