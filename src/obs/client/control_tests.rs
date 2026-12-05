@@ -79,7 +79,10 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
                 "currentPreviewSceneUuid": "00000000-0000-0000-0000-000000000001"
             })),
         ),
-        ("GetStudioModeEnabled", Reply::err(604)),
+        (
+            "GetStudioModeEnabled",
+            Reply::Ok(json!({"studioModeEnabled": true})),
+        ),
         ("GetSceneTransitionList", Reply::err(604)),
         ("GetCurrentSceneTransition", Reply::err(604)),
         ("GetReplayBufferStatus", Reply::err(604)),
@@ -99,6 +102,43 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
     assert_eq!(snapshot.studio.preview.as_deref(), Some("Middle"));
     assert_eq!(snapshot.scene.as_deref(), Some("Top"));
     server.finish().await;
+}
+
+/// A Preview means something only while Studio Mode is on, so a read keeps
+/// one only when it knows Studio Mode is on.
+#[tokio::test]
+async fn control_snapshot_drops_the_preview_unless_studio_mode_is_on() {
+    const SCENE_UUID: &str = "00000000-0000-0000-0000-000000000001";
+    for studio_mode in [
+        Reply::Ok(json!({"studioModeEnabled": false})),
+        Reply::err(604),
+    ] {
+        let (client, server) = ScriptedObs::by_type([
+            (
+                "GetSceneList",
+                Reply::Ok(json!({
+                    "scenes": [{"sceneIndex": 0, "sceneName": "Next", "sceneUuid": SCENE_UUID}],
+                    "currentProgramSceneName": "Next",
+                    "currentProgramSceneUuid": SCENE_UUID,
+                    "currentPreviewSceneName": "Next",
+                    "currentPreviewSceneUuid": SCENE_UUID
+                })),
+            ),
+            ("GetStudioModeEnabled", studio_mode),
+            ("GetSceneTransitionList", Reply::err(604)),
+            ("GetCurrentSceneTransition", Reply::err(604)),
+            ("GetReplayBufferStatus", Reply::err(604)),
+            ("GetLastReplayBufferReplay", Reply::err(604)),
+            ("GetVirtualCamStatus", Reply::err(604)),
+        ])
+        .connect()
+        .await;
+
+        let snapshot = client.get_control_snapshot(None, false).await.unwrap();
+
+        assert_eq!(snapshot.studio.preview, None);
+        server.finish().await;
+    }
 }
 
 #[tokio::test]

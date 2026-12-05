@@ -48,6 +48,22 @@ fn studio_and_virtual_camera_echoes_patch_the_snapshot_and_mark_dirty() {
 }
 
 #[test]
+fn a_studio_mode_echo_keeps_the_preview_only_while_studio_mode_stays_on() {
+    let mut workspace = controllable_workspace(Some(true));
+    let preview = |workspace: &WorkspaceState| {
+        let snapshot = workspace.snapshot.as_ref().unwrap();
+        snapshot.studio.preview.clone()
+    };
+    workspace.snapshot.as_mut().unwrap().studio.preview = Some("Next".into());
+    workspace.observe_studio_mode(true, Instant::now());
+    assert_eq!(preview(&workspace).as_deref(), Some("Next"));
+    workspace.observe_studio_mode(false, Instant::now());
+    assert_eq!(preview(&workspace), None);
+    workspace.observe_studio_mode(true, Instant::now());
+    assert_eq!(preview(&workspace), None, "an older Preview never returns");
+}
+
+#[test]
 fn every_visible_workspace_mutation_advances_the_revision() {
     let mut workspace = WorkspaceState::default();
     workspace.log(

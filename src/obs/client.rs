@@ -325,12 +325,10 @@ impl ObsClient {
             ..Default::default()
         };
         snapshot.studio.program = inventory.current_id;
-        snapshot.studio.preview = preview.map(|s| s.name.into());
         snapshot.scene = scene.cloned().or_else(|| snapshot.studio.program.clone());
-        snapshot.studio.enabled = self
-            .request(self.inner.ui().studio_mode_enabled())
-            .await
-            .ok();
+        let studio_mode = self.request(self.inner.ui().studio_mode_enabled()).await;
+        let preview = preview.map(|s| s.name.into());
+        snapshot.studio.observe_read(studio_mode.ok(), preview);
         if let Ok(transitions) = self.request(self.inner.transitions().list()).await {
             snapshot.studio.transitions = transitions
                 .transitions

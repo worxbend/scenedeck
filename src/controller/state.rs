@@ -293,7 +293,7 @@ impl WorkspaceState {
     pub fn observe_studio_mode(&mut self, enabled: bool, at: Instant) {
         self.scene_control_observation = Some((enabled, at));
         if let Some(snapshot) = &mut self.snapshot {
-            snapshot.studio.enabled = Some(enabled);
+            snapshot.studio.observe_mode_change(enabled);
         }
         self.mark_dirty();
     }

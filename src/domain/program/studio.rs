@@ -13,6 +13,24 @@ pub(crate) struct StudioState {
     pub(crate) transition_fixed: bool,
 }
 
+impl StudioState {
+    /// Studio Mode and the Preview as one read reports them. A Preview
+    /// counts only while Studio Mode is known to be on.
+    pub(crate) fn observe_read(&mut self, enabled: Option<bool>, preview: Option<SceneName>) {
+        self.preview = preview.filter(|_| enabled == Some(true));
+        self.enabled = enabled;
+    }
+
+    /// A newer report that Studio Mode turned on or off, such as a transport
+    /// echo. Turning it off retires the Preview.
+    pub(crate) fn observe_mode_change(&mut self, enabled: bool) {
+        self.enabled = Some(enabled);
+        if !enabled {
+            self.preview = None;
+        }
+    }
+}
+
 /// How long the current scene transition runs. It exists only inside the
 /// range OBS accepts, so the adapter translates it and never re-checks it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

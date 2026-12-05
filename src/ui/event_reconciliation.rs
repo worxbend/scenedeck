@@ -93,7 +93,7 @@ pub(super) fn complete_workspace(
             // Never animate a control back to that older readback value.
             if let Some((enabled, at)) = state.workspace.scene_control_observation {
                 if at > observed.observed_at {
-                    observed.snapshot.studio.enabled = Some(enabled);
+                    observed.snapshot.studio.observe_mode_change(enabled);
                 }
             }
             if let Some((active, at)) = state.workspace.virtual_camera_observation {
