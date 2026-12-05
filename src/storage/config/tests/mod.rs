@@ -499,15 +499,15 @@ fn output_safety_reads_each_confirmation_preference() {
 
     assert_eq!(
         config.safety(),
-        OutputSafety {
-            stream: ConfirmedActions {
+        OutputSafety::new(PerOutput::new(
+            ConfirmedActions {
                 start: true,
                 stop: false,
             },
-            record: ConfirmedActions {
+            ConfirmedActions {
                 start: false,
                 stop: true,
             },
-        }
+        ))
     );
 }

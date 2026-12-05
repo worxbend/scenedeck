@@ -17,6 +17,7 @@ use crate::domain::appearance::{
 use crate::domain::audio::mixer::MixerPreference;
 use crate::domain::connection::endpoint::{EndpointError, EndpointKey, ObsEndpoint};
 use crate::domain::connection::id::ConnectionId;
+use crate::domain::outputs::per_output::PerOutput;
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -173,16 +174,16 @@ impl Default for OutputConfig {
 impl OutputConfig {
     /// The confirmation preferences the output policy reads.
     pub const fn safety(&self) -> OutputSafety {
-        OutputSafety {
-            stream: ConfirmedActions {
+        OutputSafety::new(PerOutput::new(
+            ConfirmedActions {
                 start: self.confirm_start_stream,
                 stop: self.confirm_stop_stream,
             },
-            record: ConfirmedActions {
+            ConfirmedActions {
                 start: self.confirm_start_recording,
                 stop: self.confirm_stop_recording,
             },
-        }
+        ))
     }
 }
 

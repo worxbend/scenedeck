@@ -1,6 +1,7 @@
 //! When an output change or a disconnect waits for the operator to confirm it.
 
 use super::output::{OutputKind, OutputRunState, OutputStatus};
+use super::per_output::PerOutput;
 
 /// What pressing an output's toggle asks OBS to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,23 +39,20 @@ impl ConfirmedActions {
 
 /// The operator's confirmation preferences for both outputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct OutputSafety {
-    pub(crate) stream: ConfirmedActions,
-    pub(crate) record: ConfirmedActions,
-}
+pub(crate) struct OutputSafety(PerOutput<ConfirmedActions>);
 
 impl OutputSafety {
+    pub(crate) const fn new(confirmed: PerOutput<ConfirmedActions>) -> Self {
+        Self(confirmed)
+    }
+
     /// Whether `action` on the `kind` output waits for the operator.
     pub(crate) const fn requires_confirmation(
         &self,
         kind: OutputKind,
         action: OutputAction,
     ) -> bool {
-        let confirmed = match kind {
-            OutputKind::Stream => self.stream,
-            OutputKind::Record => self.record,
-        };
-        confirmed.includes(action)
+        self.0.get(kind).includes(action)
     }
 
     /// Whether a disconnect waits for the operator.
@@ -66,19 +64,22 @@ impl OutputSafety {
         stream: &OutputStatus,
         record: &OutputStatus,
     ) -> bool {
-        [(OutputKind::Stream, stream), (OutputKind::Record, record)]
-            .into_iter()
-            .any(|(kind, status)| {
-                status.state == OutputRunState::Unknown
-                    || status.state.is_transitioning()
-                    || (status.active && self.requires_confirmation(kind, OutputAction::Stop))
-            })
+        let statuses = PerOutput::new(stream, record);
+        OutputKind::ALL.into_iter().any(|kind| {
+            let status = statuses.get(kind);
+            status.state == OutputRunState::Unknown
+                || status.state.is_transitioning()
+                || (status.active && self.requires_confirmation(kind, OutputAction::Stop))
+        })
     }
 }
 
 /// Whether disconnecting would stop a running stream or recording.
 pub(crate) fn disconnect_stops_outputs(stream: &OutputStatus, record: &OutputStatus) -> bool {
-    stream.is_running() || record.is_running()
+    let statuses = PerOutput::new(stream, record);
+    OutputKind::ALL
+        .into_iter()
+        .any(|kind| statuses.get(kind).is_running())
 }
 
 #[cfg(test)]
@@ -91,7 +92,7 @@ mod tests {
     };
 
     fn safety(stream: ConfirmedActions, record: ConfirmedActions) -> OutputSafety {
-        OutputSafety { stream, record }
+        OutputSafety::new(PerOutput::new(stream, record))
     }
 
     #[test]
@@ -146,6 +147,18 @@ mod tests {
 
         assert!(safety.requires_confirmation(OutputKind::Stream, OutputAction::Start));
         assert!(safety.requires_confirmation(OutputKind::Record, OutputAction::Start));
+    }
+
+    #[test]
+    fn disconnect_stops_when_either_output_is_running() {
+        let idle = OutputStatus::inactive();
+        assert!(!disconnect_stops_outputs(&idle, &idle));
+        assert!(disconnect_stops_outputs(&OutputStatus::active(), &idle));
+        assert!(disconnect_stops_outputs(&idle, &OutputStatus::active()));
+        assert!(disconnect_stops_outputs(
+            &OutputStatus::new(false, OutputRunState::Starting),
+            &idle
+        ));
     }
 
     #[test]

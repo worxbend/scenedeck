@@ -3,14 +3,18 @@
 use super::output::OutputKind;
 
 /// A value kept separately for the stream and the recording output.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct PerOutput<T> {
     stream: T,
     record: T,
 }
 
 impl<T> PerOutput<T> {
-    pub(crate) fn get(&self, kind: OutputKind) -> &T {
+    pub(crate) const fn new(stream: T, record: T) -> Self {
+        Self { stream, record }
+    }
+
+    pub(crate) const fn get(&self, kind: OutputKind) -> &T {
         match kind {
             OutputKind::Stream => &self.stream,
             OutputKind::Record => &self.record,
@@ -36,5 +40,12 @@ mod tests {
         *values.get_mut(OutputKind::Record) = 2;
         assert_eq!(*values.get(OutputKind::Stream), 1);
         assert_eq!(*values.get(OutputKind::Record), 2);
+    }
+
+    #[test]
+    fn new_places_each_value_under_its_kind() {
+        let values = PerOutput::new("stream", "record");
+        assert_eq!(*values.get(OutputKind::Stream), "stream");
+        assert_eq!(*values.get(OutputKind::Record), "record");
     }
 }
