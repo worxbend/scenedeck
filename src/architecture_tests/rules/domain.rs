@@ -1,10 +1,15 @@
-//! What the domain may name inside itself, the time it may not read, and
-//! the text it may not hold.
+//! What the domain may name inside itself, the time it may not read, the
+//! text it may not hold, and how far its items may reach.
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::str::FromStr;
+
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
 use crate::architecture_tests::scanner::{
-    ratchet, source_files, source_violations, source_violations_in, violations, Forbidden,
+    count_ratchet, ratchet, source_files, source_violations, source_violations_in,
+    test_source_files, violations, Forbidden,
 };
 
 /// Source text that formats or styles a value rather than naming it.
@@ -30,6 +35,95 @@ fn domain_has_no_presentation() {
          give them classes and icons in src/ui/presenters/:\n{}",
         offenders.join("\n")
     );
+}
+
+/// Every domain file, production and test-only.
+fn domain_files() -> Vec<PathBuf> {
+    source_files()
+        .into_iter()
+        .chain(test_source_files())
+        .filter(|path| path.starts_with("domain"))
+        .collect()
+}
+
+/// `pub` keywords in `source` that no `(crate)`, `(super)`, `(self)` or
+/// `(in ..)` restriction follows, in items, fields and macro bodies alike.
+/// Comments and string literals never count.
+fn bare_pub_count(source: &str) -> usize {
+    let tokens = TokenStream::from_str(source).expect("architecture scanner requires valid Rust");
+    bare_pub_in(tokens)
+}
+
+fn bare_pub_in(tokens: TokenStream) -> usize {
+    let tokens: Vec<TokenTree> = tokens.into_iter().collect();
+    tokens
+        .iter()
+        .enumerate()
+        .map(|(index, token)| match token {
+            TokenTree::Group(group) => bare_pub_in(group.stream()),
+            TokenTree::Ident(ident) if ident == "pub" => {
+                usize::from(!is_visibility_restriction(tokens.get(index + 1)))
+            }
+            _ => 0,
+        })
+        .sum()
+}
+
+/// Whether `next`, the token after `pub`, restricts it. A parenthesized
+/// tuple type, as in `struct S(pub (u8, u8))`, does not.
+fn is_visibility_restriction(next: Option<&TokenTree>) -> bool {
+    let Some(TokenTree::Group(group)) = next else {
+        return false;
+    };
+    group.delimiter() == Delimiter::Parenthesis
+        && matches!(
+            group.stream().into_iter().next(),
+            Some(TokenTree::Ident(first)) if ["crate", "self", "super", "in"]
+                .iter()
+                .any(|keyword| first == keyword)
+        )
+}
+
+/// Domain items say how far they reach: `pub(crate)` for what another
+/// module names, private for the rest.
+///
+/// The crate exports only `run`, so a bare `pub` reaches no further than
+/// `pub(crate)`; mixing the two hid which items a context publishes, and
+/// ADR 0001 keeps domain visibility at `pub(crate)`. The rule is held at
+/// zero, macro bodies and test modules included.
+#[test]
+fn the_domain_declares_no_bare_pub() {
+    let offenders = count_ratchet(&domain_files(), &[], "bare `pub` keywords", |_, source| {
+        bare_pub_count(source)
+    });
+
+    assert!(
+        offenders.is_empty(),
+        "Write `pub(crate)` for a domain item another module names, and \
+         leave the rest private:\n{}",
+        offenders.join("\n")
+    );
+}
+
+#[test]
+fn bare_pub_count_spares_restricted_visibility_and_reads_macro_bodies() {
+    for (source, expected) in [
+        ("pub fn f() {}", 1),
+        ("pub(crate) fn f() {}", 0),
+        ("pub(super) struct S;", 0),
+        ("pub(self) struct S;", 0),
+        ("pub(in crate::domain) struct S;", 0),
+        ("pub(crate) struct S(pub u8);", 1),
+        ("struct S(pub (u8, u8));", 1),
+        ("struct S { pub(crate) a: u8, pub b: u8 }", 1),
+        ("macro_rules! m { () => { pub struct S; }; }", 1),
+        (
+            "/// pub fn f() {}\n// pub fn g() {}\nconst S: &str = \"pub fn h\";",
+            0,
+        ),
+    ] {
+        assert_eq!(bare_pub_count(source), expected, "{source}");
+    }
 }
 
 /// One module under `src/domain/` and the other domain modules it may name.

@@ -161,7 +161,7 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 |---|---|---|
 | `app_info` | `app_info` only | `LAYER_RULES` |
 | `infra` | `infra` only | `LAYER_RULES` |
-| `domain` | `domain` (per `DOMAIN_CONTEXT_EDGES`), `infra::error`, the `infra::clock::Now` type | `LAYER_RULES`; `domain_modules_import_only_what_the_context_map_allows`; `the_domain_never_captures_the_time` bans `Now::capture`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic` |
+| `domain` | `domain` (per `DOMAIN_CONTEXT_EDGES`), `infra::error`, the `infra::clock::Now` type | `LAYER_RULES`; `domain_modules_import_only_what_the_context_map_allows`; `the_domain_never_captures_the_time` bans `Now::capture`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic`; `the_domain_declares_no_bare_pub` holds bare `pub` at zero |
 | `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
 | `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
 | `obs` | `domain`, `infra` | `LAYER_RULES` |
@@ -199,8 +199,11 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 
 - Inside one crate the compiler does not enforce context boundaries.
   `src/architecture_tests/` does, and its import scanner is the gate.
-- Visibility stays `pub(crate)`. A context can still reach another's
-  internals; the dependency rules and review catch it.
+- Visibility stays `pub(crate)`. A domain item another module names is
+  `pub(crate)`, the rest is private, and
+  `the_domain_declares_no_bare_pub` holds bare `pub` under `src/domain/`
+  at zero. A context can still reach another's `pub(crate)` items; the
+  dependency rules and review catch it.
 - New code uses the terms in the [ubiquitous language](../ubiquitous-language.md),
   even before the old identifiers are renamed.
 - Moves are pure (`refactor:`) and separate from behavior changes, so the

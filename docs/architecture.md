@@ -229,6 +229,9 @@ fails, and the table must stay acyclic. Its `domain_has_no_presentation`
 rule bans translated text and styling tokens under `src/domain/`
 (see `src/presentation/` below). That ban is a rule held at zero, not a
 ratchet: no file may hold a match, and there is no ceiling to lower.
+`the_domain_declares_no_bare_pub` is held at zero the same way: a domain
+item is `pub(crate)` when another module names it and private otherwise,
+macro bodies and test modules included, as ADR 0001 decides.
 `rules/test_layout.rs` reads test files too: tests modules stay private, no module is mounted with `#[path]`, and a
 suite takes shared fixtures from its layer's `test_support` module, not from
 another module's tests (the suites that still do are held to a ratchet).
