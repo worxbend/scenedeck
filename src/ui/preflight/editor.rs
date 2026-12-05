@@ -1,7 +1,12 @@
 //! Edit saved requirements without changing OBS or adopting its collection implicitly.
 use super::*;
 use crate::domain::{
-    diagnostics::{observation::LOW_DISK_FLOOR_MIB, preflight::SavedPreflight},
+    diagnostics::{
+        observation::LOW_DISK_FLOOR_MIB,
+        preflight::{
+            DiskMinimum, MicrophoneExpectation, PreflightPlan, PreflightPlanDraft, SavedPreflight,
+        },
+    },
     kernel::identity::ActionTarget,
 };
 use crate::ui::presenters::save_error::save_error_text;
@@ -28,12 +33,33 @@ fn manual_items(buffer: &gtk4::TextBuffer) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
-/// Whether the typed collection and checklist form a plan the editor may save.
-fn typed_text_is_valid(plan: &PreflightPlan) -> bool {
-    let unique_items: std::collections::HashSet<_> = plan.manual_items.iter().collect();
-    plan.fits_text_caps()
-        && !plan.expected_collection.trim().is_empty()
-        && unique_items.len() == plan.manual_items.len()
+/// The typed minimum, when the disk check is on and the text is a positive whole number.
+fn entered_disk_mib(enabled: bool, text: &str) -> Option<u64> {
+    if !enabled {
+        return None;
+    }
+    // Blank, zero, or non-numeric text is not a minimum. The save stays refused
+    // while the disk check is on, so dropping the parse error is that refusal.
+    text.trim().parse().ok().filter(|value: &u64| *value > 0)
+}
+
+/// The plan the editor may save, or nothing when the draft breaks a rule.
+fn accepted_plan(draft: PreflightPlanDraft, disk_on: bool) -> Option<PreflightPlan> {
+    let unique = draft
+        .manual_items
+        .iter()
+        .collect::<std::collections::HashSet<_>>()
+        .len()
+        == draft.manual_items.len();
+    if !unique
+        || draft.expected_collection.trim().is_empty()
+        || (disk_on && !matches!(draft.disk, DiskMinimum::AtLeast(_)))
+    {
+        return None;
+    }
+    // The editor shows one invalid-plan notice for every refusal, so the
+    // specific cap error is the same outcome as a blank or repeated item.
+    draft.validate().ok()
 }
 fn add_field(body: &GtkBox, title: &str, widget: &impl IsA<gtk4::Widget>) {
     let label = text(title);
@@ -124,7 +150,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
         &fl!(LANGUAGE_LOADER, "preflight-check-mic"),
         "preflight-check-mic",
     );
-    microphone_enabled.set_active(original.check_microphone);
+    microphone_enabled.set_active(original.microphone.is_required());
     body.append(&microphone_enabled);
     let microphone_rows = GtkBox::new(Orientation::Vertical, 6);
     body.append(&microphone_rows);
@@ -183,7 +209,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             microphone_rows.append(&none);
             choices.microphones.push((None, none.clone()));
             let mut targets = if observed { audio.clone() } else { Vec::new() };
-            if let Some(target) = original.microphone.as_ref().filter(|_| preserve) {
+            if let Some(target) = original.microphone.target().filter(|_| preserve) {
                 if !targets
                     .iter()
                     .any(|other| target.matches(&other.name, other.uuid.as_deref()))
@@ -196,7 +222,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 button.set_group(Some(&none));
                 button.set_active(
                     preserve
-                        && original.microphone.as_ref().is_some_and(|saved| {
+                        && original.microphone.target().is_some_and(|saved| {
                             saved.matches(&target.name, target.uuid.as_deref())
                         }),
                 );
@@ -211,7 +237,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
         &fl!(LANGUAGE_LOADER, "preflight-check-disk"),
         "preflight-check-disk",
     );
-    let minimum_disk = original.minimum_disk_mib;
+    let minimum_disk = original.minimum_disk_mib();
     disk_enabled.set_active(minimum_disk.is_some());
     body.append(&disk_enabled);
     let disk = gtk4::Entry::builder()
@@ -280,18 +306,14 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             let Some(notice) = notice.upgrade() else {
                 return;
             };
-            let minimum_disk_mib = if disk_enabled.is_active() {
-                disk.text()
-                    .trim()
-                    .parse::<u64>()
-                    .ok()
-                    .filter(|value| *value > 0)
-            } else {
-                None
-            };
-            let manual_items = manual_items(&manual.buffer());
+            let minimum_disk_mib = entered_disk_mib(disk_enabled.is_active(), &disk.text());
             let choices = choices.borrow();
-            let plan = PreflightPlan {
+            let selected = choices
+                .microphones
+                .iter()
+                .find(|(_, check)| check.is_active())
+                .and_then(|(target, _)| target.clone());
+            let draft = PreflightPlanDraft {
                 expected_collection: expected.text().to_string(),
                 required_scenes: choices
                     .scenes
@@ -299,23 +321,20 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                     .filter(|(_, check)| check.is_active())
                     .map(|(target, _)| target.clone())
                     .collect(),
-                check_microphone: microphone_enabled.is_active(),
-                microphone: choices
-                    .microphones
-                    .iter()
-                    .find(|(_, check)| check.is_active())
-                    .and_then(|(target, _)| target.clone()),
-                minimum_disk_mib,
-                manual_items,
+                microphone: match (microphone_enabled.is_active(), selected) {
+                    (false, remembered) => MicrophoneExpectation::Skip(remembered),
+                    (true, Some(target)) => MicrophoneExpectation::Check(target),
+                    (true, None) => MicrophoneExpectation::Unset,
+                },
+                disk: DiskMinimum::from_stored(minimum_disk_mib),
+                manual_items: manual_items(&manual.buffer()),
                 review_before_output: review_before_output.is_active(),
             };
             drop(choices);
-            if (disk_enabled.is_active() && plan.minimum_disk_mib.is_none())
-                || !typed_text_is_valid(&plan)
-            {
+            let Some(plan) = accepted_plan(draft, disk_enabled.is_active()) else {
                 notice.set_text(&fl!(LANGUAGE_LOADER, "preflight-invalid-plan"));
                 return;
-            }
+            };
             *baseline.borrow_mut() = plan.clone();
             busy.set(true);
             notice.set_text(&fl!(LANGUAGE_LOADER, "preflight-saving"));

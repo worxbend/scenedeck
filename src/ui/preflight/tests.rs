@@ -2,7 +2,7 @@ use super::*;
 use crate::infra::clock::Now;
 use crate::{
     domain::{
-        diagnostics::preflight::SavedPreflight,
+        diagnostics::preflight::{DiskMinimum, MicrophoneExpectation, SavedPreflight},
         kernel::identity::{ActionTarget, ObsUuid},
         outputs::output::{OutputKind, OutputStatus},
     },
@@ -58,7 +58,7 @@ fn entry(root: &impl IsA<gtk4::Widget>, name: &str, value: &str) {
 pub(crate) fn connected(nav: &NavigationContext) {
     let mut state = super::super::action_catalog::tests::connected();
     state.connected_connection_id = Some("actual-show".into());
-    state.scope.connect("ws://fixture:4455".into());
+    state.scope.connect("fixture:4455".into());
     state.config.connection_id = "settings-selection".into();
     state.workspace.snapshot.as_mut().unwrap().scenes = state.scene_inventory.scenes.clone();
     *nav.state.borrow_mut() = state;
@@ -71,7 +71,7 @@ fn plan(nav: &NavigationContext) -> PreflightPlan {
 pub(crate) fn save_plan(nav: &NavigationContext, plan: PreflightPlan) {
     nav.state.borrow_mut().config.preflight_plans = vec![SavedPreflight {
         connection: "actual-show".into(),
-        endpoint: "ws://fixture:4455".into(),
+        endpoint: "fixture:4455".parse().unwrap(),
         plan,
     }];
 }
@@ -116,15 +116,21 @@ fn native_preflight_saves_actual_connection_and_retires_checkmarks() {
         assert!(pump_until(Duration::from_secs(3), || !editor.is_visible()));
         let config = crate::storage::config::read_config().config;
         let saved = config
-            .preflight_plan("actual-show", "ws://fixture:4455")
+            .preflight_plan(&"actual-show".into(), &"fixture:4455".parse().unwrap())
             .unwrap();
         assert_eq!(saved.required_scenes[0].uuid.as_deref(), Some("scene-1"));
         assert_eq!(
-            saved.microphone.as_ref().unwrap().uuid.as_deref(),
+            saved
+                .microphone
+                .target()
+                .and_then(|target| target.uuid.as_deref()),
             Some("input-1")
         );
         assert!(config
-            .preflight_plan("settings-selection", "ws://fixture:4455")
+            .preflight_plan(
+                &"settings-selection".into(),
+                &"fixture:4455".parse().unwrap(),
+            )
             .is_none());
         pump(Duration::from_millis(300));
         signal(&nav);
@@ -200,7 +206,7 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
                     name: "Missing <b>scene</b>".into(),
                     uuid: ObsUuid::parse("absent"),
                 }],
-                microphone: Some(ActionTarget {
+                microphone: MicrophoneExpectation::Check(ActionTarget {
                     name: "Missing microphone".into(),
                     uuid: ObsUuid::parse("absent-mic"),
                 }),
@@ -267,7 +273,7 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
         assert_eq!(
             crate::storage::config::read_config().config.preflight_plans[0]
                 .plan
-                .minimum_disk_mib,
+                .minimum_disk_mib(),
             Some(2048)
         );
         entry(&editor, "preflight-expected", "Closed editor callback");
@@ -427,7 +433,7 @@ fn native_preflight_large_text_layout_and_observation_updates_keep_manual_focus(
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));
-        save_plan(&nav, PreflightPlan { expected_collection: "Show".into(), check_microphone: false, minimum_disk_mib: None, manual_items: vec!["A long manual checklist item with <b>literal markup</b> and enough text to wrap on a narrow window".into()], ..Default::default() });
+        save_plan(&nav, PreflightPlan { expected_collection: "Show".into(), microphone: MicrophoneExpectation::Skip(None), disk: DiskMinimum::Skip, manual_items: vec!["A long manual checklist item with <b>literal markup</b> and enough text to wrap on a narrow window".into()], ..Default::default() });
         let open = button(nav.clone());
         let parent = adw::Window::builder()
             .default_width(360)

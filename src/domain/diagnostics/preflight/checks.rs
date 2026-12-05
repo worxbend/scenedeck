@@ -1,6 +1,9 @@
 //! The individual preflight checks, each a pure reading of one snapshot.
 
-use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightSnapshot};
+use super::{
+    plan::DiskMinimum, report::SceneCheck, CheckStatus, MicrophoneChecks, PreflightPlan,
+    PreflightSnapshot,
+};
 use crate::domain::{
     audio::meter::{InputLevelSnapshot, MeterEvidence, METER_SAMPLE_MAX_AGE},
     diagnostics::observation::STATS_SAMPLE_MAX_AGE,
@@ -24,9 +27,7 @@ pub(super) fn outcome(passed: bool) -> CheckStatus {
 /// connected, fresh snapshot names the active collection.
 pub(super) fn collection(plan: &PreflightPlan, data: &PreflightSnapshot<'_>) -> CheckStatus {
     match (plan.collection_expectation(), data.collection) {
-        (Some(expected), Some(active)) if data.connected && data.fresh => {
-            outcome(active == expected)
-        }
+        (Some(expected), Some(active)) if data.session.current() => outcome(active == expected),
         _ => CheckStatus::Unknown,
     }
 }
@@ -36,43 +37,52 @@ pub(super) fn scenes(
     required: &[SceneRef],
     scenes: &[Scene],
     collection: CheckStatus,
-) -> Vec<CheckStatus> {
+) -> Vec<SceneCheck> {
     required
         .iter()
-        .map(|target| {
-            if collection != CheckStatus::Passed {
-                return CheckStatus::Unknown;
-            }
-            match resolve(scenes, target) {
-                Resolution::Unique(_) => CheckStatus::Passed,
-                Resolution::Missing => CheckStatus::Failed,
-                Resolution::Ambiguous => CheckStatus::Unknown,
-            }
+        .map(|target| SceneCheck {
+            scene: target.clone(),
+            status: scene_status(target, scenes, collection),
         })
         .collect()
+}
+
+fn scene_status(target: &SceneRef, scenes: &[Scene], collection: CheckStatus) -> CheckStatus {
+    if collection != CheckStatus::Passed {
+        return CheckStatus::Unknown;
+    }
+    match resolve(scenes, target) {
+        Resolution::Unique(_) => CheckStatus::Passed,
+        Resolution::Missing => CheckStatus::Failed,
+        Resolution::Ambiguous => CheckStatus::Unknown,
+    }
 }
 
 /// Recording space against the plan's minimum. No minimum skips the check;
 /// a zero minimum is invalid and stays unknown.
 pub(super) fn disk(
-    minimum: Option<u64>,
+    minimum: DiskMinimum,
     data: &PreflightSnapshot<'_>,
     now: Instant,
 ) -> CheckStatus {
-    let Some(minimum) = minimum else {
-        return CheckStatus::Skipped;
+    let DiskMinimum::AtLeast(minimum) = minimum else {
+        return if matches!(minimum, DiskMinimum::Skip) {
+            CheckStatus::Skipped
+        } else {
+            CheckStatus::Unknown
+        };
     };
-    data.disk
-        .filter(|(space, at)| {
-            data.connected
-                && minimum > 0
-                && space.is_finite()
-                && *space >= 0.0
-                && fresh_within(*at, now, STATS_SAMPLE_MAX_AGE)
-        })
-        .map_or(CheckStatus::Unknown, |(space, _)| {
-            outcome(space >= minimum as f64)
-        })
+    let Some(sample) = data.disk else {
+        return CheckStatus::Unknown;
+    };
+    if !data.session.connected()
+        || !sample.free_mib.is_finite()
+        || sample.free_mib < 0.0
+        || !fresh_within(sample.observed_at, now, STATS_SAMPLE_MAX_AGE)
+    {
+        return CheckStatus::Unknown;
+    }
+    outcome(sample.free_mib >= minimum.get() as f64)
 }
 
 /// One trusted meter reading of the unmuted microphone.

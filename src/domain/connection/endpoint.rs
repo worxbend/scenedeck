@@ -144,6 +144,18 @@ impl fmt::Display for ObsEndpoint {
     }
 }
 
+/// The inverse of [`Display`]: the endpoint key a preflight plan is filed under.
+///
+/// A scheme such as `ws://` is not part of that key, so it does not parse.
+impl FromStr for ObsEndpoint {
+    type Err = EndpointError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (host, port) = text.rsplit_once(':').ok_or(EndpointError::InvalidPort)?;
+        Self::parse(host, port)
+    }
+}
+
 /// The `host:port` text that identifies an endpoint on disk.
 ///
 /// Stored workspace keys and the legacy registry endpoint compare this text
@@ -176,6 +188,17 @@ mod tests {
     /// is never proven local.
     fn is_loopback(host: &str) -> bool {
         host.parse::<ObsHost>().is_ok_and(|host| host.is_loopback())
+    }
+
+    #[test]
+    fn an_endpoint_key_parses_back_to_the_endpoint_that_wrote_it() {
+        let endpoint = ObsEndpoint::parse("obs.example", "4456").unwrap();
+        assert_eq!(endpoint.to_string().parse(), Ok(endpoint));
+        assert_eq!(
+            "[::1]:4455".parse::<ObsEndpoint>().unwrap().to_string(),
+            "[::1]:4455"
+        );
+        assert!("ws://fixture:4455".parse::<ObsEndpoint>().is_err());
     }
 
     #[test]

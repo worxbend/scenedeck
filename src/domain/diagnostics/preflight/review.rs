@@ -2,7 +2,7 @@
 
 use super::{
     checks::{self, outcome, MicrophoneFinding, SignalSample},
-    CheckStatus, MicrophoneChecks, PreflightPlan, PreflightReport,
+    CheckStatus, MicrophoneChecks, MicrophoneExpectation, PreflightPlan, PreflightReport,
 };
 use crate::domain::{
     audio::{input::AudioInput, meter::InputLevelSnapshot},
@@ -19,59 +19,147 @@ use std::time::{Duration, Instant};
 /// microphone stays unmuted.
 const SIGNAL_HOLD: Duration = Duration::from_secs(10);
 
+/// Whether the connected read is fresh enough to judge a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SessionFreshness {
+    /// No session, so no check may read another collection's data.
+    Offline,
+    /// Connected, but the operating read is too old to trust.
+    Stale,
+    /// Connected, and the operating read is fresh.
+    Current,
+}
+
+impl SessionFreshness {
+    pub(crate) const fn connected(self) -> bool {
+        !matches!(self, Self::Offline)
+    }
+
+    pub(crate) const fn current(self) -> bool {
+        matches!(self, Self::Current)
+    }
+}
+
+/// One free-space sample and when OBS reported it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct DiskSample {
+    pub(crate) free_mib: f64,
+    pub(crate) observed_at: Instant,
+}
+
 pub(crate) struct PreflightSnapshot<'a> {
-    pub(crate) connected: bool,
-    pub(crate) fresh: bool,
+    pub(crate) session: SessionFreshness,
     pub(crate) collection: Option<&'a str>,
     pub(crate) scenes: &'a [Scene],
     pub(crate) inputs: Option<&'a [InputIdentity]>,
     pub(crate) audio: &'a [AudioInput],
     pub(crate) levels: &'a InputLevelSnapshot,
-    pub(crate) disk: Option<(f64, Instant)>,
+    pub(crate) disk: Option<DiskSample>,
+}
+
+/// One manual row and whether the operator confirmed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ManualItem {
+    label: String,
+    checked: bool,
+}
+
+impl ManualItem {
+    #[cfg(test)]
+    pub(super) fn is_checked(&self) -> bool {
+        self.checked
+    }
 }
 
 /// Volatile evidence for one review. Never serialize checkmarks or signal latches.
+///
+/// The review keeps the plan and the operating-read token it was opened for.
+/// [`PreflightReview::reset_unless`] is the one place a different plan or a
+/// new read clears the checkmarks and the signal latch.
 pub(crate) struct PreflightReview {
-    pub(crate) checked: Vec<bool>,
+    plan: PreflightPlan,
+    epoch: u64,
+    items: Vec<ManualItem>,
     started_at: Instant,
     signal_at: Option<Instant>,
 }
 
 impl PreflightReview {
-    pub(crate) fn new(plan: &PreflightPlan, now: Instant) -> Self {
+    pub(crate) fn new(plan: PreflightPlan, epoch: u64, now: Instant) -> Self {
+        let items = plan
+            .manual_items
+            .iter()
+            .map(|label| ManualItem {
+                label: label.clone(),
+                checked: false,
+            })
+            .collect();
         Self {
-            checked: vec![false; plan.manual_items.len()],
+            plan,
+            epoch,
+            items,
             started_at: now,
             signal_at: None,
         }
     }
 
+    /// Whether this review was opened for `plan` and the operating read `epoch`.
+    pub(crate) fn is_for(&self, plan: &PreflightPlan, epoch: u64) -> bool {
+        self.epoch == epoch && &self.plan == plan
+    }
+
+    /// Start over when this review was opened for a different plan or read.
+    ///
+    /// Checkmarks and the signal latch clear, and the signal check waits for
+    /// a sample taken after `now`. Returns whether the review started over.
+    #[must_use = "a restarted review has new manual rows"]
+    pub(crate) fn reset_unless(&mut self, plan: &PreflightPlan, epoch: u64, now: Instant) -> bool {
+        if self.is_for(plan, epoch) {
+            return false;
+        }
+        *self = Self::new(plan.clone(), epoch, now);
+        true
+    }
+
+    #[cfg(test)]
+    pub(super) fn items(&self) -> &[ManualItem] {
+        &self.items
+    }
+
+    /// Record the operator's confirmation. An index past the rows is ignored.
+    pub(crate) fn confirm(&mut self, index: usize, checked: bool) {
+        if let Some(item) = self.items.get_mut(index) {
+            item.checked = checked;
+        }
+    }
+
     pub(crate) fn evaluate(
         &mut self,
-        plan: &PreflightPlan,
         data: PreflightSnapshot<'_>,
         now: Instant,
     ) -> PreflightReport {
-        let collection = checks::collection(plan, &data);
-        let microphone = if plan.check_microphone {
-            let target = plan
-                .microphone
-                .as_ref()
-                .filter(|_| collection == CheckStatus::Passed);
-            checks::microphone(target, &data, self.started_at, now)
-        } else {
-            MicrophoneFinding::unresolved(MicrophoneChecks::uniform(CheckStatus::Skipped))
+        let collection = checks::collection(&self.plan, &data);
+        let microphone = match &self.plan.microphone {
+            MicrophoneExpectation::Skip(_) => {
+                MicrophoneFinding::unresolved(MicrophoneChecks::uniform(CheckStatus::Skipped))
+            }
+            expectation => {
+                let target = expectation
+                    .target()
+                    .filter(|_| collection == CheckStatus::Passed);
+                checks::microphone(target, &data, self.started_at, now)
+            }
         };
         self.record_signal(&microphone);
         PreflightReport {
             collection,
-            scenes: checks::scenes(&plan.required_scenes, data.scenes, collection),
+            scenes: checks::scenes(&self.plan.required_scenes, data.scenes, collection),
             microphone: MicrophoneChecks {
                 signal: self.signal(&microphone, now),
                 ..microphone.checks
             },
             microphone_name: microphone.name,
-            disk: checks::disk(plan.minimum_disk_mib, &data, now),
+            disk: checks::disk(self.plan.disk, &data, now),
         }
     }
 
@@ -100,10 +188,10 @@ impl PreflightReview {
 
     pub(crate) fn ready(&self, report: &PreflightReport) -> bool {
         std::iter::once(&report.collection)
-            .chain(&report.scenes)
+            .chain(report.scenes.iter().map(|scene| &scene.status))
             .chain(report.microphone.iter())
             .chain(std::iter::once(&report.disk))
             .all(|status| matches!(status, CheckStatus::Passed | CheckStatus::Skipped))
-            && self.checked.iter().all(|checked| *checked)
+            && self.items.iter().all(|item| item.checked)
     }
 }

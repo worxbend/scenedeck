@@ -309,11 +309,13 @@ Application data types that do not depend on GTK or OBS crate types.
   (`audio_alerts/watch.rs` is one rule's evidence and hysteresis;
   `audio_alerts/tests.rs`, tests only, holds the checks), and `health/audio_rule.rs`
   the `AudioRule` an operator sets on an input; `diagnostics/preflight.rs` is the preflight root, with
-  `preflight/plan.rs` (the saved `PreflightPlan` and the editor's text caps), `preflight/report.rs`
-  (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
+  `preflight/plan.rs` (the saved `PreflightPlan`; `PreflightPlanDraft::validate`
+  holds the editor's text caps), `preflight/report.rs`
+  (`CheckStatus`, `MicrophoneChecks`, `SceneCheck` and `PreflightReport`),
   `preflight/checks.rs` (one pure function per check) and
-  `preflight/review.rs` (the volatile `PreflightReview`: `evaluate` runs the
-  checks, and `record_signal` keeps the recent-signal latch).
+  `preflight/review.rs` (the volatile `PreflightReview` stores the plan and
+  operating read it was opened for; `evaluate` runs the checks against that
+  plan, and `record_signal` keeps the recent-signal latch).
 - `kernel.rs`: the shared kernel every context may use. It imports no other
   domain module, and `DOMAIN_CONTEXT_EDGES` in `architecture_tests` enforces
   that.

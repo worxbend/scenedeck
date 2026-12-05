@@ -39,8 +39,8 @@ Bare "workspace" or "registry" in new names is ambiguous. Pick the term below.
 The host and port of one OBS WebSocket server.
 Code: `ObsEndpoint { host: ObsHost, port: NonZeroU16 }` in
 `domain::connection::endpoint`. Its `EndpointKey` is the `"host:port"` text
-that show workspaces, preflight plans and session records are filed under;
-fields that hold it are still `String`.
+that show workspaces and session records are filed under; those fields are
+still `String`. A preflight plan stores the same text as an `ObsEndpoint`.
 _Avoid_: address, URL, server.
 
 **Connection profile**:
@@ -51,8 +51,8 @@ Code: `SavedConnection`, identified by `ConnectionId`
 migrated from before saved connections; only it keeps the original keyring
 username and may adopt the legacy registry. Every saved profile has a
 non-empty id and a name with text, and no two share an id
-(`check_profiles`, `ProfileError`). Session reports, bookmarks and
-preflight plans still record the id as a `String`.
+(`check_profiles`, `ProfileError`). Session reports and bookmarks still
+record the id as a `String`. A preflight plan stores a `ConnectionId`.
 _Avoid_: account, server.
 
 **OBS profile / scene collection**:

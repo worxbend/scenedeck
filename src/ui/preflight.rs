@@ -8,8 +8,12 @@ use crate::fl;
 use crate::{
     controller::{command::AppCommand, state::AppState},
     domain::{
-        connection::status::ObsStatus,
-        diagnostics::preflight::{CheckStatus, PreflightPlan, PreflightReview, PreflightSnapshot},
+        connection::{endpoint::ObsEndpoint, id::ConnectionId, status::ObsStatus},
+        diagnostics::preflight::{
+            CheckStatus, DiskSample, PreflightPlan, PreflightReview, PreflightSnapshot,
+            SessionFreshness,
+        },
+        outputs::output::{OutputKind, OutputRunState},
     },
     infra::i18n::LANGUAGE_LOADER,
     presentation::LocalizedLabel,
@@ -24,14 +28,17 @@ use std::{
 
 #[derive(Clone, PartialEq, Eq)]
 struct Owner {
-    connection: String,
-    endpoint: String,
+    connection: ConnectionId,
+    endpoint: ObsEndpoint,
 }
 impl Owner {
     fn current(state: &AppState) -> Option<Self> {
+        // The connected endpoint is an endpoint key. Text that is not one
+        // cannot own a plan, so the review stays closed.
+        let endpoint = state.scope.connected_endpoint()?.parse().ok()?;
         Some(Self {
-            connection: state.connected_connection_id.clone()?.into(),
-            endpoint: state.scope.connected_endpoint()?.to_owned(),
+            connection: state.connected_connection_id.clone()?,
+            endpoint,
         })
     }
     fn matches(&self, state: &AppState) -> bool {
@@ -71,6 +78,92 @@ fn status(status: CheckStatus) -> String {
     }
 }
 
+fn snapshot(state: &AppState, connected: bool, now: Instant) -> PreflightSnapshot<'_> {
+    let session = match (connected, state.workspace.can_control(now)) {
+        (false, _) => SessionFreshness::Offline,
+        (true, false) => SessionFreshness::Stale,
+        (true, true) => SessionFreshness::Current,
+    };
+    PreflightSnapshot {
+        session,
+        collection: state.scope.current_collection(),
+        scenes: state
+            .workspace
+            .snapshot
+            .as_ref()
+            .map_or(&[], |snapshot| &snapshot.scenes),
+        inputs: state
+            .workspace
+            .input_catalog
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .map(Vec::as_slice),
+        audio: &state.workspace.audio,
+        levels: &state.audio_levels,
+        disk: state
+            .obs_stats
+            .as_ref()
+            .and_then(|stats| stats.disk_space_mb)
+            .zip(state.obs_stats_observed_at)
+            .map(|(free_mib, observed_at)| DiskSample {
+                free_mib,
+                observed_at,
+            }),
+    }
+}
+
+/// Rebuild the manual rows when the review was opened for another plan or read.
+fn sync_manual_rows(
+    run: &Rc<RefCell<Option<Run>>>,
+    plan: &PreflightPlan,
+    epoch: u64,
+    now: Instant,
+    manual: &GtkBox,
+    owner: &Option<Owner>,
+    nav: &NavigationContext,
+) {
+    let restarted = {
+        let mut slot = run.borrow_mut();
+        if let Some(existing) = slot.as_ref() {
+            let review = Rc::clone(&existing.review);
+            let restarted = review.borrow_mut().reset_unless(plan, epoch, now);
+            restarted.then_some(review)
+        } else {
+            let review = Rc::new(RefCell::new(PreflightReview::new(plan.clone(), epoch, now)));
+            *slot = Some(Run {
+                review: Rc::clone(&review),
+            });
+            Some(review)
+        }
+    };
+    let Some(review) = restarted else {
+        return;
+    };
+    super::clear_children(manual);
+    for (index, item) in plan.manual_items.iter().enumerate() {
+        let check = CheckButton::new();
+        check.set_child(Some(&text(item)));
+        check.set_widget_name(&format!("preflight-manual-{index}"));
+        manual.append(&check);
+        let review = Rc::downgrade(&review);
+        let owner = owner.clone();
+        let nav = nav.clone();
+        check.connect_toggled(move |check| {
+            let state = nav.state.borrow();
+            let Some(owner) = owner.as_ref().filter(|owner| owner.matches(&state)) else {
+                return;
+            };
+            let plan = owner.plan(&state);
+            if let Some(review) = review.upgrade() {
+                let mut review = review.borrow_mut();
+                if review.is_for(&plan, state.workspace.epoch.get()) {
+                    review.confirm(index, check.is_active());
+                }
+            }
+        });
+    }
+}
+
 pub(crate) fn button(nav: NavigationContext) -> Button {
     let button = wrapped_button(&fl!(LANGUAGE_LOADER, "preflight-title"));
     button.set_widget_name("preflight-open");
@@ -84,15 +177,13 @@ pub(crate) fn button(nav: NavigationContext) -> Button {
 }
 
 struct Run {
-    epoch: u64,
-    plan: PreflightPlan,
     review: Rc<RefCell<PreflightReview>>,
 }
 
 struct StartReview {
     nav: NavigationContext,
     owner: Owner,
-    kind: crate::domain::outputs::output::OutputKind,
+    kind: OutputKind,
     continue_once: RefCell<Option<Box<dyn FnOnce()>>>,
 }
 impl StartReview {
@@ -102,12 +193,10 @@ impl StartReview {
         }
         let state = self.nav.state.borrow();
         let output = match self.kind {
-            crate::domain::outputs::output::OutputKind::Stream => &state.stream_status,
-            crate::domain::outputs::output::OutputKind::Record => &state.record_status,
+            OutputKind::Stream => &state.stream_status,
+            OutputKind::Record => &state.record_status,
         };
-        self.owner.matches(&state)
-            && !output.active
-            && output.state == crate::domain::outputs::output::OutputRunState::Inactive
+        self.owner.matches(&state) && !output.active && output.state == OutputRunState::Inactive
     }
 }
 
@@ -115,7 +204,7 @@ impl StartReview {
 pub(crate) fn review_before_start(
     parent: &Button,
     nav: &NavigationContext,
-    kind: crate::domain::outputs::output::OutputKind,
+    kind: OutputKind,
     proceed: impl FnOnce() + 'static,
 ) -> bool {
     let owner = Owner::current(&nav.state.borrow());
@@ -240,72 +329,14 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 .as_ref()
                 .map(|owner| owner.plan(&state))
                 .unwrap_or_default();
-            let mut run = run.borrow_mut();
-            if run
-                .as_ref()
-                .is_none_or(|run| !state.workspace.epoch.is_current(run.epoch) || run.plan != plan)
-            {
-                let review = Rc::new(RefCell::new(PreflightReview::new(&plan, now)));
-                super::clear_children(&manual);
-                for (index, item) in plan.manual_items.iter().enumerate() {
-                    let check = CheckButton::new();
-                    check.set_child(Some(&text(item)));
-                    check.set_widget_name(&format!("preflight-manual-{index}"));
-                    manual.append(&check);
-                    let review = Rc::downgrade(&review);
-                    let expected = plan.clone();
-                    let epoch = state.workspace.epoch.get();
-                    let owner = owner.clone();
-                    let nav = nav.clone();
-                    check.connect_toggled(move |check| {
-                        let state = nav.state.borrow();
-                        if !state.workspace.epoch.is_current(epoch)
-                            || !owner.as_ref().is_some_and(|owner| {
-                                owner.matches(&state) && owner.plan(&state) == expected
-                            })
-                        {
-                            return;
-                        }
-                        if let Some(review) = review.upgrade() {
-                            review.borrow_mut().checked[index] = check.is_active();
-                        }
-                    });
-                }
-                *run = Some(Run {
-                    epoch: state.workspace.epoch.get(),
-                    plan: plan.clone(),
-                    review,
-                });
-            }
+            let epoch = state.workspace.epoch.get();
+            sync_manual_rows(&run, &plan, epoch, now, &manual, &owner, &nav);
             manual.set_sensitive(connected);
-            let mut review = run.as_ref().unwrap().review.borrow_mut();
-            let report = review.evaluate(
-                &plan,
-                PreflightSnapshot {
-                    connected,
-                    fresh: state.workspace.can_control(now),
-                    collection: state.scope.current_collection(),
-                    scenes: state
-                        .workspace
-                        .snapshot
-                        .as_ref()
-                        .map_or(&[], |snapshot| &snapshot.scenes),
-                    inputs: state
-                        .workspace
-                        .input_catalog
-                        .as_ref()
-                        .and_then(|result| result.as_ref().ok())
-                        .map(Vec::as_slice),
-                    audio: &state.workspace.audio,
-                    levels: &state.audio_levels,
-                    disk: state
-                        .obs_stats
-                        .as_ref()
-                        .and_then(|stats| stats.disk_space_mb)
-                        .zip(state.obs_stats_observed_at),
-                },
-                now,
-            );
+            let Some(review) = run.borrow().as_ref().map(|run| Rc::clone(&run.review)) else {
+                return;
+            };
+            let mut review = review.borrow_mut();
+            let report = review.evaluate(snapshot(&state, connected, now), now);
             summary.set_text(&if review.ready(&report) {
                 fl!(LANGUAGE_LOADER, "preflight-ready")
             } else {
@@ -321,8 +352,9 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                     .unwrap_or(&unknown),
                 status = status(report.collection)
             )];
-            for (target, check) in plan.required_scenes.iter().zip(report.scenes) {
-                let name = if check == CheckStatus::Passed {
+            for check in &report.scenes {
+                let target = &check.scene;
+                let name = if check.status == CheckStatus::Passed {
                     state
                         .workspace
                         .snapshot
@@ -342,7 +374,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                     LANGUAGE_LOADER,
                     "preflight-scene-result",
                     name = name,
-                    status = status(check)
+                    status = status(check.status)
                 ));
             }
             if plan.required_scenes.is_empty() {
@@ -351,7 +383,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
             let microphone = report
                 .microphone_name
                 .as_deref()
-                .or_else(|| plan.microphone.as_ref().map(|target| target.name.as_str()))
+                .or_else(|| plan.microphone.target().map(|target| target.name.as_str()))
                 .unwrap_or(&unknown);
             lines.push(fl!(
                 LANGUAGE_LOADER,
@@ -365,7 +397,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 LANGUAGE_LOADER,
                 "preflight-disk-result",
                 minimum = plan
-                    .minimum_disk_mib
+                    .minimum_disk_mib()
                     .map_or_else(|| "—".into(), |space| space.to_string()),
                 status = status(report.disk)
             ));
