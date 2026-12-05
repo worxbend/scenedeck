@@ -38,6 +38,68 @@ pub(crate) struct MixerPreference {
     pub(crate) grouping: MixerGrouping,
 }
 
+/// Why [`MixerPreference::refresh_target`] chose its scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MixerSceneRefreshTargetReason {
+    DirectSelectedScene,
+    DirectPinnedScene,
+    SelectedModeCurrentSceneFallback,
+    PinnedModeSelectedSceneFallback,
+    PinnedModeCurrentSceneFallback,
+}
+
+/// Scene a Mixer refresh should read, and the rule that produced it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct MixerSceneRefreshTarget<'a> {
+    pub(crate) scene: &'a str,
+    pub(crate) reason: MixerSceneRefreshTargetReason,
+}
+
+impl MixerPreference {
+    /// Scene a selected or pinned Mixer refresh reads, and why that scene.
+    ///
+    /// Active mode renders the live active-scene audio and must not dispatch
+    /// a scene-specific refresh, so it has no target. Selected mode uses the
+    /// selected scene, then the current scene. Pinned mode uses the pinned
+    /// scene, then the selected scene, then the current scene.
+    pub(crate) fn refresh_target<'a>(
+        &'a self,
+        current: Option<&'a SceneName>,
+    ) -> Option<MixerSceneRefreshTarget<'a>> {
+        let current = current.map(SceneName::as_str);
+        match self.mode {
+            MixerMode::ActiveScene => None,
+            MixerMode::SelectedScene => scene_target(
+                self.selected_scene.as_deref(),
+                MixerSceneRefreshTargetReason::DirectSelectedScene,
+            )
+            .or(scene_target(
+                current,
+                MixerSceneRefreshTargetReason::SelectedModeCurrentSceneFallback,
+            )),
+            MixerMode::PinnedScene => scene_target(
+                self.pinned_scene.as_deref(),
+                MixerSceneRefreshTargetReason::DirectPinnedScene,
+            )
+            .or(scene_target(
+                self.selected_scene.as_deref(),
+                MixerSceneRefreshTargetReason::PinnedModeSelectedSceneFallback,
+            ))
+            .or(scene_target(
+                current,
+                MixerSceneRefreshTargetReason::PinnedModeCurrentSceneFallback,
+            )),
+        }
+    }
+}
+
+fn scene_target(
+    scene: Option<&str>,
+    reason: MixerSceneRefreshTargetReason,
+) -> Option<MixerSceneRefreshTarget<'_>> {
+    scene.map(|scene| MixerSceneRefreshTarget { scene, reason })
+}
+
 /// Mixer page state that lasts one app session and is never saved.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct MixerSession {
@@ -96,5 +158,141 @@ mod tests {
                 .unwrap(),
             MixerPreference::default()
         );
+    }
+
+    /// The scenes a mixer target can come from.
+    struct SceneChoice {
+        mode: MixerMode,
+        current: Option<&'static str>,
+        selected: Option<&'static str>,
+        pinned: Option<&'static str>,
+    }
+
+    /// `label` is the name the case had as its own test, so a failure still
+    /// points at it.
+    struct RefreshTargetCase {
+        label: &'static str,
+        scenes: SceneChoice,
+        expected: Option<MixerSceneRefreshTarget<'static>>,
+    }
+
+    const REFRESH_TARGETS: [RefreshTargetCase; 8] = [
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_active_mode_has_no_scene_specific_target",
+            scenes: SceneChoice {
+                mode: MixerMode::ActiveScene,
+                current: Some("Active"),
+                selected: Some("Selected"),
+                pinned: Some("Pinned"),
+            },
+            expected: None,
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_selected_mode_uses_selected_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::SelectedScene,
+                current: Some("Active"),
+                selected: Some("Selected"),
+                pinned: None,
+            },
+            expected: Some(MixerSceneRefreshTarget {
+                scene: "Selected",
+                reason: MixerSceneRefreshTargetReason::DirectSelectedScene,
+            }),
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_selected_mode_falls_back_to_current_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::SelectedScene,
+                current: Some("Active"),
+                selected: None,
+                pinned: None,
+            },
+            expected: Some(MixerSceneRefreshTarget {
+                scene: "Active",
+                reason: MixerSceneRefreshTargetReason::SelectedModeCurrentSceneFallback,
+            }),
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_selected_mode_reports_none_without_selected_or_current_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::SelectedScene,
+                current: None,
+                selected: None,
+                pinned: None,
+            },
+            expected: None,
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_pinned_mode_uses_pinned_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::PinnedScene,
+                current: Some("Active"),
+                selected: Some("Selected"),
+                pinned: Some("Pinned"),
+            },
+            expected: Some(MixerSceneRefreshTarget {
+                scene: "Pinned",
+                reason: MixerSceneRefreshTargetReason::DirectPinnedScene,
+            }),
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_pinned_mode_falls_back_to_selected_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::PinnedScene,
+                current: Some("Active"),
+                selected: Some("Selected"),
+                pinned: None,
+            },
+            expected: Some(MixerSceneRefreshTarget {
+                scene: "Selected",
+                reason: MixerSceneRefreshTargetReason::PinnedModeSelectedSceneFallback,
+            }),
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_pinned_mode_falls_back_to_current_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::PinnedScene,
+                current: Some("Active"),
+                selected: None,
+                pinned: None,
+            },
+            expected: Some(MixerSceneRefreshTarget {
+                scene: "Active",
+                reason: MixerSceneRefreshTargetReason::PinnedModeCurrentSceneFallback,
+            }),
+        },
+        RefreshTargetCase {
+            label: "mixer_scene_refresh_target_pinned_mode_reports_none_without_any_fallback_scene",
+            scenes: SceneChoice {
+                mode: MixerMode::PinnedScene,
+                current: None,
+                selected: None,
+                pinned: None,
+            },
+            expected: None,
+        },
+    ];
+
+    #[test]
+    fn mixer_scene_refresh_target_follows_the_mode_and_its_fallbacks() {
+        for case in REFRESH_TARGETS {
+            let label = case.label;
+            let preference = MixerPreference {
+                mode: case.scenes.mode,
+                selected_scene: case.scenes.selected.map(SceneName::from),
+                pinned_scene: case.scenes.pinned.map(SceneName::from),
+                grouping: MixerGrouping::default(),
+            };
+            let current = case.scenes.current.map(SceneName::from);
+            let target = preference.refresh_target(current.as_ref());
+
+            assert_eq!(target, case.expected, "{label}");
+            assert_eq!(
+                target.map(|target| target.scene),
+                case.expected.map(|target| target.scene),
+                "{label}"
+            );
+        }
     }
 }

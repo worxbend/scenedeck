@@ -228,7 +228,8 @@ Application data types that do not depend on GTK or OBS crate types.
   decibel-to-position mapping the meter is drawn against. `audio/fader.rs`:
   fader debouncing — which drag values are worth a volume command, and which
   OBS gain echoes are our own sends. `audio/mixer.rs`: Mixer
-  modes, the persisted `MixerPreference` (mode, scene selection, grouping),
+  modes, the persisted `MixerPreference` (mode, scene selection, grouping,
+  and `refresh_target`, which scene a selected or pinned refresh reads),
   the session-only `MixerSession` (search text, fader locks), and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
   named input snapshots; `AudioPreset::try_new` is the only way to build one.

@@ -176,7 +176,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("app/tests.rs", 1127),
     ("controller/app_controller/tests/outputs.rs", 606),
     ("controller/refresh_controller/event_loop_tests.rs", 761),
-    ("controller/state/mixer/tests.rs", 1141),
+    ("controller/state/mixer/tests.rs", 1015),
     ("controller/state/tests/event_sequence.rs", 664),
     ("controller/state/tests/outputs.rs", 679),
     ("obs/testing/stateful.rs", 613),

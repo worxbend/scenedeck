@@ -511,6 +511,8 @@ The Mixer page lives in `src/ui/pages/mixer.rs`, with its scene dropdown in
 grouping are stored in `AppState::mixer` as a `MixerPreference`, the part saved
 to config; the search text and fader locks last one session in
 `AppState::mixer_session` (`MixerSession`).
+Which scene Selected and Pinned modes read, including the fallback when the
+chosen scene is unset, is `MixerPreference::refresh_target`.
 Active mode uses the active-scene audio snapshot that also feeds Live. Selected
 and Pinned modes dispatch `RefreshMixerSceneAudio` through the controller and
 receive a separate `MixerAudioInputsUpdated` snapshot. GTK never calls OBS

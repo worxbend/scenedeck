@@ -6,6 +6,9 @@ use super::{ActiveAudioStatus, AppState, Page};
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::{AudioInput, InputPatch};
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
+pub(crate) use crate::domain::audio::mixer::{
+    MixerSceneRefreshTarget, MixerSceneRefreshTargetReason,
+};
 use crate::domain::kernel::identity::SceneName;
 use crate::domain::revision::Generation;
 
@@ -53,21 +56,6 @@ pub enum MixerVisibleRenderSource<'a> {
         status: MixerVisibleAudioStatus<'a>,
     },
     MissingScene,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MixerSceneRefreshTargetReason {
-    DirectSelectedScene,
-    DirectPinnedScene,
-    SelectedModeCurrentSceneFallback,
-    PinnedModeSelectedSceneFallback,
-    PinnedModeCurrentSceneFallback,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MixerSceneRefreshTarget<'a> {
-    pub scene: &'a str,
-    pub reason: MixerSceneRefreshTargetReason,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -327,56 +315,16 @@ impl AppState {
         }
     }
 
-    /// Scene target for OBS scene-specific Mixer refresh requests.
-    ///
-    /// Active mode renders live active-scene audio and must not dispatch a
-    /// scene-specific Mixer refresh, so it intentionally has no target here.
+    /// Scene name for a scene-specific Mixer refresh, if this mode has one.
     pub fn mixer_scene_refresh_target(&self) -> Option<&str> {
         self.mixer_scene_refresh_target_details()
             .map(|target| target.scene)
     }
 
-    /// Scene target for OBS scene-specific Mixer refresh requests, annotated
-    /// with the selected/pinned/fallback rule that produced it.
+    /// Scene target for a scene-specific Mixer refresh, with the rule that chose it.
     pub fn mixer_scene_refresh_target_details(&self) -> Option<MixerSceneRefreshTarget<'_>> {
-        match self.mixer.mode {
-            MixerMode::ActiveScene => None,
-            MixerMode::SelectedScene => {
-                if let Some(scene) = self.mixer.selected_scene.as_deref() {
-                    Some(MixerSceneRefreshTarget {
-                        scene,
-                        reason: MixerSceneRefreshTargetReason::DirectSelectedScene,
-                    })
-                } else {
-                    self.scene_inventory.current_id.as_deref().map(|scene| {
-                        MixerSceneRefreshTarget {
-                            scene,
-                            reason: MixerSceneRefreshTargetReason::SelectedModeCurrentSceneFallback,
-                        }
-                    })
-                }
-            }
-            MixerMode::PinnedScene => {
-                if let Some(scene) = self.mixer.pinned_scene.as_deref() {
-                    Some(MixerSceneRefreshTarget {
-                        scene,
-                        reason: MixerSceneRefreshTargetReason::DirectPinnedScene,
-                    })
-                } else if let Some(scene) = self.mixer.selected_scene.as_deref() {
-                    Some(MixerSceneRefreshTarget {
-                        scene,
-                        reason: MixerSceneRefreshTargetReason::PinnedModeSelectedSceneFallback,
-                    })
-                } else {
-                    self.scene_inventory.current_id.as_deref().map(|scene| {
-                        MixerSceneRefreshTarget {
-                            scene,
-                            reason: MixerSceneRefreshTargetReason::PinnedModeCurrentSceneFallback,
-                        }
-                    })
-                }
-            }
-        }
+        self.mixer
+            .refresh_target(self.scene_inventory.current_id.as_ref())
     }
 
     /// One input inside the currently loaded mixer snapshot, if it is there.
