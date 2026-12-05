@@ -19,7 +19,7 @@ use crate::controller::app_controller::AppController;
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, Page};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::infra::clock::Now;
 use crate::ui::presenters::page::page_id;
 
@@ -42,11 +42,11 @@ pub(crate) struct NavigationContext {
 #[derive(Clone)]
 struct NavigationBinding {
     epoch: u64,
-    scope: ScopeBinding,
+    scope: ProductionScope,
 }
 
 impl NavigationBinding {
-    fn accepts(&self, epoch: u64, scope: &ScopeBinding, connected: bool) -> bool {
+    fn accepts(&self, epoch: u64, scope: &ProductionScope, connected: bool) -> bool {
         connected && self.epoch == epoch && &self.scope == scope
     }
 }
@@ -281,7 +281,7 @@ mod tests {
     use super::{NavigationBinding, NavigationContext, ReentrantUpdate};
     use crate::controller::app_controller::AppController;
     use crate::controller::{state::Page, test_support::state::app_state};
-    use crate::domain::kernel::scope::ScopeBinding;
+    use crate::domain::kernel::scope::ProductionScope;
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn dynamic_navigation_rejects_reconnect_and_another_target_scope() {
-        let scope = ScopeBinding {
+        let scope = ProductionScope {
             endpoint: "obs:4455".into(),
             collection: "Show".into(),
         };
@@ -450,7 +450,7 @@ mod tests {
         assert!(!binding.accepts(3, &scope, false));
         assert!(!binding.accepts(
             3,
-            &ScopeBinding {
+            &ProductionScope {
                 endpoint: "other:4455".into(),
                 ..scope.clone()
             },
@@ -458,7 +458,7 @@ mod tests {
         ));
         assert!(!binding.accepts(
             3,
-            &ScopeBinding {
+            &ProductionScope {
                 collection: "Other".into(),
                 ..scope
             },

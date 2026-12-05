@@ -29,12 +29,12 @@ pub enum AppCommand {
     ApplyAudioPreset(crate::domain::audio::preset::PresetPlan),
     CancelAudioPreset,
     SetInputMute {
-        scope: crate::domain::kernel::scope::ScopeBinding,
+        scope: crate::domain::kernel::scope::ProductionScope,
         input: InputName,
         muted: bool,
     },
     SetInputVolume {
-        scope: crate::domain::kernel::scope::ScopeBinding,
+        scope: crate::domain::kernel::scope::ProductionScope,
         input: InputName,
         volume_mul: f64,
     },

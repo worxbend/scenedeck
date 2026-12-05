@@ -41,7 +41,7 @@ struct AudioPresentation {
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,
-    scope: crate::domain::kernel::scope::ScopeBinding,
+    scope: crate::domain::kernel::scope::ProductionScope,
     language: crate::domain::appearance::language::Language,
     inputs: Vec<(String, String, String)>,
 }
@@ -51,7 +51,7 @@ struct ScenePresentation {
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,
-    scope: crate::domain::kernel::scope::ScopeBinding,
+    scope: crate::domain::kernel::scope::ProductionScope,
     language: crate::domain::appearance::language::Language,
     images: bool,
     has_scenes: bool,

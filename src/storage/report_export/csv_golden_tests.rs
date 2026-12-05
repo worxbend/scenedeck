@@ -11,7 +11,7 @@
 
 use super::csv;
 use crate::domain::{
-    kernel::scope::ScopeBinding,
+    kernel::scope::ProductionScope,
     outputs::{
         output::OutputKind,
         output_result::{OutputResult, OutputResultKind, OutputResultStatus},
@@ -80,7 +80,7 @@ fn output_events() -> Vec<ReportEvent> {
             ReportEvent::Output(OutputResult {
                 id,
                 kind,
-                scope: ScopeBinding {
+                scope: ProductionScope {
                     endpoint: ENDPOINT.into(),
                     collection: "Show".into(),
                 },

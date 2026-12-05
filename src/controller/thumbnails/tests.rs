@@ -110,7 +110,7 @@ fn request(client: &ObsClient) -> ThumbnailRequest {
     ThumbnailRequest {
         epoch: 7,
         generation: 3,
-        scope: ScopeBinding {
+        scope: ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Expected".into(),
         },

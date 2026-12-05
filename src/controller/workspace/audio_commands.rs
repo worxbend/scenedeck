@@ -21,13 +21,13 @@ use crate::controller::runtime::budgets::AUDIO_TASK_CAPACITY;
 use crate::controller::runtime::single_flight::{Admission, SingleFlight, Worker};
 use crate::domain::audio::command::{AudioCommand, InputAudioSetting};
 use crate::domain::control::ControlAction;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::obs::client::ObsClient;
 
 /// One audio command and the context it was sent in.
 pub(super) struct AudioJob {
     pub(super) command: AudioCommand,
-    pub(super) scope: ScopeBinding,
+    pub(super) scope: ProductionScope,
     /// The controller's cancellation count when the command was sent.
     pub(super) ticket: u64,
     /// Bound to the session and collection current when the command was

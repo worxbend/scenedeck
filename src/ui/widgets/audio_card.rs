@@ -14,7 +14,7 @@ use crate::controller::command::AppCommand;
 use crate::domain::audio::fader::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::{audio::input::AudioInput, kernel::identity::InputName};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::audio::{audio_scope_css_class, fader_level_text};
@@ -74,7 +74,7 @@ enum VolumeDispatch {
 #[derive(Clone)]
 struct AudioTargetScope {
     epoch: u64,
-    scope: ScopeBinding,
+    scope: ProductionScope,
 }
 
 impl AudioTargetScope {
@@ -86,7 +86,7 @@ impl AudioTargetScope {
         }
     }
 
-    fn accepts(&self, epoch: u64, scope: &ScopeBinding, connected: bool) -> bool {
+    fn accepts(&self, epoch: u64, scope: &ProductionScope, connected: bool) -> bool {
         connected
             && !self.scope.collection.is_empty()
             && self.epoch == epoch

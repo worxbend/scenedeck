@@ -1,6 +1,6 @@
 //! Bounded output evidence. An OBS observation is never assigned to a requester.
 
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::infra::clock::Now;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -30,7 +30,7 @@ pub(crate) enum OutputResultStatus {
 pub(crate) struct OutputResult {
     pub(crate) id: u64,
     pub(crate) kind: OutputResultKind,
-    pub(crate) scope: ScopeBinding,
+    pub(crate) scope: ProductionScope,
     pub(crate) status: OutputResultStatus,
     pub(crate) requested_unix_ms: u64,
     pub(crate) updated_unix_ms: u64,
@@ -57,7 +57,12 @@ impl OutputResults {
     }
     /// Records a request that turns Unconfirmed when OBS has not confirmed
     /// it `CONFIRMATION_TIMEOUT` later on the monotonic clock.
-    pub(crate) fn request(&mut self, kind: OutputResultKind, scope: ScopeBinding, now: Now) -> u64 {
+    pub(crate) fn request(
+        &mut self,
+        kind: OutputResultKind,
+        scope: ProductionScope,
+        now: Now,
+    ) -> u64 {
         let result = self.next_result(kind, scope, OutputResultStatus::Requested, now.unix_ms);
         self.push(result, Some(now.instant + CONFIRMATION_TIMEOUT))
     }
@@ -84,7 +89,7 @@ impl OutputResults {
     pub(crate) fn observe(
         &mut self,
         kind: OutputResultKind,
-        scope: ScopeBinding,
+        scope: ProductionScope,
         path: Option<String>,
         now_ms: u64,
     ) -> u64 {
@@ -132,7 +137,7 @@ impl OutputResults {
     fn next_result(
         &mut self,
         kind: OutputResultKind,
-        scope: ScopeBinding,
+        scope: ProductionScope,
         status: OutputResultStatus,
         now_ms: u64,
     ) -> OutputResult {
@@ -166,12 +171,12 @@ mod tests {
         let mut results = OutputResults::default();
         let request = results.request(
             OutputResultKind::ReplaySave,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Now::fixture(1),
         );
         let observed = results.observe(
             OutputResultKind::ReplaySave,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Some("/obs/replay.mkv".into()),
             2,
         );
@@ -189,7 +194,7 @@ mod tests {
         for time in 1..=2 {
             results.observe(
                 OutputResultKind::ReplaySave,
-                ScopeBinding::default(),
+                ProductionScope::default(),
                 Some("same.mkv".into()),
                 time,
             );
@@ -201,14 +206,14 @@ mod tests {
         let mut results = OutputResults::default();
         let first = results.request(
             OutputResultKind::ReplaySave,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Now::fixture(10),
         );
         results.acknowledge(first, 20);
         results.expire(Now::fixture(30_010));
         let second = results.request(
             OutputResultKind::RecordingChapter,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Now::fixture(30_011),
         );
         results.invalidate(30_012);
@@ -222,7 +227,7 @@ mod tests {
         let mut results = OutputResults::default();
         let id = results.request(
             OutputResultKind::RecordingSplit,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Now::fixture(1),
         );
         results.fail(id, "Unsupported format".into(), 2);
@@ -233,7 +238,7 @@ mod tests {
         for time in 3..100 {
             results.observe(
                 OutputResultKind::RecordingStop,
-                ScopeBinding::default(),
+                ProductionScope::default(),
                 None,
                 time,
             );
@@ -255,7 +260,7 @@ mod tests {
         let mut results = OutputResults::default();
         let id = results.request(
             OutputResultKind::ReplaySave,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             requested,
         );
         results.acknowledge(id, requested.unix_ms);
@@ -277,7 +282,7 @@ mod tests {
         let mut results = OutputResults::default();
         let id = results.request(
             OutputResultKind::RecordingChapter,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             requested,
         );
         let jumped_forward = Now {
@@ -296,7 +301,7 @@ mod tests {
         let mut results = OutputResults::default();
         let id = results.request(
             OutputResultKind::RecordingSplit,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             requested,
         );
         let just_before = Now {
@@ -320,7 +325,7 @@ mod tests {
         let mut results = OutputResults::default();
         let id = results.observe(
             OutputResultKind::ReplaySave,
-            ScopeBinding::default(),
+            ProductionScope::default(),
             Some("replay.mkv".into()),
             observed_at.unix_ms,
         );

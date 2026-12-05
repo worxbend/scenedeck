@@ -322,7 +322,7 @@ Application data types that do not depend on GTK or OBS crate types.
   limit: the stats and meter limits above for preflight and health,
   `CONTROL_FRESHNESS` for operating controls, `PRESET_REVIEW_WINDOW` for a
   reviewed preset, and the output stop-intent window.
-- `kernel/scope.rs`: `ScopeBinding`, the production scope (endpoint and scene
+- `kernel/scope.rs`: `ProductionScope`, the production scope (endpoint and scene
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed
   set of states persisted as one lowercase word.

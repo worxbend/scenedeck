@@ -1,12 +1,12 @@
 //! Workspace requests bound to a loopback client.
 
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::workspace::request::WorkspaceRequest;
 use crate::obs::client::ObsClient;
 
 /// The `Show` collection on `client`'s endpoint.
-pub(crate) fn binding(client: &ObsClient) -> ScopeBinding {
-    ScopeBinding {
+pub(crate) fn binding(client: &ObsClient) -> ProductionScope {
+    ProductionScope {
         endpoint: client.endpoint().into(),
         collection: "Show".into(),
     }

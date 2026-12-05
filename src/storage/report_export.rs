@@ -187,7 +187,7 @@ mod csv_golden_tests;
 mod tests {
     use super::*;
     use crate::domain::{
-        kernel::scope::ScopeBinding,
+        kernel::scope::ProductionScope,
         outputs::output_result::{OutputResult, OutputResultKind},
         reporting::session_report::SessionReport,
     };
@@ -207,7 +207,7 @@ mod tests {
         let mut result = OutputResult {
             id: 1,
             kind: OutputResultKind::ReplaySave,
-            scope: ScopeBinding::default(),
+            scope: ProductionScope::default(),
             status: OutputResultStatus::Acknowledged,
             requested_unix_ms: 10,
             updated_unix_ms: 20,

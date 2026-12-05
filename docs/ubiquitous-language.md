@@ -63,9 +63,9 @@ _Avoid_: feature, permission.
 **Production scope**:
 The (endpoint, scene collection) pair that a command or read is bound to. A
 result from another scope is dropped.
-Today: `ScopeBinding`, `AppState::workflow_scope()`.
-Target: `ProductionScope { endpoint, collection }` *(planned)*. The serde field
-names `endpoint` and `collection` stay.
+Today: `ProductionScope { endpoint, collection }` in `domain::kernel::scope`,
+read through `AppState::workflow_scope()`. The serde field names `endpoint`
+and `collection` stay.
 _Avoid_: workflow scope, binding.
 
 ## Program and audio

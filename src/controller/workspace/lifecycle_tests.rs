@@ -95,7 +95,7 @@ fn request(client: &ObsClient, sequence: u64) -> WorkspaceRequest {
         target_uuid: None,
         epoch: 5,
         sequence,
-        scope: ScopeBinding {
+        scope: ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Show".into(),
         },

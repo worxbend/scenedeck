@@ -1,7 +1,7 @@
 //! A reviewed intent and factual per-input results, independent of the editor.
 use super::*;
 use crate::domain::audio::gain::LinearGain;
-use crate::domain::kernel::{observation::fresh_within, scope::ScopeBinding};
+use crate::domain::kernel::{observation::fresh_within, scope::ProductionScope};
 use std::time::{Duration, Instant};
 
 /// How long a reviewed plan may still dispatch changes to OBS.
@@ -17,7 +17,7 @@ pub(crate) struct PlannedInput {
 pub(crate) struct PresetPlan {
     pub(crate) id: u64,
     pub(crate) epoch: u64,
-    pub(crate) scope: ScopeBinding,
+    pub(crate) scope: ProductionScope,
     pub(crate) name: String,
     pub(crate) reviewed: Instant,
     pub(crate) inputs: Vec<PlannedInput>,
@@ -105,7 +105,7 @@ mod tests {
         PresetPlan {
             id: 0,
             epoch: 0,
-            scope: ScopeBinding::default(),
+            scope: ProductionScope::default(),
             name: String::new(),
             reviewed,
             inputs: Vec::new(),

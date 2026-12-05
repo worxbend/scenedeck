@@ -1,7 +1,7 @@
 use super::{AudioTargetScope, OBS_FADER_INVERTED, OBS_FADER_MARKS_DB};
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 
-type GainDispatch = (ScopeBinding, String, f64);
+type GainDispatch = (ProductionScope, String, f64);
 
 thread_local! {
     static GAIN_DISPATCHES: std::cell::RefCell<Option<Vec<GainDispatch>>> = const {
@@ -11,7 +11,7 @@ thread_local! {
 
 // Observe calls at the actual NavigationContext dispatch boundary, not a
 // cloned debouncer. No controller/OBS connection is replaced by this hook.
-pub(super) fn observe_gain_dispatch(scope: &ScopeBinding, input: &str, gain: f64) {
+pub(super) fn observe_gain_dispatch(scope: &ProductionScope, input: &str, gain: f64) {
     GAIN_DISPATCHES.with_borrow_mut(|dispatches| {
         if let Some(dispatches) = dispatches {
             dispatches.push((scope.clone(), input.into(), gain));
@@ -215,7 +215,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
 
 #[test]
 fn audio_callbacks_reject_another_session_collection_and_endpoint() {
-    let scope = ScopeBinding {
+    let scope = ProductionScope {
         endpoint: "obs:4455".into(),
         collection: "Show".into(),
     };
@@ -228,7 +228,7 @@ fn audio_callbacks_reject_another_session_collection_and_endpoint() {
     assert!(!binding.accepts(3, &scope, false));
     assert!(!binding.accepts(
         3,
-        &ScopeBinding {
+        &ProductionScope {
             endpoint: "other:4455".into(),
             ..scope.clone()
         },
@@ -236,7 +236,7 @@ fn audio_callbacks_reject_another_session_collection_and_endpoint() {
     ));
     assert!(!binding.accepts(
         3,
-        &ScopeBinding {
+        &ProductionScope {
             collection: "Other".into(),
             ..scope
         },

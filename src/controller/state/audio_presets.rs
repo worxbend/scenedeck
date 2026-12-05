@@ -158,7 +158,7 @@ mod tests {
         controller::lifecycle::{OperationEvidence, OperationKind},
         domain::kernel::{
             identity::{ActionTarget, ObsUuid},
-            scope::ScopeBinding,
+            scope::ProductionScope,
         },
     };
     fn fixture() -> (AppState, PresetPlan) {
@@ -179,7 +179,7 @@ mod tests {
         let plan = PresetPlan {
             id: 0,
             epoch: state.workspace.epoch.get(),
-            scope: ScopeBinding {
+            scope: ProductionScope {
                 endpoint: "fixture:4455".into(),
                 collection: "Show".into(),
             },

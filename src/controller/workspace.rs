@@ -3,7 +3,7 @@
 use crate::controller::event::AppEvent;
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use crate::controller::runtime::single_flight::{Admission, SingleFlight};
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::workspace::request::{WorkspaceObservation, WorkspaceRequest};
 use crate::domain::{
     audio::command::AudioCommand,
@@ -97,7 +97,7 @@ impl WorkspaceController {
 
     /// Sends `command` after the command its input audio setting is
     /// already writing; see [`audio_commands`].
-    pub fn audio(&mut self, scope: ScopeBinding, command: AudioCommand) {
+    pub fn audio(&mut self, scope: ProductionScope, command: AudioCommand) {
         if scope.collection.is_empty() {
             return;
         }
@@ -362,7 +362,7 @@ impl WorkspaceController {
     }
 }
 
-async fn validate_scope(client: &ObsClient, scope: &ScopeBinding) -> Result<(), String> {
+async fn validate_scope(client: &ObsClient, scope: &ProductionScope) -> Result<(), String> {
     if client.endpoint() != scope.endpoint {
         return Err(fl!(LANGUAGE_LOADER, "controller-endpoint-changed"));
     }
@@ -620,8 +620,8 @@ mod tests {
         )
     }
 
-    fn scope(client: &ObsClient) -> ScopeBinding {
-        ScopeBinding {
+    fn scope(client: &ObsClient) -> ProductionScope {
+        ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Expected collection".into(),
         }
@@ -831,7 +831,7 @@ mod tests {
             result_id: None,
             epoch: 1,
             sequence,
-            scope: ScopeBinding::default(),
+            scope: ProductionScope::default(),
             scene: None,
             input: None,
             screenshot: false,

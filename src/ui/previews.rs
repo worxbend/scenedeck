@@ -4,7 +4,7 @@ use crate::{
     domain::{
         connection::capabilities::ObsCapability,
         connection::status::ObsStatus,
-        kernel::{identity::SceneName, scope::ScopeBinding},
+        kernel::{identity::SceneName, scope::ProductionScope},
         workspace::request::ThumbnailRequest,
     },
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
@@ -21,7 +21,7 @@ const INTERVAL: Duration = Duration::from_millis(500);
 const REFRESH: Duration = Duration::from_secs(3);
 #[derive(Default)]
 pub(crate) struct PreviewState {
-    scope: Option<(u64, ScopeBinding)>,
+    scope: Option<(u64, ProductionScope)>,
     generation: u64,
     pending: Option<(ThumbnailRequest, Instant)>,
     last_request: Option<Instant>,

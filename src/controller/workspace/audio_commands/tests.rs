@@ -10,12 +10,12 @@ use crate::controller::runtime::single_flight::Worker;
 use crate::controller::test_support::events::TEST_DEADLINE;
 use crate::domain::audio::command::AudioCommand;
 use crate::domain::audio::gain::VolumeDb;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 
 fn job(command: AudioCommand) -> AudioJob {
     AudioJob {
         command,
-        scope: ScopeBinding::default(),
+        scope: ProductionScope::default(),
         ticket: 0,
         tx: EventSender::new(std::sync::mpsc::sync_channel(1).0),
     }

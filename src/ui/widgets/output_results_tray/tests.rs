@@ -1,7 +1,7 @@
 //! Native rendering of each output result state. OBS-sourced endpoint,
 //! collection, detail and host path stay literal text, never markup.
 
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output_result::{OutputResultKind, OutputResults};
 use crate::fl;
 use crate::infra::clock::Now;
@@ -14,8 +14,8 @@ const AN_HOUR_MS: u64 = 60 * 60 * 1000;
 const SCOPE_ROW: &str = "ws://studio-<b>host</b>:4455 · Show & <Tell>";
 const SEPARATOR: &str = "---";
 
-fn scope() -> ScopeBinding {
-    ScopeBinding {
+fn scope() -> ProductionScope {
+    ProductionScope {
         endpoint: "ws://studio-<b>host</b>:4455".into(),
         collection: "Show & <Tell>".into(),
     }

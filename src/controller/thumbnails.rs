@@ -1,7 +1,7 @@
 //! Independent bounded scene stills. A single task never blocks workspace mutations.
 use crate::{
     controller::{event::AppEvent, runtime::budgets::THUMBNAIL_BUDGET},
-    domain::{kernel::scope::ScopeBinding, workspace::request::ThumbnailRequest},
+    domain::{kernel::scope::ProductionScope, workspace::request::ThumbnailRequest},
     obs::client::ObsClient,
 };
 use std::sync::{
@@ -149,7 +149,7 @@ impl Drop for ThumbnailController {
     }
 }
 
-async fn check_collection(client: &ObsClient, scope: &ScopeBinding) -> Result<(), String> {
+async fn check_collection(client: &ObsClient, scope: &ProductionScope) -> Result<(), String> {
     let collection = client
         .get_thumbnail_collection()
         .await

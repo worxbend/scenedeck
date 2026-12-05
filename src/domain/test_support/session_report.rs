@@ -1,7 +1,7 @@
 //! A session report that quotes identifying data everywhere it can.
 
 use crate::domain::{
-    kernel::scope::ScopeBinding,
+    kernel::scope::ProductionScope,
     outputs::output_result::{OutputResult, OutputResultKind, OutputResultStatus},
     reporting::{
         activity::{ActivityOrigin, ActivityRecord},
@@ -26,7 +26,7 @@ pub(crate) fn identifying_document() -> ReportDocument {
         ReportEvent::Output(OutputResult {
             id: 1,
             kind: OutputResultKind::ReplaySave,
-            scope: ScopeBinding {
+            scope: ProductionScope {
                 endpoint: ENDPOINT.into(),
                 collection: "Show".into(),
             },

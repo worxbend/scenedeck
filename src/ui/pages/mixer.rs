@@ -34,7 +34,7 @@ use scene_row::build_scene_row;
 
 type MixerBinding = (
     u64,
-    crate::domain::kernel::scope::ScopeBinding,
+    crate::domain::kernel::scope::ProductionScope,
     u64,
     crate::controller::state::RegistryStatus,
 );

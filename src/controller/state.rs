@@ -636,8 +636,8 @@ impl AppState {
         self.obs_status.clone()
     }
 
-    pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ScopeBinding {
-        crate::domain::kernel::scope::ScopeBinding {
+    pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ProductionScope {
+        crate::domain::kernel::scope::ProductionScope {
             endpoint: (self.connected_endpoint.clone())
                 .or_else(|| self.config.obs.endpoint_key().map(String::from))
                 .unwrap_or_default(),

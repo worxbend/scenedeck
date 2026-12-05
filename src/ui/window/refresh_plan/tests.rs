@@ -13,7 +13,7 @@ use crate::controller::state::Page;
 use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::diagnostics::observation::ObsStats;
-use crate::domain::kernel::scope::ScopeBinding;
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::domain::workspace::request::ThumbnailRequest;
 use crate::infra::error::AppError;
@@ -215,7 +215,7 @@ fn workspace_rows() -> Vec<Row> {
                 request: ThumbnailRequest {
                     epoch: 1,
                     generation: 1,
-                    scope: ScopeBinding {
+                    scope: ProductionScope {
                         endpoint: "fixture:4455".into(),
                         collection: "Fixture".into(),
                     },

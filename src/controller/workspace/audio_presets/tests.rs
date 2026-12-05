@@ -52,7 +52,7 @@ fn plan(client: &ObsClient) -> PresetPlan {
         id: 1,
         epoch: 2,
         name: "Interview".into(),
-        scope: ScopeBinding {
+        scope: ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Show".into(),
         },

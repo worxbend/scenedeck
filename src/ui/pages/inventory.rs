@@ -61,7 +61,7 @@ struct ScenePresentation {
 
 #[derive(Clone, PartialEq, Eq)]
 struct InventoryPresentation {
-    scope: crate::domain::kernel::scope::ScopeBinding,
+    scope: crate::domain::kernel::scope::ProductionScope,
     epoch: u64,
     registry_generation: u64,
     registry_status: crate::controller::state::RegistryStatus,

@@ -321,7 +321,7 @@ fn update_media_values(root: &GtkBox, detail: &SourceDetail, local: &Rc<RefCell<
 /// observations. Any changed captured target/value takes the existing rebuild path.
 #[derive(Clone, PartialEq)]
 struct SourcesContent {
-    scope: crate::domain::kernel::scope::ScopeBinding,
+    scope: crate::domain::kernel::scope::ProductionScope,
     epoch: u64,
     connected: bool,
     scene: Option<SceneName>,
