@@ -700,7 +700,8 @@ optional session history on disk retains alert transitions as described below.
 
 
 Selected-input checks live in `domain::diagnostics::health::audio_alerts`. `AudioRule` is persisted in
-the scoped registry, while `AudioAlerts` owns volatile per-rule observations.
+the scoped registry. `AudioAlerts` owns the rule set, the scope fence and the
+evaluation throttle; each rule's evidence and hysteresis live on its watch.
 Workspace epoch, registry generation or rule changes reset that evidence. Current
 complete input identities and mute reads resolve the target before name-keyed OBS
 meters are consumed. Malformed multipliers and duplicate meter names preserve an
