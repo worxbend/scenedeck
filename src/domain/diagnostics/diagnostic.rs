@@ -1,5 +1,8 @@
 //! Domain diagnostics produced by hardening checks.
 
+use crate::domain::kernel::identity::SceneRef;
+use crate::domain::program::role::SceneRole;
+
 /// Severity used to sort and group diagnostics in the Doctor page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum DiagnosticSeverity {
@@ -30,40 +33,51 @@ pub(crate) struct DoctorFinding {
     /// Importance used for the stable, most-severe-first ordering.
     pub(crate) severity: DiagnosticSeverity,
     /// Scene reported by the rule (also the parent argument for a cycle).
-    pub(crate) scene: String,
+    pub(crate) scene: SceneRef,
     /// Rule identity and typed arguments, independent of the active locale.
     pub(crate) kind: DoctorFindingKind,
 }
 
-/// Doctor rule identities; child names stay literal until presentation.
+/// The nested scene an edge or cycle finding names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct NestedScene {
+    pub(crate) child: SceneRef,
+}
+
+/// Which architecture rule an edge finding reports.
+///
+/// Severity follows the rule: a primary scene wrapping Raw, and any edge
+/// merely outside an allow-list, are warnings. Every other rule is an error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EdgeRule {
+    PrimaryDebug,
+    PrimaryRaw,
+    ModulePrimary,
+    RawNests,
+    Forbidden,
+    OutsidePolicy,
+}
+
+impl EdgeRule {
+    /// Importance of this rule on the Doctor page.
+    pub(crate) const fn severity(self) -> DiagnosticSeverity {
+        match self {
+            Self::PrimaryRaw | Self::OutsidePolicy => DiagnosticSeverity::Warning,
+            Self::PrimaryDebug | Self::ModulePrimary | Self::RawNests | Self::Forbidden => {
+                DiagnosticSeverity::Error
+            }
+        }
+    }
+}
+
+/// Doctor rule identities. Names stay [`SceneRef`]s until presentation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DoctorFindingKind {
     NoRole,
     StaleEntry,
-    ProtectedSwitchable {
-        role: crate::domain::program::role::SceneRole,
-    },
-    PrimaryDebug {
-        child: String,
-    },
-    PrimaryRaw {
-        child: String,
-    },
-    ModulePrimary {
-        child: String,
-    },
-    RawNests {
-        child: String,
-    },
-    ForbiddenEdge {
-        child: String,
-    },
-    OutsidePolicy {
-        child: String,
-    },
-    Cycle {
-        child: String,
-    },
+    ProtectedSwitchable { role: SceneRole },
+    Edge { nested: NestedScene, rule: EdgeRule },
+    Cycle { nested: NestedScene },
 }
 
 /// A single architecture or configuration finding shown in the Doctor page.

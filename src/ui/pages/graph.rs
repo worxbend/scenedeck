@@ -5,7 +5,7 @@
 //! edge.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::f64::consts::PI;
 use std::rc::Rc;
 
@@ -19,7 +19,7 @@ use gtk4::{
 
 use crate::domain::curation::snapshot::SceneRegistrySnapshot;
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::program::graph::{EdgeStatus, SceneGraph};
+use crate::domain::program::graph::{ClassifiedEdge, EdgeStatus, EdgeTally, SceneGraph};
 use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::SceneInventory;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -93,7 +93,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     }
 
     let registry = nav.state.borrow().registry.snapshot();
-    let model = GraphModel::build(&graph, &inventory, &registry);
+    let classified = classify(&graph, &registry);
+    let model = GraphModel::build(&graph, &inventory, &registry, &classified);
     let edge_summary = model.edge_summary;
     let model = Rc::new(RefCell::new(model));
 
@@ -131,50 +132,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
         .build();
     header.append(&reset_btn);
     page.append(&header);
-    let relationships = gtk4::Expander::builder()
-        .label(fl!(LANGUAGE_LOADER, "graph-relationship-list"))
-        .expanded(false)
-        .build();
-    let list = gtk4::ListBox::builder()
-        .selection_mode(gtk4::SelectionMode::None)
-        .build();
-    list.add_css_class("boxed-list");
-    let mut scenes = BTreeSet::new();
-    scenes.extend(inventory.scenes.iter().map(|scene| scene.id.clone()));
-    for (parent, children) in graph.edges() {
-        scenes.insert(parent.clone());
-        scenes.extend(children.iter().cloned());
-    }
-    for parent in scenes {
-        let children = graph.children(&parent);
-        let row = markup::plain_expander_row().build();
-        row.set_title(&parent);
-        if children.is_empty() {
-            row.set_subtitle(&fl!(LANGUAGE_LOADER, "graph-no-dependencies"));
-            row.set_enable_expansion(false);
-        }
-        for child in children {
-            let status = registry
-                .graph_policy()
-                .classify(registry.scene_role(&parent), registry.scene_role(child));
-            let edge = markup::plain_action_row().focusable(true).build();
-            edge.set_title(child);
-            edge.set_subtitle(&status.label());
-            let icon = Image::from_icon_name(edge_status_icon_name(status));
-            icon.add_css_class(edge_status_css_class(status));
-            edge.add_prefix(&icon);
-            row.add_row(&edge);
-        }
-        list.append(&row);
-    }
-    let list_scroll = ScrolledWindow::builder()
-        .max_content_height(260)
-        .propagate_natural_height(true)
-        .hscrollbar_policy(PolicyType::Never)
-        .child(&list)
-        .build();
-    relationships.set_child(Some(&list_scroll));
-    page.append(&relationships);
+    let scenes = listed_scenes(&graph, &inventory, &registry);
+    page.append(&build_relationships(&scenes, &classified));
 
     let canvas = DrawingArea::builder()
         .content_width(model.borrow().content_width as i32)
@@ -201,7 +160,8 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
             let Some(canvas) = canvas.upgrade() else {
                 return;
             };
-            let updated = GraphModel::build(&graph, &inventory, &registry);
+            let updated =
+                GraphModel::build(&graph, &inventory, &registry, &classify(&graph, &registry));
             canvas.set_content_width(updated.content_width as i32);
             canvas.set_content_height(updated.content_height as i32);
             model.replace(updated);
@@ -274,11 +234,103 @@ fn install_drag_controller(canvas: &DrawingArea, model: &Rc<RefCell<GraphModel>>
     canvas.add_controller(drag);
 }
 
+fn classify<'a>(
+    graph: &'a SceneGraph,
+    registry: &SceneRegistrySnapshot,
+) -> Vec<ClassifiedEdge<'a>> {
+    graph.classify_edges(|parent, child| {
+        registry
+            .graph_policy()
+            .classify(registry.scene_role(parent), registry.scene_role(child))
+    })
+}
+
+/// Inventory scenes, graph endpoints OBS still lists or never curated, and
+/// missing curated scenes the graph still names.
+fn listed_scenes(
+    graph: &SceneGraph,
+    inventory: &SceneInventory,
+    registry: &SceneRegistrySnapshot,
+) -> BTreeSet<SceneName> {
+    let mut scenes: BTreeSet<SceneName> = inventory
+        .scenes
+        .iter()
+        .map(|scene| scene.id.clone())
+        .collect();
+    for name in registry.missing_scenes(inventory) {
+        if graph_mentions(graph, name) {
+            scenes.insert(name.clone());
+        }
+    }
+    for (parent, children) in graph.edges() {
+        if !registry.contains_scene(parent) {
+            scenes.insert(parent.clone());
+        }
+        for child in children {
+            if !registry.contains_scene(child) {
+                scenes.insert(child.clone());
+            }
+        }
+    }
+    scenes
+}
+
+fn graph_mentions(graph: &SceneGraph, name: &SceneName) -> bool {
+    graph
+        .edges()
+        .any(|(parent, children)| parent == name || children.iter().any(|child| child == name))
+}
+
+fn build_relationships(
+    scenes: &BTreeSet<SceneName>,
+    classified: &[ClassifiedEdge<'_>],
+) -> gtk4::Expander {
+    let relationships = gtk4::Expander::builder()
+        .label(fl!(LANGUAGE_LOADER, "graph-relationship-list"))
+        .expanded(false)
+        .build();
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .build();
+    list.add_css_class("boxed-list");
+    for parent in scenes {
+        let children: Vec<_> = classified
+            .iter()
+            .filter(|edge| edge.parent == parent)
+            .collect();
+        let row = markup::plain_expander_row().build();
+        row.set_title(parent);
+        if children.is_empty() {
+            row.set_subtitle(&fl!(LANGUAGE_LOADER, "graph-no-dependencies"));
+            row.set_enable_expansion(false);
+        }
+        for edge in children {
+            let status = edge.status;
+            let child_row = markup::plain_action_row().focusable(true).build();
+            child_row.set_title(edge.child);
+            child_row.set_subtitle(&status.label());
+            let icon = Image::from_icon_name(edge_status_icon_name(status));
+            icon.add_css_class(edge_status_css_class(status));
+            child_row.add_prefix(&icon);
+            row.add_row(&child_row);
+        }
+        list.append(&row);
+    }
+    let list_scroll = ScrolledWindow::builder()
+        .max_content_height(260)
+        .propagate_natural_height(true)
+        .hscrollbar_policy(PolicyType::Never)
+        .child(&list)
+        .build();
+    relationships.set_child(Some(&list_scroll));
+    relationships
+}
+
 #[derive(Debug, Clone)]
 struct GraphModel {
     nodes: Vec<GraphNode>,
     edges: Vec<GraphEdge>,
-    edge_summary: EdgeSummary,
+    edge_summary: EdgeTally,
     content_width: f64,
     content_height: f64,
 }
@@ -288,27 +340,18 @@ impl GraphModel {
         graph: &SceneGraph,
         inventory: &SceneInventory,
         registry: &SceneRegistrySnapshot,
+        classified: &[ClassifiedEdge<'_>],
     ) -> Self {
-        let mut node_ids: BTreeSet<SceneName> = inventory
-            .scenes
-            .iter()
-            .map(|scene| scene.id.clone())
-            .collect();
-        for (parent, children) in graph.edges() {
-            node_ids.insert(parent.clone());
-            for child in children {
-                node_ids.insert(child.clone());
-            }
-        }
-
         let order = scene_order(inventory);
-        let mut ids: Vec<SceneName> = node_ids.into_iter().collect();
-        ids.sort_by(|a, b| {
+        let mut ids: Vec<SceneName> = listed_scenes(graph, inventory, registry)
+            .into_iter()
+            .collect();
+        ids.sort_by(|left, right| {
             order
-                .get(a)
+                .get(left)
                 .unwrap_or(&usize::MAX)
-                .cmp(order.get(b).unwrap_or(&usize::MAX))
-                .then_with(|| a.cmp(b))
+                .cmp(order.get(right).unwrap_or(&usize::MAX))
+                .then_with(|| left.cmp(right))
         });
 
         let index_by_id: HashMap<SceneName, usize> = ids
@@ -316,51 +359,11 @@ impl GraphModel {
             .enumerate()
             .map(|(idx, id)| (id.clone(), idx))
             .collect();
-
-        let mut edge_pairs = BTreeSet::new();
-        for (parent, children) in graph.edges() {
-            for child in children {
-                if let (Some(&from), Some(&to)) = (index_by_id.get(parent), index_by_id.get(child))
-                {
-                    edge_pairs.insert((from, to));
-                }
-            }
-        }
-
+        let drawn = drawn_edges(&index_by_id, classified);
+        let edge_pairs: BTreeSet<_> = drawn.keys().copied().collect();
         let layers = compute_layers(ids.len(), &edge_pairs);
-        let mut layer_rows: HashMap<usize, usize> = HashMap::new();
-        let mut max_layer = 0;
-        let mut max_row = 0;
-
-        let mut nodes = Vec::with_capacity(ids.len());
-        for (idx, id) in ids.into_iter().enumerate() {
-            let layer = layers[idx];
-            let row = layer_rows.entry(layer).or_insert(0);
-            max_layer = max_layer.max(layer);
-            max_row = max_row.max(*row);
-            let role = registry.scene_role(&id);
-
-            nodes.push(GraphNode {
-                label: id.into(),
-                role,
-                x: CANVAS_PADDING + layer as f64 * LAYER_GAP,
-                y: CANVAS_PADDING + *row as f64 * ROW_GAP,
-            });
-
-            *row += 1;
-        }
-
-        let mut edge_summary = EdgeSummary::default();
-        let edges = edge_pairs
-            .into_iter()
-            .map(|(from, to)| {
-                let status = registry
-                    .graph_policy()
-                    .classify(nodes[from].role, nodes[to].role);
-                edge_summary.record(status);
-                GraphEdge { from, to, status }
-            })
-            .collect();
+        let (nodes, max_layer, max_row) = place_nodes(ids, &layers, registry);
+        let (edges, edge_summary) = tally_edges(&drawn);
 
         Self {
             nodes,
@@ -406,32 +409,62 @@ struct GraphEdge {
     status: EdgeStatus,
 }
 
-#[derive(Debug, Default, Clone, Copy)]
-struct EdgeSummary {
-    ok: usize,
-    warning: usize,
-    forbidden: usize,
+fn drawn_edges(
+    index_by_id: &HashMap<SceneName, usize>,
+    classified: &[ClassifiedEdge<'_>],
+) -> BTreeMap<(usize, usize), EdgeStatus> {
+    let mut drawn = BTreeMap::new();
+    for edge in classified {
+        let Some(from) = index_by_id.get(edge.parent).copied() else {
+            continue;
+        };
+        let Some(to) = index_by_id.get(edge.child).copied() else {
+            continue;
+        };
+        drawn.entry((from, to)).or_insert(edge.status);
+    }
+    drawn
 }
 
-impl EdgeSummary {
-    fn record(&mut self, status: EdgeStatus) {
-        match status {
-            EdgeStatus::Ok => self.ok += 1,
-            EdgeStatus::Warning => self.warning += 1,
-            EdgeStatus::Forbidden => self.forbidden += 1,
-        }
-    }
-
-    fn count(self, status: EdgeStatus) -> usize {
-        match status {
-            EdgeStatus::Ok => self.ok,
-            EdgeStatus::Warning => self.warning,
-            EdgeStatus::Forbidden => self.forbidden,
-        }
-    }
+fn tally_edges(drawn: &BTreeMap<(usize, usize), EdgeStatus>) -> (Vec<GraphEdge>, EdgeTally) {
+    let mut edge_summary = EdgeTally::default();
+    let edges = drawn
+        .iter()
+        .map(|(&(from, to), &status)| {
+            edge_summary.record(status);
+            GraphEdge { from, to, status }
+        })
+        .collect();
+    (edges, edge_summary)
 }
 
-fn build_edge_summary(summary: EdgeSummary) -> GtkBox {
+fn place_nodes(
+    ids: Vec<SceneName>,
+    layers: &[usize],
+    registry: &SceneRegistrySnapshot,
+) -> (Vec<GraphNode>, usize, usize) {
+    let mut layer_rows: HashMap<usize, usize> = HashMap::new();
+    let mut max_layer = 0;
+    let mut max_row = 0;
+    let mut nodes = Vec::with_capacity(ids.len());
+    for (idx, id) in ids.into_iter().enumerate() {
+        let layer = layers[idx];
+        let row = layer_rows.entry(layer).or_insert(0);
+        max_layer = max_layer.max(layer);
+        max_row = max_row.max(*row);
+        let role = registry.scene_role(&id);
+        nodes.push(GraphNode {
+            label: id.into(),
+            role,
+            x: CANVAS_PADDING + layer as f64 * LAYER_GAP,
+            y: CANVAS_PADDING + *row as f64 * ROW_GAP,
+        });
+        *row += 1;
+    }
+    (nodes, max_layer, max_row)
+}
+
+fn build_edge_summary(summary: EdgeTally) -> GtkBox {
     let root = GtkBox::builder()
         .orientation(Orientation::Horizontal)
         .spacing(10)
@@ -864,7 +897,7 @@ mod tests {
     #[ignore = "requires a native GTK display"]
     fn native_graph_gesture_releases_its_canvas_and_model() {
         crate::ui::native_test!(|| {
-            let model = Rc::new(RefCell::new(GraphModel::build(
+            let model = Rc::new(RefCell::new(model_for(
                 &SceneGraph::default(),
                 &inventory(["Main"]),
                 &registry([]),
@@ -894,7 +927,7 @@ mod tests {
             ("Raw", SceneRole::Raw),
         ]);
 
-        let model = GraphModel::build(&graph, &inventory, &registry);
+        let model = model_for(&graph, &inventory, &registry);
 
         assert_eq!(model.edge_summary.count(EdgeStatus::Ok), 1);
         assert_eq!(model.edge_summary.count(EdgeStatus::Warning), 1);
@@ -903,7 +936,7 @@ mod tests {
 
     #[test]
     fn graph_model_keeps_isolated_scenes_with_no_edges() {
-        let model = GraphModel::build(
+        let model = model_for(
             &SceneGraph::default(),
             &inventory(["Solo", "Other"]),
             &registry([]),
@@ -926,6 +959,41 @@ mod tests {
 
         assert_eq!(layers.len(), 2);
         assert!(layers.into_iter().all(|layer| layer <= 2));
+    }
+
+    fn model_for(
+        graph: &SceneGraph,
+        inventory: &SceneInventory,
+        registry: &SceneRegistrySnapshot,
+    ) -> GraphModel {
+        GraphModel::build(graph, inventory, registry, &classify(graph, registry))
+    }
+
+    #[test]
+    fn canvas_draws_a_missing_scene_only_when_the_graph_names_it() {
+        let graph = SceneGraph::from_edges([("Main".into(), vec!["Gone".into()])]);
+        let inventory = inventory(["Main"]);
+        let registry = registry([
+            ("Main", SceneRole::Primary),
+            ("Gone", SceneRole::Module),
+            ("OnlyCurated", SceneRole::Archive),
+        ]);
+        assert_eq!(
+            registry
+                .missing_scenes(&inventory)
+                .iter()
+                .map(|name| name.as_str())
+                .collect::<Vec<_>>(),
+            ["Gone", "OnlyCurated"]
+        );
+        let labels: Vec<_> = model_for(&graph, &inventory, &registry)
+            .nodes
+            .iter()
+            .map(|node| node.label.clone())
+            .collect();
+        assert!(labels.contains(&"Main".to_owned()));
+        assert!(labels.contains(&"Gone".to_owned()));
+        assert!(!labels.contains(&"OnlyCurated".to_owned()));
     }
 
     fn inventory<const N: usize>(ids: [&str; N]) -> SceneInventory {

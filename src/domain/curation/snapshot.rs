@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use crate::domain::kernel::identity::SceneName;
 use crate::domain::program::policy::GraphDependencyPolicy;
 use crate::domain::program::role::SceneRole;
+use crate::domain::program::scene::SceneInventory;
 
 /// Local metadata assigned to an OBS scene.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -58,9 +59,20 @@ impl SceneRegistrySnapshot {
         self.scenes.contains_key(scene)
     }
 
-    /// Iterate all registered scenes and their metadata in scene-id order.
+    /// Iterate all registered scenes and their metadata in scene-name order.
     pub(crate) fn scenes(&self) -> impl Iterator<Item = (&SceneName, &SceneMetadata)> {
         self.scenes.iter()
+    }
+
+    /// Curated scene names the OBS inventory does not list, in scene-name order.
+    ///
+    /// A missing scene is metadata whose scene is gone. Retained identities
+    /// stay in storage; this snapshot does not carry them.
+    pub(crate) fn missing_scenes<'a>(&'a self, inventory: &SceneInventory) -> Vec<&'a SceneName> {
+        self.scenes
+            .keys()
+            .filter(|name| !inventory.scenes.iter().any(|scene| &scene.id == *name))
+            .collect()
     }
 
     /// Graph dependency policy associated with this snapshot.

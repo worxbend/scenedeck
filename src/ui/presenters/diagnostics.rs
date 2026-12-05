@@ -3,7 +3,7 @@
 use crate::fl;
 
 use crate::domain::diagnostics::diagnostic::{
-    Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind,
+    Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind, EdgeRule,
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
@@ -28,6 +28,7 @@ pub(crate) const fn severity_css_class(severity: DiagnosticSeverity) -> &'static
 
 /// Localize one finding without reclassifying or reordering it.
 pub(crate) fn format_finding(finding: DoctorFinding) -> Diagnostic {
+    let scene = finding.scene.name;
     let (message, suggestion) = match finding.kind {
         DoctorFindingKind::NoRole => (
             fl!(LANGUAGE_LOADER, "doctor-no-role"),
@@ -45,69 +46,51 @@ pub(crate) fn format_finding(finding: DoctorFinding) -> Diagnostic {
             ),
             fl!(LANGUAGE_LOADER, "doctor-protected-switchable-suggestion"),
         ),
-        DoctorFindingKind::PrimaryDebug { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-primary-debug",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-primary-debug-suggestion"),
-        ),
-        DoctorFindingKind::PrimaryRaw { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-primary-raw",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-primary-raw-suggestion"),
-        ),
-        DoctorFindingKind::ModulePrimary { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-module-primary",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-module-primary-suggestion"),
-        ),
-        DoctorFindingKind::RawNests { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-raw-nests",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-raw-nests-suggestion"),
-        ),
-        DoctorFindingKind::ForbiddenEdge { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-forbidden",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-adjust-suggestion"),
-        ),
-        DoctorFindingKind::OutsidePolicy { child } => (
-            fl!(
-                LANGUAGE_LOADER,
-                "doctor-edge-outside-policy",
-                child = child.as_str()
-            ),
-            fl!(LANGUAGE_LOADER, "doctor-edge-adjust-suggestion"),
-        ),
-        DoctorFindingKind::Cycle { child } => (
+        DoctorFindingKind::Edge { nested, rule } => edge_copy(rule, &nested.child.name),
+        DoctorFindingKind::Cycle { nested } => (
             fl!(
                 LANGUAGE_LOADER,
                 "doctor-cycle",
-                parent = finding.scene.as_str(),
-                child = child.as_str()
+                parent = scene.as_str(),
+                child = nested.child.name.as_str()
             ),
             fl!(LANGUAGE_LOADER, "doctor-cycle-suggestion"),
         ),
     };
     Diagnostic {
         severity: finding.severity,
-        scene: Some(finding.scene),
+        scene: Some(scene),
         message,
         suggestion: Some(suggestion),
+    }
+}
+
+fn edge_copy(rule: EdgeRule, child: &str) -> (String, String) {
+    match rule {
+        EdgeRule::PrimaryDebug => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-primary-debug", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-primary-debug-suggestion"),
+        ),
+        EdgeRule::PrimaryRaw => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-primary-raw", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-primary-raw-suggestion"),
+        ),
+        EdgeRule::ModulePrimary => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-module-primary", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-module-primary-suggestion"),
+        ),
+        EdgeRule::RawNests => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-raw-nests", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-raw-nests-suggestion"),
+        ),
+        EdgeRule::Forbidden => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-forbidden", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-adjust-suggestion"),
+        ),
+        EdgeRule::OutsidePolicy => (
+            fl!(LANGUAGE_LOADER, "doctor-edge-outside-policy", child = child),
+            fl!(LANGUAGE_LOADER, "doctor-edge-adjust-suggestion"),
+        ),
     }
 }
 
@@ -117,10 +100,36 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::domain::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};
+    use crate::domain::diagnostics::diagnostic::NestedScene;
     use crate::domain::diagnostics::doctor;
+    use crate::domain::kernel::identity::SceneRef;
     use crate::domain::program::graph::SceneGraph;
     use crate::domain::program::role::SceneRole;
     use crate::domain::program::scene::{Scene, SceneInventory};
+
+    fn name_ref(name: &str) -> SceneRef {
+        SceneRef {
+            name: name.to_owned(),
+            uuid: None,
+        }
+    }
+
+    fn edge(rule: EdgeRule, child: &str) -> DoctorFindingKind {
+        DoctorFindingKind::Edge {
+            nested: NestedScene {
+                child: name_ref(child),
+            },
+            rule,
+        }
+    }
+
+    fn cycle(child: &str) -> DoctorFindingKind {
+        DoctorFindingKind::Cycle {
+            nested: NestedScene {
+                child: name_ref(child),
+            },
+        }
+    }
 
     /// The Doctor page's pipeline: evaluate the rules, then word each finding.
     fn run(
@@ -142,7 +151,7 @@ mod tests {
     ) {
         let diagnostic = format_finding(DoctorFinding {
             severity: DiagnosticSeverity::Warning,
-            scene: "Parent <&> 日本語".into(),
+            scene: name_ref("Parent <&> 日本語"),
             kind,
         });
         assert_eq!(diagnostic.severity, DiagnosticSeverity::Warning);
@@ -195,44 +204,32 @@ mod tests {
         let child = "Child <&> 日本語";
         for (kind, key, suggestion) in [
             (
-                DoctorFindingKind::PrimaryDebug {
-                    child: child.into(),
-                },
+                edge(EdgeRule::PrimaryDebug, child),
                 "doctor-edge-primary-debug",
                 "doctor-edge-primary-debug-suggestion",
             ),
             (
-                DoctorFindingKind::PrimaryRaw {
-                    child: child.into(),
-                },
+                edge(EdgeRule::PrimaryRaw, child),
                 "doctor-edge-primary-raw",
                 "doctor-edge-primary-raw-suggestion",
             ),
             (
-                DoctorFindingKind::ModulePrimary {
-                    child: child.into(),
-                },
+                edge(EdgeRule::ModulePrimary, child),
                 "doctor-edge-module-primary",
                 "doctor-edge-module-primary-suggestion",
             ),
             (
-                DoctorFindingKind::RawNests {
-                    child: child.into(),
-                },
+                edge(EdgeRule::RawNests, child),
                 "doctor-edge-raw-nests",
                 "doctor-edge-raw-nests-suggestion",
             ),
             (
-                DoctorFindingKind::ForbiddenEdge {
-                    child: child.into(),
-                },
+                edge(EdgeRule::Forbidden, child),
                 "doctor-edge-forbidden",
                 "doctor-edge-adjust-suggestion",
             ),
             (
-                DoctorFindingKind::OutsidePolicy {
-                    child: child.into(),
-                },
+                edge(EdgeRule::OutsidePolicy, child),
                 "doctor-edge-outside-policy",
                 "doctor-edge-adjust-suggestion",
             ),
@@ -377,9 +374,7 @@ mod tests {
     #[test]
     fn cycle_finding_uses_scene_as_parent_and_preserves_child_argument() {
         assert_localized(
-            DoctorFindingKind::Cycle {
-                child: "Child <&> 日本語".into(),
-            },
+            cycle("Child <&> 日本語"),
             "doctor-cycle",
             &[
                 ("parent", "Parent <&> 日本語"),

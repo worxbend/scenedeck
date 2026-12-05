@@ -5,8 +5,9 @@
 
 use crate::domain::curation::snapshot::SceneRegistrySnapshot;
 use crate::domain::diagnostics::diagnostic::{
-    DiagnosticSeverity, DoctorFinding, DoctorFindingKind,
+    DiagnosticSeverity, DoctorFinding, DoctorFindingKind, EdgeRule, NestedScene,
 };
+use crate::domain::kernel::identity::{SceneName, SceneRef};
 use crate::domain::program::graph::{EdgeStatus, SceneGraph};
 use crate::domain::program::role::SceneRole;
 use crate::domain::program::scene::SceneInventory;
@@ -14,7 +15,7 @@ use crate::domain::program::scene::SceneInventory;
 /// Evaluate all rules without consulting localization or display labels.
 ///
 /// Most severe first. Ties keep rule order, then traversal order: OBS
-/// inventory order for scene coverage, scene-id order for registry entries
+/// inventory order for scene coverage, scene-name order for registry entries
 /// and graph parents, and OBS nesting order for children within a parent.
 pub(crate) fn evaluate(
     inventory: &SceneInventory,
@@ -24,9 +25,9 @@ pub(crate) fn evaluate(
     let mut findings = Vec::new();
     check_role_coverage(inventory, registry, &mut findings);
     check_stale_entries(inventory, registry, &mut findings);
-    check_protected_switchable(registry, &mut findings);
-    check_edges(registry, graph, &mut findings);
-    check_cycles(graph, &mut findings);
+    check_protected_switchable(inventory, registry, &mut findings);
+    check_edges(inventory, registry, graph, &mut findings);
+    check_cycles(inventory, graph, &mut findings);
     findings.sort_by_key(|finding| std::cmp::Reverse(finding.severity));
     findings
 }
@@ -41,7 +42,7 @@ fn check_role_coverage(
         if !registry.contains_scene(&scene.id) {
             findings.push(DoctorFinding {
                 severity: DiagnosticSeverity::Warning,
-                scene: scene.id.to_string(),
+                scene: referenced_scene(&scene.id, inventory),
                 kind: DoctorFindingKind::NoRole,
             });
         }
@@ -54,24 +55,26 @@ fn check_stale_entries(
     registry: &SceneRegistrySnapshot,
     findings: &mut Vec<DoctorFinding>,
 ) {
-    for (scene_name, _) in registry.scenes() {
-        if !inventory.scenes.iter().any(|scene| &scene.id == scene_name) {
-            findings.push(DoctorFinding {
-                severity: DiagnosticSeverity::Info,
-                scene: scene_name.to_string(),
-                kind: DoctorFindingKind::StaleEntry,
-            });
-        }
+    for scene_name in registry.missing_scenes(inventory) {
+        findings.push(DoctorFinding {
+            severity: DiagnosticSeverity::Info,
+            scene: referenced_scene(scene_name, inventory),
+            kind: DoctorFindingKind::StaleEntry,
+        });
     }
 }
 
 /// Protected scenes should not be in a live-switchable role.
-fn check_protected_switchable(registry: &SceneRegistrySnapshot, findings: &mut Vec<DoctorFinding>) {
+fn check_protected_switchable(
+    inventory: &SceneInventory,
+    registry: &SceneRegistrySnapshot,
+    findings: &mut Vec<DoctorFinding>,
+) {
     for (name, metadata) in registry.scenes() {
         if metadata.protected && metadata.role.is_live_switchable() {
             findings.push(DoctorFinding {
                 severity: DiagnosticSeverity::Warning,
-                scene: name.to_string(),
+                scene: referenced_scene(name, inventory),
                 kind: DoctorFindingKind::ProtectedSwitchable {
                     role: metadata.role,
                 },
@@ -82,76 +85,88 @@ fn check_protected_switchable(registry: &SceneRegistrySnapshot, findings: &mut V
 
 /// Structural rules between connected scenes, based on their roles.
 fn check_edges(
+    inventory: &SceneInventory,
     registry: &SceneRegistrySnapshot,
     graph: &SceneGraph,
     findings: &mut Vec<DoctorFinding>,
 ) {
-    for (parent, children) in graph.edges() {
-        let parent_role = registry.scene_role(parent);
-        for child in children {
-            let child_role = registry.scene_role(child);
-            let status = registry.graph_policy().classify(parent_role, child_role);
-            if let Some(finding) = edge_finding(parent, parent_role, child, child_role, status) {
-                findings.push(finding);
-            }
+    let policy = registry.graph_policy();
+    for edge in graph.classify_edges(|parent, child| {
+        policy.classify(registry.scene_role(parent), registry.scene_role(child))
+    }) {
+        if let Some(finding) =
+            edge_finding(inventory, registry, edge.parent, edge.child, edge.status)
+        {
+            findings.push(finding);
         }
     }
 }
 
 /// Detect circular scene references (A nests B … nests A).
-fn check_cycles(graph: &SceneGraph, findings: &mut Vec<DoctorFinding>) {
-    for (parent, child) in graph.cycle_edges() {
+fn check_cycles(inventory: &SceneInventory, graph: &SceneGraph, findings: &mut Vec<DoctorFinding>) {
+    for edge in graph.cycle_edges() {
         findings.push(DoctorFinding {
             severity: DiagnosticSeverity::Error,
-            scene: parent.to_owned(),
+            scene: referenced_scene(edge.parent, inventory),
             kind: DoctorFindingKind::Cycle {
-                child: child.to_owned(),
+                nested: nested_scene(edge.child, inventory),
             },
         });
     }
 }
 
-/// Severity depends only on the policy status, not the endpoint roles.
-const fn edge_severity(status: EdgeStatus) -> DiagnosticSeverity {
-    match status {
-        EdgeStatus::Forbidden => DiagnosticSeverity::Error,
-        EdgeStatus::Ok | EdgeStatus::Warning => DiagnosticSeverity::Warning,
+/// A scene reference carrying the OBS uuid when the inventory still lists it.
+fn referenced_scene(name: &SceneName, inventory: &SceneInventory) -> SceneRef {
+    SceneRef {
+        name: name.as_str().to_owned(),
+        uuid: inventory
+            .scenes
+            .iter()
+            .find(|scene| &scene.id == name)
+            .and_then(|scene| scene.uuid.clone()),
+    }
+}
+
+fn nested_scene(child: &SceneName, inventory: &SceneInventory) -> NestedScene {
+    NestedScene {
+        child: referenced_scene(child, inventory),
     }
 }
 
 /// Retain the existing role/status precedence, including custom-policy fallbacks.
 fn edge_finding(
-    parent: &str,
-    parent_role: Option<SceneRole>,
-    child: &str,
-    child_role: Option<SceneRole>,
+    inventory: &SceneInventory,
+    registry: &SceneRegistrySnapshot,
+    parent: &SceneName,
+    child: &SceneName,
     status: EdgeStatus,
 ) -> Option<DoctorFinding> {
     if status == EdgeStatus::Ok {
         return None;
     }
     // `GraphDependencyPolicy::classify` returns `Ok` for an unassigned endpoint.
-    let (parent_role, child_role) = (parent_role?, child_role?);
-    let child = child.to_owned();
-    let kind = match (parent_role, child_role, status) {
-        (SceneRole::Primary, SceneRole::Debug, EdgeStatus::Forbidden) => {
-            DoctorFindingKind::PrimaryDebug { child }
-        }
-        (SceneRole::Primary, SceneRole::Raw, EdgeStatus::Warning) => {
-            DoctorFindingKind::PrimaryRaw { child }
-        }
-        (SceneRole::Module, SceneRole::Primary, EdgeStatus::Forbidden) => {
-            DoctorFindingKind::ModulePrimary { child }
-        }
-        (SceneRole::Raw, _, EdgeStatus::Forbidden) => DoctorFindingKind::RawNests { child },
-        (_, _, EdgeStatus::Forbidden) => DoctorFindingKind::ForbiddenEdge { child },
-        _ => DoctorFindingKind::OutsidePolicy { child },
-    };
+    let parent_role = registry.scene_role(parent)?;
+    let child_role = registry.scene_role(child)?;
+    let rule = edge_rule(parent_role, child_role, status);
     Some(DoctorFinding {
-        severity: edge_severity(status),
-        scene: parent.to_owned(),
-        kind,
+        severity: rule.severity(),
+        scene: referenced_scene(parent, inventory),
+        kind: DoctorFindingKind::Edge {
+            nested: nested_scene(child, inventory),
+            rule,
+        },
     })
+}
+
+fn edge_rule(parent_role: SceneRole, child_role: SceneRole, status: EdgeStatus) -> EdgeRule {
+    match (parent_role, child_role, status) {
+        (SceneRole::Primary, SceneRole::Debug, EdgeStatus::Forbidden) => EdgeRule::PrimaryDebug,
+        (SceneRole::Primary, SceneRole::Raw, EdgeStatus::Warning) => EdgeRule::PrimaryRaw,
+        (SceneRole::Module, SceneRole::Primary, EdgeStatus::Forbidden) => EdgeRule::ModulePrimary,
+        (SceneRole::Raw, _, EdgeStatus::Forbidden) => EdgeRule::RawNests,
+        (_, _, EdgeStatus::Forbidden) => EdgeRule::Forbidden,
+        _ => EdgeRule::OutsidePolicy,
+    }
 }
 
 #[cfg(test)]
@@ -160,7 +175,6 @@ mod tests {
     use std::collections::hash_map::RandomState;
     use std::collections::{BTreeMap, HashMap};
 
-    use crate::domain::kernel::identity::SceneName;
     use crate::domain::program::scene::Scene;
     use crate::domain::{
         curation::snapshot::SceneMetadata,
@@ -194,6 +208,13 @@ mod tests {
         )
     }
 
+    fn name_ref(name: &str) -> SceneRef {
+        SceneRef {
+            name: name.to_owned(),
+            uuid: None,
+        }
+    }
+
     fn finding(
         severity: DiagnosticSeverity,
         scene: &str,
@@ -201,9 +222,54 @@ mod tests {
     ) -> DoctorFinding {
         DoctorFinding {
             severity,
-            scene: scene.to_owned(),
+            scene: name_ref(scene),
             kind,
         }
+    }
+
+    fn edge(rule: EdgeRule, child: &str) -> DoctorFindingKind {
+        DoctorFindingKind::Edge {
+            nested: NestedScene {
+                child: name_ref(child),
+            },
+            rule,
+        }
+    }
+
+    fn cycle(child: &str) -> DoctorFindingKind {
+        DoctorFindingKind::Cycle {
+            nested: NestedScene {
+                child: name_ref(child),
+            },
+        }
+    }
+
+    fn classified_edge(
+        parent: &str,
+        parent_role: Option<SceneRole>,
+        child: &str,
+        child_role: Option<SceneRole>,
+        status: EdgeStatus,
+    ) -> Option<DoctorFinding> {
+        let mut entries = BTreeMap::new();
+        if let Some(role) = parent_role {
+            entries.insert(parent.into(), metadata(role));
+        }
+        if let Some(role) = child_role {
+            entries.insert(child.into(), metadata(role));
+        }
+        let registry = SceneRegistrySnapshot::new(entries, GraphDependencyPolicy::default());
+        let inventory = SceneInventory {
+            scenes: [scene(parent), scene(child)].into(),
+            ..Default::default()
+        };
+        edge_finding(
+            &inventory,
+            &registry,
+            &SceneName::from(parent),
+            &SceneName::from(child),
+            status,
+        )
     }
 
     #[test]
@@ -226,7 +292,7 @@ mod tests {
             evaluate(&inventory, &registry, &SceneGraph::default()),
             vec![DoctorFinding {
                 severity: DiagnosticSeverity::Warning,
-                scene: "Protected".into(),
+                scene: name_ref("Protected"),
                 kind: DoctorFindingKind::ProtectedSwitchable {
                     role: SceneRole::Primary
                 },
@@ -294,76 +360,60 @@ mod tests {
                 Debug,
                 Forbidden,
                 Error,
-                DoctorFindingKind::PrimaryDebug {
-                    child: child.into(),
-                },
+                edge(EdgeRule::PrimaryDebug, child),
             ),
             (
                 Primary,
                 Raw,
                 EdgeStatus::Warning,
                 Warning,
-                DoctorFindingKind::PrimaryRaw {
-                    child: child.into(),
-                },
+                edge(EdgeRule::PrimaryRaw, child),
             ),
             (
                 Module,
                 Primary,
                 Forbidden,
                 Error,
-                DoctorFindingKind::ModulePrimary {
-                    child: child.into(),
-                },
+                edge(EdgeRule::ModulePrimary, child),
             ),
             (
                 Raw,
                 Module,
                 Forbidden,
                 Error,
-                DoctorFindingKind::RawNests {
-                    child: child.into(),
-                },
+                edge(EdgeRule::RawNests, child),
             ),
             (
                 Secondary,
                 Debug,
                 Forbidden,
                 Error,
-                DoctorFindingKind::ForbiddenEdge {
-                    child: child.into(),
-                },
+                edge(EdgeRule::Forbidden, child),
             ),
             (
                 Primary,
                 Raw,
                 Forbidden,
                 Error,
-                DoctorFindingKind::ForbiddenEdge {
-                    child: child.into(),
-                },
+                edge(EdgeRule::Forbidden, child),
             ),
             (
                 Primary,
                 Debug,
                 EdgeStatus::Warning,
                 Warning,
-                DoctorFindingKind::OutsidePolicy {
-                    child: child.into(),
-                },
+                edge(EdgeRule::OutsidePolicy, child),
             ),
             (
                 Module,
                 Raw,
                 EdgeStatus::Warning,
                 Warning,
-                DoctorFindingKind::OutsidePolicy {
-                    child: child.into(),
-                },
+                edge(EdgeRule::OutsidePolicy, child),
             ),
         ] {
             assert_eq!(
-                edge_finding(
+                classified_edge(
                     "Parent <&>",
                     Some(parent_role),
                     child,
@@ -373,9 +423,9 @@ mod tests {
                 Some(finding(severity, "Parent <&>", kind))
             );
         }
-        assert!(edge_finding("P", Some(Primary), "C", Some(Module), EdgeStatus::Ok).is_none());
-        assert!(edge_finding("P", None, "C", Some(Module), Forbidden).is_none());
-        assert!(edge_finding("P", Some(Primary), "C", None, EdgeStatus::Warning).is_none());
+        assert!(classified_edge("P", Some(Primary), "C", Some(Module), EdgeStatus::Ok).is_none());
+        assert!(classified_edge("P", None, "C", Some(Module), Forbidden).is_none());
+        assert!(classified_edge("P", Some(Primary), "C", None, EdgeStatus::Warning).is_none());
     }
 
     #[test]
@@ -410,12 +460,12 @@ mod tests {
                 finding(
                     DiagnosticSeverity::Error,
                     "P",
-                    DoctorFindingKind::ForbiddenEdge { child: "R".into() }
+                    edge(EdgeRule::Forbidden, "R")
                 ),
                 finding(
                     DiagnosticSeverity::Warning,
                     "P",
-                    DoctorFindingKind::OutsidePolicy { child: "D".into() }
+                    edge(EdgeRule::OutsidePolicy, "D")
                 ),
             ]
         );
@@ -442,15 +492,7 @@ mod tests {
             ("D", "C"),
             ("Self", "Self"),
         ]
-        .map(|(parent, child)| {
-            finding(
-                DiagnosticSeverity::Error,
-                parent,
-                DoctorFindingKind::Cycle {
-                    child: child.into(),
-                },
-            )
-        });
+        .map(|(parent, child)| finding(DiagnosticSeverity::Error, parent, cycle(child)));
         assert_eq!(evaluate(&inventory, &registry, &graph), expected);
     }
 
@@ -573,9 +615,7 @@ mod tests {
                     finding(
                         DiagnosticSeverity::Error,
                         parent,
-                        DoctorFindingKind::PrimaryDebug {
-                            child: child.into(),
-                        },
+                        edge(EdgeRule::PrimaryDebug, child),
                     )
                 })
             })
@@ -595,25 +635,25 @@ mod tests {
                 SceneRole::Module,
                 SceneRole::Primary,
                 DiagnosticSeverity::Error,
-                DoctorFindingKind::ModulePrimary { child: "C".into() },
+                edge(EdgeRule::ModulePrimary, "C"),
             ),
             (
                 SceneRole::Primary,
                 SceneRole::Raw,
                 DiagnosticSeverity::Warning,
-                DoctorFindingKind::PrimaryRaw { child: "C".into() },
+                edge(EdgeRule::PrimaryRaw, "C"),
             ),
             (
                 SceneRole::Raw,
                 SceneRole::Module,
                 DiagnosticSeverity::Error,
-                DoctorFindingKind::RawNests { child: "C".into() },
+                edge(EdgeRule::RawNests, "C"),
             ),
             (
                 SceneRole::Primary,
                 SceneRole::Debug,
                 DiagnosticSeverity::Error,
-                DoctorFindingKind::PrimaryDebug { child: "C".into() },
+                edge(EdgeRule::PrimaryDebug, "C"),
             ),
         ] {
             let registry = registry([("P", parent), ("C", child)]);

@@ -60,12 +60,6 @@ impl GraphDependencyPolicy {
             forbidden_edges: vec![
                 RoleDependency::new(SceneRole::Primary, SceneRole::Debug),
                 RoleDependency::new(SceneRole::Module, SceneRole::Primary),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Primary),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Secondary),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Module),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Raw),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Debug),
-                RoleDependency::new(SceneRole::Raw, SceneRole::Archive),
             ],
         }
     }
@@ -101,14 +95,18 @@ impl GraphDependencyPolicy {
     ///
     /// Resolution order:
     /// 1. An unassigned endpoint can't be checked → `Ok`.
-    /// 2. An explicit forbidden pair → `Forbidden`.
-    /// 3. A non-empty allow-list for the source role that doesn't list the
+    /// 2. A leaf role nesting anything → `Forbidden`.
+    /// 3. An explicit forbidden pair → `Forbidden`.
+    /// 4. A non-empty allow-list for the source role that doesn't list the
     ///    target role → `Warning`. An empty list means no constraint.
-    /// 4. Otherwise → `Ok`.
+    /// 5. Otherwise → `Ok`.
     pub(crate) fn classify(&self, from: Option<SceneRole>, to: Option<SceneRole>) -> EdgeStatus {
         let (Some(from), Some(to)) = (from, to) else {
             return EdgeStatus::Ok;
         };
+        if from.stays_leaf() {
+            return EdgeStatus::Forbidden;
+        }
         if self
             .forbidden_edges
             .contains(&RoleDependency::new(from, to))
@@ -163,5 +161,52 @@ mod tests {
     fn unassigned_endpoint_is_ok() {
         let s = policy().classify(None, Some(SceneRole::Raw));
         assert_eq!(s, EdgeStatus::Ok);
+    }
+
+    #[test]
+    fn raw_is_a_leaf_without_a_forbidden_pair_per_role() {
+        let policy = GraphDependencyPolicy::default();
+        assert!(
+            policy
+                .forbidden_edges
+                .iter()
+                .all(|edge| edge.from != SceneRole::Raw),
+            "a leaf is a role predicate, not one forbidden pair per target"
+        );
+        for role in SceneRole::ALL {
+            assert_eq!(
+                policy.classify(Some(SceneRole::Raw), Some(role)),
+                EdgeStatus::Forbidden,
+                "raw -> {role:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_shipped_policy_classifies_every_role_pair() {
+        let policy = GraphDependencyPolicy::default();
+        for from in SceneRole::ALL {
+            for to in SceneRole::ALL {
+                assert_eq!(
+                    policy.classify(Some(from), Some(to)),
+                    shipped_status(from, to),
+                    "{from:?} -> {to:?}"
+                );
+            }
+        }
+    }
+
+    /// The pairs SceneDeck ships, written out so the allow-lists and the leaf
+    /// predicate cannot drift from the table Doctor and the Graph page share.
+    fn shipped_status(from: SceneRole, to: SceneRole) -> EdgeStatus {
+        use EdgeStatus::{Forbidden, Ok, Warning};
+        use SceneRole::{Debug, Module, Primary, Raw};
+        match (from, to) {
+            (Raw, _) => Forbidden,
+            (Primary, Debug) => Forbidden,
+            (Primary, Raw) => Warning,
+            (Module, Primary) => Forbidden,
+            _ => Ok,
+        }
     }
 }

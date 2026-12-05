@@ -30,4 +30,13 @@ impl SceneRole {
     pub(crate) const fn is_live_switchable(self) -> bool {
         matches!(self, Self::Primary)
     }
+
+    /// Whether this role must stay a leaf in the scene graph.
+    ///
+    /// Raw wraps sources. An edge out of a leaf is forbidden for every
+    /// target role, including a role added later, so the rule is not a list
+    /// of pairs that a new role would miss.
+    pub(crate) const fn stays_leaf(self) -> bool {
+        matches!(self, Self::Raw)
+    }
 }

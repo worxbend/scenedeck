@@ -20,14 +20,56 @@ impl EdgeStatus {
     pub(crate) const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
 }
 
+/// One edge that lies on a cycle. `parent` nests `child`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct CycleEdge<'a> {
+    pub(crate) parent: &'a SceneName,
+    pub(crate) child: &'a SceneName,
+}
+
+/// One dependency edge plus the policy status of its endpoint roles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ClassifiedEdge<'a> {
+    pub(crate) parent: &'a SceneName,
+    pub(crate) child: &'a SceneName,
+    pub(crate) status: EdgeStatus,
+}
+
+/// How many dependency edges have each [`EdgeStatus`], in summary-chip order.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct EdgeTally {
+    counts: [usize; EdgeStatus::SUMMARY_ORDER.len()],
+}
+
+impl EdgeTally {
+    /// Count one more edge of `status`.
+    pub(crate) fn record(&mut self, status: EdgeStatus) {
+        self.counts[status_index(status)] += 1;
+    }
+
+    /// How many edges of `status` were recorded.
+    pub(crate) const fn count(self, status: EdgeStatus) -> usize {
+        self.counts[status_index(status)]
+    }
+}
+
+/// Index of `status` in [`EdgeStatus::SUMMARY_ORDER`].
+const fn status_index(status: EdgeStatus) -> usize {
+    match status {
+        EdgeStatus::Ok => 0,
+        EdgeStatus::Warning => 1,
+        EdgeStatus::Forbidden => 2,
+    }
+}
+
 /// Directed dependency graph of OBS scenes.
 ///
 /// An edge `A → [B, C]` means scene A contains B and C as nested scene
 /// sources.  Used by the Graph page and the Doctor rule engine.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct SceneGraph {
-    /// Adjacency list keyed by parent scene id. Parents iterate in scene-id
-    /// order; each child list keeps the nesting order OBS reported.
+    /// Adjacency list keyed by parent scene name. Parents iterate in
+    /// scene-name order; each child list keeps the nesting order OBS reported.
     edges: BTreeMap<SceneName, Vec<SceneName>>,
 }
 
@@ -40,7 +82,7 @@ impl SceneGraph {
         }
     }
 
-    /// Each parent with its children, parents in scene-id order.
+    /// Each parent with its children, parents in scene-name order.
     pub(crate) fn edges(&self) -> impl Iterator<Item = (&SceneName, &[SceneName])> {
         self.edges
             .iter()
@@ -59,7 +101,7 @@ impl SceneGraph {
 
     /// One representative cyclic edge per scene, using a linear iterative SCC
     /// pass followed by deterministic report sorting. No scene depth uses call stack.
-    pub(crate) fn cycle_edges(&self) -> Vec<(&str, &str)> {
+    pub(crate) fn cycle_edges(&self) -> Vec<CycleEdge<'_>> {
         let reverse = self.reverse_adjacency();
         let order = self.finish_order(reverse.keys().copied());
         let components = Components::new(order, &reverse);
@@ -70,11 +112,33 @@ impl SceneGraph {
                 let child = children
                     .iter()
                     .find(|child| components.cyclic(parent, child))?;
-                Some((parent.as_str(), child.as_str()))
+                Some(CycleEdge { parent, child })
             })
             .collect();
         cycles.sort_unstable();
         cycles
+    }
+
+    /// Each dependency edge with the status `status_of` assigns its endpoints.
+    ///
+    /// Parents stay in scene-name order and children stay in OBS nesting
+    /// order, including a repeated child. Callers pass the curation policy,
+    /// which this graph does not import.
+    pub(crate) fn classify_edges<'a>(
+        &'a self,
+        mut status_of: impl FnMut(&SceneName, &SceneName) -> EdgeStatus,
+    ) -> Vec<ClassifiedEdge<'a>> {
+        let mut classified = Vec::new();
+        for (parent, children) in self.edges() {
+            for child in children {
+                classified.push(ClassifiedEdge {
+                    parent,
+                    child,
+                    status: status_of(parent, child),
+                });
+            }
+        }
+        classified
     }
 
     /// The parents of every scene that appears in an edge, as either end.
@@ -168,11 +232,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn edge_status_summary_order_matches_graph_legend() {
-        assert_eq!(
-            EdgeStatus::SUMMARY_ORDER,
-            [EdgeStatus::Ok, EdgeStatus::Warning, EdgeStatus::Forbidden]
-        );
+    fn edge_tally_indexes_statuses_in_summary_order() {
+        let mut tally = EdgeTally::default();
+        tally.record(EdgeStatus::Warning);
+        tally.record(EdgeStatus::Warning);
+        tally.record(EdgeStatus::Forbidden);
+        let expected = [0, 2, 1];
+        for (index, status) in EdgeStatus::SUMMARY_ORDER.into_iter().enumerate() {
+            assert_eq!(status_index(status), index);
+            assert_eq!(tally.count(status), expected[index]);
+        }
     }
 
     #[test]
@@ -188,7 +257,11 @@ mod tests {
         graph.insert_edge("A".into(), "B".into());
         graph.insert_edge("B".into(), "A".into());
         assert_eq!(
-            graph.cycle_edges(),
+            graph
+                .cycle_edges()
+                .iter()
+                .map(|edge| (edge.parent.as_str(), edge.child.as_str()))
+                .collect::<Vec<_>>(),
             vec![
                 ("19999", "20000"),
                 ("20000", "19999"),
@@ -235,7 +308,7 @@ mod tests {
             let actual: HashSet<_> = graph
                 .cycle_edges()
                 .into_iter()
-                .map(|(parent, _)| parent)
+                .map(|edge| edge.parent.as_str())
                 .collect();
             assert_eq!(actual, expected, "adjacency mask {mask}");
         }

@@ -1,6 +1,7 @@
 //! The domain snapshot and the golden wire fixtures.
 
 use super::scratch_file;
+use crate::domain::program::graph::EdgeStatus;
 use crate::domain::program::policy::RoleDependency;
 use crate::storage::registry::*;
 
@@ -26,10 +27,12 @@ fn registry_snapshot_converts_string_rules_to_typed_policy() {
         .graph_policy()
         .forbidden_edges
         .contains(&RoleDependency::new(SceneRole::Primary, SceneRole::Debug)));
-    assert!(snapshot
-        .graph_policy()
-        .forbidden_edges
-        .contains(&RoleDependency::new(SceneRole::Raw, SceneRole::Module)));
+    assert_eq!(
+        snapshot
+            .graph_policy()
+            .classify(Some(SceneRole::Raw), Some(SceneRole::Module)),
+        EdgeStatus::Forbidden
+    );
 }
 
 #[test]
