@@ -669,7 +669,7 @@ pub(crate) fn rebuild_scene_cards(
                 scene_id: scene.id.clone(),
                 scene_role: registry_entry
                     .and_then(|entry| entry.role)
-                    .unwrap_or_default(),
+                    .unwrap_or(crate::domain::program::role::SceneRole::Raw),
                 is_active: inventory.current_id.as_deref() == Some(&scene.id),
                 accent_color: registry_entry.and_then(|entry| entry.accent_color.as_deref()),
                 shortcut: shortcut_for_slot(&hotkeys, *slot),

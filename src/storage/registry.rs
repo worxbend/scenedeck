@@ -534,10 +534,8 @@ impl RuleConfig {
         }
 
         for [from_key, to_key] in &self.forbidden_edges {
-            let from = SceneRole::from_rule_key(from_key);
-            let to = SceneRole::from_rule_key(to_key);
-            match (from, to) {
-                (Some(from), Some(to)) => {
+            match (from_key.parse::<SceneRole>(), to_key.parse::<SceneRole>()) {
+                (Ok(from), Ok(to)) => {
                     policy = policy.forbid(from, to);
                 }
                 _ => {
@@ -556,9 +554,9 @@ impl RuleConfig {
 
 fn parse_role_list(keys: &[String]) -> Vec<SceneRole> {
     keys.iter()
-        .filter_map(|key| match SceneRole::from_rule_key(key) {
-            Some(role) => Some(role),
-            None => {
+        .filter_map(|key| match key.parse::<SceneRole>() {
+            Ok(role) => Some(role),
+            Err(_) => {
                 tracing::warn!(key, "ignoring registry rule with unknown scene role");
                 None
             }
