@@ -44,7 +44,6 @@ const LAYER_RULES: &[LayerRule] = &[
             "crate::infra",
             "crate::obs",
             "crate::presentation",
-            "crate::services",
             "crate::storage",
             "crate::ui",
         ],
@@ -68,7 +67,6 @@ const LAYER_RULES: &[LayerRule] = &[
             "crate::infra",
             "crate::obs",
             "crate::presentation",
-            "crate::services",
             "crate::storage",
         ],
         may_use_gtk: false,
@@ -110,14 +108,6 @@ const LAYER_RULES: &[LayerRule] = &[
         may_use_gtk: false,
         remedy: "Translate the domain value; let the caller decide where the text goes",
     },
-    // Services are pure decisions over domain snapshots. One that reads
-    // storage, calls OBS or touches the UI becomes a second orchestrator.
-    LayerRule {
-        layer: "crate::services",
-        may_import: &["crate::domain", "crate::infra"],
-        may_use_gtk: false,
-        remedy: "Have the caller fetch the data and pass the snapshot in",
-    },
     // Storage owns the serde shapes and the file layout and converts to
     // domain snapshots at the boundary. An import back up would make the
     // file format depend on runtime orchestration.
@@ -137,7 +127,6 @@ const LAYER_RULES: &[LayerRule] = &[
             "crate::domain",
             "crate::infra",
             "crate::presentation",
-            "crate::services",
             "crate::storage",
         ],
         may_use_gtk: true,

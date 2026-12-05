@@ -17,7 +17,6 @@ pub(crate) mod domain;
 pub(crate) mod infra;
 pub(crate) mod obs;
 pub(crate) mod presentation;
-pub(crate) mod services;
 pub(crate) mod storage;
 pub(crate) mod ui;
 

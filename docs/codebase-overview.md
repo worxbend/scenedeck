@@ -212,7 +212,11 @@ Application data types that do not depend on GTK or OBS crate types.
   snapshot, and the meter-evidence rules: `SIGNAL_FLOOR_DB`,
   `InputLevels::has_signal`, and `InputLevelSnapshot::trusted`, whose
   `MeterEvidence` names which peaks preflight (post-fader only) and health
-  (post- and pre-fader) require to be readable. `audio/mixer.rs`: Mixer
+  (post- and pre-fader) require to be readable. `audio/meter/ballistics.rs`:
+  volume meter ballistics — peak fall-off, peak hold, and the
+  decibel-to-position mapping the meter is drawn against. `audio/fader.rs`:
+  fader debouncing — which drag values are worth a volume command, and which
+  OBS gain echoes are our own sends. `audio/mixer.rs`: Mixer
   modes, the persisted `MixerPreference` (mode, scene selection, grouping),
   the session-only `MixerSession` (search text, fader locks), and `MixerAudioRequest`, the fenced per-scene audio read that
   `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
@@ -341,7 +345,9 @@ Application data types that do not depend on GTK or OBS crate types.
   which roles may nest which and classifies each graph edge against it,
   `program/deck.rs` the deck slots (`SceneDeckView::visible_slots` gives the
   Live scene cards, `scene_for_slot` the scene a shortcut switches to), and
-  `program/hotkey.rs` Live scene-shortcut preferences and slot numbering. `program/studio.rs` holds `StudioState`
+  `program/hotkey.rs` Live scene-shortcut preferences and slot numbering,
+  with `program/hotkey/resolver.rs` the scene-shortcut resolution, including
+  the leader-key state machine. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, Preview, transitions) and the range-checked
   `TransitionDuration`; `program/command.rs` holds `ProgramCommand`, the
   scene activation, Studio Mode and transition controls.
@@ -459,7 +465,7 @@ fails the tests if one does.
 `src/presentation/`
 
 Localized labels for domain values. Depends on `src/domain/` and
-`infra::i18n` only; the domain, services, storage and the OBS adapter must not
+`infra::i18n` only; the domain, storage and the OBS adapter must not
 import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 `value.label()`.
 
@@ -483,18 +489,6 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
   activity log and session reports.
 - `tests.rs`: label completeness: every variant of each labelled enum gets a
   resolved, non-empty English label distinct from its siblings.
-
-`src/services/`
-
-Stateful decision helpers over domain values. A rule of one bounded context
-lives in that context under `src/domain/` instead.
-
-- `hotkey_service.rs`: scene-shortcut resolution, including the leader-key
-  state machine.
-- `meter_service.rs`: volume meter ballistics — peak fall-off, peak hold, and
-  the decibel-to-position mapping the meter is drawn against.
-- `audio_debounce.rs`: fader debouncing — which drag values are worth a
-  volume command, and which OBS gain echoes are our own sends.
 
 `src/storage/`
 

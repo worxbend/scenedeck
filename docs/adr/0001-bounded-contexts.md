@@ -154,12 +154,11 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 | `app_info` | `app_info` only | `LAYER_RULES` |
 | `infra` | `infra` only | `LAYER_RULES` |
 | `domain` | `domain`, `infra::{error, clock}` | `LAYER_RULES`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic`; `the_domain_kernel_depends_on_no_other_domain_module` keeps the kernel a leaf |
-| `services` | `domain`, `infra` | `LAYER_RULES` |
 | `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
 | `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
 | `obs` | `domain`, `infra` | `LAYER_RULES` |
-| `controller` | `domain`, `services`, `storage`, `obs`, `infra`, `presentation` | `LAYER_RULES` |
-| `state` | `domain`, `services`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | only the `controller` row of `LAYER_RULES`: it refuses `ui`, `app` and GTK, but allows `obs` and `storage` from any file |
+| `controller` | `domain`, `storage`, `obs`, `infra`, `presentation` | `LAYER_RULES` |
+| `state` | `domain`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | only the `controller` row of `LAYER_RULES`: it refuses `ui`, `app` and GTK, but allows `obs` and `storage` from any file |
 | `ui` | everything except `obs`, `obws` and `app`; `controller::AppController` only from the window and `ui/navigation.rs` | `LAYER_RULES`, `pages_reach_the_controller_only_through_navigation` |
 | `app` | everything | `LAYER_RULES` (composition root) |
 

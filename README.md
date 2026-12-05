@@ -124,8 +124,8 @@ are:
 The core development rule is to keep protocol access, orchestration, domain
 rules, storage, and GTK widgets in their existing boundaries. OBS calls belong
 in `src/obs/`, async command routing belongs in `src/controller/`, pure app
-concepts belong in `src/domain/` and `src/services/`, persisted files belong in
-`src/storage/`, and widgets belong in `src/ui/`.
+concepts belong in `src/domain/`, persisted files belong in `src/storage/`,
+and widgets belong in `src/ui/`.
 
 ## Validation
 

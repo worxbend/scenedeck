@@ -5,13 +5,15 @@
 //! into a keyboard binding: a digit key, optionally qualified by modifiers or
 //! preceded by a vim-style leader key.
 //!
-//! Everything here is GTK-free. `services::hotkey_service` owns the leader
-//! state machine, and `ui::hotkeys` translates GDK key events into
+//! Everything here is GTK-free. [`resolver`] owns the leader state machine,
+//! and `ui::hotkeys` translates GDK key events into
 //! [`KeyStroke`](crate::domain::kernel::keystroke::KeyStroke).
 
 use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
 use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
+
+pub(crate) mod resolver;
 
 /// Number of scene cards reachable by a digit key: `1`–`9` then `0`.
 pub const MAX_SLOTS: usize = 10;
@@ -94,7 +96,7 @@ impl SceneHotkeyStyle {
     }
 
     /// Modifiers that must be held with the digit, or `None` for [`Self::Leader`],
-    /// which is driven by [`crate::services::hotkey_service`] instead.
+    /// which is driven by [`resolver`] instead.
     pub const fn modifiers(self) -> Option<Modifiers> {
         match self {
             Self::Plain => Some(Modifiers::NONE),

@@ -233,13 +233,12 @@ the file moves down.
 ## Development Workflow
 
 1. Identify the boundary you are changing: UI, controller, OBS adapter, domain,
-   service, or storage.
+   or storage.
 2. Keep OBS protocol calls in `src/obs/`.
 3. Keep command routing and async session lifecycle in `src/controller/`.
-4. Keep pure rules and derived behavior in `src/domain/` or `src/services/`.
+4. Keep pure rules and derived behavior in `src/domain/`.
 5. Keep GTK widget construction in `src/ui/`.
-6. Add tests for pure domain, service, config, and storage behavior when
-   possible.
+6. Add tests for pure domain, config, and storage behavior when possible.
 7. Validate with the commands above.
 
 A production function spans at most 80 lines, from its signature to its

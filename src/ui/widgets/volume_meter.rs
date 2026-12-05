@@ -22,10 +22,12 @@ use gtk4::gdk::RGBA;
 use gtk4::prelude::*;
 use gtk4::DrawingArea;
 
+use crate::domain::audio::meter::ballistics::{
+    meter_fraction, InputMeterState, MeterChannelDisplay,
+};
 use crate::domain::audio::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
 use crate::infra::{i18n::LANGUAGE_LOADER, perf};
 use crate::presentation::audio::channel_label;
-use crate::services::meter_service::{meter_fraction, InputMeterState, MeterChannelDisplay};
 use crate::ui::navigation::NavigationContext;
 
 /// Height of the meter, matching the fader it stands next to.

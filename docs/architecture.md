@@ -1,7 +1,7 @@
 # Architecture Overview
 
 SceneDeck separates GTK UI code, command orchestration, OBS WebSocket access,
-domain models, services, and local storage.
+domain models, and local storage.
 
 [ADR 0001](adr/0001-bounded-contexts.md) records the bounded contexts these
 layers are being reorganized around, and the dependency rules between them.
@@ -92,7 +92,7 @@ Live scene shortcuts join this same path rather than bypassing it. A
 window-level `EventControllerKey` runs in the capture phase, so bare digits and
 the leader key are seen before a focused widget consumes them. It translates the
 GDK key event into a `domain::kernel::keystroke::KeyStroke`, asks
-`services::hotkey_service::SceneHotkeyResolver` what the stroke means, and
+`domain::program::hotkey::resolver::SceneHotkeyResolver` what the stroke means, and
 dispatches the resulting `AppCommand::SwitchPrimaryScene`. The resolver holds
 the leader-armed state and takes the current `Instant` as an argument, which
 keeps every timing rule testable without GTK or a real clock. Configuration is
@@ -106,7 +106,7 @@ therefore *tries* to send `AppEvent::InputLevelsUpdated` and drops it when the
 channel is full rather than blocking every other OBS event behind it; the window
 stores the reading in `AppState` and rebuilds nothing. Each meter widget then
 pulls its own input's row on the frames it draws, advancing the fall-off from
-`services::meter_service` with the frame clock's own timestamp. A snapshot
+`domain::audio::meter::ballistics` with the frame clock's own timestamp. A snapshot
 sequence number tells a widget whether it has already consumed what it is
 looking at, which is what lets an input that stopped reporting decay to silence
 instead of freezing.
@@ -213,8 +213,8 @@ name before it matches them, so a relative path meets the same rules.
 `rules/layers.rs` holds the dependency directions in one table,
 `LAYER_RULES`: one row per top-level module lists the layers it may import
 and whether it may use GTK, and every other layer is refused. The domain is
-innermost and names only `infra::error` and `infra::clock`; services, storage
-and the OBS adapter see only the domain and `infra` (storage also reads
+innermost and names only `infra::error` and `infra::clock`; storage and the
+OBS adapter see only the domain and `infra` (storage also reads
 `app_info`); `infra` is a leaf that imports no application module (so
 `i18n::init` takes a locale tag, not a domain `Language`).
 `src/presentation/` sees only the domain, `infra::i18n` and `infra::error`, and
@@ -340,12 +340,15 @@ there until it is listed. Each label must then resolve in `en`, be non-empty
 and differ from the enum's other labels, and each domain display order
 (`ALL`, `DISPLAY_ORDER`, `SUMMARY_ORDER`) must name every variant.
 
-`src/services/` contains pure, stateful decision helpers over domain values:
-scene-hotkey resolution, volume-meter ballistics and fader debouncing.
-Services consume domain-facing snapshots and policies instead of storage
-adapter structs. A rule of one bounded context lives in that context instead:
-the Doctor rules in `domain::diagnostics::doctor`, and edge classification on
-`GraphDependencyPolicy::classify`.
+A stateful decision rule lives in the bounded context that owns it:
+scene-hotkey resolution in `domain::program::hotkey::resolver`, volume-meter
+ballistics in `domain::audio::meter::ballistics`, fader debouncing in
+`domain::audio::fader`, the Doctor rules in `domain::diagnostics::doctor`, and
+edge classification on `GraphDependencyPolicy::classify`. These rules take
+domain values and the current time as arguments, never storage adapter
+structs or a clock; the GTK timer that waits out `VOLUME_SLIDER_DEBOUNCE`
+before it asks the fader debouncer for a due value stays in
+`ui::widgets::audio_card`.
 
 `src/storage/` owns local persistence: config JSON, collection-specific show
 workspaces, legacy registry JSON,

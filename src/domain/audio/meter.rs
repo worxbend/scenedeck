@@ -4,9 +4,11 @@
 //! decibel form of those readings, the zone thresholds the meter is read
 //! against, and the rules that decide when a reading is evidence of signal or
 //! silence; the OBS adapter converts the wire multipliers. The decay, hold, and
-//! drawing rules live in `services::meter_service`.
+//! drawing rules live in [`ballistics`].
 
 use crate::domain::kernel::identity::InputName;
+
+pub(crate) mod ballistics;
 
 /// Quietest level the meter shows. Anything below reads as empty.
 pub const METER_FLOOR_DB: f64 = -60.0;

@@ -11,11 +11,11 @@ use glib::{source::SourceId, timeout_add_local_once};
 use gtk4::{Align, Box as GtkBox, Label, Orientation, Scale, ToggleButton};
 
 use crate::controller::command::AppCommand;
+use crate::domain::audio::fader::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::domain::audio::gain::{Decibels, LinearGain, VolumeDb, FADER_RANGE};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::kernel::scope::ScopeBinding;
 use crate::domain::{audio::input::AudioInput, kernel::identity::InputName};
-use crate::services::audio_debounce::{VolumeChangeDebouncer, VOLUME_SLIDER_DEBOUNCE};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::audio::{audio_scope_css_class, fader_level_text};
 use crate::ui::widgets::{icon_picker, volume_meter};
