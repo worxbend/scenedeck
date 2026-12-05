@@ -164,7 +164,7 @@ fn apply_outcome(
         HotkeyOutcome::LeaderArmed => {
             let notice = fl!(LANGUAGE_LOADER, "hotkey-hint-leader-armed");
             set_hotkey_hint(live, Some(&notice));
-            expire_notice(live, hotkeys.leader_timeout());
+            expire_notice(live, hotkeys.leader_timeout().duration());
         }
         HotkeyOutcome::LeaderCancelled => {
             set_hotkey_hint(live, None);
@@ -306,7 +306,7 @@ fn digit_for_keycode(window: &adw::ApplicationWindow, keycode: u32) -> Option<u8
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::program::hotkey::{MAX_LEADER_TIMEOUT_MS, MIN_LEADER_TIMEOUT_MS};
+    use crate::domain::program::hotkey::LeaderTimeout;
 
     #[test]
     fn identical_rearmed_notices_reject_old_expiry_tokens() {
@@ -322,15 +322,18 @@ mod tests {
     #[test]
     fn adapter_timeout_uses_the_resolvers_effective_window() {
         for (raw, expected) in [
-            (0, MIN_LEADER_TIMEOUT_MS),
+            (0, LeaderTimeout::MIN.as_millis()),
             (1_500, 1_500),
-            (u64::MAX, MAX_LEADER_TIMEOUT_MS),
+            (u64::MAX, LeaderTimeout::MAX.as_millis()),
         ] {
             let hotkeys = SceneHotkeyConfig {
                 leader_timeout_ms: raw,
                 ..Default::default()
             };
-            assert_eq!(hotkeys.leader_timeout(), Duration::from_millis(expected));
+            assert_eq!(
+                hotkeys.leader_timeout().duration(),
+                Duration::from_millis(expected)
+            );
         }
     }
 

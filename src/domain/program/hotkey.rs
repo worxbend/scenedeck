@@ -13,6 +13,7 @@
 use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
 use crate::domain::kernel::string_enum::string_enum_serde;
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 pub(crate) mod resolver;
 
@@ -173,12 +174,41 @@ string_enum_serde!(LeaderKey);
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 
-/// Smallest leader window a user can configure, in milliseconds.
-pub(crate) const MIN_LEADER_TIMEOUT_MS: u64 = 250;
-/// Largest leader window a user can configure, in milliseconds.
-pub(crate) const MAX_LEADER_TIMEOUT_MS: u64 = 5_000;
-/// Leader window applied when none is configured.
-pub(crate) const DEFAULT_LEADER_TIMEOUT_MS: u64 = 1_500;
+/// How long an armed leader waits for its digit.
+///
+/// Always inside the range the Settings page offers. Hand-edited config files
+/// can hold anything; clamping on construction keeps a `0` from making the
+/// leader impossible to use.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub(crate) struct LeaderTimeout {
+    millis: u64,
+}
+
+impl LeaderTimeout {
+    /// Shortest window a user can configure.
+    pub(crate) const MIN: Self = Self { millis: 250 };
+    /// Longest window a user can configure.
+    pub(crate) const MAX: Self = Self { millis: 5_000 };
+    /// Window applied when none is configured.
+    pub(crate) const DEFAULT: Self = Self { millis: 1_500 };
+
+    /// The window for `millis`, clamped to [`Self::MIN`]..=[`Self::MAX`].
+    pub(crate) fn from_millis_clamped(millis: u64) -> Self {
+        Self {
+            millis: millis.clamp(Self::MIN.millis, Self::MAX.millis),
+        }
+    }
+
+    /// Length in milliseconds, the unit the config file stores.
+    pub(crate) const fn as_millis(self) -> u64 {
+        self.millis
+    }
+
+    /// Length as a [`Duration`].
+    pub(crate) const fn duration(self) -> Duration {
+        Duration::from_millis(self.millis)
+    }
+}
 
 /// User preferences for Live-page scene shortcuts.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
@@ -192,7 +222,8 @@ pub(crate) struct SceneHotkeyConfig {
     /// Leader key used when `style` is [`SceneHotkeyStyle::Leader`].
     #[serde(default)]
     pub(crate) leader: LeaderKey,
-    /// How long an armed leader waits for its digit, in milliseconds.
+    /// How long an armed leader waits for its digit, in milliseconds, as
+    /// stored. Read it through [`Self::leader_timeout`], which clamps.
     #[serde(default = "default_leader_timeout_ms")]
     pub(crate) leader_timeout_ms: u64,
 }
@@ -202,7 +233,7 @@ const fn default_enabled() -> bool {
 }
 
 const fn default_leader_timeout_ms() -> u64 {
-    DEFAULT_LEADER_TIMEOUT_MS
+    LeaderTimeout::DEFAULT.as_millis()
 }
 
 impl Default for SceneHotkeyConfig {
@@ -218,18 +249,8 @@ impl Default for SceneHotkeyConfig {
 
 impl SceneHotkeyConfig {
     /// Leader window, clamped to the range the Settings page offers.
-    ///
-    /// Hand-edited config files can hold anything; clamping here keeps a `0`
-    /// from making the leader impossible to use.
-    pub(crate) const fn leader_timeout(self) -> std::time::Duration {
-        let millis = if self.leader_timeout_ms < MIN_LEADER_TIMEOUT_MS {
-            MIN_LEADER_TIMEOUT_MS
-        } else if self.leader_timeout_ms > MAX_LEADER_TIMEOUT_MS {
-            MAX_LEADER_TIMEOUT_MS
-        } else {
-            self.leader_timeout_ms
-        };
-        std::time::Duration::from_millis(millis)
+    pub(crate) fn leader_timeout(self) -> LeaderTimeout {
+        LeaderTimeout::from_millis_clamped(self.leader_timeout_ms)
     }
 }
 
@@ -296,6 +317,23 @@ mod tests {
     }
 
     #[test]
+    fn leader_timeout_clamps_into_the_settings_range() {
+        let millis = |raw| LeaderTimeout::from_millis_clamped(raw).as_millis();
+
+        assert_eq!(millis(0), 250);
+        assert_eq!(millis(249), 250);
+        assert_eq!(millis(250), 250);
+        assert_eq!(millis(900), 900);
+        assert_eq!(millis(5_000), 5_000);
+        assert_eq!(millis(5_001), 5_000);
+        assert_eq!(millis(u64::MAX), 5_000);
+        assert_eq!(
+            LeaderTimeout::DEFAULT.duration(),
+            Duration::from_millis(1_500)
+        );
+    }
+
+    #[test]
     fn leader_timeout_clamps_hand_edited_values() {
         let timeout = |millis| {
             SceneHotkeyConfig {
@@ -303,11 +341,10 @@ mod tests {
                 ..SceneHotkeyConfig::default()
             }
             .leader_timeout()
-            .as_millis() as u64
         };
 
-        assert_eq!(timeout(0), MIN_LEADER_TIMEOUT_MS);
-        assert_eq!(timeout(900), 900);
-        assert_eq!(timeout(60_000), MAX_LEADER_TIMEOUT_MS);
+        assert_eq!(timeout(0), LeaderTimeout::MIN);
+        assert_eq!(timeout(900).as_millis(), 900);
+        assert_eq!(timeout(60_000), LeaderTimeout::MAX);
     }
 }

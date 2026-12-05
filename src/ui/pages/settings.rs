@@ -14,7 +14,7 @@ use crate::domain::appearance::{language::Language, motion::MotionLevel};
 use crate::domain::connection::{credential::CredentialStore, status::ObsStatus};
 use crate::domain::program::deck::DeckSlot;
 use crate::domain::program::hotkey::{
-    LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MIN_LEADER_TIMEOUT_MS,
+    LeaderKey, LeaderTimeout, SceneHotkeyConfig, SceneHotkeyStyle,
 };
 use crate::infra::i18n::{self, LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
@@ -528,8 +528,8 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
     leader_row.add_css_class("scenedeck-combo-row");
 
     let timeout_row = markup::plain_spin_row(
-        MIN_LEADER_TIMEOUT_MS as f64,
-        MAX_LEADER_TIMEOUT_MS as f64,
+        LeaderTimeout::MIN.as_millis() as f64,
+        LeaderTimeout::MAX.as_millis() as f64,
         50.0,
     );
     timeout_row.set_title(&fl!(LANGUAGE_LOADER, "settings-hotkeys-timeout-title"));

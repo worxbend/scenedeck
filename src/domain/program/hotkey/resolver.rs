@@ -49,8 +49,9 @@ impl SceneHotkeyResolver {
 
     /// Whether a leader is armed and has not yet timed out.
     fn is_armed(&self, config: &SceneHotkeyConfig, now: Instant) -> bool {
-        self.armed_at
-            .is_some_and(|armed_at| now.duration_since(armed_at) <= config.leader_timeout())
+        self.armed_at.is_some_and(|armed_at| {
+            now.duration_since(armed_at) <= config.leader_timeout().duration()
+        })
     }
 
     /// Drop any armed leader, e.g. when the Live page is left or OBS drops.

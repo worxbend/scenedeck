@@ -377,7 +377,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `program/deck.rs` the deck slots (`DeckSlot` is the position and its digit
   key, `SceneDeckView::visible_cards` gives the Live `DeckCard`s,
   `scene_for_slot` the scene a shortcut switches to), and
-  `program/hotkey.rs` Live scene-shortcut preferences,
+  `program/hotkey.rs` Live scene-shortcut preferences and the `LeaderTimeout`
+  that keeps the leader window in the Settings range,
   with `program/hotkey/resolver.rs` the scene-shortcut resolution, including
   the leader-key state machine. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, transitions), `StudioMode` (unknown, off, or on
