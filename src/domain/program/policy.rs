@@ -20,14 +20,14 @@ impl RoleDependency {
 }
 
 /// Graph validation policy used by Doctor and the Graph page.
+///
+/// Fields stay private so a forbidden pair can enter only through [`Self::new`]
+/// or [`Self::forbid`], which keep each pair once.
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct GraphDependencyPolicy {
-    /// Roles that Primary scenes may depend on without warning.
-    pub(crate) primary_can_depend_on: Vec<SceneRole>,
-    /// Roles that Module scenes may depend on without warning.
-    pub(crate) module_can_depend_on: Vec<SceneRole>,
-    /// Role pairs that are always invalid.
-    pub(crate) forbidden_edges: Vec<RoleDependency>,
+    primary_can_depend_on: Vec<SceneRole>,
+    module_can_depend_on: Vec<SceneRole>,
+    forbidden_edges: Vec<RoleDependency>,
 }
 
 impl Default for GraphDependencyPolicy {
@@ -43,29 +43,64 @@ impl GraphDependencyPolicy {
     /// should not depend on Debug or Raw scenes, Modules should not depend on
     /// Primary scenes, and Raw scenes should stay leaf nodes.
     fn scene_architecture_defaults() -> Self {
-        Self {
-            primary_can_depend_on: vec![
+        Self::new(
+            [
                 SceneRole::Primary,
                 SceneRole::Secondary,
                 SceneRole::Module,
                 SceneRole::Archive,
             ],
-            module_can_depend_on: vec![
+            [
                 SceneRole::Secondary,
                 SceneRole::Module,
                 SceneRole::Raw,
                 SceneRole::Debug,
                 SceneRole::Archive,
             ],
-            forbidden_edges: vec![
+            [
                 RoleDependency::new(SceneRole::Primary, SceneRole::Debug),
                 RoleDependency::new(SceneRole::Module, SceneRole::Primary),
             ],
-        }
+        )
     }
 
-    /// Set the Primary-scene allow-list.
-    pub(crate) fn primary_can_depend_on(
+    /// Allow-lists plus forbidden pairs. A repeated forbidden pair is stored once.
+    ///
+    /// An empty allow-list means that role has no allow-list constraint. This
+    /// does not apply the built-in architecture defaults; [`Self::default`] does.
+    pub(crate) fn new(
+        primary_can_depend_on: impl IntoIterator<Item = SceneRole>,
+        module_can_depend_on: impl IntoIterator<Item = SceneRole>,
+        forbidden_edges: impl IntoIterator<Item = RoleDependency>,
+    ) -> Self {
+        let mut policy = Self {
+            primary_can_depend_on: primary_can_depend_on.into_iter().collect(),
+            module_can_depend_on: module_can_depend_on.into_iter().collect(),
+            forbidden_edges: Vec::new(),
+        };
+        for edge in forbidden_edges {
+            policy.push_forbidden(edge);
+        }
+        policy
+    }
+
+    /// Roles that Primary scenes may depend on without warning.
+    pub(crate) fn primary_can_depend_on(&self) -> &[SceneRole] {
+        &self.primary_can_depend_on
+    }
+
+    /// Roles that Module scenes may depend on without warning.
+    pub(crate) fn module_can_depend_on(&self) -> &[SceneRole] {
+        &self.module_can_depend_on
+    }
+
+    /// Role pairs that are always invalid. Each pair appears once.
+    pub(crate) fn forbidden_edges(&self) -> &[RoleDependency] {
+        &self.forbidden_edges
+    }
+
+    /// Replace the Primary-scene allow-list.
+    pub(crate) fn with_primary_can_depend_on(
         mut self,
         roles: impl IntoIterator<Item = SceneRole>,
     ) -> Self {
@@ -73,8 +108,8 @@ impl GraphDependencyPolicy {
         self
     }
 
-    /// Set the Module-scene allow-list.
-    pub(crate) fn module_can_depend_on(
+    /// Replace the Module-scene allow-list.
+    pub(crate) fn with_module_can_depend_on(
         mut self,
         roles: impl IntoIterator<Item = SceneRole>,
     ) -> Self {
@@ -82,13 +117,16 @@ impl GraphDependencyPolicy {
         self
     }
 
-    /// Add one forbidden role pair to the policy.
+    /// Add one forbidden role pair. A pair already present is left as it is.
     pub(crate) fn forbid(mut self, from: SceneRole, to: SceneRole) -> Self {
-        let edge = RoleDependency::new(from, to);
+        self.push_forbidden(RoleDependency::new(from, to));
+        self
+    }
+
+    fn push_forbidden(&mut self, edge: RoleDependency) {
         if !self.forbidden_edges.contains(&edge) {
             self.forbidden_edges.push(edge);
         }
-        self
     }
 
     /// Classify the dependency edge `from → to`.
@@ -108,14 +146,14 @@ impl GraphDependencyPolicy {
             return EdgeStatus::Forbidden;
         }
         if self
-            .forbidden_edges
+            .forbidden_edges()
             .contains(&RoleDependency::new(from, to))
         {
             return EdgeStatus::Forbidden;
         }
         let allow_list = match from {
-            SceneRole::Primary => self.primary_can_depend_on.as_slice(),
-            SceneRole::Module => self.module_can_depend_on.as_slice(),
+            SceneRole::Primary => self.primary_can_depend_on(),
+            SceneRole::Module => self.module_can_depend_on(),
             _ => &[],
         };
         if allow_list.is_empty() || allow_list.contains(&to) {
@@ -132,8 +170,8 @@ mod tests {
 
     fn policy() -> GraphDependencyPolicy {
         GraphDependencyPolicy::default()
-            .primary_can_depend_on([SceneRole::Module, SceneRole::Secondary])
-            .module_can_depend_on([SceneRole::Module, SceneRole::Raw])
+            .with_primary_can_depend_on([SceneRole::Module, SceneRole::Secondary])
+            .with_module_can_depend_on([SceneRole::Module, SceneRole::Raw])
             .forbid(SceneRole::Primary, SceneRole::Debug)
             .forbid(SceneRole::Module, SceneRole::Primary)
     }
@@ -168,7 +206,7 @@ mod tests {
         let policy = GraphDependencyPolicy::default();
         assert!(
             policy
-                .forbidden_edges
+                .forbidden_edges()
                 .iter()
                 .all(|edge| edge.from != SceneRole::Raw),
             "a leaf is a role predicate, not one forbidden pair per target"
@@ -194,6 +232,32 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn new_stores_allow_lists_and_one_copy_of_a_forbidden_pair() {
+        let pair = RoleDependency::new(SceneRole::Primary, SceneRole::Raw);
+        let policy =
+            GraphDependencyPolicy::new([SceneRole::Module], std::iter::empty(), [pair, pair]);
+        assert_eq!(policy.primary_can_depend_on(), &[SceneRole::Module]);
+        assert!(policy.module_can_depend_on().is_empty());
+        assert_eq!(policy.forbidden_edges(), &[pair]);
+        assert_eq!(
+            policy.classify(Some(SceneRole::Primary), Some(SceneRole::Raw)),
+            EdgeStatus::Forbidden
+        );
+    }
+
+    #[test]
+    fn forbid_leaves_a_pair_that_is_already_present() {
+        let policy =
+            GraphDependencyPolicy::new(std::iter::empty(), std::iter::empty(), std::iter::empty())
+                .forbid(SceneRole::Module, SceneRole::Primary);
+        let again = policy.forbid(SceneRole::Module, SceneRole::Primary);
+        assert_eq!(
+            again.forbidden_edges(),
+            &[RoleDependency::new(SceneRole::Module, SceneRole::Primary)]
+        );
     }
 
     /// The pairs SceneDeck ships, written out so the allow-lists and the leaf

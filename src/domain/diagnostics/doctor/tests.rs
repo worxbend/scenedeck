@@ -265,11 +265,11 @@ fn custom_policy_controls_fallbacks_and_stable_severity_sort() {
         .into_iter()
         .map(|(name, role)| (name.into(), metadata(role)))
         .collect(),
-        GraphDependencyPolicy {
-            primary_can_depend_on: vec![SceneRole::Module],
-            module_can_depend_on: vec![],
-            forbidden_edges: vec![RoleDependency::new(SceneRole::Primary, SceneRole::Raw)],
-        },
+        GraphDependencyPolicy::new(
+            [SceneRole::Module],
+            std::iter::empty(),
+            [RoleDependency::new(SceneRole::Primary, SceneRole::Raw)],
+        ),
     );
     let mut graph = SceneGraph::default();
     for child in ["D", "R", "M", "Unknown"] {

@@ -18,6 +18,15 @@ pub(crate) enum EdgeStatus {
 impl EdgeStatus {
     /// Display order for graph summary chips.
     pub(crate) const SUMMARY_ORDER: [Self; 3] = [Self::Ok, Self::Warning, Self::Forbidden];
+
+    /// Index of this status in [`Self::SUMMARY_ORDER`].
+    pub(crate) const fn summary_index(self) -> usize {
+        match self {
+            Self::Ok => 0,
+            Self::Warning => 1,
+            Self::Forbidden => 2,
+        }
+    }
 }
 
 /// One edge that lies on a cycle. `parent` nests `child`.
@@ -44,21 +53,12 @@ pub(crate) struct EdgeTally {
 impl EdgeTally {
     /// Count one more edge of `status`.
     pub(crate) fn record(&mut self, status: EdgeStatus) {
-        self.counts[status_index(status)] += 1;
+        self.counts[status.summary_index()] += 1;
     }
 
     /// How many edges of `status` were recorded.
     pub(crate) const fn count(self, status: EdgeStatus) -> usize {
-        self.counts[status_index(status)]
-    }
-}
-
-/// Index of `status` in [`EdgeStatus::SUMMARY_ORDER`].
-const fn status_index(status: EdgeStatus) -> usize {
-    match status {
-        EdgeStatus::Ok => 0,
-        EdgeStatus::Warning => 1,
-        EdgeStatus::Forbidden => 2,
+        self.counts[status.summary_index()]
     }
 }
 
@@ -239,7 +239,7 @@ mod tests {
         tally.record(EdgeStatus::Forbidden);
         let expected = [0, 2, 1];
         for (index, status) in EdgeStatus::SUMMARY_ORDER.into_iter().enumerate() {
-            assert_eq!(status_index(status), index);
+            assert_eq!(status.summary_index(), index);
             assert_eq!(tally.count(status), expected[index]);
         }
     }

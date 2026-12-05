@@ -20,12 +20,12 @@ fn registry_snapshot_converts_string_rules_to_typed_policy() {
     let snapshot = registry.snapshot();
 
     assert_eq!(
-        snapshot.graph_policy().primary_can_depend_on,
-        vec![SceneRole::Module]
+        snapshot.graph_policy().primary_can_depend_on(),
+        &[SceneRole::Module]
     );
     assert!(snapshot
         .graph_policy()
-        .forbidden_edges
+        .forbidden_edges()
         .contains(&RoleDependency::new(SceneRole::Primary, SceneRole::Debug)));
     assert_eq!(
         snapshot

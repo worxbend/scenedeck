@@ -542,12 +542,12 @@ impl RuleConfig {
 
         let primary_can_depend_on = parse_role_list(&self.primary_can_depend_on);
         if !primary_can_depend_on.is_empty() {
-            policy = policy.primary_can_depend_on(primary_can_depend_on);
+            policy = policy.with_primary_can_depend_on(primary_can_depend_on);
         }
 
         let module_can_depend_on = parse_role_list(&self.module_can_depend_on);
         if !module_can_depend_on.is_empty() {
-            policy = policy.module_can_depend_on(module_can_depend_on);
+            policy = policy.with_module_can_depend_on(module_can_depend_on);
         }
 
         for [from_key, to_key] in &self.forbidden_edges {
