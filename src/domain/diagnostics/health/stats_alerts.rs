@@ -1,7 +1,9 @@
 //! Rendering, encoding, network and disk conditions sampled from OBS statistics.
-use super::{sustained::Sustained, Alert, AlertKind, StatsAlert};
+use super::{sustained::Sustained, Activity, Alert, AlertKind, StatsAlert};
 use crate::domain::{
-    diagnostics::observation::{ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE},
+    diagnostics::observation::{
+        Counter, ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE,
+    },
     kernel::observation::fresh_within,
     outputs::output::OutputKind,
 };
@@ -14,15 +16,8 @@ const SKIPPED_RATIO: f64 = 0.01;
 fn fresh(at: Instant, now: Instant) -> bool {
     fresh_within(at, now, STATS_SAMPLE_MAX_AGE)
 }
-fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
-    let (missed, total) = (
-        current.0.checked_sub(previous.0)?,
-        current.1.checked_sub(previous.1)?,
-    );
-    if current.0 > current.1 || previous.0 > previous.1 || total == 0 || missed > total {
-        return None;
-    }
-    Some(f64::from(missed) / f64::from(total) >= SKIPPED_RATIO)
+fn skipped(current: Counter, previous: Counter) -> Option<bool> {
+    current.skipped_since(previous, SKIPPED_RATIO)
 }
 
 /// One OBS statistics sample and the output activity observed when it was read.
@@ -30,10 +25,10 @@ fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
 pub(crate) struct StatsObservation {
     pub(crate) stats: ObsStats,
     pub(crate) stream: Option<StreamHealth>,
-    /// Observed recording activity; only an active recording checks disk space.
-    pub(crate) recording: Option<bool>,
-    /// Observed encoding by any output; only a running encoder can overload.
-    pub(crate) encoding: Option<bool>,
+    /// Observed recording activity. Disk is checked only while this is active.
+    pub(crate) recording: Activity,
+    /// Observed encoding by any output. Only an active encoder can overload.
+    pub(crate) encoding: Activity,
     /// Receipt time of the sample.
     pub(crate) at: Instant,
 }
@@ -50,26 +45,26 @@ impl StatsObservation {
     fn render(&self, previous: Option<Self>) -> Option<bool> {
         let previous = previous?.stats;
         skipped(
-            (
+            Counter::new(
                 self.stats.render_skipped_frames,
                 self.stats.render_total_frames,
             ),
-            (previous.render_skipped_frames, previous.render_total_frames),
+            Counter::new(previous.render_skipped_frames, previous.render_total_frames),
         )
     }
     fn encoder(&self, previous: Option<Self>) -> Option<bool> {
-        if self.encoding == Some(false) {
+        if self.encoding.is_idle() {
             return Some(false);
         }
         let previous = previous
-            .filter(|previous| self.encoding == Some(true) && previous.encoding == Some(true))?
+            .filter(|previous| self.encoding.is_active() && previous.encoding.is_active())?
             .stats;
         skipped(
-            (
+            Counter::new(
                 self.stats.output_skipped_frames,
                 self.stats.output_total_frames,
             ),
-            (previous.output_skipped_frames, previous.output_total_frames),
+            Counter::new(previous.output_skipped_frames, previous.output_total_frames),
         )
     }
     fn network(&self, previous: Option<Self>) -> Option<bool> {
@@ -79,17 +74,17 @@ impl StatsObservation {
         }
         let previous = previous?.stream.filter(|previous| previous.active)?;
         skipped(
-            (stream.skipped_frames, stream.total_frames),
-            (previous.skipped_frames, previous.total_frames),
+            Counter::new(stream.skipped_frames, stream.total_frames),
+            Counter::new(previous.skipped_frames, previous.total_frames),
         )
     }
     fn low_disk(&self) -> Option<bool> {
-        if self.recording == Some(false) {
+        if self.recording.is_idle() {
             return Some(false);
         }
         self.stats
-            .disk_space_mb
-            .filter(|_| self.recording == Some(true))
+            .free_disk_mib
+            .filter(|_| self.recording.is_active())
             .filter(|space| space.is_finite() && *space >= 0.0)
             .map(|space| space < LOW_DISK_FLOOR_MIB as f64)
     }
@@ -124,7 +119,7 @@ impl StatsAlerts {
     /// An output started or stopped, so counters read before it are no baseline.
     pub(super) fn invalidate_baseline(&mut self, kind: OutputKind) {
         if let Some(previous) = &mut self.previous {
-            previous.encoding = None;
+            previous.encoding = Activity::Unknown;
             if kind == OutputKind::Stream {
                 previous.stream = None;
             }

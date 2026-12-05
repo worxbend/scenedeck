@@ -63,7 +63,7 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
         controller::{command::AppCommand, event::AppEvent},
         domain::{
             connection::server_info::ConnectionInfo,
-            diagnostics::health::{AlertKind, OutputAlert},
+            diagnostics::health::{Activity, AlertKind, OutputAlert},
         },
     };
     let info = || ConnectionInfo {
@@ -171,11 +171,14 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
     );
     assert_eq!(
         state.health.output_activity(OutputKind::Record),
-        Some(true),
+        Activity::Active,
         "fallback cannot declare the output inactive for health checks"
     );
     state.health.output_unobserved(OutputKind::Record);
-    assert_eq!(state.health.output_activity(OutputKind::Record), None);
+    assert_eq!(
+        state.health.output_activity(OutputKind::Record),
+        Activity::Unknown
+    );
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(
             OutputKind::Record,

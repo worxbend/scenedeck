@@ -19,11 +19,43 @@ pub(crate) const STATS_SAMPLE_MAX_AGE: Duration = STATS_POLL_INTERVAL.saturating
 /// A new preflight plan starts with the same minimum.
 pub(crate) const LOW_DISK_FLOOR_MIB: u64 = 1024;
 
+/// Frames skipped (`current`) and frames handled (`total`) since a counter
+/// started. `current` is the skipped count, not which sample this is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Counter {
+    pub(crate) current: u32,
+    pub(crate) total: u32,
+}
+
+impl Counter {
+    pub(crate) const fn new(current: u32, total: u32) -> Self {
+        Self { current, total }
+    }
+
+    /// Whether the skipped share since `previous` is at least `ratio`.
+    ///
+    /// `None` when a counter moved backwards, skipped frames outran the
+    /// frames handled, or the interval handled no frames. Those readings
+    /// are not a healthy interval.
+    pub(crate) fn skipped_since(self, previous: Self, ratio: f64) -> Option<bool> {
+        let missed = self.current.checked_sub(previous.current)?;
+        let handled = self.total.checked_sub(previous.total)?;
+        if self.current > self.total
+            || previous.current > previous.total
+            || handled == 0
+            || missed > handled
+        {
+            return None;
+        }
+        Some(f64::from(missed) / f64::from(handled) >= ratio)
+    }
+}
+
 /// Snapshot of OBS-reported performance counters, refreshed on a timer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ObsStats {
     /// Free space on the OBS recording volume, in MiB; unknown is not zero.
-    pub(crate) disk_space_mb: Option<f64>,
+    pub(crate) free_disk_mib: Option<f64>,
     /// OBS process CPU usage in percent, as reported by OBS itself.
     pub(crate) cpu_usage_percent: f64,
     /// Memory currently used by OBS, in megabytes.

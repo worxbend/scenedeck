@@ -11,6 +11,7 @@ use crate::controller::state::{
 use crate::controller::test_support::events::{graph_ready, recv_event};
 use crate::controller::test_support::loopback::{consume_echo_pair, echo_pair, pump, switch_b};
 use crate::controller::test_support::state::app_state;
+use crate::domain::diagnostics::health::Activity;
 use crate::domain::outputs::output::OutputKind;
 use crate::infra::clock::Now;
 use crate::obs::testing::stateful::{Event, Request, Scene, StatefulObs, When};
@@ -313,7 +314,10 @@ async fn output_status_snapshot_cannot_undo_a_newer_transport_echo() {
         }
     }
     assert!(state.stream_status.active);
-    assert_eq!(state.health.output_activity(OutputKind::Stream), Some(true));
+    assert_eq!(
+        state.health.output_activity(OutputKind::Stream),
+        Activity::Active
+    );
     assert!(state.health.alerts(std::time::Instant::now()).is_empty());
     mock.client.retire();
     task.await.unwrap();

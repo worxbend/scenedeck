@@ -97,7 +97,7 @@ fn stats_sample(configured_fps: Option<f64>) -> crate::domain::diagnostics::obse
     crate::domain::diagnostics::observation::ObsStats {
         configured_fps,
         active_fps: 120.0,
-        disk_space_mb: None,
+        free_disk_mib: None,
         cpu_usage_percent: 1.0,
         memory_usage_mb: 100.0,
         average_frame_render_time_ms: 1.0,

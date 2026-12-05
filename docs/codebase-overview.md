@@ -297,10 +297,13 @@ Application data types that do not depend on GTK or OBS crate types.
   `diagnostics/observation.rs` holds `ObsStats` and `StreamHealth`, the OBS
   performance statistics and stream health the session poll reads, the poll's
   cadence `STATS_POLL_INTERVAL`, `STATS_SAMPLE_MAX_AGE` (five polls, the
-  oldest sample health and preflight trust) and `LOW_DISK_FLOOR_MIB`;
+  oldest sample health and preflight trust) and `LOW_DISK_FLOOR_MIB`.
+  Free recording space on `ObsStats` is `free_disk_mib`. A `Counter` is the
+  skipped-frame count (`current`) beside the frames handled (`total`).
   `diagnostics/stats_severity.rs` judges one reading as a `HealthSeverity`
   against the Stats page thresholds;
-  `diagnostics/health.rs` turns recent OBS observations into sustained alerts: `health/alert.rs` is the
+  `diagnostics/health.rs` turns recent OBS observations into sustained alerts.
+  Output activity is `Activity`: unknown, idle, or active. `health/alert.rs` is the
   alert and the `StatsAlert`, `OutputAlert` and `AudioAlert` families under `AlertKind`,
   `health/sustained.rs` is one
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the

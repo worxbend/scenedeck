@@ -1,5 +1,5 @@
 //! Connection and output incidents retain evidence until recovery or acknowledgement.
-use super::{Alert, AlertKind, AlertPhase, OutputAlert};
+use super::{Activity, Alert, AlertKind, AlertPhase, OutputAlert};
 use crate::domain::{
     kernel::observation::fresh_within,
     outputs::{
@@ -17,20 +17,15 @@ const STOP_INTENT_LIMIT: Duration = Duration::from_secs(30);
 #[derive(Debug, Clone, Default)]
 pub(super) struct OutputWatch {
     seen_active: bool,
-    observed_active: Option<bool>,
+    activity: Activity,
     expected_stop: Option<Instant>,
 }
 impl OutputWatch {
     fn observe(&mut self, status: &OutputStatus, at: Instant) -> bool {
-        use OutputRunState::*;
-        self.observed_active = match status.state {
-            Inactive if !status.active => Some(false),
-            Active | Paused | Stopping | Reconnecting if status.active => Some(true),
-            _ => None,
-        };
-        if self.observed_active == Some(true) {
+        self.activity = Activity::of(status);
+        if self.activity.is_active() {
             self.seen_active = true;
-        } else if self.observed_active == Some(false) {
+        } else if self.activity.is_idle() {
             let expected = self
                 .expected_stop
                 .is_some_and(|intent| fresh_within(intent, at, STOP_INTENT_LIMIT));
@@ -99,15 +94,15 @@ impl OutputAlerts {
             self.unobserved(kind);
         }
     }
-    pub(super) fn activity(&self, kind: OutputKind) -> Option<bool> {
-        self.watches.get(kind).observed_active
+    pub(super) fn activity(&self, kind: OutputKind) -> Activity {
+        self.watches.get(kind).activity
     }
     /// Whether the output has been seen running since it last stopped.
     pub(super) fn seen_active(&self, kind: OutputKind) -> bool {
         self.watches.get(kind).seen_active
     }
     pub(super) fn unobserved(&mut self, kind: OutputKind) {
-        self.watches.get_mut(kind).observed_active = None;
+        self.watches.get_mut(kind).activity = Activity::Unknown;
     }
     pub(super) fn observe(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         if !self.was_connected {
@@ -115,7 +110,7 @@ impl OutputAlerts {
         }
         let watch = self.watches.get_mut(kind);
         let unexpected = watch.observe(status, at);
-        if watch.observed_active == Some(true) {
+        if watch.activity.is_active() {
             self.events.remove(&stopped(kind));
         }
         if unexpected {

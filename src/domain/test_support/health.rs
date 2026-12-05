@@ -3,14 +3,14 @@
 use std::time::{Duration, Instant};
 
 use crate::domain::diagnostics::health::{
-    stats_alerts::StatsObservation, HealthMonitor, StatsAlert,
+    stats_alerts::StatsObservation, Activity, HealthMonitor, StatsAlert,
 };
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 
 /// Healthy statistics: nothing skipped, plenty of disk.
 pub(crate) fn stats() -> ObsStats {
     ObsStats {
-        disk_space_mb: Some(4096.0),
+        free_disk_mib: Some(4096.0),
         cpu_usage_percent: 10.0,
         memory_usage_mb: 128.0,
         configured_fps: Some(60.0),
@@ -46,8 +46,8 @@ pub(crate) fn feed(
         StatsObservation {
             stats,
             stream,
-            recording: Some(true),
-            encoding: Some(true),
+            recording: Activity::Active,
+            encoding: Activity::Active,
             at,
         },
         at,
@@ -71,7 +71,7 @@ pub(crate) fn raise(
             StatsAlert::NetworkDrops => stream.skipped_frames += 10,
             StatsAlert::RenderOverload => stats.render_skipped_frames += 10,
             StatsAlert::EncoderOverload => stats.output_skipped_frames += 10,
-            StatsAlert::LowDisk => stats.disk_space_mb = Some(512.0),
+            StatsAlert::LowDisk => stats.free_disk_mib = Some(512.0),
         }
         feed(
             monitor,

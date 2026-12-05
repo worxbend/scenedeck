@@ -148,7 +148,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             Now::fixture(0),
         );
         let sample = crate::domain::diagnostics::observation::ObsStats {
-            disk_space_mb: Some(1024.0),
+            free_disk_mib: Some(1024.0),
             cpu_usage_percent: 41.0,
             memory_usage_mb: 512.0,
             configured_fps: Some(60.0),

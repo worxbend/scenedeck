@@ -161,7 +161,7 @@ mod tests {
 
     fn stats() -> ObsStats {
         ObsStats {
-            disk_space_mb: None,
+            free_disk_mib: None,
             configured_fps: None,
             cpu_usage_percent: 12.5,
             memory_usage_mb: 512.0,

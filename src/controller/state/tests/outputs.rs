@@ -255,7 +255,7 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
         Now::fixture(21),
     );
     assert!(state.record_status.active);
-    assert_eq!(state.health.output_activity(OutputKind::Record), Some(true));
+    assert!(state.health.output_activity(OutputKind::Record).is_active());
     assert!(state.health.alerts(Instant::now()).is_empty());
     assert_eq!(state.last_recording_path.as_deref(), Some("first.mkv"));
     assert!(

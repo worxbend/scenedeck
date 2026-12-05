@@ -103,7 +103,7 @@ fn snapshot(state: &AppState, connected: bool, now: Instant) -> PreflightSnapsho
         disk: state
             .obs_stats
             .as_ref()
-            .and_then(|stats| stats.disk_space_mb)
+            .and_then(|stats| stats.free_disk_mib)
             .zip(state.obs_stats_observed_at)
             .map(|(free_mib, observed_at)| DiskSample {
                 free_mib,
@@ -405,7 +405,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 if let Some(space) = state
                     .obs_stats
                     .as_ref()
-                    .and_then(|stats| stats.disk_space_mb)
+                    .and_then(|stats| stats.free_disk_mib)
                 {
                     lines.push(fl!(
                         LANGUAGE_LOADER,

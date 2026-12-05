@@ -672,7 +672,7 @@ fn update_cards(cards: &StatsCards, state: &AppState) {
     ));
     cards.disk.set_text(&match sample
         .stats
-        .disk_space_mb
+        .free_disk_mib
         .filter(|value| value.is_finite() && *value >= 0.0)
     {
         Some(value) => fl!(

@@ -1,5 +1,8 @@
 use super::*;
-use crate::domain::diagnostics::health::HealthMonitor;
+use crate::domain::{
+    diagnostics::health::{Activity, HealthMonitor},
+    outputs::output::OutputRunState,
+};
 #[test]
 fn only_unrequested_connection_loss_latches_and_retry_does_not_hide_it() {
     let mut health = HealthMonitor::default();
@@ -147,5 +150,37 @@ fn session_retirement_cannot_invent_stops_or_carry_intent_into_a_new_session() {
     assert_eq!(
         health.alerts(now)[0].kind,
         AlertKind::Output(OutputAlert::RecordStopped)
+    );
+}
+
+#[test]
+fn output_activity_follows_an_agreeing_status_and_stays_unknown_otherwise() {
+    assert_eq!(Activity::of(&OutputStatus::inactive()), Activity::Idle);
+    assert_eq!(Activity::of(&OutputStatus::active()), Activity::Active);
+    for state in [
+        OutputRunState::Paused,
+        OutputRunState::Stopping,
+        OutputRunState::Reconnecting,
+    ] {
+        assert_eq!(
+            Activity::of(&OutputStatus::new(true, state)),
+            Activity::Active
+        );
+        assert_eq!(
+            Activity::of(&OutputStatus::new(false, state)),
+            Activity::Unknown
+        );
+    }
+    assert_eq!(
+        Activity::of(&OutputStatus::new(true, OutputRunState::Starting)),
+        Activity::Unknown
+    );
+    assert_eq!(
+        Activity::of(&OutputStatus::new(true, OutputRunState::Inactive)),
+        Activity::Unknown
+    );
+    assert_eq!(
+        Activity::of(&OutputStatus::new(false, OutputRunState::Unknown)),
+        Activity::Unknown
     );
 }

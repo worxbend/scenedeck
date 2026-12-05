@@ -148,7 +148,7 @@ pub(super) fn configured_fps(settings: &obws::responses::config::VideoSettings) 
 /// Convert `GetStats` into the app's normalized OBS performance snapshot.
 pub(super) fn map_stats(stats: Stats) -> ObsStats {
     ObsStats {
-        disk_space_mb: (stats.available_disk_space.is_finite()
+        free_disk_mib: (stats.available_disk_space.is_finite()
             && stats.available_disk_space >= 0.0)
             .then_some(stats.available_disk_space),
         cpu_usage_percent: stats.cpu_usage,

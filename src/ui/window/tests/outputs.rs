@@ -3,6 +3,7 @@
 use std::time::{Duration, Instant};
 
 use crate::controller::event::AppEvent;
+use crate::domain::diagnostics::health::Activity;
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::infra::clock::Now;
 use crate::ui::window::apply_event;
@@ -57,7 +58,11 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
                     .borrow()
                     .health
                     .output_activity(OutputKind::Record),
-                if second == 10 { Some(true) } else { None }
+                if second == 10 {
+                    Activity::Active
+                } else {
+                    Activity::Unknown
+                }
             );
             assert!(nav.state.borrow().health.alerts(Instant::now()).is_empty());
         }

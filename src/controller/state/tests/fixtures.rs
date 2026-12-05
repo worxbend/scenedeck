@@ -95,7 +95,7 @@ pub(in crate::controller::state) fn output_status(
 
 pub(in crate::controller::state) fn obs_stats(active_fps: f64) -> ObsStats {
     ObsStats {
-        disk_space_mb: None,
+        free_disk_mib: None,
         configured_fps: None,
         cpu_usage_percent: 10.0,
         memory_usage_mb: 400.0,

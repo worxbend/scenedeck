@@ -230,7 +230,7 @@ mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
     use crate::domain::kernel::identity::ObsUuid;
-    use crate::domain::outputs::output::OutputStatus;
+    use crate::domain::outputs::output::{OutputKind::Record, OutputStatus};
     use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
     use std::time::Instant;
 
@@ -309,11 +309,11 @@ mod tests {
             match second {
                 10 | 11 => {
                     assert!(state.record_status.active);
-                    assert_eq!(state.health.output_activity(OutputKind::Record), Some(true));
+                    assert!(state.health.output_activity(Record).is_active());
                 }
                 30 | 25 => {
                     assert_eq!(state.record_status.state, OutputRunState::Unknown);
-                    assert_eq!(state.health.output_activity(OutputKind::Record), None);
+                    assert!(state.health.output_activity(Record).is_unknown());
                 }
                 40 => {
                     assert!(!state.record_status.active);

@@ -396,7 +396,7 @@ fn stats_updated() -> AppEvent {
         stats: ObsStats {
             configured_fps: Some(60.0),
             active_fps: 60.0,
-            disk_space_mb: None,
+            free_disk_mib: None,
             cpu_usage_percent: 1.0,
             memory_usage_mb: 100.0,
             average_frame_render_time_ms: 1.0,

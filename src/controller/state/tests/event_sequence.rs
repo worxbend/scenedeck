@@ -16,7 +16,7 @@ use crate::controller::lifecycle::{OperationEvidence, OperationKind, SessionReti
 use crate::controller::state::AppState;
 use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::diagnostics::health::{AlertKind, OutputAlert};
+use crate::domain::diagnostics::health::{Activity, AlertKind, OutputAlert};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::outputs::output_result::OutputResultStatus;
 use crate::domain::reporting::activity::ActivityOrigin;
@@ -54,7 +54,7 @@ struct Channel<'a> {
     active: bool,
     state: OutputRunState,
     clock_running: bool,
-    observed_active: Option<bool>,
+    observed_active: Activity,
     error: Option<&'a str>,
 }
 
@@ -377,7 +377,7 @@ const UNKNOWN: Channel<'static> = Channel {
     active: false,
     state: OutputRunState::Unknown,
     clock_running: false,
-    observed_active: None,
+    observed_active: Activity::Unknown,
     error: None,
 };
 
@@ -385,7 +385,7 @@ const LIVE: Channel<'static> = Channel {
     active: true,
     state: OutputRunState::Active,
     clock_running: true,
-    observed_active: Some(true),
+    observed_active: Activity::Active,
     error: None,
 };
 
@@ -393,7 +393,7 @@ const IDLE: Channel<'static> = Channel {
     active: false,
     state: OutputRunState::Inactive,
     clock_running: false,
-    observed_active: None,
+    observed_active: Activity::Unknown,
     error: None,
 };
 
@@ -536,7 +536,7 @@ fn golden_trace() -> Vec<(&'static str, Snapshot<'static>)> {
                 previous: Some("Camera"),
                 stream: LIVE,
                 record: Channel {
-                    observed_active: Some(false),
+                    observed_active: Activity::Idle,
                     ..IDLE
                 },
                 recording_path: Some(FIRST_TAKE),

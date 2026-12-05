@@ -8,14 +8,63 @@ mod sustained;
 
 pub(crate) use alert::{Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert};
 
+use std::time::Instant;
+
 use crate::domain::{
     diagnostics::observation::{ObsStats, StreamHealth},
-    outputs::output::{OutputKind, OutputStatus},
+    outputs::output::{OutputKind, OutputRunState, OutputStatus},
 };
+
 use audio_alerts::AudioAlerts;
 use output_alerts::OutputAlerts;
 use stats_alerts::{StatsAlerts, StatsObservation};
-use std::time::Instant;
+
+/// Whether an output was observed working. Unknown is not idle: a missed
+/// read must not clear an incident or skip a check that only a known-idle
+/// output may skip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Activity {
+    /// No agreeing observation yet, or the status flag and lifecycle disagree.
+    #[default]
+    Unknown,
+    /// Observed stopped.
+    Idle,
+    /// Observed running, paused, stopping, or reconnecting.
+    Active,
+}
+
+impl Activity {
+    /// What one output status says. `Starting` stays unknown: a start that
+    /// has not reached a running state is not evidence the output is up.
+    pub(crate) const fn of(status: &OutputStatus) -> Self {
+        match status.state {
+            OutputRunState::Inactive if !status.active => Self::Idle,
+            OutputRunState::Active
+            | OutputRunState::Paused
+            | OutputRunState::Stopping
+            | OutputRunState::Reconnecting
+                if status.active =>
+            {
+                Self::Active
+            }
+            _ => Self::Unknown,
+        }
+    }
+
+    pub(crate) const fn is_active(self) -> bool {
+        matches!(self, Self::Active)
+    }
+
+    pub(crate) const fn is_idle(self) -> bool {
+        matches!(self, Self::Idle)
+    }
+
+    /// Test-only. True when no agreeing observation has been recorded.
+    #[cfg(test)]
+    pub(crate) const fn is_unknown(self) -> bool {
+        matches!(self, Self::Unknown)
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
@@ -44,7 +93,7 @@ impl HealthMonitor {
     pub(crate) fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
         self.outputs.failed(kind, uncertain);
     }
-    pub(crate) fn output_activity(&self, kind: OutputKind) -> Option<bool> {
+    pub(crate) fn output_activity(&self, kind: OutputKind) -> Activity {
         self.outputs.activity(kind)
     }
     pub(crate) fn output_unobserved(&mut self, kind: OutputKind) {
@@ -72,9 +121,9 @@ impl HealthMonitor {
         let recording = self.output_activity(OutputKind::Record);
         let streaming = self.output_activity(OutputKind::Stream);
         let encoding = match (recording, streaming) {
-            (Some(true), _) | (_, Some(true)) => Some(true),
-            (Some(false), Some(false)) => Some(false),
-            _ => None,
+            (Activity::Active, _) | (_, Activity::Active) => Activity::Active,
+            (Activity::Idle, Activity::Idle) => Activity::Idle,
+            _ => Activity::Unknown,
         };
         StatsObservation {
             stats,

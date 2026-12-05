@@ -208,7 +208,7 @@ impl ReportSample {
             cpu_percent: measured(stats.cpu_usage_percent),
             fps: measured(stats.active_fps),
             render_ms: measured(stats.average_frame_render_time_ms),
-            free_disk_mib: stats.disk_space_mb.and_then(measured),
+            free_disk_mib: stats.free_disk_mib.and_then(measured),
             bitrate_kbps: bitrate.and_then(measured),
             render_skipped_frames: stats.render_skipped_frames,
             output_skipped_frames: stats.output_skipped_frames,
@@ -820,7 +820,7 @@ mod tests {
         let mut stats = health::stats();
         stats.cpu_usage_percent = f64::NAN;
         stats.active_fps = f64::INFINITY;
-        stats.disk_space_mb = Some(-1.0);
+        stats.free_disk_mib = Some(-1.0);
         let sample = ReportSample::new(10, stats, Some(f64::NEG_INFINITY), None);
         let decoded: ReportSample =
             serde_json::from_str(&serde_json::to_string(&sample).unwrap()).unwrap();

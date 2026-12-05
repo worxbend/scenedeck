@@ -690,7 +690,7 @@ mod tests {
             state.record_status.active,
             "a response to the earlier stop is not current inactive state"
         );
-        assert_eq!(state.health.output_activity(OutputKind::Record), Some(true));
+        assert!(state.health.output_activity(OutputKind::Record).is_active());
         assert!(state.health.alerts(std::time::Instant::now()).is_empty());
         assert_eq!(state.last_recording_path.as_deref(), Some("new.mkv"));
         assert!(state
