@@ -4,6 +4,7 @@
 use std::fmt;
 use std::time::Duration;
 
+use crate::domain::audio::input::InputPatch;
 use crate::domain::audio::settings::AudioSettings;
 use crate::domain::kernel::identity::{obs_name, InputName, ObsUuid, SceneName};
 use crate::domain::program::studio::StudioState;
@@ -79,6 +80,21 @@ pub(crate) struct SourceDetail {
     pub(crate) text: Option<String>,
     pub(crate) text_from_file: bool,
     pub(crate) warnings: Vec<String>,
+}
+
+impl SourceDetail {
+    /// Copy the parts of `patch` this detail holds.
+    ///
+    /// A caller that must not invent audio on a source the read did not
+    /// report as audio checks that the field is already present.
+    pub(crate) fn apply_patch(&mut self, patch: InputPatch) {
+        if let Some(muted) = patch.mute {
+            self.muted = Some(muted);
+        }
+        if let Some(gain) = patch.gain {
+            self.volume_db = Some(f64::from(gain.db));
+        }
+    }
 }
 
 obs_name!(

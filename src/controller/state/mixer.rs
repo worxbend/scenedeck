@@ -2,8 +2,9 @@
 //! the inspection/render decisions the Mixer page reads.
 
 use super::{ActiveAudioStatus, AppState, Page};
+#[cfg(test)]
 use crate::domain::audio::gain::{Decibels, LinearGain};
-use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::input::{AudioInput, InputPatch};
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::kernel::identity::SceneName;
 use crate::domain::revision::Generation;
@@ -394,26 +395,29 @@ impl AppState {
     }
 
     /// Returns whether the input was present to update.
+    #[cfg(test)]
     pub(super) fn update_mixer_input_mute(&mut self, input_id: &str, muted: bool) -> bool {
-        match self.mixer_input_mut(input_id) {
-            Some(input) => {
-                input.muted = muted;
-                true
-            }
-            None => false,
-        }
+        self.apply_loaded_mixer_input(input_id, InputPatch::mute(muted))
     }
 
     /// Returns whether the input was present to update.
+    #[cfg(test)]
     pub(super) fn update_mixer_input_volume(
         &mut self,
         input_id: &str,
         volume_mul: f64,
         volume_db: f64,
     ) -> bool {
+        self.apply_loaded_mixer_input(
+            input_id,
+            InputPatch::gain(LinearGain::new(volume_mul), Decibels::new(volume_db)),
+        )
+    }
+
+    pub(super) fn apply_loaded_mixer_input(&mut self, input_id: &str, patch: InputPatch) -> bool {
         match self.mixer_input_mut(input_id) {
             Some(input) => {
-                input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
+                input.apply_patch(patch);
                 true
             }
             None => false,

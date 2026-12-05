@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use serde_json::{json, Value};
 
 use super::map_event;
+use crate::domain::audio::gain::Decibels;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
@@ -120,9 +121,9 @@ fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
                 input: "Mic".into(),
                 valid: true,
                 channels: vec![ChannelLevel {
-                    magnitude_db: 0.0,
-                    peak_db: 0.0,
-                    input_peak_db: 0.0,
+                    magnitude_db: Decibels::new(0.0),
+                    peak_db: Decibels::new(0.0),
+                    input_peak_db: Decibels::new(0.0),
                 }],
             }]),
         ),

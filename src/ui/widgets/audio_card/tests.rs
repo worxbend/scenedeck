@@ -174,7 +174,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
             assert!(card.volume_debounce_source.borrow().is_none());
             let mut sent_state = card.volume_debouncer.borrow().clone();
-            sent_state.queue(f64::from(VolumeDb::clamped(-9.0).to_gain()));
+            sent_state.queue(VolumeDb::clamped(-9.0).to_gain());
             assert_eq!(sent_state.take_due(), None, "newer gain was not sent");
 
             card.vol_scale.set_value(-12.0);
@@ -203,7 +203,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             assert!(card.volume_debounce_source.borrow().is_none());
             assert_eq!(
                 card.volume_debouncer.borrow_mut().take_due(),
-                Some(f64::from(VolumeDb::clamped(-15.0).to_gain())),
+                Some(VolumeDb::clamped(-15.0).to_gain()),
                 "stale scope consumed a send"
             );
             let root = card.root.downgrade();

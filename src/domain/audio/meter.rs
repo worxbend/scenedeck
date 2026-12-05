@@ -8,6 +8,7 @@
 
 use std::time::Duration;
 
+use crate::domain::audio::gain::Decibels;
 use crate::domain::kernel::identity::InputName;
 use crate::domain::revision::Generation;
 
@@ -75,16 +76,16 @@ impl MeterZone {
 
 /// One channel's reading from a single OBS volume-meter update.
 ///
-/// All three values are decibels relative to full scale, and are
-/// [`f64::NEG_INFINITY`] for digital silence.
+/// All three values are decibels relative to full scale. Digital silence is
+/// negative infinity.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ChannelLevel {
     /// Sound pressure — the closest of the three to perceived loudness.
-    pub(crate) magnitude_db: f64,
+    pub(crate) magnitude_db: Decibels,
     /// Sample peak after OBS applies the input's fader.
-    pub(crate) peak_db: f64,
+    pub(crate) peak_db: Decibels,
     /// Sample peak before the fader, so it shows what the device sends in.
-    pub(crate) input_peak_db: f64,
+    pub(crate) input_peak_db: Decibels,
 }
 
 /// The channels reported for one input in a single update.
@@ -107,14 +108,14 @@ impl InputLevels {
     pub(crate) fn has_signal(&self) -> bool {
         self.channels
             .iter()
-            .any(|channel| channel.peak_db > SIGNAL_FLOOR_DB)
+            .any(|channel| f64::from(channel.peak_db) > SIGNAL_FLOOR_DB)
     }
 
     /// Whether any channel's pre-fader peak is at or above [`CLIP_DB`].
     pub(crate) fn is_clipping(&self) -> bool {
         self.channels
             .iter()
-            .any(|channel| channel.input_peak_db >= CLIP_DB)
+            .any(|channel| f64::from(channel.input_peak_db) >= CLIP_DB)
     }
 }
 
@@ -131,7 +132,10 @@ pub(crate) enum MeterEvidence {
 
 impl MeterEvidence {
     fn trusts(self, channel: &ChannelLevel) -> bool {
-        let level_or_silence = |db: f64| db.is_finite() || db == f64::NEG_INFINITY;
+        let level_or_silence = |db: Decibels| {
+            let db = f64::from(db);
+            db.is_finite() || db == f64::NEG_INFINITY
+        };
         match self {
             Self::PostFader => level_or_silence(channel.peak_db),
             Self::PostAndPreFader => {
@@ -228,7 +232,7 @@ mod tests {
         levels
             .channels
             .iter()
-            .map(|channel| channel.peak_db)
+            .map(|channel| f64::from(channel.peak_db))
             .filter(|db| db.is_finite())
             .fold(None, |loudest: Option<f64>, db| {
                 Some(loudest.map_or(db, |current| current.max(db)))
@@ -260,9 +264,9 @@ mod tests {
                 input: "Mic".into(),
                 valid: true,
                 channels: vec![ChannelLevel {
-                    magnitude_db: peak_db,
-                    peak_db,
-                    input_peak_db,
+                    magnitude_db: Decibels::new(peak_db),
+                    peak_db: Decibels::new(peak_db),
+                    input_peak_db: Decibels::new(input_peak_db),
                 }],
             }],
             Instant::now(),
@@ -276,13 +280,13 @@ mod tests {
             input: "Mic".into(),
             valid: true,
             channels: vec![ChannelLevel {
-                magnitude_db: -12.0,
-                peak_db: -12.0,
-                input_peak_db: CLIP_DB - 0.1,
+                magnitude_db: Decibels::new(-12.0),
+                peak_db: Decibels::new(-12.0),
+                input_peak_db: Decibels::new(CLIP_DB - 0.1),
             }],
         };
         assert!(!levels.is_clipping());
-        levels.channels[0].input_peak_db = CLIP_DB;
+        levels.channels[0].input_peak_db = Decibels::new(CLIP_DB);
         assert!(levels.is_clipping());
     }
 

@@ -118,7 +118,7 @@ impl AudioCardHandle {
                 source.remove();
             }
             let (mul, db) = self.observed_volume.get();
-            *self.volume_debouncer.borrow_mut() = VolumeChangeDebouncer::new(mul.into());
+            *self.volume_debouncer.borrow_mut() = VolumeChangeDebouncer::new(mul);
             self.vol_scale.block_signal(self.vol_signal_id.as_ref());
             self.vol_scale.set_value(mul.fader_level().into());
             self.vol_scale.unblock_signal(self.vol_signal_id.as_ref());
@@ -145,7 +145,7 @@ impl AudioCardHandle {
         if !self
             .volume_debouncer
             .borrow_mut()
-            .reset_to_observed(volume_mul.into())
+            .reset_to_observed(volume_mul)
         {
             return;
         }
@@ -410,9 +410,7 @@ fn build_volume_controls(
     db_label.add_css_class("numeric");
     db_label.add_css_class("audio-card-db");
 
-    let volume_debouncer = Rc::new(RefCell::new(VolumeChangeDebouncer::new(
-        input.volume_mul.into(),
-    )));
+    let volume_debouncer = Rc::new(RefCell::new(VolumeChangeDebouncer::new(input.volume_mul)));
     let volume_debounce_source = Rc::new(RefCell::new(None));
 
     let vol_signal_id = {
@@ -719,12 +717,12 @@ fn apply_volume_change(
     if !context.scope.is_current(nav) {
         return;
     }
-    let volume_mul = f64::from(LinearGain::new(volume_mul).clamped_to_fader());
+    let volume_mul = LinearGain::new(volume_mul).clamped_to_fader();
     update_visible_volume(
         context.vol_scale,
         context.db_label,
         context.vol_signal_id,
-        volume_mul,
+        volume_mul.into(),
     );
 
     match dispatch {
@@ -746,7 +744,7 @@ fn apply_volume_change(
                     return;
                 }
                 if let Some(volume_mul) = debouncer.borrow_mut().take_due() {
-                    dispatch_volume(&nav, &scope, &input_id, volume_mul);
+                    dispatch_volume(&nav, &scope, &input_id, volume_mul.into());
                 }
             });
             *debounce_source.borrow_mut() = Some(source_id);
@@ -756,7 +754,7 @@ fn apply_volume_change(
                 source_id.remove();
             }
             context.debouncer.borrow_mut().mark_sent(volume_mul);
-            dispatch_volume(nav, context.scope, input_id, volume_mul);
+            dispatch_volume(nav, context.scope, input_id, volume_mul.into());
         }
     }
 }

@@ -223,11 +223,11 @@ fn malformed_transport_readings_remain_distinct_from_digital_silence() {
 
 #[test]
 fn unity_is_zero_db_and_silence_is_negative_infinity() {
-    assert!((db_from_mul(1.0) - 0.0).abs() < 1e-9);
-    assert!((db_from_mul(0.5) - (-6.0206)).abs() < 1e-3);
-    assert_eq!(db_from_mul(0.0), f64::NEG_INFINITY);
-    assert_eq!(db_from_mul(-1.0), f64::NEG_INFINITY);
-    assert_eq!(db_from_mul(f32::NAN), f64::NEG_INFINITY);
+    assert!((f64::from(db_from_mul(1.0)) - 0.0).abs() < 1e-9);
+    assert!((f64::from(db_from_mul(0.5)) - (-6.0206)).abs() < 1e-3);
+    assert_eq!(f64::from(db_from_mul(0.0)), f64::NEG_INFINITY);
+    assert_eq!(f64::from(db_from_mul(-1.0)), f64::NEG_INFINITY);
+    assert_eq!(f64::from(db_from_mul(f32::NAN)), f64::NEG_INFINITY);
 }
 
 #[test]
@@ -238,9 +238,9 @@ fn channel_levels_keep_obs_channel_order() {
     );
 
     assert_eq!(levels.channels.len(), 3);
-    assert!((levels.channels[0].peak_db - 0.0).abs() < 1e-9);
-    assert!((levels.channels[1].magnitude_db - (-6.0206)).abs() < 1e-3);
-    assert!((levels.channels[1].input_peak_db - (-12.041)).abs() < 1e-3);
+    assert!((f64::from(levels.channels[0].peak_db) - 0.0).abs() < 1e-9);
+    assert!((f64::from(levels.channels[1].magnitude_db) - (-6.0206)).abs() < 1e-3);
+    assert!((f64::from(levels.channels[1].input_peak_db) - (-12.041)).abs() < 1e-3);
     assert_eq!(levels.channels[2], SILENT_CHANNEL);
 }
 

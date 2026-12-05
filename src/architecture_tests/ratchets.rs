@@ -18,14 +18,14 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1021),
+    ("controller/state.rs", 1012),
     ("obs/client.rs", 832),
     ("ui/pages/inventory.rs", 1504),
     ("ui/pages/live.rs", 850),
     ("ui/pages/mixer.rs", 1159),
     ("ui/pages/settings.rs", 804),
     ("ui/pages/stats.rs", 841),
-    ("ui/widgets/operating_panel.rs", 1461),
+    ("ui/widgets/operating_panel.rs", 1460),
     ("ui/window.rs", 1486),
 ];
 
@@ -133,12 +133,11 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/session_reports.rs::show", 174),
     ("ui/sidebar.rs::build", 111),
     ("ui/widgets/audio_card.rs::build", 112),
-    ("ui/widgets/audio_card.rs::build_volume_controls", 82),
     ("ui/widgets/deck_controls.rs::build", 82),
     ("ui/widgets/operating_panel.rs::build", 176),
     ("ui/widgets/operating_panel.rs::build_source_detail", 246),
     ("ui/widgets/operating_panel.rs::populate", 415),
-    ("ui/widgets/operating_panel.rs::update_detail_values", 90),
+    ("ui/widgets/operating_panel.rs::update_detail_values", 88),
     ("ui/widgets/operating_panel.rs::update_status", 102),
     ("ui/widgets/operating_panel/advanced_audio.rs::build", 171),
     ("ui/widgets/output_results_tray.rs::populate", 86),
@@ -185,7 +184,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("obs/testing/stateful.rs", 613),
     ("ui/pages/inventory/tests.rs", 1471),
     ("ui/theme/tests.rs", 941),
-    ("ui/widgets/operating_panel/tests.rs", 1279),
+    ("ui/widgets/operating_panel/tests.rs", 1275),
 ];
 
 /// Test files stay small enough to find a test in.

@@ -25,25 +25,25 @@ const MAX_SENT_GAIN_HISTORY: usize = 32;
 
 #[derive(Debug, Clone)]
 pub(crate) struct VolumeChangeDebouncer {
-    last_sent: Option<f64>,
-    pending: Option<f64>,
-    sent_history: VecDeque<f64>,
+    last_sent: LinearGain,
+    pending: Option<LinearGain>,
+    sent_history: VecDeque<LinearGain>,
 }
 
 impl VolumeChangeDebouncer {
-    pub(crate) fn new(initial_volume: f64) -> Self {
+    pub(crate) fn new(initial_volume: LinearGain) -> Self {
         Self {
-            last_sent: Some(clamped_to_fader(initial_volume)),
+            last_sent: initial_volume.clamped_to_fader(),
             pending: None,
             sent_history: VecDeque::new(),
         }
     }
 
-    pub(crate) fn queue(&mut self, volume_mul: f64) {
-        self.pending = Some(clamped_to_fader(volume_mul));
+    pub(crate) fn queue(&mut self, volume_mul: LinearGain) {
+        self.pending = Some(volume_mul.clamped_to_fader());
     }
 
-    pub(crate) fn take_due(&mut self) -> Option<f64> {
+    pub(crate) fn take_due(&mut self) -> Option<LinearGain> {
         let pending = self.pending.take()?;
         if self.should_send(pending) {
             self.mark_sent(pending);
@@ -53,9 +53,9 @@ impl VolumeChangeDebouncer {
         }
     }
 
-    pub(crate) fn mark_sent(&mut self, volume_mul: f64) {
-        let volume_mul = clamped_to_fader(volume_mul);
-        self.last_sent = Some(volume_mul);
+    pub(crate) fn mark_sent(&mut self, volume_mul: LinearGain) {
+        let volume_mul = volume_mul.clamped_to_fader();
+        self.last_sent = volume_mul;
         if self.sent_history.len() == MAX_SENT_GAIN_HISTORY {
             self.sent_history.pop_front();
         }
@@ -68,12 +68,12 @@ impl VolumeChangeDebouncer {
     /// fader at the newer send. An echo of the newest send cannot supersede a
     /// newer unsent edit. Other observations remain authoritative, including
     /// readback after a failed send.
-    pub(crate) fn reset_to_observed(&mut self, volume_mul: f64) -> bool {
-        let observed = LinearGain::new(volume_mul).clamped_to_fader();
+    pub(crate) fn reset_to_observed(&mut self, volume_mul: LinearGain) -> bool {
+        let observed = volume_mul.clamped_to_fader();
         let echoed = self
             .sent_history
             .iter()
-            .position(|&sent| LinearGain::new(sent).matches_at_obs_precision(observed));
+            .position(|sent| sent.matches_at_obs_precision(observed));
         match echoed {
             Some(index) if index + 1 < self.sent_history.len() => {
                 self.sent_history.drain(..=index);
@@ -83,24 +83,16 @@ impl VolumeChangeDebouncer {
             Some(_) => {}
             None => self.sent_history.clear(),
         }
-        self.last_sent = Some(observed.into());
+        self.last_sent = observed;
         self.pending = None;
         true
     }
 
-    fn should_send(&self, volume_mul: f64) -> bool {
-        self.last_sent
-            .map(|last| (decibels(volume_mul) - decibels(last)).abs() >= VOLUME_MEANINGFUL_DELTA_DB)
-            .unwrap_or(true)
+    fn should_send(&self, volume_mul: LinearGain) -> bool {
+        let pending_db = f64::from(volume_mul.to_db());
+        let last_db = f64::from(self.last_sent.to_db());
+        (pending_db - last_db).abs() >= VOLUME_MEANINGFUL_DELTA_DB
     }
-}
-
-fn clamped_to_fader(volume_mul: f64) -> f64 {
-    LinearGain::new(volume_mul).clamped_to_fader().into()
-}
-
-fn decibels(volume_mul: f64) -> f64 {
-    LinearGain::new(volume_mul).to_db().into()
 }
 
 #[cfg(test)]

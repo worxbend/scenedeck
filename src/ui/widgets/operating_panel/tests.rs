@@ -1,6 +1,23 @@
 use super::LocalState;
+use crate::domain::audio::settings::{
+    AudioBalance, AudioMonitoring, AudioSettings, AudioSyncOffset, AudioTracks,
+};
 use crate::domain::connection::capabilities::ObsCapability;
 use crate::ui::test_support::{expect_named, find_named, find_where};
+
+fn observed_settings(
+    monitor: AudioMonitoring,
+    sync_offset_ms: i64,
+    balance: f32,
+    tracks: [bool; 6],
+) -> AudioSettings {
+    AudioSettings {
+        monitor,
+        sync_offset_ms: AudioSyncOffset::clamped(sync_offset_ms),
+        balance: AudioBalance::clamped(balance),
+        tracks: AudioTracks::from(tracks),
+    }
+}
 
 #[test]
 #[ignore = "requires a disposable GTK display; synthetic source observations"]
@@ -47,12 +64,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                     enabled: true,
                 }],
                 text: Some("Original".into()),
-                audio: Some(crate::domain::audio::settings::AudioSettings {
-                    balance: 0.5,
-                    sync_offset_ms: 0,
-                    monitor: AudioMonitoring::Off,
-                    tracks: [true; 6],
-                }),
+                audio: Some(observed_settings(AudioMonitoring::Off, 0, 0.5, [true; 6])),
                 ..Default::default()
             });
         }
@@ -84,9 +96,9 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                 } else {
                     AudioMonitoring::Off
                 };
-                audio.sync_offset_ms = if enabled { 150 } else { 250 };
-                audio.balance = if enabled { 0.25 } else { 0.75 };
-                audio.tracks = [enabled; 6];
+                audio.sync_offset_ms = AudioSyncOffset::clamped(if enabled { 150 } else { 250 });
+                audio.balance = AudioBalance::clamped(if enabled { 0.25 } else { 0.75 });
+                audio.tracks = AudioTracks::from([enabled; 6]);
             }
             refresh();
             assert_eq!(page.first_child(), first);
@@ -225,12 +237,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             state.workspace.detail = Some(SourceDetail {
                 input: "Shared caption".into(),
                 text: Some("Editable source text".into()),
-                audio: Some(crate::domain::audio::settings::AudioSettings {
-                    monitor: AudioMonitoring::Off,
-                    sync_offset_ms: 0,
-                    balance: 0.5,
-                    tracks: [true; 6],
-                }),
+                audio: Some(observed_settings(AudioMonitoring::Off, 0, 0.5, [true; 6])),
                 ..Default::default()
             });
             state.workspace.usage = (0..10)
@@ -560,12 +567,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
                     duration_ms: Some(4000),
                     cursor_ms: Some(0),
                 }),
-                audio: Some(crate::domain::audio::settings::AudioSettings {
-                    monitor: AudioMonitoring::Off,
-                    sync_offset_ms: 0,
-                    balance: 0.5,
-                    tracks: [true; 6],
-                }),
+                audio: Some(observed_settings(AudioMonitoring::Off, 0, 0.5, [true; 6])),
                 ..Default::default()
             });
         }
@@ -701,11 +703,14 @@ fn media_refresh_preserves_numeric_and_track_drafts_until_readback_or_scope_loss
         .insert("Media".into(), [true, false, false, false, false, true]);
     assert_eq!(local.numeric_draft(&"Media".into(), "sync", 0.0), 125.0);
     assert_eq!(local.numeric_draft(&"Other".into(), "sync", 0.0), 0.0);
-    assert!(local.tracks_draft(&"Media".into(), [true; 6])[5]);
-    assert!(!local.tracks_draft(&"Media".into(), [true; 6])[1]);
+    assert!(local.tracks_draft(&"Media".into(), [true; 6].into())[5]);
+    assert!(!local.tracks_draft(&"Media".into(), [true; 6].into())[1]);
     assert_eq!(local.numeric_draft(&"Media".into(), "sync", 125.0), 125.0);
     assert!(local.numeric_drafts.is_empty());
-    local.tracks_draft(&"Media".into(), [true, false, false, false, false, true]);
+    local.tracks_draft(
+        &"Media".into(),
+        [true, false, false, false, false, true].into(),
+    );
     assert!(local.track_drafts.is_empty());
     local
         .numeric_drafts
@@ -1119,22 +1124,19 @@ fn native_sources_media_detail_names_transport_seek_and_section() {
 fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::{
-            audio::{command::AudioCommand, settings::AudioSettings},
-            control::ControlAction,
-        };
+        use crate::domain::{audio::command::AudioCommand, control::ControlAction};
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,
             vec![source_item("Mic", 1)],
             Some(SourceDetail {
                 input: "Mic".into(),
-                audio: Some(AudioSettings {
-                    monitor: AudioMonitoring::MonitorOnly,
-                    sync_offset_ms: 150,
-                    balance: 0.25,
-                    tracks: [true, false, true, false, true, false],
-                }),
+                audio: Some(observed_settings(
+                    AudioMonitoring::MonitorOnly,
+                    150,
+                    0.25,
+                    [true, false, true, false, true, false],
+                )),
                 ..Default::default()
             }),
             &[
@@ -1202,19 +1204,13 @@ fn native_sources_audio_detail_names_monitor_numbers_and_tracks() {
 fn native_sources_numeric_drafts_survive_readback_until_observed_or_scope_loss() {
     crate::ui::native_test!(|| {
         use super::*;
-        use crate::domain::audio::settings::AudioSettings;
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         observe_sources(
             &nav,
             vec![source_item("Mic", 1)],
             Some(SourceDetail {
                 input: "Mic".into(),
-                audio: Some(AudioSettings {
-                    monitor: AudioMonitoring::Off,
-                    sync_offset_ms: 100,
-                    balance: 0.5,
-                    tracks: [true; 6],
-                }),
+                audio: Some(observed_settings(AudioMonitoring::Off, 100, 0.5, [true; 6])),
                 ..Default::default()
             }),
             &[],
@@ -1235,8 +1231,8 @@ fn native_sources_numeric_drafts_survive_readback_until_observed_or_scope_loss()
         let observe_audio = |sync_offset_ms: i64, balance: f32| {
             edit_detail(&nav, |detail| {
                 let audio = detail.audio.as_mut().unwrap();
-                audio.sync_offset_ms = sync_offset_ms;
-                audio.balance = balance;
+                audio.sync_offset_ms = AudioSyncOffset::clamped(sync_offset_ms);
+                audio.balance = AudioBalance::clamped(balance);
             });
         };
         let sync: SpinButton = expect_named(&page, &sync_name);

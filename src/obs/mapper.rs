@@ -11,7 +11,7 @@ use obws::responses::scenes::Scenes;
 use obws::responses::streaming::StreamStatus;
 use obws::responses::transitions::CurrentSceneTransition;
 
-use crate::domain::audio::gain::LinearGain;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
 use crate::domain::connection::endpoint::EndpointKey;
 use crate::domain::connection::id::ConnectionId;
@@ -310,8 +310,8 @@ fn map_channel_level([magnitude, peak, input_peak]: [f32; 3]) -> ChannelLevel {
 /// Zero, negative, and non-finite multipliers all mean "no signal" and map to
 /// negative infinity rather than to a huge negative number, so callers can test
 /// for silence without picking an arbitrary threshold.
-fn db_from_mul(mul: f32) -> f64 {
-    LinearGain::new(f64::from(mul)).to_db().into()
+fn db_from_mul(mul: f32) -> Decibels {
+    LinearGain::new(f64::from(mul)).to_db()
 }
 
 pub(crate) fn map_source_filter(filter: ObsSourceFilter) -> SourceFilter {

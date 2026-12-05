@@ -3,6 +3,7 @@ use super::report::SceneCheck;
 use super::*;
 use crate::domain::{
     audio::{
+        gain::Decibels,
         input::AudioInput,
         meter::{ChannelLevel, InputLevelSnapshot, InputLevels},
     },
@@ -65,9 +66,9 @@ impl Fixture {
                 valid: true,
                 input: self.inputs[0].target.name.clone().into(),
                 channels: vec![ChannelLevel {
-                    peak_db,
-                    magnitude_db: peak_db,
-                    input_peak_db: peak_db,
+                    peak_db: Decibels::new(peak_db),
+                    magnitude_db: Decibels::new(peak_db),
+                    input_peak_db: Decibels::new(peak_db),
                 }],
             }],
             at,

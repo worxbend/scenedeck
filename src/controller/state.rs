@@ -3,8 +3,9 @@
 
 use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::audio::gain::{Decibels, LinearGain};
+use crate::domain::audio::input::{AudioInput, InputPatch};
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
-use crate::domain::audio::{input::AudioInput, mixer::MixerPreference};
+use crate::domain::audio::mixer::MixerPreference;
 use crate::domain::connection::{obs_lists::ProfileList, server_info::ConnectionInfo};
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, SceneName};
@@ -966,49 +967,39 @@ impl AppState {
 
     /// Record a mute change OBS reported for `input_id`.
     ///
-    /// The same input can be held in two places: the Live page's flat list,
-    /// and the mixer's snapshot of one scene. Both have to move together or
-    /// the two pages start disagreeing about whether a source is muted, so
-    /// both are updated here rather than at the call site.
+    /// The same input can be held in the Live list, the mixer's scene
+    /// snapshot, the operating list, and the open source detail. All four
+    /// move together, or the pages disagree about whether a source is muted.
     pub fn apply_input_mute(&mut self, input_id: &str, muted: bool) {
-        if let Some(input) = self.audio_input_mut(input_id) {
-            input.muted = muted;
-        }
-        self.update_mixer_input_mute(input_id, muted);
-        for input in &mut self.workspace.audio {
-            if input.id == input_id {
-                input.muted = muted;
-            }
-        }
-        if let Some(detail) = self
-            .workspace
-            .detail
-            .as_mut()
-            .filter(|d| d.input == input_id)
-        {
-            detail.muted = Some(muted);
-        }
+        self.apply_input_patch(input_id, InputPatch::mute(muted));
     }
 
-    /// Record a volume change OBS reported for `input_id`, in both places the
-    /// input may be held. See [`AppState::apply_input_mute`].
+    /// Record a volume change OBS reported for `input_id`. See
+    /// [`AppState::apply_input_mute`] for the holders that move together.
     pub fn apply_input_volume(&mut self, input_id: &str, volume_mul: f64, volume_db: f64) {
+        self.apply_input_patch(
+            input_id,
+            InputPatch::gain(LinearGain::new(volume_mul), Decibels::new(volume_db)),
+        );
+    }
+
+    fn apply_input_patch(&mut self, input_id: &str, patch: InputPatch) {
         if let Some(input) = self.audio_input_mut(input_id) {
-            input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
+            input.apply_patch(patch);
         }
-        self.update_mixer_input_volume(input_id, volume_mul, volume_db);
+        self.apply_loaded_mixer_input(input_id, patch);
         for input in &mut self.workspace.audio {
             if input.id == input_id {
-                input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
+                input.apply_patch(patch);
             }
         }
         if let Some(detail) = self
             .workspace
             .detail
             .as_mut()
-            .filter(|d| d.input == input_id)
+            .filter(|detail| detail.input == input_id)
         {
-            detail.volume_db = Some(volume_db);
+            detail.apply_patch(patch);
         }
     }
 

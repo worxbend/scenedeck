@@ -20,7 +20,7 @@ const CEILING_DB: f64 = *FADER_RANGE.end();
 pub(crate) struct LinearGain(f64);
 
 impl LinearGain {
-    pub(crate) fn new(mul: f64) -> Self {
+    pub(crate) const fn new(mul: f64) -> Self {
         Self(mul)
     }
 
@@ -66,7 +66,7 @@ impl From<LinearGain> for f64 {
 pub(crate) struct Decibels(f64);
 
 impl Decibels {
-    pub(crate) fn new(db: f64) -> Self {
+    pub(crate) const fn new(db: f64) -> Self {
         Self(db)
     }
 

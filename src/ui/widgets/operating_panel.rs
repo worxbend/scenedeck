@@ -9,7 +9,7 @@ use crate::fl;
 use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
 
-use crate::domain::audio::settings::AudioMonitoring;
+use crate::domain::audio::settings::{AudioMonitoring, AudioTracks};
 use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
@@ -76,7 +76,8 @@ impl LocalState {
         self.numeric_drafts.get(&key).copied().unwrap_or(observed)
     }
 
-    fn tracks_draft(&mut self, input: &InputName, observed: [bool; 6]) -> [bool; 6] {
+    fn tracks_draft(&mut self, input: &InputName, observed: AudioTracks) -> [bool; 6] {
+        let observed = observed.enabled();
         if self.track_drafts.get(input) == Some(&observed) {
             self.track_drafts.remove(input);
         }
@@ -424,22 +425,20 @@ fn update_detail_values(root: &GtkBox, detail: &SourceDetail, local: &Rc<RefCell
         .text
         .as_ref()
         .is_some_and(|observed| local.borrow().text_conflict(&detail.input, observed));
-    let tracks = detail
-        .audio
-        .as_ref()
-        .map(|audio| local.borrow_mut().tracks_draft(&detail.input, audio.tracks));
+    let observed = detail.audio.as_ref().map(|audio| audio.tracks);
+    let tracks = observed.map(|tracks| local.borrow_mut().tracks_draft(&detail.input, tracks));
     let mut numbers = HashMap::new();
     if let Some(audio) = &detail.audio {
         for (field, title, value) in [
             (
                 "sync",
                 fl!(LANGUAGE_LOADER, "control-audio-sync"),
-                audio.sync_offset_ms as f64,
+                i64::from(audio.sync_offset_ms) as f64,
             ),
             (
                 "balance",
                 fl!(LANGUAGE_LOADER, "control-audio-balance"),
-                f64::from(audio.balance),
+                f64::from(f32::from(audio.balance)),
             ),
         ] {
             let value = local

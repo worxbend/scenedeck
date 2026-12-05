@@ -507,10 +507,10 @@ impl ObsClient {
                     self.request(inputs.audio_tracks(InputId::Name(input)))
                 );
                 let (balance, offset, monitor, tracks) = (balance?, offset?, monitor?, tracks?);
-                Ok::<_, super::requests::GateError>(AudioSettings {
+                Ok::<_, super::requests::GateError>(AudioSettings::observed(
                     balance,
-                    sync_offset_ms: offset.whole_milliseconds() as i64,
-                    monitor: match monitor {
+                    offset.whole_milliseconds() as i64,
+                    match monitor {
                         obws::common::MonitorType::MonitorOnly => AudioMonitoring::MonitorOnly,
                         obws::common::MonitorType::MonitorAndOutput => {
                             AudioMonitoring::MonitorAndOutput
@@ -518,7 +518,7 @@ impl ObsClient {
                         _ => AudioMonitoring::Off,
                     },
                     tracks,
-                })
+                ))
             }
             .await;
             match audio {

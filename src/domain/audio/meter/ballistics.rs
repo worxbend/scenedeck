@@ -81,9 +81,9 @@ impl MeterChannelState {
     /// job, which is what makes a brief transient visible at all.
     pub(crate) fn observe(&mut self, level: ChannelLevel) {
         self.since_update = Duration::ZERO;
-        self.magnitude_db = visible_db(level.magnitude_db);
+        self.magnitude_db = visible_db(level.magnitude_db.into());
 
-        if let Some(peak_db) = visible_db(level.peak_db) {
+        if let Some(peak_db) = visible_db(level.peak_db.into()) {
             self.peak_db = Some(self.peak_db.map_or(peak_db, |current| current.max(peak_db)));
             if self.hold_db.is_none_or(|hold| peak_db >= hold) {
                 self.hold_db = Some(peak_db);
@@ -91,7 +91,7 @@ impl MeterChannelState {
             }
         }
 
-        if let Some(input_peak_db) = visible_db(level.input_peak_db) {
+        if let Some(input_peak_db) = visible_db(level.input_peak_db.into()) {
             self.input_peak_db = Some(
                 self.input_peak_db
                     .map_or(input_peak_db, |current| current.max(input_peak_db)),
@@ -222,9 +222,9 @@ mod tests {
 
     fn level(magnitude: f64, peak: f64, input_peak: f64) -> ChannelLevel {
         ChannelLevel {
-            magnitude_db: magnitude,
-            peak_db: peak,
-            input_peak_db: input_peak,
+            magnitude_db: crate::domain::audio::gain::Decibels::new(magnitude),
+            peak_db: crate::domain::audio::gain::Decibels::new(peak),
+            input_peak_db: crate::domain::audio::gain::Decibels::new(input_peak),
         }
     }
 

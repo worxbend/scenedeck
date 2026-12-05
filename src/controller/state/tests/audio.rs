@@ -4,6 +4,7 @@ use super::fixtures::{app_state, input, visible_loaded_input};
 use crate::controller::event::AppEvent;
 use crate::controller::state::{MixerAudioRefreshState, MixerAudioRefreshTransition};
 use crate::domain::revision::Revision;
+use crate::domain::workspace::source::SourceDetail;
 
 #[test]
 fn repeated_same_scene_requests_reject_old_success_and_failure_without_ending_loading() {
@@ -43,6 +44,14 @@ fn applying_an_input_change_updates_both_places_the_input_is_held() {
     let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
 
+    state.workspace.audio = vec![input("Mic"), input("Music")];
+    state.workspace.detail = Some(SourceDetail {
+        input: "Mic".into(),
+        muted: Some(false),
+        volume_db: Some(0.0),
+        ..Default::default()
+    });
+
     state.apply_input_mute("Mic", true);
     state.apply_input_volume("Mic", 0.5, -6.0);
 
@@ -62,10 +71,29 @@ fn applying_an_input_change_updates_both_places_the_input_is_held() {
     assert_eq!(f64::from(mixed.volume_mul), 0.5);
     assert_eq!(f64::from(mixed.volume_db), -6.0);
 
+    // The operating list and the open source detail hold the same input.
+    let operating = state
+        .workspace
+        .audio
+        .iter()
+        .find(|candidate| candidate.id == "Mic")
+        .expect("operating input");
+    assert!(operating.muted);
+    assert_eq!(f64::from(operating.volume_mul), 0.5);
+    assert_eq!(f64::from(operating.volume_db), -6.0);
+    let detail = state.workspace.detail.as_ref().expect("detail");
+    assert_eq!(detail.muted, Some(true));
+    assert_eq!(detail.volume_db, Some(-6.0));
+
     // An input the change did not name is untouched in both.
     assert!(!visible_loaded_input(&state, "Scene A", "Music").muted);
     assert!(!state
         .audio_inputs
+        .iter()
+        .any(|candidate| candidate.id == "Music" && candidate.muted));
+    assert!(!state
+        .workspace
+        .audio
         .iter()
         .any(|candidate| candidate.id == "Music" && candidate.muted));
 }

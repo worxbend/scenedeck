@@ -80,7 +80,7 @@ pub(super) fn build(
         local,
         &detail.input,
         "sync",
-        audio.sync_offset_ms as f64,
+        i64::from(audio.sync_offset_ms) as f64,
     );
     add_numeric_apply(
         &content,
@@ -105,7 +105,7 @@ pub(super) fn build(
         local,
         &detail.input,
         "balance",
-        audio.balance.into(),
+        f64::from(f32::from(audio.balance)),
     );
     add_numeric_apply(
         &content,
@@ -154,7 +154,7 @@ pub(super) fn build(
                     .as_ref()
                     .filter(|detail| detail.input == *input)
                     .and_then(|detail| detail.audio.as_ref())
-                    .map(|audio| audio.tracks);
+                    .map(|audio| audio.tracks.enabled());
                 let Some(observed) = observed else { return };
                 track_local
                     .borrow_mut()

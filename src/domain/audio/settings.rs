@@ -1,13 +1,31 @@
 //! An input's advanced audio settings: balance, sync offset, monitoring and
-//! track routing. The values a control sends exist only inside the range OBS
-//! accepts, so the adapter translates them and never re-checks them.
+//! track routing. A control sends only a value inside the range OBS accepts.
+//! An observation outside that range is stored at the nearest bound, so the
+//! panel still shows a value the operator can edit.
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct AudioSettings {
-    pub(crate) balance: f32,
-    pub(crate) sync_offset_ms: i64,
+    pub(crate) balance: AudioBalance,
+    pub(crate) sync_offset_ms: AudioSyncOffset,
     pub(crate) monitor: AudioMonitoring,
-    pub(crate) tracks: [bool; AUDIO_TRACK_COUNT],
+    pub(crate) tracks: AudioTracks,
+}
+
+impl AudioSettings {
+    /// Store an observation. Balance, offset, and tracks land inside the range OBS accepts.
+    pub(crate) fn observed(
+        balance: f32,
+        sync_offset_ms: i64,
+        monitor: AudioMonitoring,
+        tracks: [bool; 6],
+    ) -> Self {
+        Self {
+            balance: AudioBalance::clamped(balance),
+            sync_offset_ms: AudioSyncOffset::clamped(sync_offset_ms),
+            monitor,
+            tracks: AudioTracks::from(tracks),
+        }
+    }
 }
 
 /// Where OBS plays an input for the operator to hear: nowhere, only on the

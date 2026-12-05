@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::event::AppEvent;
 use crate::domain::audio::gain::{Decibels, LinearGain};
-use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::input::{AudioInput, InputGain, InputPatch};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::revision::Revision;
 
@@ -15,7 +15,7 @@ const MAX_ECHO_INPUTS: usize = 4096;
 #[derive(Debug, Clone, Default)]
 struct InputEcho {
     muted: Option<(Revision, bool)>,
-    volume: Option<(Revision, f64, f64)>,
+    volume: Option<(Revision, InputGain)>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -51,12 +51,12 @@ impl Observations {
             if let Some(echo) = self.inputs.get(&detail.input) {
                 if let Some((_, muted)) = echo.muted.filter(|(at, _)| *at > revision) {
                     if detail.muted.is_some() {
-                        detail.muted = Some(muted);
+                        detail.apply_patch(InputPatch::mute(muted));
                     }
                 }
-                if let Some((_, _, db)) = echo.volume.filter(|(at, _, _)| *at > revision) {
+                if let Some((_, gain)) = echo.volume.filter(|(at, _)| *at > revision) {
                     if detail.volume_db.is_some() {
-                        detail.volume_db = Some(db);
+                        detail.apply_patch(InputPatch::gain(gain.mul, gain.db));
                     }
                 }
             }
@@ -97,7 +97,13 @@ impl Observations {
                 volume_mul,
                 volume_db,
             } => {
-                self.admit(input, revision).volume = Some((revision, *volume_mul, *volume_db));
+                self.admit(input, revision).volume = Some((
+                    revision,
+                    InputGain {
+                        mul: LinearGain::new(*volume_mul),
+                        db: Decibels::new(*volume_db),
+                    },
+                ));
             }
             AppEvent::ActiveAudioObserved {
                 result: Ok(inputs), ..
@@ -144,12 +150,12 @@ impl Observations {
             };
             if let Some((echo_revision, muted)) = echo.muted {
                 if echo_revision > revision {
-                    input.muted = muted;
+                    input.apply_patch(InputPatch::mute(muted));
                 }
             }
-            if let Some((echo_revision, mul, db)) = echo.volume {
+            if let Some((echo_revision, gain)) = echo.volume {
                 if echo_revision > revision {
-                    input.set_volume(LinearGain::new(mul), Decibels::new(db));
+                    input.apply_patch(InputPatch::gain(gain.mul, gain.db));
                 }
             }
         }
