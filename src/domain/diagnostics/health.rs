@@ -1,9 +1,12 @@
 //! Sustained incidents from recent OBS observations, never cumulative totals alone.
+mod alert;
 pub(crate) mod audio_alerts;
 pub(crate) mod audio_rule;
 mod output_alerts;
 pub(crate) mod stats_alerts;
 mod sustained;
+
+pub(crate) use alert::{Alert, AlertKind, AlertPhase};
 
 use crate::domain::{
     diagnostics::observation::{ObsStats, StreamHealth},
@@ -13,49 +16,6 @@ use audio_alerts::AudioAlerts;
 use output_alerts::OutputAlerts;
 use stats_alerts::{StatsAlerts, StatsObservation};
 use std::time::Instant;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum AlertKind {
-    ConnectionLost,
-    StreamStopped,
-    RecordStopped,
-    NetworkDrops,
-    RenderOverload,
-    EncoderOverload,
-    LowDisk,
-    AudioSilence(usize),
-    AudioClipping(usize),
-}
-
-impl AlertKind {
-    /// The audio input an audio alert names, as an index into `AudioAlerts`.
-    pub(crate) const fn audio_index(self) -> Option<usize> {
-        match self {
-            Self::AudioSilence(index) | Self::AudioClipping(index) => Some(index),
-            Self::ConnectionLost
-            | Self::StreamStopped
-            | Self::RecordStopped
-            | Self::NetworkDrops
-            | Self::RenderOverload
-            | Self::EncoderOverload
-            | Self::LowDisk => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AlertPhase {
-    Active,
-    Recovering,
-    Unobserved,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Alert {
-    pub(crate) event_id: Option<u64>,
-    pub(crate) kind: AlertKind,
-    pub(crate) phase: AlertPhase,
-}
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
