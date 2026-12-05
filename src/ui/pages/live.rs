@@ -14,7 +14,7 @@ use crate::controller::command::AppCommand;
 use crate::controller::state::{ActiveAudioStatus, Page};
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::domain::outputs::policy::OutputAction;
-use crate::domain::program::deck::DeckSlot;
+use crate::domain::program::deck::{DeckCard, DeckSlot};
 use crate::domain::program::hotkey::{slot_badge, SceneHotkeyConfig};
 use crate::domain::{connection::status::ObsStatus, program::scene::SceneInventory};
 use crate::infra::{i18n::LANGUAGE_LOADER, perf};
@@ -63,7 +63,7 @@ struct ScenePresentation {
 #[derive(PartialEq, Eq)]
 struct SceneCardPresentation {
     id: String,
-    slot: usize,
+    slot: DeckSlot,
     role: Option<crate::domain::program::role::SceneRole>,
     icon: Option<String>,
     accent: Option<String>,
@@ -555,7 +555,7 @@ pub(crate) fn rebuild_scene_cards(
     let availability = crate::ui::persist::registry_availability_message(nav);
     let deck = registry.deck_view(inventory);
     let scene_order = if availability.is_none() {
-        deck.visible_slots()
+        deck.visible_cards()
     } else {
         Vec::new()
     };
@@ -573,7 +573,7 @@ pub(crate) fn rebuild_scene_cards(
             filter: registry.scene_filter.clone(),
             scenes: scene_order
                 .iter()
-                .map(|DeckSlot { slot, scene }| {
+                .map(|DeckCard { slot, scene }| {
                     let entry = registry.scenes.get(scene.as_str());
                     SceneCardPresentation {
                         id: scene.to_string(),
@@ -653,7 +653,7 @@ pub(crate) fn rebuild_scene_cards(
 
     set_hotkey_hint(handle, None);
 
-    for DeckSlot {
+    for DeckCard {
         slot,
         scene: scene_id,
     } in &scene_order
@@ -686,7 +686,7 @@ pub(crate) fn rebuild_scene_cards(
     crate::ui::previews::restore(handle, nav);
 }
 
-fn shortcut_for_slot(hotkeys: &SceneHotkeyConfig, slot: usize) -> Option<SceneShortcut> {
+fn shortcut_for_slot(hotkeys: &SceneHotkeyConfig, slot: DeckSlot) -> Option<SceneShortcut> {
     Some(SceneShortcut {
         badge: slot_badge(slot)?,
         label: shortcut_label(hotkeys, slot)?,

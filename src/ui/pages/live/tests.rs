@@ -148,7 +148,7 @@ fn native_live_filters_keep_search_widget_and_original_shortcut_badges() {
                 .borrow()
                 .registry
                 .deck_view(&inventory)
-                .scene_for_slot(1)
+                .scene_for_slot(DeckSlot::new(1))
                 .cloned(),
             Some("Slides".into())
         );
@@ -467,20 +467,23 @@ fn card_shortcuts_show_the_digit_and_name_the_full_binding() {
     let hotkeys = SceneHotkeyConfig::default();
 
     assert_eq!(
-        shortcut_for_slot(&hotkeys, 0),
+        shortcut_for_slot(&hotkeys, DeckSlot::FIRST),
         Some(SceneShortcut {
             badge: "1".to_string(),
             label: "Ctrl+1".to_string(),
         })
     );
     assert_eq!(
-        shortcut_for_slot(&hotkeys, 9),
+        shortcut_for_slot(&hotkeys, DeckSlot::LAST_WITH_DIGIT),
         Some(SceneShortcut {
             badge: "0".to_string(),
             label: "Ctrl+0".to_string(),
         })
     );
-    assert_eq!(shortcut_for_slot(&hotkeys, 10), None);
+    assert_eq!(
+        shortcut_for_slot(&hotkeys, DeckSlot::new(DeckSlot::DIGIT_KEYS)),
+        None
+    );
 }
 
 #[test]
@@ -491,7 +494,7 @@ fn cards_past_the_last_slot_and_disabled_hotkeys_get_no_badge() {
         ..SceneHotkeyConfig::default()
     };
 
-    assert_eq!(shortcut_for_slot(&disabled, 0), None);
+    assert_eq!(shortcut_for_slot(&disabled, DeckSlot::FIRST), None);
 }
 
 #[test]

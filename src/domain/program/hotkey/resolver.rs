@@ -8,7 +8,8 @@
 use std::time::Instant;
 
 use crate::domain::kernel::keystroke::{KeyStroke, KeySymbol};
-use crate::domain::program::hotkey::{slot_for_digit, SceneHotkeyConfig, SceneHotkeyStyle};
+use crate::domain::program::deck::DeckSlot;
+use crate::domain::program::hotkey::{SceneHotkeyConfig, SceneHotkeyStyle};
 
 /// What a key press means for the Live page.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -19,8 +20,8 @@ pub(crate) enum HotkeyOutcome {
     LeaderArmed,
     /// An armed leader was cancelled by an unrelated key.
     LeaderCancelled,
-    /// Switch to the scene card at this slot index.
-    Activate(usize),
+    /// Switch to the scene that holds this deck slot.
+    Activate(DeckSlot),
 }
 
 impl HotkeyOutcome {
@@ -86,7 +87,7 @@ impl SceneHotkeyResolver {
             return HotkeyOutcome::Ignored;
         }
         match stroke.key {
-            KeySymbol::Digit(digit) => match slot_for_digit(digit) {
+            KeySymbol::Digit(digit) => match DeckSlot::for_digit(digit) {
                 Some(slot) => HotkeyOutcome::Activate(slot),
                 None => HotkeyOutcome::Ignored,
             },
@@ -119,7 +120,7 @@ impl SceneHotkeyResolver {
         }
 
         self.disarm();
-        match stroke.bare_digit().and_then(slot_for_digit) {
+        match stroke.bare_digit().and_then(DeckSlot::for_digit) {
             Some(slot) => HotkeyOutcome::Activate(slot),
             None => HotkeyOutcome::LeaderCancelled,
         }
@@ -165,11 +166,11 @@ mod tests {
 
         assert_eq!(
             resolver.resolve(&ctrl_config(), stroke(KeySymbol::Digit(3), ctrl()), now),
-            HotkeyOutcome::Activate(2)
+            HotkeyOutcome::Activate(DeckSlot::new(2))
         );
         assert_eq!(
             resolver.resolve(&ctrl_config(), stroke(KeySymbol::Digit(0), ctrl()), now),
-            HotkeyOutcome::Activate(9)
+            HotkeyOutcome::Activate(DeckSlot::new(9))
         );
     }
 
@@ -207,7 +208,7 @@ mod tests {
 
         assert_eq!(
             resolver.resolve(&config, stroke(KeySymbol::Digit(2), Modifiers::NONE), now),
-            HotkeyOutcome::Activate(1)
+            HotkeyOutcome::Activate(DeckSlot::new(1))
         );
         assert_eq!(
             resolver.resolve(&config, stroke(KeySymbol::Digit(2), ctrl()), now),
@@ -248,7 +249,7 @@ mod tests {
                 stroke(KeySymbol::Digit(5), Modifiers::NONE),
                 start + Duration::from_millis(300)
             ),
-            HotkeyOutcome::Activate(4)
+            HotkeyOutcome::Activate(DeckSlot::new(4))
         );
         assert!(!resolver.is_armed(&config, start + Duration::from_millis(300)));
     }
@@ -304,7 +305,7 @@ mod tests {
                 stroke(KeySymbol::Digit(1), Modifiers::NONE),
                 again + Duration::from_millis(900)
             ),
-            HotkeyOutcome::Activate(0)
+            HotkeyOutcome::Activate(DeckSlot::new(0))
         );
     }
 
@@ -388,6 +389,6 @@ mod tests {
         assert!(!HotkeyOutcome::Ignored.consumes_event());
         assert!(HotkeyOutcome::LeaderArmed.consumes_event());
         assert!(HotkeyOutcome::LeaderCancelled.consumes_event());
-        assert!(HotkeyOutcome::Activate(0).consumes_event());
+        assert!(HotkeyOutcome::Activate(DeckSlot::new(0)).consumes_event());
     }
 }

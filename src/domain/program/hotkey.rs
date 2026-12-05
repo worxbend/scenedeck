@@ -1,9 +1,9 @@
 //! Scene-switch keyboard shortcuts for the Live page.
 //!
 //! Slots follow the workspace's saved Inventory order, before search, deck
-//! filters or favorite presentation. This module turns that stable slot index
-//! into a keyboard binding: a digit key, optionally qualified by modifiers or
-//! preceded by a vim-style leader key.
+//! filters or favorite presentation. This module turns a stable
+//! [`DeckSlot`]'s digit into a keyboard binding: the digit key, optionally
+//! qualified by modifiers or preceded by a vim-style leader key.
 //!
 //! Everything here is GTK-free. [`resolver`] owns the leader state machine,
 //! and `ui::hotkeys` translates GDK key events into
@@ -11,37 +11,14 @@
 
 use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
 use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::program::deck::DeckSlot;
 use serde::{Deserialize, Serialize};
 
 pub(crate) mod resolver;
 
-/// Number of scene cards reachable by a digit key: `1`–`9` then `0`.
-pub(crate) const MAX_SLOTS: usize = 10;
-
-/// Slot index for a digit key, or `None` when the digit has no slot.
-///
-/// `1`–`9` map to the first nine cards and `0` maps to the tenth, matching the
-/// row of digits on a keyboard rather than their numeric value.
-pub(crate) const fn slot_for_digit(digit: u8) -> Option<usize> {
-    match digit {
-        1..=9 => Some(digit as usize - 1),
-        0 => Some(9),
-        _ => None,
-    }
-}
-
-/// Digit key that activates `slot`, or `None` for slots past [`MAX_SLOTS`].
-pub(crate) const fn digit_for_slot(slot: usize) -> Option<u8> {
-    match slot {
-        0..=8 => Some(slot as u8 + 1),
-        9 => Some(0),
-        _ => None,
-    }
-}
-
 /// Label printed on a scene card's shortcut badge.
-pub(crate) fn slot_badge(slot: usize) -> Option<String> {
-    digit_for_slot(slot).map(|digit| digit.to_string())
+pub(crate) fn slot_badge(slot: DeckSlot) -> Option<String> {
+    slot.digit().map(|digit| digit.to_string())
 }
 
 // ── Binding style ─────────────────────────────────────────────────────────────
@@ -264,23 +241,6 @@ impl SceneHotkeyConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn digits_map_to_slots_with_zero_last() {
-        assert_eq!(slot_for_digit(1), Some(0));
-        assert_eq!(slot_for_digit(9), Some(8));
-        assert_eq!(slot_for_digit(0), Some(9));
-        assert_eq!(slot_for_digit(10), None);
-    }
-
-    #[test]
-    fn slots_round_trip_through_digits() {
-        for slot in 0..MAX_SLOTS {
-            let digit = digit_for_slot(slot).unwrap();
-            assert_eq!(slot_for_digit(digit), Some(slot));
-        }
-        assert_eq!(digit_for_slot(MAX_SLOTS), None);
-    }
 
     #[test]
     fn styles_require_an_exact_modifier_set() {

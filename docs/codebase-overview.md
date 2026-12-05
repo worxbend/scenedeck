@@ -374,9 +374,10 @@ Application data types that do not depend on GTK or OBS crate types.
   dependency graph (built with `SceneGraph::from_edges` and read through
   `edges()` and `children()`), `program/policy.rs` the `GraphDependencyPolicy` that says
   which roles may nest which and classifies each graph edge against it,
-  `program/deck.rs` the deck slots (`SceneDeckView::visible_slots` gives the
-  Live scene cards, `scene_for_slot` the scene a shortcut switches to), and
-  `program/hotkey.rs` Live scene-shortcut preferences and slot numbering,
+  `program/deck.rs` the deck slots (`DeckSlot` is the position and its digit
+  key, `SceneDeckView::visible_cards` gives the Live `DeckCard`s,
+  `scene_for_slot` the scene a shortcut switches to), and
+  `program/hotkey.rs` Live scene-shortcut preferences,
   with `program/hotkey/resolver.rs` the scene-shortcut resolution, including
   the leader-key state machine. `program/studio.rs` holds `StudioState`
   (Studio Mode, Program, transitions), `StudioMode` (unknown, off, or on

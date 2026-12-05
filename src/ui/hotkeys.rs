@@ -181,7 +181,7 @@ fn apply_outcome(
             };
             match scene {
                 Some(scene_id) => {
-                    tracing::debug!(slot, scene = %scene_id, "scene hotkey switch");
+                    tracing::debug!(slot = slot.index(), scene = %scene_id, "scene hotkey switch");
                     set_hotkey_hint(live, None);
                     nav.dispatch(AppCommand::SwitchPrimaryScene(scene_id));
                 }
@@ -189,7 +189,7 @@ fn apply_outcome(
                     let notice = fl!(
                         LANGUAGE_LOADER,
                         "hotkey-hint-empty-slot",
-                        slot = (slot + 1).to_string()
+                        slot = slot.number().to_string()
                     );
                     set_hotkey_hint(live, Some(&notice));
                     expire_notice(live, HOTKEY_MISS_NOTICE);
@@ -342,6 +342,7 @@ mod tests {
         crate::ui::native_test!(|| {
             use crate::controller::state::RegistryStatus;
             use crate::domain::connection::status::ObsStatus;
+            use crate::domain::program::deck::DeckSlot;
             let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
             nav.update(|state| {
                 state.obs_status = ObsStatus::Connected {
@@ -378,14 +379,24 @@ mod tests {
             ] {
                 nav.update(|state| state.show_registry.status = status.clone())
                     .expect("AppState is not borrowed");
-                apply_outcome(&nav, &live, &hotkeys, HotkeyOutcome::Activate(0));
+                apply_outcome(
+                    &nav,
+                    &live,
+                    &hotkeys,
+                    HotkeyOutcome::Activate(DeckSlot::FIRST),
+                );
                 assert_eq!(pending_scene(), None, "{status:?} curation admitted a slot");
                 assert_eq!(live.hotkey_hint.text(), empty_slot);
             }
 
             nav.update(|state| state.show_registry.status = RegistryStatus::Ready)
                 .expect("AppState is not borrowed");
-            apply_outcome(&nav, &live, &hotkeys, HotkeyOutcome::Activate(0));
+            apply_outcome(
+                &nav,
+                &live,
+                &hotkeys,
+                HotkeyOutcome::Activate(DeckSlot::FIRST),
+            );
             assert_eq!(pending_scene().as_deref(), Some("Main"));
         });
     }

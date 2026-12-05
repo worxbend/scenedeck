@@ -4,9 +4,8 @@
 use crate::fl;
 
 use super::LocalizedLabel;
-use crate::domain::program::hotkey::{
-    digit_for_slot, LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle,
-};
+use crate::domain::program::deck::DeckSlot;
+use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for SceneHotkeyStyle {
@@ -52,12 +51,12 @@ fn modifier_prefix(style: SceneHotkeyStyle) -> String {
 /// Full shortcut label for one slot, e.g. `Ctrl+1` or `Space then 1`.
 ///
 /// Returns `None` when hotkeys are off or the slot is past
-/// [`MAX_SLOTS`](crate::domain::program::hotkey::MAX_SLOTS).
-pub(crate) fn shortcut_label(config: &SceneHotkeyConfig, slot: usize) -> Option<String> {
+/// [`DeckSlot::LAST_WITH_DIGIT`].
+pub(crate) fn shortcut_label(config: &SceneHotkeyConfig, slot: DeckSlot) -> Option<String> {
     if !config.enabled {
         return None;
     }
-    let digit = digit_for_slot(slot)?;
+    let digit = slot.digit()?;
     Some(match config.style {
         SceneHotkeyStyle::Leader => fl!(
             LANGUAGE_LOADER,
@@ -94,27 +93,41 @@ pub(crate) fn hint_label(config: &SceneHotkeyConfig) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::program::hotkey::MAX_SLOTS;
 
     #[test]
     fn shortcut_labels_describe_the_configured_binding() {
         let ctrl = SceneHotkeyConfig::default();
-        assert_eq!(shortcut_label(&ctrl, 0).as_deref(), Some("Ctrl+1"));
-        assert_eq!(shortcut_label(&ctrl, 9).as_deref(), Some("Ctrl+0"));
-        assert_eq!(shortcut_label(&ctrl, MAX_SLOTS), None);
+        assert_eq!(
+            shortcut_label(&ctrl, DeckSlot::FIRST).as_deref(),
+            Some("Ctrl+1")
+        );
+        assert_eq!(
+            shortcut_label(&ctrl, DeckSlot::LAST_WITH_DIGIT).as_deref(),
+            Some("Ctrl+0")
+        );
+        assert_eq!(
+            shortcut_label(&ctrl, DeckSlot::new(DeckSlot::DIGIT_KEYS)),
+            None
+        );
 
         let plain = SceneHotkeyConfig {
             style: SceneHotkeyStyle::Plain,
             ..SceneHotkeyConfig::default()
         };
-        assert_eq!(shortcut_label(&plain, 2).as_deref(), Some("3"));
+        assert_eq!(
+            shortcut_label(&plain, DeckSlot::new(2)).as_deref(),
+            Some("3")
+        );
 
         let leader = SceneHotkeyConfig {
             style: SceneHotkeyStyle::Leader,
             leader: LeaderKey::Space,
             ..SceneHotkeyConfig::default()
         };
-        assert_eq!(shortcut_label(&leader, 0).as_deref(), Some("Space then 1"));
+        assert_eq!(
+            shortcut_label(&leader, DeckSlot::FIRST).as_deref(),
+            Some("Space then 1")
+        );
     }
 
     #[test]
@@ -124,7 +137,7 @@ mod tests {
             ..SceneHotkeyConfig::default()
         };
 
-        assert_eq!(shortcut_label(&config, 0), None);
+        assert_eq!(shortcut_label(&config, DeckSlot::FIRST), None);
         assert_eq!(hint_label(&config), None);
     }
 

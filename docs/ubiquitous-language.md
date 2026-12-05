@@ -107,9 +107,19 @@ The shortcut slot a live-switchable scene holds on Live: its position in the
 show curation's display order, counting live-switchable scenes only. Search,
 deck filters and favorites decide which scene cards Live shows and in what
 order, never which slot a scene holds.
-Code: `DeckSlot` and `SceneDeckView` in `domain::program::deck`; storage builds
-the view with `SceneRegistry::deck_view`.
+The first ten slots are reached by the digit keys `1`–`9` then `0`; later
+slots hold their scene but have no shortcut.
+Code: `DeckSlot` (the position, counted from 0) and `SceneDeckView` in
+`domain::program::deck`; storage builds the view with
+`SceneRegistry::deck_view`.
 _Avoid_: card index, scene position.
+
+**Deck card**:
+A scene card Live shows: one slotted scene and the deck slot it holds. Search
+and deck filters hide cards and favorites lead them, so a card's place on the
+page can differ from its slot.
+Code: `DeckCard` from `SceneDeckView::visible_cards` in `domain::program::deck`.
+_Avoid_: deck slot (the slot is the position, not the card).
 
 **Linear gain / decibels / fader level**:
 OBS reports an input's level on two scales: a linear gain multiplier (1.0 is

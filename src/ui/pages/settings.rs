@@ -12,9 +12,9 @@ use crate::controller::state::AppState;
 use crate::domain::appearance::theme::{ThemeId, ThemeMode};
 use crate::domain::appearance::{language::Language, motion::MotionLevel};
 use crate::domain::connection::{credential::CredentialStore, status::ObsStatus};
+use crate::domain::program::deck::DeckSlot;
 use crate::domain::program::hotkey::{
-    LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MAX_SLOTS,
-    MIN_LEADER_TIMEOUT_MS,
+    LeaderKey, SceneHotkeyConfig, SceneHotkeyStyle, MAX_LEADER_TIMEOUT_MS, MIN_LEADER_TIMEOUT_MS,
 };
 use crate::infra::i18n::{self, LANGUAGE_LOADER};
 use crate::presentation::LocalizedLabel;
@@ -627,8 +627,8 @@ fn build_hotkey_group(nav: &NavigationContext) -> PreferencesGroup {
 /// Summary of the first and last slot bindings, or a note that they are off.
 fn hotkey_preview_text(hotkeys: &SceneHotkeyConfig) -> String {
     let (Some(first), Some(last)) = (
-        shortcut_label(hotkeys, 0),
-        shortcut_label(hotkeys, MAX_SLOTS - 1),
+        shortcut_label(hotkeys, DeckSlot::FIRST),
+        shortcut_label(hotkeys, DeckSlot::LAST_WITH_DIGIT),
     ) else {
         return fl!(LANGUAGE_LOADER, "settings-hotkeys-preview-disabled");
     };
@@ -637,7 +637,7 @@ fn hotkey_preview_text(hotkeys: &SceneHotkeyConfig) -> String {
         "settings-hotkeys-preview-subtitle",
         first = first,
         last = last,
-        count = MAX_SLOTS
+        count = DeckSlot::DIGIT_KEYS
     )
 }
 
