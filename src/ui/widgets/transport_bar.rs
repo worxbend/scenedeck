@@ -5,7 +5,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     connection::capabilities::ObsCapability,
     control::ControlAction,
-    outputs::command::OutputCommand,
+    outputs::command::{ChapterName, OutputCommand},
     outputs::output::{OutputKind, OutputRunState, OutputStatus},
 };
 use crate::fl;
@@ -151,8 +151,7 @@ pub(crate) fn build(nav: NavigationContext) -> gtk4::Widget {
         let nav = nav.clone();
         let name = chapter_name.clone();
         move |_| {
-            let title = name.text().trim().to_string();
-            if !title.is_empty() {
+            if let Some(title) = ChapterName::parse(&name.text()) {
                 workspace::act(&nav, OutputCommand::RecordChapter(title).into());
             }
         }
@@ -379,7 +378,7 @@ fn update(root: &GtkBox, nav: &NavigationContext, controls: &Controls) {
     controls.chapter.set_sensitive(
         ready
             && recording
-            && !controls.chapter_name.text().trim().is_empty()
+            && ChapterName::parse(&controls.chapter_name.text()).is_some()
             && supports(ObsCapability::CreateRecordChapter),
     );
 }

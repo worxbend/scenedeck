@@ -7,7 +7,7 @@ use crate::domain::audio::command::AudioCommand;
 use crate::domain::audio::gain::VolumeDb;
 use crate::domain::audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks};
 use crate::domain::control::ControlAction;
-use crate::domain::outputs::command::OutputCommand;
+use crate::domain::outputs::command::{ChapterName, OutputCommand};
 use crate::domain::program::command::ProgramCommand;
 use crate::domain::program::studio::TransitionDuration;
 use crate::domain::test_support::workspace::scene_item_id;
@@ -179,15 +179,9 @@ fn output_cases() -> Vec<WireCase> {
             Value::Null,
         ),
         WireCase::new(
-            OutputCommand::RecordChapter("Intro".into()),
+            OutputCommand::RecordChapter(ChapterName::parse(" Intro ").unwrap()),
             "CreateRecordChapter",
             json!({"chapterName":"Intro"}),
-        ),
-        // A blank name lets OBS number the chapter itself.
-        WireCase::new(
-            OutputCommand::RecordChapter("  ".into()),
-            "CreateRecordChapter",
-            json!({"chapterName":null}),
         ),
         WireCase::new(
             OutputCommand::SetReplayActive(true),

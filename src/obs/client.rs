@@ -634,13 +634,7 @@ impl ObsClient {
             A::Output(OutputCommand::RecordChapter(name)) => {
                 self.mutation(
                     valid,
-                    self.inner
-                        .recording()
-                        .create_chapter(if name.trim().is_empty() {
-                            None
-                        } else {
-                            Some(name)
-                        }),
+                    self.inner.recording().create_chapter(Some(name.as_str())),
                 )
                 .await
             }

@@ -129,6 +129,16 @@ Today: `AudioMonitoring` in `domain::audio::settings`.
 _Avoid_: audio monitor, for the Diagnostics `AudioAlerts` that watches
 audio rules.
 
+## Outputs
+
+**Chapter name**:
+The name an operator types for a chapter marker in the recording. It is
+trimmed and never blank, so the Create chapter button does nothing while the
+field is blank.
+Code: `ChapterName::parse` in `domain::outputs::command`, carried by
+`OutputCommand::RecordChapter`.
+_Avoid_: chapter title, marker.
+
 ## Operating workspace
 
 **Operating view**:

@@ -350,8 +350,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `PerOutput<T>`, one value for each `OutputKind`; `outputs/policy.rs` decides
   when an output toggle or a disconnect waits for confirmation, from the
   `OutputSafety` preferences `OutputConfig::safety` converts; `outputs/command.rs` holds
-  `OutputCommand` (recording pause, split and chapters, the replay buffer
-  and the virtual camera) and `GlobalToggle`, the controls whose state no
+  `OutputCommand` (recording pause, split and chapters named by a
+  `ChapterName`, the replay buffer and the virtual camera) and `GlobalToggle`, the controls whose state no
   inspected source scopes.
 - `reporting.rs`: the Reporting context. `reporting/activity.rs` holds the
   bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
