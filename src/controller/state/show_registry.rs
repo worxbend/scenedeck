@@ -58,17 +58,16 @@ impl super::AppState {
             return None;
         }
         let collection = self
-            .scene_collections
-            .current
-            .as_ref()
+            .scope
+            .current_collection()
             .filter(|name| !name.is_empty())?;
         Some(RegistryTarget::workspace(WorkspaceKey {
             connection: self
                 .connected_connection_id
                 .clone()
                 .unwrap_or_else(|| self.config.connection_id.clone()),
-            endpoint: self.connected_endpoint.clone()?,
-            collection: collection.clone(),
+            endpoint: self.scope.connected_endpoint()?.to_owned(),
+            collection: collection.to_owned(),
         }))
     }
 

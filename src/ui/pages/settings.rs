@@ -666,7 +666,7 @@ fn obs_status_text(state: &AppState) -> String {
         ObsStatus::Disconnected => fl!(LANGUAGE_LOADER, "settings-obs-not-connected"),
         ObsStatus::Connecting => fl!(LANGUAGE_LOADER, "settings-obs-connecting"),
         ObsStatus::Connected { obs_version } => {
-            if let Some(endpoint) = &state.connected_endpoint {
+            if let Some(endpoint) = state.scope.connected_endpoint() {
                 let name = state
                     .config
                     .connection_profiles()
@@ -677,7 +677,7 @@ fn obs_status_text(state: &AppState) -> String {
                     LANGUAGE_LOADER,
                     "settings-obs-connected-profile",
                     name = name,
-                    endpoint = endpoint.as_str(),
+                    endpoint = endpoint,
                     version = obs_version.as_str()
                 )
             } else {

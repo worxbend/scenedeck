@@ -149,7 +149,7 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                     target_uuid: None,
                     epoch: state.workspace.epoch.get(),
                     sequence: state.workspace.sequence.get(),
-                    scope: state.workflow_scope(),
+                    scope: state.workflow_scope().clone(),
                     scene: state.workspace.selected_scene.clone(),
                     input: state.workspace.selected_input.clone(),
                     include_sources: true,
@@ -518,7 +518,7 @@ fn sources_content_from_state(state: &crate::controller::state::AppState) -> Sou
         detail.volume_db = None;
     }
     SourcesContent {
-        scope: state.workflow_scope(),
+        scope: state.workflow_scope().clone(),
         epoch: workspace.epoch.get(),
         connected: matches!(state.obs_status, ObsStatus::Connected { .. }),
         scene: workspace.selected_scene.clone().or_else(|| {

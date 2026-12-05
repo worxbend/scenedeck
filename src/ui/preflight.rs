@@ -31,7 +31,7 @@ impl Owner {
     fn current(state: &AppState) -> Option<Self> {
         Some(Self {
             connection: state.connected_connection_id.clone()?.into(),
-            endpoint: state.connected_endpoint.clone()?,
+            endpoint: state.scope.connected_endpoint()?.to_owned(),
         })
     }
     fn matches(&self, state: &AppState) -> bool {
@@ -284,7 +284,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 PreflightSnapshot {
                     connected,
                     fresh: state.workspace.can_control(now),
-                    collection: state.scene_collections.current.as_deref(),
+                    collection: state.scope.current_collection(),
                     scenes: state
                         .workspace
                         .snapshot
@@ -316,10 +316,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                 LANGUAGE_LOADER,
                 "preflight-collection-result",
                 expected = plan.collection_expectation().unwrap_or(&unknown),
-                actual = state
-                    .scene_collections
-                    .current
-                    .as_deref()
+                actual = (state.scope.current_collection())
                     .filter(|_| connected)
                     .unwrap_or(&unknown),
                 status = status(report.collection)

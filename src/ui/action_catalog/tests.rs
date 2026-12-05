@@ -15,7 +15,7 @@ pub(crate) fn connected() -> AppState {
     state.obs_status = ObsStatus::Connected {
         obs_version: "fixture".into(),
     };
-    state.scene_collections.current = Some("Show".into());
+    state.scope.set_collection(Some("Show"));
     state.scene_inventory.scenes.push(Scene {
         id: "Camera <b>One</b>".into(),
         uuid: Some("scene-1".into()),

@@ -118,6 +118,11 @@ Application orchestration.
   command palette derive from.
 - `state/action_context.rs`: `AppState::resolution_context`, the domain view
   of live state at the caller's `now` that operator actions resolve against.
+- `state/production_scope.rs`: `ProductionScopeState` (`AppState::scope`),
+  the connected endpoint, the saved endpoint and the scene collections, with
+  the production scope they name. Every write recomputes the scope, so
+  `AppState::workflow_scope()` lends it without allocating. Config edits go
+  through `AppState::edit_config`, which keeps the saved endpoint current.
 - `state/scene_inventory.rs`: `AppState::apply_scene_inventory`, the scene
   list OBS reported for the bound collection and the Previous scene it keeps.
   `scene_inventory_observed` tells an empty list OBS reported apart from one

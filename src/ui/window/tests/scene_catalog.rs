@@ -47,7 +47,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.connected_endpoint = Some("127.0.0.1:4455".into());
+            state.scope.connect("127.0.0.1:4455".into());
             state.connected_connection_id = Some("default".into());
         }
         apply_event(
@@ -151,7 +151,7 @@ fn native_scene_rename_preserves_imported_curation_and_rejects_retired_scope() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Show".into());
+            state.scope.set_collection(Some("Show"));
             state.registry.set_scene_icon("Camera", Some("camera"));
             state.registry.scene_order = vec!["Camera".into()];
         }

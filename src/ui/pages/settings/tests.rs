@@ -278,7 +278,7 @@ fn obs_status_text_names_the_saved_connection_and_its_endpoint() {
         name: "Studio PC".into(),
         obs: ObsConfig::default(),
     }];
-    state.connected_endpoint = Some("studio.local:4455".into());
+    state.scope.connect("studio.local:4455".into());
     state.connected_connection_id = Some("studio".into());
 
     assert_eq!(
@@ -290,7 +290,7 @@ fn obs_status_text_names_the_saved_connection_and_its_endpoint() {
 #[test]
 fn obs_status_text_calls_an_unsaved_connection_obs() {
     let mut state = state_with_status(connected("30.2.0"));
-    state.connected_endpoint = Some("event.local:4455".into());
+    state.scope.connect("event.local:4455".into());
     state.connected_connection_id = Some("forgotten".into());
 
     assert_eq!(

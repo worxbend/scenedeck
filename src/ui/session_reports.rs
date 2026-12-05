@@ -604,7 +604,7 @@ mod tests {
             },
             Now::fixture(0),
         );
-        state.scene_collections.current = Some("Interview".into());
+        state.scope.set_collection(Some("Interview"));
         state.scene_inventory.current_id = Some("Camera <b>literal</b>".into());
         state
             .capture_bookmark("Topic one", Now::fixture(50))

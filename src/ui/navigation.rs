@@ -140,7 +140,7 @@ impl NavigationContext {
             let state = self.state.borrow();
             nav.binding = Some(NavigationBinding {
                 epoch: state.workspace.epoch.get(),
-                scope: state.workflow_scope(),
+                scope: state.workflow_scope().clone(),
             });
         }
         nav
@@ -151,7 +151,7 @@ impl NavigationContext {
             let state = self.state.borrow();
             binding.accepts(
                 state.workspace.epoch.get(),
-                &state.workflow_scope(),
+                state.workflow_scope(),
                 matches!(state.obs_status, ObsStatus::Connected { .. }),
             )
         })
@@ -404,7 +404,7 @@ mod tests {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Show".into());
+            state.scope.set_collection(Some("Show"));
             let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
             snapshot.studio.enabled = Some(false);
             state.workspace.snapshot = Some(snapshot);

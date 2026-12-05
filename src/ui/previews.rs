@@ -83,7 +83,7 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
                 && visible_window(&handle.root)
                 && handle.root.visible_child_name().as_deref() == Some("live")
                 && matches!(state.obs_status, ObsStatus::Connected { .. }),
-            state.workflow_scope(),
+            state.workflow_scope().clone(),
             state.workspace.epoch.get(),
             state
                 .capabilities
@@ -197,7 +197,7 @@ pub(crate) fn apply(
         || !visible_window(&handle.root)
         || !matches!(state.obs_status, ObsStatus::Connected { .. })
         || request.epoch != state.workspace.epoch.get()
-        || !request.scope.matches(&state.workflow_scope())
+        || !request.scope.matches(state.workflow_scope())
         || cache.pending.as_ref().map(|(pending, _)| pending) != Some(&request)
     {
         return;
@@ -256,7 +256,9 @@ pub(crate) fn restore(handle: &LivePageHandle, nav: &NavigationContext) {
     let state = nav.state.borrow();
     let cache = handle.previews.borrow();
     if !state.config.live.scene_previews
-        || cache.scope.as_ref() != Some(&(state.workspace.epoch.get(), state.workflow_scope()))
+        || !cache.scope.as_ref().is_some_and(|(epoch, scope)| {
+            *epoch == state.workspace.epoch.get() && scope == state.workflow_scope()
+        })
     {
         return;
     }

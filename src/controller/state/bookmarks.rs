@@ -109,9 +109,10 @@ impl AppState {
         {
             return Err(BookmarkError::Unavailable);
         }
-        let (Some(connection_id), Some(endpoint)) =
-            (&self.connected_connection_id, &self.connected_endpoint)
-        else {
+        let (Some(connection_id), Some(endpoint)) = (
+            &self.connected_connection_id,
+            self.scope.connected_endpoint(),
+        ) else {
             return Err(BookmarkError::Unavailable);
         };
         if self.bookmarks.archive.entries.len() >= BOOKMARK_LIMIT {
@@ -156,8 +157,8 @@ impl AppState {
                 .as_millis()
                 .min(u64::MAX as u128) as u64,
             connection_id: connection_id.as_str().to_owned(),
-            endpoint: endpoint.clone(),
-            collection: self.scene_collections.current.clone(),
+            endpoint: endpoint.to_owned(),
+            collection: self.scope.current_collection().map(String::from),
             scene: self.scene_inventory.current_id.clone().map(String::from),
             recording,
         });
@@ -182,8 +183,8 @@ mod tests {
             obs_version: "fixture".into(),
         };
         state.connected_connection_id = Some("podcast".into());
-        state.connected_endpoint = Some("localhost:4455".into());
-        state.scene_collections.current = Some("Interview".into());
+        state.scope.connect("localhost:4455".into());
+        state.scope.set_collection(Some("Interview"));
         state.scene_inventory.current_id = Some("Camera".into());
         state.bookmarks.begin_session(start);
         state
@@ -304,7 +305,7 @@ mod tests {
         let mut state = connected(start);
         state.capture_bookmark("Interview", start).unwrap();
         state.invalidate_collection_runtime(start);
-        state.scene_collections.current = Some("Gaming".into());
+        state.scope.set_collection(Some("Gaming"));
         state.capture_bookmark("Game", Now::fixture(2_000)).unwrap();
         assert_eq!(
             state.bookmarks.archive.entries[0].collection.as_deref(),

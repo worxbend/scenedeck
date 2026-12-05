@@ -50,14 +50,14 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
         }
         let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
         for compact in [false, true] {
             for immediate_b in [false, true] {
                 for reverse_echoes in [false, true] {
                     GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
-                    let scope = nav.state.borrow().workflow_scope();
+                    let scope = nav.state.borrow().workflow_scope().clone();
                     let card = if compact {
                         build_compact(&input, nav.clone(), true)
                     } else {
@@ -145,7 +145,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
         }
         let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
         for compact in [false, true] {
@@ -338,7 +338,7 @@ fn native_locked_mixer_card_fine_controls_send_no_volume() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
         }
         let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);
         GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
@@ -392,7 +392,7 @@ fn native_compact_card_fine_controls_ignore_the_mixer_lock() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.mixer_session.locked_inputs.insert("Mic".into());
         }
         let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);

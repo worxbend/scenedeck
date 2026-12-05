@@ -103,7 +103,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
             id: LONG_SCENE.into(),
         });
         state.scene_inventory.current_id = Some("Intro".into());
-        state.scene_collections.current = Some("Synthetic collection".into());
+        state.scope.set_collection(Some("Synthetic collection"));
         state.capabilities = [ObsCapability::StartStream, ObsCapability::StartRecord]
             .into_iter()
             .collect();

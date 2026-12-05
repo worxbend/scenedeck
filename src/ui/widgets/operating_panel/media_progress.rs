@@ -165,7 +165,7 @@ mod tests {
                     obs_version: "fixture".into(),
                 };
                 state.current_page = Page::Sources;
-                state.scene_collections.current = Some("Fixture".into());
+                state.scope.set_collection(Some("Fixture"));
                 state.capabilities =
                     [crate::domain::connection::capabilities::ObsCapability::SetMediaInputCursor]
                         .into_iter()

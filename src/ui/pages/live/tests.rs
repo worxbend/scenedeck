@@ -302,7 +302,7 @@ fn native_observed_studio_changes_update_hints_without_replacing_cards() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.scene_inventory.scenes = vec![Scene {
                 uuid: None,
                 id: "Main".into(),
@@ -378,7 +378,7 @@ fn native_scene_cards_wait_for_ready_curation() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.scene_inventory.scenes = vec![Scene {
                 uuid: None,
                 id: "Main".into(),

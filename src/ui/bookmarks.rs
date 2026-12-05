@@ -487,7 +487,7 @@ mod tests {
             },
             now,
         );
-        state.scene_collections.current = Some("Interview".into());
+        state.scope.set_collection(Some("Interview"));
         state.scene_inventory.current_id = Some("Camera".into());
         state.apply_output_event(
             &AppEvent::OutputStatusUpdated(
@@ -608,7 +608,7 @@ mod tests {
             nav.state
                 .borrow_mut()
                 .invalidate_collection_runtime(Now::fixture(0));
-            nav.state.borrow_mut().scene_collections.current = Some("Other".into());
+            nav.state.borrow_mut().scope.set_collection(Some("Other"));
             pump(Duration::from_millis(250));
             assert!(!add.is_sensitive());
             let count = nav.state.borrow().bookmarks.archive.entries.len();

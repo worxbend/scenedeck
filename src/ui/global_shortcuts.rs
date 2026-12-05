@@ -446,7 +446,7 @@ mod tests {
         state.connected_connection_id = Some("Other computer".into());
         assert_ne!(specs(&state)[0].id, original);
         state.connected_connection_id = None;
-        state.scene_collections.current = Some("Other show".into());
+        state.scope.set_collection(Some("Other show"));
         assert_ne!(specs(&state)[0].id, original);
         state.registry.action_bindings[0].enabled = false;
         assert!(specs(&state).is_empty());

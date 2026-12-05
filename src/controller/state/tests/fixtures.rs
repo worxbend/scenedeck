@@ -125,17 +125,17 @@ pub(in crate::controller::state) fn seed_session_observations(state: &mut AppSta
     state.obs_status = ObsStatus::Connected {
         obs_version: "fixture".into(),
     };
-    state.connected_endpoint = Some("fixture:4455".into());
+    state.scope.connect("fixture:4455".into());
     state.capabilities = [ObsCapability::StartStream].into_iter().collect();
     state.supported_image_formats = vec!["png".into()];
     state.profiles = ObsNamedList {
         items: vec!["Profile".into()],
         current: Some("Profile".into()),
     };
-    state.scene_collections = ObsNamedList {
+    state.scope.observe_collections(ObsNamedList {
         items: vec!["Collection".into()],
         current: Some("Collection".into()),
-    };
+    });
     state.set_stream_status(output_status(true, OutputRunState::Active));
     state.set_record_status(output_status(true, OutputRunState::Active));
     state.stream_active_since = Some(Instant::now());

@@ -215,9 +215,9 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             let mut state = state.borrow_mut();
             let fixture = crate::ui::action_catalog::tests::connected();
             state.obs_status = fixture.obs_status;
-            state.scene_collections = fixture.scene_collections;
+            state.scope = fixture.scope;
             state.connected_connection_id = Some("audio-fixture".into());
-            state.connected_endpoint = Some("ws://fixture:4455".into());
+            state.scope.connect("ws://fixture:4455".into());
             state.show_registry.target = state.desired_registry_target().unwrap();
             state.show_registry.status = crate::controller::state::RegistryStatus::Ready;
             state.workspace.audio = fixture.workspace.audio;

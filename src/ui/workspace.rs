@@ -142,7 +142,7 @@ fn request(
     {
         return None;
     }
-    let scope = state.workflow_scope();
+    let scope = state.workflow_scope().clone();
     if !scope.has_collection() {
         return None;
     }

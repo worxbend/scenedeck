@@ -42,7 +42,7 @@ type MixerBinding = (
 fn mixer_binding(state: &crate::controller::state::AppState) -> MixerBinding {
     (
         state.workspace.epoch.get(),
-        state.workflow_scope(),
+        state.workflow_scope().clone(),
         state.show_registry.generation.get(),
         state.show_registry.status.clone(),
     )

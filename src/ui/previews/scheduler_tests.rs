@@ -81,7 +81,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         state.obs_status = ObsStatus::Connected {
             obs_version: "synthetic fixture".into(),
         };
-        state.scene_collections.current = Some("Disposable fixture".into());
+        state.scope.set_collection(Some("Disposable fixture"));
         state.capabilities =
             [crate::domain::connection::capabilities::ObsCapability::GetSourceScreenshot]
                 .into_iter()
@@ -186,7 +186,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
     state.borrow_mut().obs_status = ObsStatus::Connected {
         obs_version: "synthetic fixture".into(),
     };
-    let scope = state.borrow().workflow_scope();
+    let scope = state.borrow().workflow_scope().clone();
     let epoch = state.borrow().workspace.epoch.get();
     for scene in &inventory.scenes {
         let request = ThumbnailRequest {

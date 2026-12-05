@@ -105,7 +105,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
                         state.workspace.epoch.get(),
                         state.show_registry.generation.get(),
                         state.show_registry.status.clone(),
-                        state.workflow_scope(),
+                        state.workflow_scope().clone(),
                         state.config.language,
                         current,
                     ),

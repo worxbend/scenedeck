@@ -23,7 +23,7 @@ fn connect(state: &mut AppState, name: &str) {
         },
         Now::fixture(0),
     );
-    state.scene_collections.current = Some("Interview".into());
+    state.scope.set_collection(Some("Interview"));
     state.scene_inventory.current_id = Some("Camera".into());
 }
 
@@ -53,7 +53,7 @@ fn cancelled_exit_retains_live_requests_and_resumes_the_same_report() {
     connect(&mut state, "podcast");
     let request = state.workspace.output_results.request(
         OutputResultKind::ReplaySave,
-        state.workflow_scope(),
+        state.workflow_scope().clone(),
         Now::fixture(10),
     );
     let marker = state.prepare_report_exit(Now::fixture(0)).unwrap();
@@ -159,7 +159,7 @@ fn collector_preserves_transitions_and_noops_do_not_duplicate_evidence() {
     connect(&mut state, "podcast");
     let id = state.workspace.output_results.request(
         OutputResultKind::ReplaySave,
-        state.workflow_scope(),
+        state.workflow_scope().clone(),
         Now::fixture(10),
     );
     state
@@ -170,7 +170,7 @@ fn collector_preserves_transitions_and_noops_do_not_duplicate_evidence() {
     collect(&mut state);
     state.workspace.output_results.observe(
         OutputResultKind::ReplaySave,
-        state.workflow_scope(),
+        state.workflow_scope().clone(),
         Some("/obs/replay.mkv".into()),
         30,
     );
@@ -208,7 +208,7 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
     state.reports.bind_generation(41);
     let request = state.workspace.output_results.request(
         OutputResultKind::RecordingStop,
-        state.workflow_scope(),
+        state.workflow_scope().clone(),
         Now::fixture(10),
     );
     state.apply_output_event(

@@ -58,7 +58,7 @@ fn entry(root: &impl IsA<gtk4::Widget>, name: &str, value: &str) {
 pub(crate) fn connected(nav: &NavigationContext) {
     let mut state = super::super::action_catalog::tests::connected();
     state.connected_connection_id = Some("actual-show".into());
-    state.connected_endpoint = Some("ws://fixture:4455".into());
+    state.scope.connect("ws://fixture:4455".into());
     state.config.connection_id = "settings-selection".into();
     state.workspace.snapshot.as_mut().unwrap().scenes = state.scene_inventory.scenes.clone();
     *nav.state.borrow_mut() = state;
@@ -152,7 +152,7 @@ fn native_preflight_saves_actual_connection_and_retires_checkmarks() {
         {
             let mut state = nav.state.borrow_mut();
             state.invalidate_collection_runtime(Now::fixture(0));
-            state.scene_collections.current = Some("Wrong collection".into());
+            state.scope.set_collection(Some("Wrong collection"));
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.dirty = false;
         }
@@ -287,7 +287,7 @@ fn native_preflight_editor_handles_namespace_changes_validation_and_save_retry()
         {
             let mut state = nav.state.borrow_mut();
             state.config.preflight_plans.clear();
-            state.scene_collections.current = Some(" Show ".into());
+            state.scope.set_collection(Some(" Show "));
             state.workspace.epoch.advance();
         }
         editor::show(

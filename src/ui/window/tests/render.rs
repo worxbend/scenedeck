@@ -75,7 +75,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.capabilities = [
                 ObsCapability::SetStudioModeEnabled,
                 ObsCapability::StartVirtualCam,
@@ -242,7 +242,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.scene_inventory.scenes = vec![
                 Scene {
                     uuid: None,

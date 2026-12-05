@@ -82,7 +82,7 @@ impl AudioTargetScope {
         let state = nav.state.borrow();
         Self {
             epoch: state.workspace.epoch.get(),
-            scope: state.workflow_scope(),
+            scope: state.workflow_scope().clone(),
         }
     }
 
@@ -94,7 +94,7 @@ impl AudioTargetScope {
         let state = nav.state.borrow();
         self.accepts(
             state.workspace.epoch.get(),
-            &state.workflow_scope(),
+            state.workflow_scope(),
             matches!(state.obs_status, ObsStatus::Connected { .. }),
         )
     }

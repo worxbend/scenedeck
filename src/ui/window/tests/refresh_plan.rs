@@ -308,7 +308,7 @@ fn seed_session(nav: &NavigationContext, current_page: Page) {
     state.obs_status = ObsStatus::Connected {
         obs_version: "fixture".into(),
     };
-    state.scene_collections.current = Some("Fixture".into());
+    state.scope.set_collection(Some("Fixture"));
     state.scene_inventory = main_inventory();
     state.set_page(current_page);
 }

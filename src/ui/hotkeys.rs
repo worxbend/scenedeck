@@ -347,7 +347,7 @@ mod tests {
                 state.obs_status = ObsStatus::Connected {
                     obs_version: "fixture".into(),
                 };
-                state.scene_collections.current = Some("Fixture".into());
+                state.scope.set_collection(Some("Fixture"));
                 state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                     uuid: None,
                     id: "Main".into(),
@@ -405,7 +405,7 @@ mod tests {
                 };
                 state.current_page = Page::Live;
                 state.show_registry.status = RegistryStatus::Ready;
-                state.scene_collections.current = Some("Fixture".into());
+                state.scope.set_collection(Some("Fixture"));
                 state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                     uuid: None,
                     id: "Main".into(),

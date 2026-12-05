@@ -148,7 +148,7 @@ impl AppState {
         let (Some((session_id, timestamp, _)), Some(connection_id), Some(endpoint)) = (
             self.bookmarks.session_context(),
             self.connected_connection_id.clone(),
-            self.connected_endpoint.clone(),
+            self.scope.connected_endpoint().map(String::from),
         ) else {
             return;
         };
@@ -277,7 +277,7 @@ impl AppState {
         if reports.current().is_none() {
             return;
         }
-        reports.current().unwrap().collection = self.scene_collections.current.clone();
+        reports.current().unwrap().collection = self.scope.current_collection().map(String::from);
         if let Some((first, _)) = self.workspace.activity.numbered().next() {
             let missed = first.saturating_sub(reports.activity_after.saturating_add(1));
             if missed > 0 {
@@ -308,7 +308,7 @@ impl AppState {
         });
 
         let scene = (
-            self.scene_collections.current.clone(),
+            self.scope.current_collection().map(String::from),
             self.scene_inventory.current_id.clone().map(String::from),
         );
         if reports.scene.as_ref() != Some(&scene) {

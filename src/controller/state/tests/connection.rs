@@ -75,7 +75,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         recording_stop_result: Some(1),
         ..Default::default()
     };
-    let scope = state.workflow_scope();
+    let scope = state.workflow_scope().clone();
     state.workspace.output_results.request(
         crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
         scope.clone(),
@@ -106,7 +106,7 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     assert!(state.mixer_audio_refresh.error.is_none());
     assert_eq!(state.mixer_audio_refresh.requested_scene(), None);
     assert!(state.mixer_session.locked_inputs.is_empty());
-    assert_eq!(state.scene_collections.current, None);
+    assert_eq!(state.scope.current_collection(), None);
     assert!(matches!(
         state.visible_mixer_audio_status("A"),
         MixerVisibleAudioStatus::Missing
@@ -162,7 +162,7 @@ fn connecting_resets_outputs_to_unknown_and_records_the_session() {
     assert!(matches!(status, ObsStatus::Connected { obs_version } if obs_version == "32.2.2"));
     assert_eq!(state.stream_status.state, OutputRunState::Unknown);
     assert_eq!(state.record_status.state, OutputRunState::Unknown);
-    assert_eq!(state.connected_endpoint.as_deref(), Some("ws://obs:4455"));
+    assert_eq!(state.scope.connected_endpoint(), Some("ws://obs:4455"));
     assert_eq!(
         state.capabilities,
         [ObsCapability::StartStream].into_iter().collect()
@@ -191,9 +191,9 @@ fn resetting_the_session_forgets_all_runtime_caches_for_every_retirement_status(
         assert_eq!(state.obs_status, status);
         assert_eq!(state.capabilities, ObsCapabilities::default());
         assert!(state.supported_image_formats.is_empty());
-        assert!(state.connected_endpoint.is_none());
+        assert!(state.scope.connected_endpoint().is_none());
         assert!(state.profiles.items.is_empty() && state.profiles.current.is_none());
-        assert!(state.scene_collections.items.is_empty());
+        assert!(state.scope.collections().items.is_empty());
         assert_eq!(state.stream_status, OutputStatus::default());
         assert_eq!(state.record_status, OutputStatus::default());
         assert!(state.stream_active_since.is_none() && state.record_active_since.is_none());
@@ -233,7 +233,10 @@ fn collection_invalidation_clears_observations_but_preserves_session_state() {
 
     assert_collection_observations_cleared(&state, 22);
     assert_eq!(state.obs_status, before.obs_status);
-    assert_eq!(state.connected_endpoint, before.connected_endpoint);
+    assert_eq!(
+        state.scope.connected_endpoint(),
+        before.scope.connected_endpoint()
+    );
     assert_eq!(state.capabilities, before.capabilities);
     assert_eq!(
         state.supported_image_formats,
@@ -242,8 +245,8 @@ fn collection_invalidation_clears_observations_but_preserves_session_state() {
     assert_eq!(state.profiles.items, before.profiles.items);
     assert_eq!(state.profiles.current, before.profiles.current);
     assert_eq!(
-        state.scene_collections.items,
-        before.scene_collections.items
+        state.scope.collections().items,
+        before.scope.collections().items
     );
     assert_eq!(state.stream_status, before.stream_status);
     assert_eq!(state.record_status, before.record_status);
@@ -323,9 +326,14 @@ fn a_disconnected_scope_names_the_saved_endpoint_by_its_key() {
         ("::1", "[::1]:4455"),
         ("user@studio", ""),
     ] {
-        state.config.obs.host = host.into();
+        state.edit_config(|config| config.obs.host = host.into());
         assert_eq!(state.workflow_scope().endpoint, endpoint, "{host}");
     }
-    state.connected_endpoint = Some("obs.example:4456".into());
+    state.scope.connect("obs.example:4456".into());
     assert_eq!(state.workflow_scope().endpoint, "obs.example:4456");
+
+    state.edit_config(|config| config.obs.host = "studio.local".into());
+    assert_eq!(state.workflow_scope().endpoint, "obs.example:4456");
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
+    assert_eq!(state.workflow_scope().endpoint, "studio.local:4455");
 }

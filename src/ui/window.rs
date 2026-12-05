@@ -840,7 +840,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             let Some(ui) = ui else {
                 return;
             };
-            let collections = nav.state.borrow().scene_collections.clone();
+            let collections = nav.state.borrow().scope.collections().clone();
             ui.header_selectors.update_scene_collections(&collections);
             rebuild_scene_cards(&ui.live, &Default::default(), nav);
             rebuild_audio_cards(&ui.live, &[], nav);
@@ -1029,10 +1029,10 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         AppEvent::SceneCollectionsUpdated(collections) => {
             {
                 let mut state = nav.state.borrow_mut();
-                if state.scene_collections.current != collections.current {
+                if state.scope.current_collection() != collections.current.as_deref() {
                     state.invalidate_collection_runtime(now);
                 }
-                state.scene_collections = collections.clone();
+                state.scope.observe_collections(collections.clone());
             }
             if let Some(ui) = ui {
                 ui.header_selectors.update_scene_collections(&collections);

@@ -25,7 +25,7 @@ fn connect(nav: &NavigationContext, name: &str) {
         },
         Now::fixture(0),
     );
-    state.scene_collections.current = Some("Podcast".into());
+    state.scope.set_collection(Some("Podcast"));
     state.collect_report(Now::capture());
 }
 
@@ -245,7 +245,7 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
             state
                 .capture_bookmark("Final note", Now::fixture(20))
                 .unwrap();
-            let scope = state.workflow_scope();
+            let scope = state.workflow_scope().clone();
             state.workspace.output_results.request(
                 crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
                 scope,

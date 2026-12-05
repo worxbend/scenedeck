@@ -46,7 +46,7 @@ mod tests {
         state.obs_status = ObsStatus::Connected {
             obs_version: "fixture".into(),
         };
-        state.scene_collections.current = Some("Show".into());
+        state.scope.set_collection(Some("Show"));
         state.show_registry.status = RegistryStatus::Ready;
         state.workspace.snapshot = Some(ControlSnapshot {
             studio: StudioState {
@@ -72,7 +72,7 @@ mod tests {
                 (|s: &mut AppState| s.obs_status = ObsStatus::Disconnected) as fn(&mut AppState),
                 [false, true, true],
             ),
-            (|s| s.scene_collections.current = None, [false, true, true]),
+            (|s| s.scope.set_collection(None), [false, true, true]),
             (
                 |s| s.show_registry.status = RegistryStatus::Loading,
                 [true, false, true],

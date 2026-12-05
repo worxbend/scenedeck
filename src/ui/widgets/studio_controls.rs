@@ -288,7 +288,7 @@ mod tests {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "native UI fixture".into(),
             };
-            state.scene_collections.current = Some("Disposable fixture".into());
+            state.scope.set_collection(Some("Disposable fixture"));
             state.capabilities = [ObsCapability::SetStudioModeEnabled].into_iter().collect();
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.snapshot = Some(ControlSnapshot {

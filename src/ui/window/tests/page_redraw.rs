@@ -34,7 +34,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Main".into(),
@@ -335,8 +335,8 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.connected_endpoint = Some("fixture".into());
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.connect("fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.capabilities =
                 [crate::domain::connection::capabilities::ObsCapability::GetSourceScreenshot]
                     .into_iter()

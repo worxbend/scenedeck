@@ -486,7 +486,7 @@ impl Editor {
         let plan = PresetPlan {
             id: 0,
             epoch: state.workspace.epoch.get(),
-            scope: state.workflow_scope(),
+            scope: state.workflow_scope().clone(),
             name,
             reviewed: Instant::now(),
             inputs: preset

@@ -55,7 +55,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
         let state = nav.state.borrow();
         (
             owner.plan(&state),
-            state.scene_collections.current.clone().unwrap_or_default(),
+            String::from(state.scope.current_collection().unwrap_or_default()),
             state
                 .workspace
                 .snapshot

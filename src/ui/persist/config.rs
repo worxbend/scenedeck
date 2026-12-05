@@ -15,7 +15,7 @@ use crate::ui::navigation::NavigationContext;
 pub(crate) fn persist_config(nav: &NavigationContext, update: impl FnOnce(&mut AppConfig)) {
     let config = {
         let mut state = nav.state.borrow_mut();
-        update(&mut state.config);
+        state.edit_config(update);
         state.config.clone()
     };
     persist_config_snapshot(config);
@@ -43,7 +43,7 @@ pub(crate) fn persist_config_with<Update, Complete>(
 {
     let config = {
         let mut state = nav.state.borrow_mut();
-        update(&mut state.config);
+        state.edit_config(update);
         state.config.clone()
     };
     let persisted = config.clone();

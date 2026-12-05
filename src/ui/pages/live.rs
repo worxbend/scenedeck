@@ -565,7 +565,7 @@ pub(crate) fn rebuild_scene_cards(
             epoch: state.workspace.epoch.get(),
             registry_generation: state.show_registry.generation.get(),
             registry_status: state.show_registry.status.clone(),
-            scope: state.workflow_scope(),
+            scope: state.workflow_scope().clone(),
             language: state.config.language,
             images,
             has_scenes: !inventory.scenes.is_empty(),
@@ -724,7 +724,7 @@ pub(crate) fn rebuild_audio_cards(
                 epoch: state.workspace.epoch.get(),
                 registry_generation: state.show_registry.generation.get(),
                 registry_status: state.show_registry.status.clone(),
-                scope: state.workflow_scope(),
+                scope: state.workflow_scope().clone(),
                 language: state.config.language,
                 inputs: inputs
                     .iter()

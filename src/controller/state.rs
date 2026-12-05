@@ -25,6 +25,7 @@ mod audio_presets;
 mod bookmarks;
 mod mixer;
 mod page;
+mod production_scope;
 mod report_history;
 mod scene_inventory;
 mod session_reports;
@@ -39,6 +40,7 @@ pub(crate) use mixer::{
     MixerVisibleRenderSource,
 };
 pub(crate) use page::Page;
+pub(crate) use production_scope::ProductionScopeState;
 pub(crate) use report_history::ReportHistoryState;
 pub(crate) use session_reports::{ReportExit, ReportsState};
 pub(crate) use show_registry::{RegistryStatus, ShowRegistryState};
@@ -318,10 +320,12 @@ pub struct AppState {
     pub session_retirements: std::collections::VecDeque<super::lifecycle::SessionRetirement>,
     pub capabilities: ObsCapabilities,
     pub supported_image_formats: Vec<String>,
-    pub connected_endpoint: Option<String>,
     pub(crate) connected_connection_id: Option<crate::domain::connection::id::ConnectionId>,
+    /// The production scope, with the endpoints and collections it names.
+    pub(crate) scope: ProductionScopeState,
     /// Cached local persistence snapshots. GTK reads these values only from
     /// memory; blocking adapters update them through the background-I/O bridge.
+    /// Edit `config` through `edit_config`, which keeps the scope current.
     pub config: AppConfig,
     pub registry: SceneRegistry,
     pub(crate) show_registry: ShowRegistryState,
@@ -334,7 +338,6 @@ pub struct AppState {
     pub topology_status: TopologyStatus,
     topology_revision: Revision,
     pub profiles: ObsNamedList,
-    pub scene_collections: ObsNamedList,
     pub stream_status: OutputStatus,
     pub record_status: OutputStatus,
     pub last_stream_command_error: Option<String>,
@@ -385,8 +388,8 @@ impl AppState {
             session_retirements: std::collections::VecDeque::new(),
             capabilities: ObsCapabilities::default(),
             supported_image_formats: Vec::new(),
-            connected_endpoint: None,
             connected_connection_id: None,
+            scope: ProductionScopeState::new(config.obs.endpoint_key().map(String::from)),
             mixer: config.mixer.clone(),
             config,
             registry,
@@ -399,7 +402,6 @@ impl AppState {
             topology_status: TopologyStatus::Missing,
             topology_revision: Revision::default(),
             profiles: ObsNamedList::default(),
-            scene_collections: ObsNamedList::default(),
             stream_status: OutputStatus::default(),
             record_status: OutputStatus::default(),
             last_stream_command_error: None,
@@ -453,7 +455,7 @@ impl AppState {
             && !self.record_status.state.is_transitioning()
             && self.workspace.recording_stop_result.is_none()
         {
-            let scope = self.workflow_scope();
+            let scope = self.workflow_scope().clone();
             let id = self.workspace.output_results.request(
                 crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
                 scope,
@@ -483,7 +485,7 @@ impl AppState {
         }
         self.workspace.touch();
         if stopped {
-            let scope = self.workflow_scope();
+            let scope = self.workflow_scope().clone();
             self.workspace.output_results.observe(
                 crate::domain::outputs::output_result::OutputResultKind::RecordingStop,
                 scope,
@@ -624,7 +626,7 @@ impl AppState {
         self.invalidate_registry_selection();
         self.capabilities = info.capabilities;
         self.supported_image_formats = info.supported_image_formats;
-        self.connected_endpoint = Some(info.endpoint);
+        self.scope.connect(info.endpoint);
         self.connected_connection_id = Some(info.connection_id);
         self.workspace.mark_dirty();
         self.obs_status = ObsStatus::Connected {
@@ -636,14 +638,6 @@ impl AppState {
         self.obs_status.clone()
     }
 
-    pub fn workflow_scope(&self) -> crate::domain::kernel::scope::ProductionScope {
-        crate::domain::kernel::scope::ProductionScope {
-            endpoint: (self.connected_endpoint.clone())
-                .or_else(|| self.config.obs.endpoint_key().map(String::from))
-                .unwrap_or_default(),
-            collection: self.scene_collections.current.clone().unwrap_or_default(),
-        }
-    }
     /// The colour scheme the user has chosen.
     ///
     /// This reads straight out of the cached config rather than from a
@@ -671,7 +665,7 @@ impl AppState {
         self.invalidate_registry_selection();
         self.workspace.invalidate(now.unix_ms);
         self.forget_scene_list();
-        self.scene_collections.current = None;
+        self.scope.set_collection(None);
         self.invalidate_active_audio();
         self.observations = super::observations::Observations::default();
         self.active_audio_revision = Revision::default();
@@ -691,10 +685,9 @@ impl AppState {
         self.bookmarks.end_session();
         self.capabilities = ObsCapabilities::default();
         self.supported_image_formats.clear();
-        self.connected_endpoint = None;
+        self.scope.disconnect();
         self.connected_connection_id = None;
         self.profiles = ObsNamedList::default();
-        self.scene_collections = ObsNamedList::default();
         self.set_obs_status(status);
         self.set_stream_status(OutputStatus::default());
         self.set_record_status(OutputStatus::default());

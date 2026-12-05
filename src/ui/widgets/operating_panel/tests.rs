@@ -14,7 +14,7 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.capabilities = [
                 ObsCapability::SetSceneItemEnabled,
                 ObsCapability::SetSourceFilterEnabled,
@@ -158,9 +158,9 @@ fn sources_content_ignores_publication_metadata_but_tracks_control_content() {
     state.workspace.epoch.advance();
     assert!(original != sources_content_from_state(&state));
     state.workspace.epoch = epoch;
-    state.scene_collections.current = Some("Different collection".into());
+    state.scope.set_collection(Some("Different collection"));
     assert!(original != sources_content_from_state(&state));
-    state.scene_collections.current = None;
+    state.scope.set_collection(None);
     state.capabilities.extend([ObsCapability::SetInputSettings]);
     assert!(original != sources_content_from_state(&state));
     state.capabilities = Default::default();
@@ -214,7 +214,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "synthetic fixture".into(),
             };
-            state.scene_collections.current = Some("Synthetic collection".into());
+            state.scope.set_collection(Some("Synthetic collection"));
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.selected_input = Some("Shared caption".into());
             state.workspace.snapshot = Some(ControlSnapshot {
@@ -797,7 +797,7 @@ fn observe_sources(
         state.obs_status = super::ObsStatus::Connected {
             obs_version: "fixture".into(),
         };
-        state.scene_collections.current = Some("Fixture".into());
+        state.scope.set_collection(Some("Fixture"));
         state.capabilities = capabilities.iter().copied().collect();
         state.workspace.observed_at = Some(std::time::Instant::now());
         state.workspace.selected_input = detail.as_ref().map(|detail| detail.input.clone());

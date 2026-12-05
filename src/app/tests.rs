@@ -257,7 +257,7 @@ fn final_stats_exit(quit: bool) {
             {
                 let mut state = state.borrow_mut();
                 state.capture_bookmark("final note", Now::fixture(20)).unwrap();
-                let scope = state.workflow_scope();
+                let scope = state.workflow_scope().clone();
                 state.workspace.output_results.request(crate::domain::outputs::output_result::OutputResultKind::ReplaySave, scope, Now::fixture(21));
             }
             drop(state);
@@ -678,7 +678,7 @@ fn native_bookmark_write_error_close_retry_recovers() {
         {
             let mut state = nav.state.borrow_mut();
             connect_report(&mut state);
-            state.scene_collections.current = Some("Interview".into());
+            state.scope.set_collection(Some("Interview"));
             state.scene_inventory.current_id = Some("Camera".into());
         }
         let (_app, window) = fixture(Rc::downgrade(&nav.state));

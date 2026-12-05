@@ -15,7 +15,7 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
             state.obs_status = crate::domain::connection::status::ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.scene_collections.current = Some("Fixture".into());
+            state.scope.set_collection(Some("Fixture"));
             state.scene_inventory.scenes = vec![Scene {
                 uuid: None,
                 id: "Main".into(),
@@ -227,7 +227,7 @@ fn native_inspected_scene_without_snapshot_issues_one_request_without_borrowing_
                 state.obs_status = crate::domain::connection::status::ObsStatus::Connected {
                     obs_version: "fixture".into(),
                 };
-                state.scene_collections.current = Some("Fixture".into());
+                state.scope.set_collection(Some("Fixture"));
                 state.scene_inventory.scenes = vec![
                     Scene {
                         uuid: None,

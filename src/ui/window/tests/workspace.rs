@@ -26,7 +26,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
             state.obs_status = ObsStatus::Connected {
                 obs_version: "fixture".into(),
             };
-            state.connected_endpoint = Some("127.0.0.1:4455".into());
+            state.scope.connect("127.0.0.1:4455".into());
             state.connected_connection_id = Some("default".into());
         }
         let flush = || {
@@ -146,7 +146,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
                 let mut state = nav.state.borrow_mut();
                 state.invalidate_collection_runtime(Now::fixture(0));
                 state.connected_connection_id = Some(connection.into());
-                state.connected_endpoint = Some(endpoint.into());
+                state.scope.connect(endpoint.into());
             }
             select("Podcast");
             flush();

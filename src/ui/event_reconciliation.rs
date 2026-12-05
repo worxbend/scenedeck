@@ -204,7 +204,7 @@ pub(super) fn audio_failed(state: &mut AppState, error: String, now: Now) {
 }
 
 pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
-    let scope = state.workflow_scope();
+    let scope = state.workflow_scope().clone();
     state.workspace.output_results.observe(
         crate::domain::outputs::output_result::OutputResultKind::ReplaySave,
         scope,
@@ -410,7 +410,7 @@ mod tests {
             let mut state = app_state();
             let id = state.workspace.output_results.request(
                 OutputResultKind::ReplaySave,
-                state.workflow_scope(),
+                state.workflow_scope().clone(),
                 Now::fixture(1),
             );
             let mut event = completion(&state);
@@ -433,7 +433,7 @@ mod tests {
         state.workspace.pending = true;
         let id = state.workspace.output_results.request(
             OutputResultKind::ReplaySave,
-            state.workflow_scope(),
+            state.workflow_scope().clone(),
             Now::fixture(1),
         );
         let epoch = state.workspace.epoch.get();

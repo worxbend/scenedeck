@@ -9,7 +9,7 @@ impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
         if !plan.valid(now.instant)
             || plan.epoch != self.workspace.epoch.get()
-            || plan.scope != self.workflow_scope()
+            || plan.scope != *self.workflow_scope()
             || !self.obs_status.is_connected()
             || self.preset_run.as_ref().is_some_and(PresetRun::active)
         {
@@ -166,8 +166,8 @@ mod tests {
         state.obs_status = ObsStatus::Connected {
             obs_version: "fixture".into(),
         };
-        state.connected_endpoint = Some("fixture:4455".into());
-        state.scene_collections.current = Some("Show".into());
+        state.scope.connect("fixture:4455".into());
+        state.scope.set_collection(Some("Show"));
         let input = PresetInput {
             target: ActionTarget {
                 name: "Mic".into(),
@@ -252,7 +252,7 @@ mod tests {
             state.preset_run.as_ref().unwrap().outcomes[0].phase,
             PresetPhase::Unconfirmed
         );
-        state.scene_collections.current = Some("Show".into());
+        state.scope.set_collection(Some("Show"));
         let mut next = plan.clone();
         next.epoch = state.workspace.epoch.get();
         let next = state.start_preset(next, Now::fixture(0)).unwrap();
