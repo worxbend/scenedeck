@@ -19,6 +19,7 @@ use crate::obs::event::ObsEventStream;
 use super::error::from_gate;
 
 mod control;
+pub(in crate::obs) mod identity;
 mod outputs;
 mod screenshots;
 mod session_reads;
@@ -168,7 +169,10 @@ fn thumbnail_dimensions(width: u32, height: u32) -> (u32, u32) {
     )
 }
 
-fn text_is_file_backed(settings: &serde_json::Value, defaults: &serde_json::Value) -> bool {
+pub(in crate::obs) fn text_is_file_backed(
+    settings: &serde_json::Value,
+    defaults: &serde_json::Value,
+) -> bool {
     ["read_from_file", "from_file"].iter().any(|key| {
         settings
             .get(*key)

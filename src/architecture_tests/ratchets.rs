@@ -75,10 +75,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("controller/workspace/audio_presets.rs::apply_input", 149),
     ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 83),
     (
-        "obs/client/control.rs::ObsClient::execute_control_with_identity_if",
-        267,
-    ),
-    (
         "obs/client/source_detail.rs::ObsClient::get_source_detail",
         113,
     ),

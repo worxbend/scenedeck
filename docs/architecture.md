@@ -282,9 +282,11 @@ a message a call names.
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
 mapped to domain types before crossing into the controller or UI. `ObsClient`
 in `obs/client.rs` is the session handle (connect, retirement, request
-admission). Context reads and control writes are inherent impls under
-`obs/client/`, and `obs/bounded.rs` collects independent requests in input
-order. The requests
+admission). Context reads are inherent impls under `obs/client/`.
+`obs/client/control.rs` dispatches a control to one family under
+`obs/commands/`, and `obs/client/identity.rs` chooses the OBS id: a parsed
+target uuid, otherwise the name. `obs/bounded.rs` collects independent
+requests in input order. The requests
 OBS advertises cross as `domain::connection::capabilities::ObsCapabilities`,
 built once per session by `obs/mapper/capabilities.rs`; controls ask it
 whether OBS accepts the request they send. `rules/obs_boundary.rs` keeps OBS
