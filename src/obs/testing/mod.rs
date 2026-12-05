@@ -3,3 +3,13 @@
 pub(crate) mod scripted;
 pub(crate) mod stateful;
 pub(crate) mod wire;
+
+use crate::domain::test_support::endpoint;
+use crate::infra::error::AppError;
+use crate::obs::client::ObsClient;
+use crate::obs::event::ObsEventStream;
+
+/// Connect the real client to the mock OBS listening on loopback `port`.
+pub(crate) async fn connect_loopback(port: u16) -> Result<(ObsClient, ObsEventStream), AppError> {
+    ObsClient::connect(&endpoint::loopback(port), None).await
+}

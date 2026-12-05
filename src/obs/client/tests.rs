@@ -6,10 +6,10 @@ use futures_util::SinkExt;
 use serde_json::json;
 use tokio_websockets::{CloseCode, Message};
 
-use super::{collect_bounded_ordered, ObsClient};
-use crate::domain::test_support::endpoint;
+use super::collect_bounded_ordered;
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
+use crate::obs::testing::connect_loopback;
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::{self, Reply};
 
@@ -40,7 +40,7 @@ async fn a_rejected_password_is_an_authentication_failure() {
     let (listener, port) = wire::listen().await;
     let server = tokio::spawn(close_handshake(listener, 4009, "Authentication failed."));
 
-    let Err(error) = ObsClient::connect(&endpoint::loopback(port), None).await else {
+    let Err(error) = connect_loopback(port).await else {
         panic!("authentication close connected");
     };
 
@@ -56,7 +56,7 @@ async fn any_other_handshake_close_stays_a_connection_failure() {
     let (listener, port) = wire::listen().await;
     let server = tokio::spawn(close_handshake(listener, 4000, "Unknown"));
 
-    let Err(error) = ObsClient::connect(&endpoint::loopback(port), None).await else {
+    let Err(error) = connect_loopback(port).await else {
         panic!("handshake close connected");
     };
 
@@ -94,13 +94,10 @@ async fn connect_negotiates_obs_websocket_and_requests_meter_events() {
         identify
     });
 
-    let (client, mut events) = tokio::time::timeout(
-        Duration::from_secs(2),
-        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None),
-    )
-    .await
-    .expect("OBS handshake timed out")
-    .expect("OBS handshake failed");
+    let (client, mut events) = tokio::time::timeout(Duration::from_secs(2), connect_loopback(port))
+        .await
+        .expect("OBS handshake timed out")
+        .expect("OBS handshake failed");
 
     send_event.send(()).expect("request mock OBS event");
     assert_eq!(

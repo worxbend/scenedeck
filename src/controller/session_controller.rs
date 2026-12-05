@@ -714,10 +714,7 @@ mod tests {
             }
             names
         });
-        let (client, _events) =
-            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
-                .await
-                .unwrap();
+        let (client, _events) = crate::obs::testing::connect_loopback(port).await.unwrap();
         DisconnectWire {
             client,
             entered,

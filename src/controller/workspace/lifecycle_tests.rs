@@ -74,10 +74,7 @@ async fn mock_connection(held_request: &'static str) -> MockConnection {
         }
         requests
     });
-    let (client, events) =
-        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
-            .await
-            .unwrap();
+    let (client, events) = crate::obs::testing::connect_loopback(port).await.unwrap();
     MockConnection {
         client,
         _events: events,

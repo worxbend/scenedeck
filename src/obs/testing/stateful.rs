@@ -256,10 +256,7 @@ impl StatefulObs {
             let mut socket = wire::accept(listener).await;
             server.run(&mut socket, control_rx, finished).await
         });
-        let (client, events) =
-            ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
-                .await
-                .unwrap();
+        let (client, events) = super::connect_loopback(port).await.unwrap();
         StatefulSession {
             client,
             events: Some(events),

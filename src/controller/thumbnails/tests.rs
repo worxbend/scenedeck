@@ -81,10 +81,7 @@ async fn mock_obs(before: &str, after: &str, hold_video: bool) -> MockObs {
         }
         requests
     });
-    let (client, _events) =
-        ObsClient::connect(&crate::domain::test_support::endpoint::loopback(port), None)
-            .await
-            .unwrap();
+    let (client, _events) = crate::obs::testing::connect_loopback(port).await.unwrap();
     MockObs {
         client,
         server,

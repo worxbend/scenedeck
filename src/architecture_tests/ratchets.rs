@@ -185,7 +185,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("controller/state/mixer/tests.rs", 1141),
     ("controller/state/tests/event_sequence.rs", 664),
     ("controller/state/tests/outputs.rs", 679),
-    ("obs/testing/stateful.rs", 616),
+    ("obs/testing/stateful.rs", 613),
     ("ui/pages/inventory/tests.rs", 1471),
     ("ui/theme/tests.rs", 941),
     ("ui/widgets/operating_panel/tests.rs", 1279),
@@ -222,9 +222,9 @@ const INLINE_TEST_MODULE_LINE_CAP: usize = 200;
 /// Moving a suite to `x/tests.rs` removes its row.
 const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("controller/output_controller.rs", 275),
-    ("controller/session_controller.rs", 510),
+    ("controller/session_controller.rs", 507),
     ("controller/state/bookmarks.rs", 235),
-    ("controller/workspace.rs", 343),
+    ("controller/workspace.rs", 340),
     ("domain/audio/meter/ballistics.rs", 231),
     ("domain/diagnostics/doctor.rs", 475),
     ("domain/diagnostics/health/audio_alerts.rs", 318),
