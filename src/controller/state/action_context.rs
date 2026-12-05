@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use super::{AppState, RegistryStatus};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::workspace::resolution::ResolutionContext;
+use crate::domain::control::resolution::ResolutionContext;
 
 impl AppState {
     /// What the operating view knows now, for resolving and observing

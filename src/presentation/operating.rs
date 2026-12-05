@@ -4,7 +4,7 @@
 use crate::fl;
 
 use super::LocalizedLabel;
-use crate::domain::workspace::resolution::ObservedActionState;
+use crate::domain::control::resolution::ObservedActionState;
 use crate::domain::workspace::source::{InventoryReadWarning, MediaState};
 use crate::infra::i18n::LANGUAGE_LOADER;
 

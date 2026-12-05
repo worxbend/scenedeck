@@ -3,9 +3,9 @@
 use std::time::Instant;
 
 use crate::controller::state::{AppState, Page};
+use crate::domain::control::resolution::{ResolutionContext, ResolvedAction};
 use crate::domain::kernel::identity::{ActionTarget, ObsUuid};
 use crate::domain::workspace::operator_action::OperatorAction;
-use crate::domain::workspace::resolution::{ResolutionContext, ResolvedAction};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;

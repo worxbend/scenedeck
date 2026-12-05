@@ -129,7 +129,7 @@ stalling safety invalidation or growing the queue. Workspace state reconciliatio
 Operator actions share the workspace's complete input identity catalog. Enabled
 bindings and scoped action pickers contribute deduplicated media/filter read
 requirements, separate from Sources selection and drafts. The OBS adapter retains
-per-property failures; `domain::workspace::resolution` resolves actions only
+per-property failures; `domain::control::resolution` resolves actions only
 against current identity, capability and freshness, over the `ResolutionContext`
 that `AppState::resolution_context` builds, and `ui::action_catalog` only words
 and dispatches the result. Temporary picker leases retire on close or scope change,
@@ -323,7 +323,8 @@ operating workspace), `domain/curation/` (show curation),
 observation freshness, the string-enum serde macro) and `domain/revision.rs` are the shared kernel.
 Session concepts sit in `domain/connection/`, and
 `domain/control.rs` holds the cross-context `ControlAction`, one variant
-per context wrapping that context's command enum. `domain/mod.rs` declares
+per context wrapping that context's command enum, and `domain/control/resolution.rs`
+resolves operator actions into it. `domain/mod.rs` declares
 only these modules.
 
 `src/presentation/` holds the localized labels of domain values, behind the

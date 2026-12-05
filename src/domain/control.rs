@@ -1,6 +1,9 @@
 //! Native OBS operating controls: one variant per bounded context, each
 //! wrapping that context's command. These values contain no protocol or GTK
-//! types.
+//! types. `resolution` checks a stored operator action against what the
+//! operating view knows now and turns it into one of these controls.
+
+pub(crate) mod resolution;
 
 use crate::domain::audio::command::AudioCommand;
 use crate::domain::outputs::command::{GlobalToggle, OutputCommand};

@@ -94,7 +94,7 @@ This is what the code has on 2026-12-05:
 The domain imports below come from the `crate::domain::` paths under
 `src/domain/`, grouped imports included. Test code is left out: the
 `test_support` module and `#[cfg(test)]` modules import more. Session is
-`connection/`; `control.rs` belongs to the Operating workspace.
+`connection/`; `control.rs` and `control/` belong to the Operating workspace.
 
 | Module | Imports from the rest of `domain` | Why |
 |---|---|---|
@@ -104,14 +104,14 @@ The domain imports below come from the `crate::domain::` paths under
 | `program` | `kernel` | |
 | `outputs` | `kernel` | |
 | `audio` | `kernel` | |
-| `workspace` | `kernel`, `program`, `outputs`, `audio`, `control`, `connection` | `workspace/resolution.rs` resolves operator actions into `ControlAction`; `workspace/request.rs` carries `OutputStatus` |
-| `control` | `program`, `outputs`, `audio`, `workspace` | `ControlAction` wraps each context's command |
+| `workspace` | `kernel`, `program`, `outputs`, `audio` | `workspace/request.rs` carries `OutputStatus` |
+| `control` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `connection` | `ControlAction` wraps each context's command; `control/resolution.rs` resolves operator actions into `ControlAction` |
 | `curation` | `kernel`, `program` | |
 | `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts read `ObsStats`, `StreamHealth` and the alert kinds from `reporting` |
 | `reporting` | `kernel`, `outputs` | |
 | `appearance` | `kernel` | |
 
-One pair imports each other: `workspace` and `control`.
+No pair imports each other.
 
 ### Target relationships
 

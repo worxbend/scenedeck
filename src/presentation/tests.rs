@@ -23,12 +23,12 @@ use crate::domain::audio::input::AudioSourceScope;
 use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
 use crate::domain::audio::preset::PresetPhase;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::control::resolution::ObservedActionState;
 use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
 use crate::domain::outputs::output::{OutputKind, OutputRunState};
 use crate::domain::program::graph::EdgeStatus;
 use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyStyle};
 use crate::domain::program::role::SceneRole;
-use crate::domain::workspace::resolution::ObservedActionState;
 use crate::domain::workspace::source::{InventoryReadWarning, MediaState};
 
 /// Every variant of a fieldless enum, in the listed order.

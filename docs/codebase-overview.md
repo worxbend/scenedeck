@@ -252,7 +252,11 @@ Application data types that do not depend on GTK or OBS crate types.
   It has one variant per context, each wrapping that context's command with
   a `From` impl: `Program(ProgramCommand)`, `Output(OutputCommand)`,
   `Audio(AudioCommand)` and `Source(SourceCommand)`. `global_toggle` names
-  the Studio Mode and virtual camera toggles.
+  the Studio Mode and virtual camera toggles. `control/resolution.rs` holds
+  action resolution: a `ResolutionContext` of current observations,
+  `OperatorAction::resolve` (may the action run, and what does it send) and
+  `OperatorAction::observe` (`ObservedActionState`, what its target is doing
+  now).
 - `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
   Doctor and the graph page consume. `curation/icon.rs` is the curated
@@ -354,10 +358,7 @@ Application data types that do not depend on GTK or OBS crate types.
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
   one scene still. `workspace/operator_action.rs` holds operator actions,
   `workspace/operator_input.rs` observed operator inputs,
-  `workspace/resolution.rs` action resolution: a `ResolutionContext`
-  of current observations, `OperatorAction::resolve` (may the action run, and
-  what does it send) and `OperatorAction::observe` (`ObservedActionState`, what
-  its target is doing now), `workspace/action_shortcut.rs` action key bindings and
+  `workspace/action_shortcut.rs` action key bindings and
   `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take, and
   `workspace/audio_rule.rs` the `AudioRule` an operator sets on an input.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
@@ -700,9 +701,9 @@ passwords. Each connection's password lives in Secret Service. See
 
 The newer feature modules follow the same boundaries:
 `domain::diagnostics::{health, preflight}`, `domain::audio::preset`,
-`domain::reporting::session_report` and
-`domain::workspace::{action_shortcut, operator_action, resolution}` define
-rules/evidence;
+`domain::reporting::session_report`,
+`domain::workspace::{action_shortcut, operator_action}` and
+`domain::control::resolution` define rules/evidence;
 `controller/state/` owns live state and reports;
 `controller/workspace/audio_presets.rs` owns scoped sequential writes; storage
 modules own files. Palette, shortcut, preflight, health, preset and report UI
