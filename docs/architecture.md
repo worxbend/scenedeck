@@ -774,7 +774,8 @@ modify notes.
 ### Session reports and explicit exports
 
 `domain::reporting::session_report` defines bounded report records and sanitized telemetry
-samples. `controller::state::session_reports` collects accepted evidence after each
+samples. `session_report::document` is the export snapshot and the redaction applied to it.
+`controller::state::session_reports` collects accepted evidence after each
 app-owned event-pump publication and health tick, independently of open pages.
 The activity log has a receipt cursor so ring-buffer gaps are measurable. Output
 result snapshots retain Requested/Acknowledged/Observed/Failed/Unconfirmed as
