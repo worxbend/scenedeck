@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use crate::controller::event::AppEvent;
 use crate::controller::event_sender::EventSender;
-use crate::domain::reporting::stats::STATS_POLL_INTERVAL;
+use crate::domain::diagnostics::observation::STATS_POLL_INTERVAL;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 

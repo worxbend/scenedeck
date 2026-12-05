@@ -14,7 +14,6 @@ use std::rc::Rc;
 
 use crate::fl;
 use adw::prelude::*;
-use gtk4::prelude::IsA;
 use gtk4::{
     Align, Box as GtkBox, Button, FlowBox, FlowBoxChild, Label, Orientation, PolicyType,
     ScrolledWindow, SelectionMode,
@@ -22,11 +21,12 @@ use gtk4::{
 
 use crate::controller::command::AppCommand;
 use crate::controller::state::AppState;
+use crate::domain::diagnostics::observation::STATS_POLL_INTERVAL;
 use crate::domain::diagnostics::stats_severity::{
     congestion_severity, dropped_severity, fps_severity, frame_budget_ms, frame_time_severity,
     output_skipped_severity, render_skipped_severity, HealthSeverity, DROPPED_CRITICAL_RATIO,
 };
-use crate::domain::reporting::stats::{StatsMetric, StatsSample, STATS_POLL_INTERVAL};
+use crate::domain::reporting::stats::{StatsMetric, StatsSample};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::stats_chart;

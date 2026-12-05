@@ -4,6 +4,13 @@
 //! arrive from a poll loop that runs for as long as the OBS session is alive.
 //! Health alerts judge them here; Reporting keeps their recent history.
 
+use std::time::Duration;
+
+/// Cadence of the session-owned statistics poll. One second matches OBS's own
+/// stats dock and keeps the Stats page charts smooth without flooding the
+/// WebSocket connection.
+pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
+
 /// Snapshot of OBS-reported performance counters, refreshed on a timer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ObsStats {

@@ -5,14 +5,8 @@
 //! Diagnostics observations.
 
 use std::collections::VecDeque;
-use std::time::Duration;
 
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
-
-/// Cadence of the session-owned statistics poll. One second matches OBS's own
-/// stats dock and keeps the Stats page charts smooth without flooding the
-/// WebSocket connection.
-pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Number of samples kept for the Stats page charts. At the one-second poll
 /// cadence this is two minutes of history.
