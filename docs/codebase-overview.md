@@ -301,8 +301,10 @@ Application data types that do not depend on GTK or OBS crate types.
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
   rendering, encoding, network and disk conditions (`stats_alerts/tests.rs`,
   tests only, holds their tests), `health/output_alerts.rs`
-  connection loss and unexpected output stops, `health/audio_alerts.rs`
-  the selected-input silence and clipping checks, and `health/audio_rule.rs`
+  connection loss and unexpected output stops (`output_alerts/tests.rs`,
+  tests only), `health/audio_alerts.rs`
+  the selected-input silence and clipping checks (`audio_alerts/tests.rs`,
+  tests only), and `health/audio_rule.rs`
   the `AudioRule` an operator sets on an input; `diagnostics/preflight.rs` is the preflight root, with
   `preflight/plan.rs` (the saved `PreflightPlan` and the editor's text caps), `preflight/report.rs`
   (`CheckStatus`, `MicrophoneChecks` and `PreflightReport`),
