@@ -1,24 +1,26 @@
 //! Streaming and recording output state.
 
-/// Which of the two OBS outputs a status, command, or label is about.
-///
-/// Stream and record are handled identically nearly everywhere apart from the
-/// state field they read, the status-bar slot they write, and the word in
-/// their label, so the difference travels as a value rather than being copied
-/// into pairs of near-identical functions.
-///
-/// This lives in the domain because both the Live page and the main window
-/// need it. They previously each declared their own version — one spelling the
-/// second variant `Record`, the other `Recording` — and because neither could
-/// name the other's type, the label had to be passed between them as a bare
-/// string.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum OutputKind {
-    /// The stream output.
-    Stream,
-    /// The recording output.
-    Record,
+use crate::domain::kernel::string_enum::string_enum;
+
+string_enum! {
+    /// Which of the two OBS outputs a status, command, or label is about.
+    ///
+    /// Stream and record are handled identically nearly everywhere apart from the
+    /// state field they read, the status-bar slot they write, and the word in
+    /// their label, so the difference travels as a value rather than being copied
+    /// into pairs of near-identical functions.
+    ///
+    /// This lives in the domain because both the Live page and the main window
+    /// need it. They previously each declared their own version — one spelling the
+    /// second variant `Record`, the other `Recording` — and because neither could
+    /// name the other's type, the label had to be passed between them as a bare
+    /// string.
+    pub(crate) enum OutputKind {
+        /// The stream output.
+        Stream => "stream",
+        /// The recording output.
+        Record => "record",
+    }
 }
 
 /// OBS output lifecycle state normalized for UI display.

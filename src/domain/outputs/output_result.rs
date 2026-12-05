@@ -1,6 +1,7 @@
 //! Bounded output evidence. An OBS observation is never assigned to a requester.
 
 use crate::domain::kernel::scope::ProductionScope;
+use crate::domain::kernel::string_enum::string_enum;
 use crate::infra::clock::Now;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -9,22 +10,24 @@ use std::time::{Duration, Instant};
 const LIMIT: usize = 24;
 const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(30);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum OutputResultKind {
-    ReplaySave,
-    RecordingStop,
-    RecordingSplit,
-    RecordingChapter,
+string_enum! {
+    /// The output command a result records.
+    pub(crate) enum OutputResultKind {
+        ReplaySave => "replay_save",
+        RecordingStop => "recording_stop",
+        RecordingSplit => "recording_split",
+        RecordingChapter => "recording_chapter",
+    }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum OutputResultStatus {
-    Requested,
-    Acknowledged,
-    Observed,
-    Failed,
-    Unconfirmed,
+string_enum! {
+    /// How far OBS has confirmed an output result.
+    pub(crate) enum OutputResultStatus {
+        Requested => "requested",
+        Acknowledged => "acknowledged",
+        Observed => "observed",
+        Failed => "failed",
+        Unconfirmed => "unconfirmed",
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct OutputResult {

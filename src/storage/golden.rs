@@ -79,82 +79,22 @@ fn persisted_enum_variants_keep_their_spelling() {
         panic!("enum spelling fixture is an object");
     };
 
-    assert_spellings(
-        &mut spellings,
-        "ActivityOrigin",
-        &[
-            ActivityOrigin::Requested,
-            ActivityOrigin::Observed,
-            ActivityOrigin::Failed,
-            ActivityOrigin::Connection,
-        ],
-    );
-    assert_spellings(
-        &mut spellings,
-        "HealthAlertKind",
-        &[
-            HealthAlertKind::AudioClipping,
-            HealthAlertKind::AudioSilence,
-            HealthAlertKind::ConnectionLost,
-            HealthAlertKind::EncoderOverload,
-            HealthAlertKind::LowDisk,
-            HealthAlertKind::NetworkDrops,
-            HealthAlertKind::RecordStopped,
-            HealthAlertKind::RenderOverload,
-            HealthAlertKind::StreamStopped,
-        ],
-    );
-    assert_spellings(
-        &mut spellings,
-        "HealthPhase",
-        &[
-            HealthPhase::Active,
-            HealthPhase::Recovering,
-            HealthPhase::Unobserved,
-        ],
-    );
+    assert_spellings(&mut spellings, "ActivityOrigin", &ActivityOrigin::ALL);
+    assert_spellings(&mut spellings, "HealthAlertKind", &HealthAlertKind::ALL);
+    assert_spellings(&mut spellings, "HealthPhase", &HealthPhase::ALL);
     assert_spellings(&mut spellings, "Language", &Language::ALL);
     assert_spellings(&mut spellings, "LeaderKey", &LeaderKey::ALL);
     assert_spellings(&mut spellings, "MixerGrouping", &MixerGrouping::ALL);
     assert_spellings(&mut spellings, "MixerMode", &MixerMode::ALL);
     assert_spellings(&mut spellings, "MotionLevel", &MotionLevel::ALL);
-    assert_spellings(
-        &mut spellings,
-        "OutputKind",
-        &[OutputKind::Stream, OutputKind::Record],
-    );
-    assert_spellings(
-        &mut spellings,
-        "OutputResultKind",
-        &[
-            OutputResultKind::ReplaySave,
-            OutputResultKind::RecordingStop,
-            OutputResultKind::RecordingSplit,
-            OutputResultKind::RecordingChapter,
-        ],
-    );
+    assert_spellings(&mut spellings, "OutputKind", &OutputKind::ALL);
+    assert_spellings(&mut spellings, "OutputResultKind", &OutputResultKind::ALL);
     assert_spellings(
         &mut spellings,
         "OutputResultStatus",
-        &[
-            OutputResultStatus::Requested,
-            OutputResultStatus::Acknowledged,
-            OutputResultStatus::Observed,
-            OutputResultStatus::Failed,
-            OutputResultStatus::Unconfirmed,
-        ],
+        &OutputResultStatus::ALL,
     );
-    assert_spellings(
-        &mut spellings,
-        "ReportEndReason",
-        &[
-            ReportEndReason::Reconnected,
-            ReportEndReason::AppClosed,
-            ReportEndReason::ExitRequested,
-            ReportEndReason::Disconnected,
-            ReportEndReason::ConnectionError,
-        ],
-    );
+    assert_spellings(&mut spellings, "ReportEndReason", &ReportEndReason::CODED);
     assert_spellings(&mut spellings, "SceneHotkeyStyle", &SceneHotkeyStyle::ALL);
     assert_spellings(&mut spellings, "SceneRole", &SceneRole::ALL);
     assert_spellings(&mut spellings, "ThemeMode", &ThemeMode::ALL);

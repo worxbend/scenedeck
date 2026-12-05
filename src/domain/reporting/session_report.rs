@@ -9,6 +9,7 @@ use crate::domain::diagnostics::{
     health::{AlertKind, AlertPhase},
     observation::{ObsStats, StreamHealth},
 };
+use crate::domain::kernel::string_enum::string_enum;
 use crate::domain::outputs::{output::OutputKind, output_result::OutputResult};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -62,23 +63,24 @@ pub(crate) enum ReportEvent {
     },
 }
 
-/// The kind of health alert a report recorded. The audio input an alert
-/// names is stored beside it as text, so the kind keeps no input index.
-///
-/// Declared in wire-name order, so health records written in one pass keep
-/// the alphabetical order they had while the kind was stored as text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum HealthAlertKind {
-    AudioClipping,
-    AudioSilence,
-    ConnectionLost,
-    EncoderOverload,
-    LowDisk,
-    NetworkDrops,
-    RecordStopped,
-    RenderOverload,
-    StreamStopped,
+string_enum! {
+    /// The kind of health alert a report recorded. The audio input an alert
+    /// names is stored beside it as text, so the kind keeps no input index.
+    ///
+    /// Declared in wire-name order, so health records written in one pass keep
+    /// the alphabetical order they had while the kind was stored as text.
+    #[derive(PartialOrd, Ord)]
+    pub(crate) enum HealthAlertKind {
+        AudioClipping => "audio_clipping",
+        AudioSilence => "audio_silence",
+        ConnectionLost => "connection_lost",
+        EncoderOverload => "encoder_overload",
+        LowDisk => "low_disk",
+        NetworkDrops => "network_drops",
+        RecordStopped => "record_stopped",
+        RenderOverload => "render_overload",
+        StreamStopped => "stream_stopped",
+    }
 }
 
 impl From<AlertKind> for HealthAlertKind {
@@ -97,13 +99,13 @@ impl From<AlertKind> for HealthAlertKind {
     }
 }
 
-/// The phase a recorded health alert was observed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum HealthPhase {
-    Active,
-    Recovering,
-    Unobserved,
+string_enum! {
+    /// The phase a recorded health alert was observed in.
+    pub(crate) enum HealthPhase {
+        Active => "active",
+        Recovering => "recovering",
+        Unobserved => "unobserved",
+    }
 }
 
 impl From<AlertPhase> for HealthPhase {
@@ -133,7 +135,8 @@ pub(crate) enum ReportEndReason {
 }
 
 impl ReportEndReason {
-    const CODED: [Self; 5] = [
+    /// Every coded reason; legacy free text is the only other value.
+    pub(crate) const CODED: [Self; 5] = [
         Self::Reconnected,
         Self::AppClosed,
         Self::ExitRequested,

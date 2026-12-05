@@ -1,15 +1,17 @@
 //! Bounded factual OBS activity.
 
+use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum ActivityOrigin {
-    Requested,
-    Observed,
-    Failed,
-    Connection,
+string_enum! {
+    /// Where an activity record came from.
+    pub(crate) enum ActivityOrigin {
+        Requested => "requested",
+        Observed => "observed",
+        Failed => "failed",
+        Connection => "connection",
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
