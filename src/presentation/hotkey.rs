@@ -48,6 +48,11 @@ fn modifier_prefix(style: SceneHotkeyStyle) -> String {
     }
 }
 
+/// Label printed on a scene card's shortcut badge.
+pub(crate) fn slot_badge(slot: DeckSlot) -> Option<String> {
+    slot.digit().map(|digit| digit.to_string())
+}
+
 /// Full shortcut label for one slot, e.g. `Ctrl+1` or `Space then 1`.
 ///
 /// Returns `None` when hotkeys are off or the slot is past

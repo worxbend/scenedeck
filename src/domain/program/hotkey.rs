@@ -1,9 +1,10 @@
 //! Scene-switch keyboard shortcuts for the Live page.
 //!
 //! Slots follow the workspace's saved Inventory order, before search, deck
-//! filters or favorite presentation. This module turns a stable
-//! [`DeckSlot`]'s digit into a keyboard binding: the digit key, optionally
-//! qualified by modifiers or preceded by a vim-style leader key.
+//! filters or favorite presentation. This module turns the digit of a stable
+//! [`DeckSlot`](crate::domain::program::deck::DeckSlot) into a keyboard
+//! binding: the digit key, optionally qualified by modifiers or preceded by a
+//! vim-style leader key.
 //!
 //! Everything here is GTK-free. [`resolver`] owns the leader state machine,
 //! and `ui::hotkeys` translates GDK key events into
@@ -11,15 +12,9 @@
 
 use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
 use crate::domain::kernel::string_enum::string_enum_serde;
-use crate::domain::program::deck::DeckSlot;
 use serde::{Deserialize, Serialize};
 
 pub(crate) mod resolver;
-
-/// Label printed on a scene card's shortcut badge.
-pub(crate) fn slot_badge(slot: DeckSlot) -> Option<String> {
-    slot.digit().map(|digit| digit.to_string())
-}
 
 // ── Binding style ─────────────────────────────────────────────────────────────
 

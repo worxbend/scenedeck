@@ -517,8 +517,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
 - `curation.rs`: Show curation labels: the icon picker names.
 - `diagnostics.rs`: `DiagnosticSeverity` group titles and the plural-aware
   Doctor count labels.
-- `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, scene hotkey
-  shortcut labels and the Live scene-grid hint.
+- `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, the scene card's
+  shortcut badge and shortcut label, and the Live scene-grid hint.
 - `operating.rs`: Operating workspace labels: inventory read warnings
   (`InventoryReadWarning`), `MediaState` and `ObservedActionState`.
 - `outputs.rs`: `OutputKind` and `OutputRunState` labels.
