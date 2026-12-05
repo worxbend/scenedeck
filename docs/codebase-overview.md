@@ -642,7 +642,9 @@ GTK and libadwaita UI.
   `connection` maps a connection status to its CSS class and
   lists every such class; `icons` names the Nerd Fonts glyph for each
   curated icon key and the placeholder; `page` gives each page its stack child name and
-  sidebar icon.
+  sidebar icon; `stats_chart` places an activity marker on the Stats page
+  charts' sample axis, refusing a gap longer than five polls at the cadence it
+  is given.
 - `widgets/`: reusable scene and audio cards, the volume meter, the icon
   chooser, the bottom status bar, `status_page` (the only status page
   constructor; it escapes the description), and the

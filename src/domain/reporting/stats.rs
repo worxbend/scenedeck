@@ -5,8 +5,14 @@
 //! Diagnostics observations.
 
 use std::collections::VecDeque;
+use std::time::Duration;
 
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
+
+/// Cadence of the session-owned statistics poll. One second matches OBS's own
+/// stats dock and keeps the Stats page charts smooth without flooding the
+/// WebSocket connection.
+pub const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Number of samples kept for the Stats page charts. At the one-second poll
 /// cadence this is two minutes of history.
@@ -124,60 +130,17 @@ impl StatsHistory {
         self.samples.back()
     }
 
+    /// Retained samples, oldest first.
+    pub fn samples(&self) -> &VecDeque<StatsSample> {
+        &self.samples
+    }
+
     /// Oldest-to-newest values for `metric`, ready to plot.
     pub fn series(&self, metric: StatsMetric) -> Vec<f64> {
         self.samples
             .iter()
             .map(|sample| metric.value(sample))
             .collect()
-    }
-
-    /// Locate an event on the charts' sample-index axis. Never interpolate a
-    /// gap longer than five polls or a wall clock that moved backwards.
-    pub fn event_fraction(&self, timestamp_unix_ms: u64) -> Option<f64> {
-        let count = self.samples.len();
-        let first = self.samples.front()?.timestamp_unix_ms;
-        let last = self.samples.back()?.timestamp_unix_ms;
-        if timestamp_unix_ms < first || timestamp_unix_ms > last {
-            return None;
-        }
-        if self
-            .samples
-            .iter()
-            .zip(self.samples.iter().skip(1))
-            .any(|(a, b)| b.timestamp_unix_ms < a.timestamp_unix_ms)
-        {
-            return None;
-        }
-        if count > 1 && first == last {
-            return None;
-        }
-        if count == 1 {
-            return (timestamp_unix_ms == first).then_some(1.0);
-        }
-        if let Some(index) = self
-            .samples
-            .iter()
-            .position(|sample| sample.timestamp_unix_ms == timestamp_unix_ms)
-        {
-            return Some(index as f64 / (count - 1) as f64);
-        }
-        for (index, (a, b)) in self
-            .samples
-            .iter()
-            .zip(self.samples.iter().skip(1))
-            .enumerate()
-        {
-            if a.timestamp_unix_ms < timestamp_unix_ms && timestamp_unix_ms < b.timestamp_unix_ms {
-                let interval = b.timestamp_unix_ms - a.timestamp_unix_ms;
-                if interval > 5_000 {
-                    return None;
-                }
-                let part = (timestamp_unix_ms - a.timestamp_unix_ms) as f64 / interval as f64;
-                return Some((index as f64 + part) / (count - 1) as f64);
-            }
-        }
-        None
     }
 
     /// Number of samples currently retained.
@@ -315,37 +278,6 @@ mod tests {
             history.series(StatsMetric::OutputSkippedPerInterval),
             vec![0.0, 2.0]
         );
-    }
-
-    #[test]
-    fn event_markers_follow_sample_positions_and_reject_gaps() {
-        let mut history = StatsHistory::default();
-        assert_eq!(history.event_fraction(0), None);
-        history.push_at(1_000, stats(), None, None);
-        assert_eq!(history.event_fraction(1_000), Some(1.0));
-        history.push_at(2_000, stats(), None, None);
-        history.push_at(4_000, stats(), None, None);
-        assert_eq!(history.event_fraction(1_000), Some(0.0));
-        assert_eq!(history.event_fraction(2_000), Some(0.5));
-        assert_eq!(history.event_fraction(3_000), Some(0.75));
-        assert_eq!(history.event_fraction(4_000), Some(1.0));
-        assert_eq!(history.event_fraction(999), None);
-        assert_eq!(history.event_fraction(4_001), None);
-        history.push_at(20_000, stats(), None, None);
-        assert_eq!(history.event_fraction(10_000), None);
-        history.push_at(500, stats(), None, None);
-        assert_eq!(history.event_fraction(2_000), None);
-    }
-
-    #[test]
-    fn zero_timestamp_is_valid_but_duplicate_only_times_are_ambiguous() {
-        let mut history = StatsHistory::default();
-        history.push_at(0, stats(), None, None);
-        assert_eq!(history.event_fraction(0), Some(1.0));
-        history.push_at(0, stats(), None, None);
-        assert_eq!(history.event_fraction(0), None);
-        history.push_at(1_000, stats(), None, None);
-        assert_eq!(history.event_fraction(1_000), Some(1.0));
     }
 
     #[test]

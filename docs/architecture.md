@@ -476,6 +476,9 @@ renderers live in `src/ui/widgets/chart.rs` and read their values through a
 closure at draw time, so a new sample only needs a `queue_draw`. The
 thresholds that colour a reading live in `domain::diagnostics::stats_severity`
 as `HealthSeverity`; the chart widget only maps it to a label and an accent.
+`presenters::stats_chart` places an activity marker on the charts' sample
+axis from `StatsHistory::samples()` and `STATS_POLL_INTERVAL`, the poll
+cadence `domain::reporting::stats` shares with the controller's poll loop.
 Its dropped-frame gauge judges the cumulative ratio, while the health alerts
 judge the share skipped between two samples, so the two may briefly disagree.
 Its gauge, chart, and card sections are `FlowBox` containers with a per-section

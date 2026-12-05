@@ -3,19 +3,15 @@
 //! failing poll is logged.
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::controller::event::AppEvent;
 use crate::controller::event_sender::EventSender;
+use crate::domain::reporting::stats::STATS_POLL_INTERVAL;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 
 pub(crate) type BitrateSample = Arc<Mutex<Option<(Instant, u64)>>>;
-
-/// Cadence of the session-owned statistics poll. One second matches OBS's own
-/// stats dock and keeps the Stats page charts smooth without flooding the
-/// WebSocket connection.
-pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Read OBS statistics and stream health once and publish them. The bitrate
 /// is derived against the previous sample, so it is `None` until a second
@@ -125,6 +121,7 @@ fn bitrate_kbps_since_last_sample(bitrate_sample: &BitrateSample, bytes: u64) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     /// The level of every event `record` logs.
     fn levels_logged(record: impl FnOnce()) -> Vec<tracing::Level> {

@@ -26,9 +26,10 @@ use crate::domain::diagnostics::stats_severity::{
     congestion_severity, dropped_severity, fps_severity, frame_budget_ms, frame_time_severity,
     output_skipped_severity, render_skipped_severity, HealthSeverity, DROPPED_CRITICAL_RATIO,
 };
-use crate::domain::reporting::stats::{StatsMetric, StatsSample};
+use crate::domain::reporting::stats::{StatsMetric, StatsSample, STATS_POLL_INTERVAL};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::navigation::NavigationContext;
+use crate::ui::presenters::stats_chart;
 use crate::ui::widgets::chart::{self, Chart, ChartKind, ChartOptions, Gauge, GaugeReading};
 
 /// Axis floor for the FPS chart and gauge. Most OBS profiles run at 30 or 60,
@@ -732,18 +733,9 @@ fn build_activity(nav: &NavigationContext, charts: Vec<Chart>) -> (GtkBox, Rc<dy
     let nav = nav.clone();
     let refresh: Rc<dyn Fn()> = Rc::new(move || {
         let state = nav.state.borrow();
-        let fraction = selected
-            .get()
-            .and_then(|timestamp| state.stats_history.event_fraction(timestamp));
-        for chart in &charts {
-            chart.set_marker(fraction);
-        }
-        if selected.get().is_some() {
-            marker_status.set_label(&if fraction.is_some() {
-                fl!(LANGUAGE_LOADER, "stats-activity-marker-visible")
-            } else {
-                fl!(LANGUAGE_LOADER, "stats-activity-marker-unavailable")
-            });
+        match selected.get() {
+            Some(timestamp) => show_marker(&state, timestamp, &charts, &marker_status),
+            None => charts.iter().for_each(|chart| chart.set_marker(None)),
         }
         let records: Vec<_> = state
             .workspace
@@ -798,21 +790,28 @@ fn build_activity(nav: &NavigationContext, charts: Vec<Chart>) -> (GtkBox, Rc<dy
             let timestamp = record.timestamp_unix_ms;
             button.connect_clicked(move |_| {
                 selected.set(Some(timestamp));
-                let fraction = nav.state.borrow().stats_history.event_fraction(timestamp);
-                for chart in &charts {
-                    chart.set_marker(fraction);
-                }
-                status.set_label(&if fraction.is_some() {
-                    fl!(LANGUAGE_LOADER, "stats-activity-marker-visible")
-                } else {
-                    fl!(LANGUAGE_LOADER, "stats-activity-marker-unavailable")
-                });
+                show_marker(&nav.state.borrow(), timestamp, &charts, &status);
             });
             entries.append(&button);
         }
         *cached.borrow_mut() = Some(records);
     });
     (section, refresh)
+}
+
+/// Mark the activity entry recorded at `timestamp` on every chart, and say
+/// whether the charts' retained samples reach it.
+fn show_marker(state: &AppState, timestamp: u64, charts: &[Chart], status: &Label) {
+    let fraction =
+        stats_chart::event_fraction(&state.stats_history, timestamp, STATS_POLL_INTERVAL);
+    for chart in charts {
+        chart.set_marker(fraction);
+    }
+    status.set_label(&if fraction.is_some() {
+        fl!(LANGUAGE_LOADER, "stats-activity-marker-visible")
+    } else {
+        fl!(LANGUAGE_LOADER, "stats-activity-marker-unavailable")
+    });
 }
 
 // ── Presentation helpers (pure, unit tested) ──────────────────────────────────

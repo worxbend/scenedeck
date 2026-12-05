@@ -24,7 +24,7 @@ const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("ui/pages/live.rs", 859),
     ("ui/pages/mixer.rs", 1161),
     ("ui/pages/settings.rs", 804),
-    ("ui/pages/stats.rs", 842),
+    ("ui/pages/stats.rs", 841),
     ("ui/widgets/operating_panel.rs", 1462),
     ("ui/window.rs", 1488),
 ];
@@ -120,7 +120,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/pages/settings.rs::build_custom_css_rows", 86),
     ("ui/pages/settings.rs::build_hotkey_group", 131),
     ("ui/pages/settings/connections.rs::build", 159),
-    ("ui/pages/stats.rs::build_activity", 121),
+    ("ui/pages/stats.rs::build_activity", 104),
     ("ui/pages/stats.rs::build_gauges", 98),
     ("ui/pages/stats.rs::open_popout", 85),
     ("ui/preflight.rs::show", 298),
