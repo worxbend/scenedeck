@@ -216,7 +216,8 @@ Application data types that do not depend on GTK or OBS crate types.
   snapshot, and the meter-evidence rules: `SIGNAL_FLOOR_DB`,
   `InputLevels::has_signal`, and `InputLevelSnapshot::trusted`, whose
   `MeterEvidence` names which peaks preflight (post-fader only) and health
-  (post- and pre-fader) require to be readable. `audio/meter/ballistics.rs`:
+  (post- and pre-fader) require to be readable; `METER_SAMPLE_MAX_AGE` is how
+  old a reading both may trust. `audio/meter/ballistics.rs`:
   volume meter ballistics — peak fall-off, peak hold, and the
   decibel-to-position mapping the meter is drawn against. `audio/fader.rs`:
   fader debouncing — which drag values are worth a volume command, and which
@@ -275,7 +276,9 @@ Application data types that do not depend on GTK or OBS crate types.
   the Doctor diagnostic model and `diagnostics/doctor.rs` the Doctor rules,
   which return unlocalized findings in a stable order;
   `diagnostics/observation.rs` holds `ObsStats` and `StreamHealth`, the OBS
-  performance statistics and stream health the session poll reads;
+  performance statistics and stream health the session poll reads, the poll's
+  cadence `STATS_POLL_INTERVAL`, `STATS_SAMPLE_MAX_AGE` (five polls, the
+  oldest sample health and preflight trust) and `LOW_DISK_FLOOR_MIB`;
   `diagnostics/stats_severity.rs` judges one reading as a `HealthSeverity`
   against the Stats page thresholds;
   `diagnostics/health.rs` turns recent OBS observations into sustained alerts: `health/sustained.rs` is one
@@ -314,7 +317,8 @@ Application data types that do not depend on GTK or OBS crate types.
   own `NAME_POLICY`.
 - `kernel/observation.rs`: `fresh_within`, whether an observation is at
   most a given age; a receipt time later than now is never fresh. Preflight
-  and health pass their own windows.
+  and health pass the stats and meter limits above; output stop intents pass
+  their own window.
 - `kernel/scope.rs`: `ScopeBinding`, the production scope (endpoint and scene
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed

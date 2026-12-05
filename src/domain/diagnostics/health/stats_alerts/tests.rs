@@ -135,7 +135,7 @@ fn a_stale_sample_does_not_shadow_fresh_samples_drained_after_it() {
     // The GTK thread stalls while samples queue at seconds 1..=7; the pump
     // drains them all just after second 7, so seconds 1 and 2 are stale.
     let drained_at = start + Duration::from_secs(7) + Duration::from_millis(100);
-    assert!(drained_at - start - Duration::from_secs(2) > MAX_GAP);
+    assert!(drained_at - start - Duration::from_secs(2) > STATS_SAMPLE_MAX_AGE);
     for seconds in 1..=7 {
         observe(&mut monitor, seconds, drained_at);
     }

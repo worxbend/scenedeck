@@ -1,9 +1,10 @@
 //! One condition's hysteresis: raise after a sustained bad interval, clear after a cooldown.
 use super::AlertPhase;
-use crate::domain::kernel::observation::fresh_within;
+use crate::domain::{
+    diagnostics::observation::STATS_SAMPLE_MAX_AGE, kernel::observation::fresh_within,
+};
 use std::time::{Duration, Instant};
 
-pub(super) const MAX_GAP: Duration = Duration::from_secs(5);
 const RAISE_AFTER: Duration = Duration::from_secs(5);
 /// Recovery cooldown: brief healthy intervals do not repeatedly clear/recreate an incident.
 const CLEAR_AFTER: Duration = Duration::from_secs(10);
@@ -20,7 +21,7 @@ pub(super) struct Sustained {
 }
 impl Default for Sustained {
     fn default() -> Self {
-        Self::new(MAX_GAP, RAISE_AFTER)
+        Self::new(STATS_SAMPLE_MAX_AGE, RAISE_AFTER)
     }
 }
 impl Sustained {

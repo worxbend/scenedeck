@@ -1,6 +1,9 @@
 //! What the operator expects to be ready before going live.
 
-use crate::domain::kernel::identity::{InputRef, SceneRef};
+use crate::domain::{
+    diagnostics::observation::LOW_DISK_FLOOR_MIB,
+    kernel::identity::{InputRef, SceneRef},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,7 +26,7 @@ impl Default for PreflightPlan {
             required_scenes: Vec::new(),
             check_microphone: true,
             microphone: None,
-            minimum_disk_mib: Some(1024),
+            minimum_disk_mib: Some(LOW_DISK_FLOOR_MIB),
             manual_items: Vec::new(),
             review_before_output: false,
         }

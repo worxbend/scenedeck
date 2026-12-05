@@ -6,6 +6,8 @@
 //! silence; the OBS adapter converts the wire multipliers. The decay, hold, and
 //! drawing rules live in [`ballistics`].
 
+use std::time::Duration;
+
 use crate::domain::kernel::identity::InputName;
 
 pub(crate) mod ballistics;
@@ -20,6 +22,9 @@ const METER_WARNING_DB: f64 = -20.0;
 const METER_ERROR_DB: f64 = -9.0;
 /// Post-fader peak at or below which an input counts as silent.
 const SIGNAL_FLOOR_DB: f64 = -50.0;
+/// Oldest meter reading a health alert or a preflight check still trusts.
+/// OBS pushes levels about every 50 ms, so this outlasts dozens of late pushes.
+pub(crate) const METER_SAMPLE_MAX_AGE: Duration = Duration::from_secs(2);
 
 /// Which of the meter's three zones a level falls in.
 ///

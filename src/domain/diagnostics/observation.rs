@@ -11,6 +11,14 @@ use std::time::Duration;
 /// WebSocket connection.
 pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
+/// Oldest statistics sample a health alert or a preflight check still trusts:
+/// five polls, so a few late replies do not read as a stalled poll.
+pub(crate) const STATS_SAMPLE_MAX_AGE: Duration = STATS_POLL_INTERVAL.saturating_mul(5);
+
+/// Free recording space, in MiB, below which the low-disk health alert raises.
+/// A new preflight plan starts with the same minimum.
+pub(crate) const LOW_DISK_FLOOR_MIB: u64 = 1024;
+
 /// Snapshot of OBS-reported performance counters, refreshed on a timer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ObsStats {

@@ -2,19 +2,15 @@
 
 use super::{CheckStatus, MicrophoneChecks, PreflightPlan, PreflightSnapshot};
 use crate::domain::{
-    audio::meter::{InputLevelSnapshot, MeterEvidence},
+    audio::meter::{InputLevelSnapshot, MeterEvidence, METER_SAMPLE_MAX_AGE},
+    diagnostics::observation::STATS_SAMPLE_MAX_AGE,
     kernel::{
         identity::{resolve, InputRef, Resolution, SceneRef},
         observation::fresh_within,
     },
     program::scene::Scene,
 };
-use std::time::{Duration, Instant};
-
-/// Oldest recording-space reading the disk check accepts.
-const DISK_SAMPLE_AGE: Duration = Duration::from_secs(5);
-/// Oldest meter reading the signal check accepts.
-const METER_SAMPLE_AGE: Duration = Duration::from_secs(2);
+use std::time::Instant;
 
 pub(super) fn outcome(passed: bool) -> CheckStatus {
     if passed {
@@ -72,7 +68,7 @@ pub(super) fn disk(
                 && minimum > 0
                 && space.is_finite()
                 && *space >= 0.0
-                && fresh_within(*at, now, DISK_SAMPLE_AGE)
+                && fresh_within(*at, now, STATS_SAMPLE_MAX_AGE)
         })
         .map_or(CheckStatus::Unknown, |(space, _)| {
             outcome(space >= minimum as f64)
@@ -158,7 +154,7 @@ fn signal_sample(
 ) -> Option<SignalSample> {
     levels
         .trusted(input, MeterEvidence::PostFader)
-        .filter(|(_, at)| *at >= since && fresh_within(*at, now, METER_SAMPLE_AGE))
+        .filter(|(_, at)| *at >= since && fresh_within(*at, now, METER_SAMPLE_MAX_AGE))
         .map(|(reading, at)| {
             if reading.has_signal() {
                 SignalSample::Heard(at)

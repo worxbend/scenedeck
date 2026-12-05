@@ -1,7 +1,7 @@
 //! Edit saved requirements without changing OBS or adopting its collection implicitly.
 use super::*;
 use crate::domain::{
-    diagnostics::preflight::SavedPreflight,
+    diagnostics::{observation::LOW_DISK_FLOOR_MIB, preflight::SavedPreflight},
     kernel::identity::{ActionTarget, ObsUuid},
 };
 use crate::ui::presenters::save_error::save_error_text;
@@ -220,10 +220,11 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
         &fl!(LANGUAGE_LOADER, "preflight-check-disk"),
         "preflight-check-disk",
     );
-    disk_enabled.set_active(original.minimum_disk_mib.is_some());
+    let minimum_disk = original.minimum_disk_mib;
+    disk_enabled.set_active(minimum_disk.is_some());
     body.append(&disk_enabled);
     let disk = gtk4::Entry::builder()
-        .text(original.minimum_disk_mib.unwrap_or(1024).to_string())
+        .text(minimum_disk.unwrap_or(LOW_DISK_FLOOR_MIB).to_string())
         .input_purpose(gtk4::InputPurpose::Digits)
         .build();
     disk.set_widget_name("preflight-minimum-disk");
@@ -288,7 +289,6 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             let Some(notice) = notice.upgrade() else {
                 return;
             };
-            let expected_collection = expected.text().to_string();
             let minimum_disk_mib = if disk_enabled.is_active() {
                 disk.text()
                     .trim()
@@ -301,7 +301,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             let manual_items = manual_items(&manual.buffer());
             let choices = choices.borrow();
             let plan = PreflightPlan {
-                expected_collection,
+                expected_collection: expected.text().to_string(),
                 required_scenes: choices
                     .scenes
                     .iter()

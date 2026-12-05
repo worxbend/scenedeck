@@ -1,8 +1,11 @@
 //! Connection and output incidents retain evidence until recovery or acknowledgement.
 use super::{Alert, AlertKind, AlertPhase};
-use crate::domain::outputs::{
-    output::{OutputKind, OutputRunState, OutputStatus},
-    per_output::PerOutput,
+use crate::domain::{
+    kernel::observation::fresh_within,
+    outputs::{
+        output::{OutputKind, OutputRunState, OutputStatus},
+        per_output::PerOutput,
+    },
 };
 use std::{
     collections::BTreeMap,
@@ -27,10 +30,9 @@ impl OutputWatch {
         if self.observed_active == Some(true) {
             self.seen_active = true;
         } else if self.observed_active == Some(false) {
-            let expected = self.expected_stop.is_some_and(|intent| {
-                at.checked_duration_since(intent)
-                    .is_some_and(|age| age <= STOP_INTENT_LIMIT)
-            });
+            let expected = self
+                .expected_stop
+                .is_some_and(|intent| fresh_within(intent, at, STOP_INTENT_LIMIT));
             let unexpected = self.seen_active && !expected;
             self.seen_active = false;
             self.expected_stop = None;

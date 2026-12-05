@@ -1,10 +1,7 @@
 //! Rendering, encoding, network and disk conditions sampled from OBS statistics.
-use super::{
-    sustained::{Sustained, MAX_GAP},
-    Alert, AlertKind,
-};
+use super::{sustained::Sustained, Alert, AlertKind};
 use crate::domain::{
-    diagnostics::observation::{ObsStats, StreamHealth},
+    diagnostics::observation::{ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE},
     kernel::observation::fresh_within,
     outputs::output::OutputKind,
 };
@@ -13,10 +10,9 @@ use std::{collections::BTreeMap, time::Instant};
 /// Share of frames skipped between two samples that raises an alert. The
 /// Stats page judges the cumulative share instead (`diagnostics::stats_severity`).
 const SKIPPED_RATIO: f64 = 0.01;
-const LOW_DISK_MIB: f64 = 1024.0;
 
 fn fresh(at: Instant, now: Instant) -> bool {
-    fresh_within(at, now, MAX_GAP)
+    fresh_within(at, now, STATS_SAMPLE_MAX_AGE)
 }
 fn skipped(current: (u32, u32), previous: (u32, u32)) -> Option<bool> {
     let (missed, total) = (
@@ -95,7 +91,7 @@ impl StatsObservation {
             .disk_space_mb
             .filter(|_| self.recording == Some(true))
             .filter(|space| space.is_finite() && *space >= 0.0)
-            .map(|space| space < LOW_DISK_MIB)
+            .map(|space| space < LOW_DISK_FLOOR_MIB as f64)
     }
 }
 

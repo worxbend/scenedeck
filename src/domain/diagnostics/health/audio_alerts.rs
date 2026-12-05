@@ -3,14 +3,13 @@ use super::{audio_rule::AudioRule, sustained::Sustained, Alert, AlertKind};
 use crate::domain::{
     audio::{
         input::AudioInput,
-        meter::{InputLevelSnapshot, InputLevels, MeterEvidence},
+        meter::{InputLevelSnapshot, InputLevels, MeterEvidence, METER_SAMPLE_MAX_AGE},
     },
     kernel::{identity::resolve, observation::fresh_within},
     workspace::operator_input::{resolve_input, InputIdentity},
 };
 use std::time::{Duration, Instant};
 
-const METER_GAP: Duration = Duration::from_secs(2);
 /// Without a new meter reading, time alone can still retire stale evidence.
 const REEVALUATE_AFTER: Duration = Duration::from_millis(250);
 
@@ -53,8 +52,8 @@ impl Watch {
             unique_target: watching == 1,
             state: AudioState::Unavailable,
             last_meter: None,
-            silence: Sustained::new(METER_GAP, Duration::from_secs(15)),
-            clipping: Sustained::new(METER_GAP, Duration::from_secs(1)),
+            silence: Sustained::new(METER_SAMPLE_MAX_AGE, Duration::from_secs(15)),
+            clipping: Sustained::new(METER_SAMPLE_MAX_AGE, Duration::from_secs(1)),
         }
     }
     fn unavailable(&mut self, state: AudioState) {
@@ -99,7 +98,8 @@ impl Watch {
             .levels
             .trusted(&input.target.name, MeterEvidence::PostAndPreFader)
             .filter(|(_, at)| {
-                started.is_some_and(|start| *at >= start) && fresh_within(*at, now, METER_GAP)
+                started.is_some_and(|start| *at >= start)
+                    && fresh_within(*at, now, METER_SAMPLE_MAX_AGE)
             });
         let (Some(audio), Some((levels, at))) = (audio, reading) else {
             return Err(AudioState::Unavailable);
@@ -182,7 +182,7 @@ impl AudioAlerts {
                 let state = if matches!(watch.state, AudioState::Monitoring | AudioState::Muted)
                     && watch
                         .last_meter
-                        .is_none_or(|at| !fresh_within(at, now, METER_GAP))
+                        .is_none_or(|at| !fresh_within(at, now, METER_SAMPLE_MAX_AGE))
                 {
                     AudioState::Unavailable
                 } else {
