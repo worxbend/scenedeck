@@ -93,7 +93,7 @@ pub(super) fn complete_workspace(
             // Never animate a control back to that older readback value.
             if let Some((enabled, at)) = state.workspace.scene_control_observation {
                 if at > observed.observed_at {
-                    observed.snapshot.studio.observe_mode_change(enabled);
+                    observed.snapshot.studio.mode.change(enabled);
                 }
             }
             if let Some((active, at)) = state.workspace.virtual_camera_observation {
@@ -343,7 +343,7 @@ mod tests {
                 let mut event = completion(&state);
                 let observed = event.result.as_mut().unwrap();
                 observed.observed_at = Instant::now() - std::time::Duration::from_secs(1);
-                observed.snapshot.studio.enabled = Some(false);
+                observed.snapshot.studio.mode = crate::domain::program::studio::StudioMode::Off;
                 observed.snapshot.virtual_camera_active = Some(false);
                 let latest = Instant::now();
                 state.workspace.scene_control_observation = Some((true, latest));
@@ -351,7 +351,7 @@ mod tests {
                 state.workspace.dirty = dirty;
                 assert!(complete_workspace(&mut state, event, Now::fixture(0)));
                 let snapshot = state.workspace.snapshot.as_ref().unwrap();
-                assert_eq!(snapshot.studio.enabled, Some(true));
+                assert_eq!(snapshot.studio.mode.enabled(), Some(true));
                 assert_eq!(snapshot.virtual_camera_active, camera);
                 assert_eq!(
                     state.workspace.scene_control_observation,

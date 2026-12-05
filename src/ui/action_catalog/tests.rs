@@ -4,7 +4,11 @@ use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     kernel::identity::ObsUuid,
-    program::{role::SceneRole, scene::Scene, studio::StudioState},
+    program::{
+        role::SceneRole,
+        scene::Scene,
+        studio::{StudioMode, StudioState},
+    },
     workspace::source::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -32,7 +36,7 @@ pub(crate) fn connected() -> AppState {
     state.show_registry.status = RegistryStatus::Ready;
     state.workspace.snapshot = Some(ControlSnapshot {
         studio: StudioState {
-            enabled: Some(true),
+            mode: StudioMode::On { preview: None },
             ..Default::default()
         },
         replay_active: Some(true),

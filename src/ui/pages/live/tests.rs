@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::program::studio::StudioMode;
 
 #[test]
 #[ignore = "requires isolated GTK; no OBS connection"]
@@ -314,7 +315,7 @@ fn native_observed_studio_changes_update_hints_without_replacing_cards() {
             );
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.snapshot = Some(Default::default());
-            state.workspace.snapshot.as_mut().unwrap().studio.enabled = Some(false);
+            state.workspace.snapshot.as_mut().unwrap().studio.mode = StudioMode::Off;
         }
         let live = build(nav.clone());
         let inventory = nav.state.borrow().scene_inventory.clone();
@@ -323,7 +324,8 @@ fn native_observed_studio_changes_update_hints_without_replacing_cards() {
         for studio in [false, true, false] {
             {
                 let mut state = nav.state.borrow_mut();
-                state.workspace.snapshot.as_mut().unwrap().studio.enabled = Some(studio);
+                state.workspace.snapshot.as_mut().unwrap().studio.mode =
+                    StudioMode::observed(Some(studio), None);
                 state.workspace.pending = false;
                 state.workspace.active_action = None;
                 state.workspace.loading = false;
@@ -388,7 +390,7 @@ fn native_scene_cards_wait_for_ready_curation() {
                 },
             );
             let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-            snapshot.studio.enabled = Some(false);
+            snapshot.studio.mode = StudioMode::Off;
             state.workspace.snapshot = Some(snapshot);
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.observe_scene_controls();

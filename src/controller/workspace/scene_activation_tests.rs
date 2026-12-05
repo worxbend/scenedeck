@@ -15,6 +15,7 @@ use crate::controller::test_support::events::{peel, recv_matching, TEST_DEADLINE
 use crate::controller::test_support::workspace::request;
 use crate::domain::control::ControlAction;
 use crate::domain::program::command::ProgramCommand;
+use crate::domain::program::studio::StudioMode;
 use crate::obs::testing::stateful::{Event, Request, StatefulObs, When, SCENE_WRITES};
 
 #[tokio::test]
@@ -31,7 +32,7 @@ async fn queued_scene_activation_rejects_authoritative_mode_change_during_collec
     workspace.set_scope(scope.clone());
     let mut cached = crate::controller::state::WorkspaceState::default();
     let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-    snapshot.studio.enabled = Some(false);
+    snapshot.studio.mode = StudioMode::Off;
     cached.snapshot = Some(snapshot);
     let now = std::time::Instant::now();
     cached.observed_at = Some(now);

@@ -406,7 +406,7 @@ mod tests {
             };
             state.scope.set_collection(Some("Show"));
             let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-            snapshot.studio.enabled = Some(false);
+            snapshot.studio.mode = crate::domain::program::studio::StudioMode::Off;
             state.workspace.snapshot = Some(snapshot);
             state.workspace.observed_at = Some(std::time::Instant::now());
             state.workspace.observe_scene_controls();

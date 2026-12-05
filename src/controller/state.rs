@@ -138,7 +138,7 @@ impl WorkspaceState {
             return None;
         }
         match toggle {
-            GlobalToggle::StudioMode => self.snapshot.as_ref()?.studio.enabled,
+            GlobalToggle::StudioMode => self.snapshot.as_ref()?.studio.mode.enabled(),
             GlobalToggle::VirtualCamera => self.snapshot.as_ref()?.virtual_camera_active,
         }
     }
@@ -214,7 +214,7 @@ impl WorkspaceState {
     pub fn scene_studio_mode(&self, now: Instant) -> Option<bool> {
         let Some((enabled, observed_at)) = self.scene_control_observation else {
             let studio = &self.snapshot.as_ref()?.studio;
-            return studio.enabled.filter(|_| self.can_control(now));
+            return studio.mode.enabled().filter(|_| self.can_control(now));
         };
         let trusted = fresh_within(observed_at, now, CONTROL_FRESHNESS)
             && self.error.is_none()
@@ -225,7 +225,7 @@ impl WorkspaceState {
         self.scene_control_observation = self
             .snapshot
             .as_ref()
-            .and_then(|s| s.studio.enabled)
+            .and_then(|s| s.studio.mode.enabled())
             .zip(self.observed_at);
     }
     pub fn invalidate_controls(&mut self) {
@@ -293,7 +293,7 @@ impl WorkspaceState {
     pub fn observe_studio_mode(&mut self, enabled: bool, at: Instant) {
         self.scene_control_observation = Some((enabled, at));
         if let Some(snapshot) = &mut self.snapshot {
-            snapshot.studio.observe_mode_change(enabled);
+            snapshot.studio.mode.change(enabled);
         }
         self.mark_dirty();
     }

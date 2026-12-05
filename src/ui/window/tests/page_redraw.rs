@@ -13,6 +13,7 @@ use crate::controller::event::AppEvent;
 use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::program::studio::StudioMode;
 use crate::domain::test_support::audio::observed_input;
 use crate::fl;
 use crate::infra::clock::Now;
@@ -46,7 +47,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             );
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.snapshot = Some(Default::default());
-            state.workspace.snapshot.as_mut().unwrap().studio.enabled = Some(false);
+            state.workspace.snapshot.as_mut().unwrap().studio.mode = StudioMode::Off;
             state.set_topology_ready(Default::default());
             state.apply_active_audio(
                 Some("Main".into()),

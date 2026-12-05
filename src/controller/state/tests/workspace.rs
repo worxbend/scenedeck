@@ -4,14 +4,15 @@ use std::time::Instant;
 
 use crate::controller::state::WorkspaceState;
 use crate::domain::program::command::ProgramCommand;
+use crate::domain::program::studio::{StudioMode, StudioState};
 use crate::domain::test_support::revision::generation;
 
 fn controllable_workspace(studio: Option<bool>) -> WorkspaceState {
     WorkspaceState {
         snapshot: Some(crate::domain::workspace::source::ControlSnapshot {
             scene: Some("Inspected scene".into()),
-            studio: crate::domain::program::studio::StudioState {
-                enabled: studio,
+            studio: StudioState {
+                mode: StudioMode::observed(studio, None),
                 ..Default::default()
             },
             ..Default::default()
@@ -31,7 +32,7 @@ fn studio_and_virtual_camera_echoes_patch_the_snapshot_and_mark_dirty() {
     workspace.observe_studio_mode(true, at);
     assert_eq!(workspace.scene_control_observation, Some((true, at)));
     assert_eq!(
-        workspace.snapshot.as_ref().unwrap().studio.enabled,
+        workspace.snapshot.as_ref().unwrap().studio.mode.enabled(),
         Some(true)
     );
     workspace.dirty = false;
@@ -52,9 +53,11 @@ fn a_studio_mode_echo_keeps_the_preview_only_while_studio_mode_stays_on() {
     let mut workspace = controllable_workspace(Some(true));
     let preview = |workspace: &WorkspaceState| {
         let snapshot = workspace.snapshot.as_ref().unwrap();
-        snapshot.studio.preview.clone()
+        snapshot.studio.mode.preview().cloned()
     };
-    workspace.snapshot.as_mut().unwrap().studio.preview = Some("Next".into());
+    workspace.snapshot.as_mut().unwrap().studio.mode = StudioMode::On {
+        preview: Some("Next".into()),
+    };
     workspace.observe_studio_mode(true, Instant::now());
     assert_eq!(preview(&workspace).as_deref(), Some("Next"));
     workspace.observe_studio_mode(false, Instant::now());

@@ -250,7 +250,7 @@ fn observe_scene(
     let studio = &context.snapshot?.studio;
     Some(if studio.program.as_ref() == Some(&scene.id) {
         ObservedActionState::OnProgram
-    } else if studio.preview.as_ref() == Some(&scene.id) {
+    } else if studio.mode.preview() == Some(&scene.id) {
         ObservedActionState::OnPreview
     } else {
         ObservedActionState::Ready

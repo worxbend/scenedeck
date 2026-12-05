@@ -4,29 +4,63 @@ use crate::domain::kernel::identity::SceneName;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct StudioState {
-    pub(crate) enabled: Option<bool>,
+    pub(crate) mode: StudioMode,
     pub(crate) program: Option<SceneName>,
-    pub(crate) preview: Option<SceneName>,
     pub(crate) transitions: Vec<String>,
     pub(crate) transition: Option<String>,
     pub(crate) transition_duration_ms: Option<i64>,
     pub(crate) transition_fixed: bool,
 }
 
-impl StudioState {
-    /// Studio Mode and the Preview as one read reports them. A Preview
-    /// counts only while Studio Mode is known to be on.
-    pub(crate) fn observe_read(&mut self, enabled: Option<bool>, preview: Option<SceneName>) {
-        self.preview = preview.filter(|_| enabled == Some(true));
-        self.enabled = enabled;
+/// Whether OBS runs Studio Mode. Only Studio Mode has a Preview, so a Preview
+/// cannot outlive the mode it belongs to.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) enum StudioMode {
+    /// OBS has not reported the mode, or the read failed.
+    #[default]
+    Unknown,
+    Off,
+    On {
+        preview: Option<SceneName>,
+    },
+}
+
+impl StudioMode {
+    /// The mode and the Preview as one read reports them. A Preview counts
+    /// only while Studio Mode is known to be on.
+    pub(crate) fn observed(enabled: Option<bool>, preview: Option<SceneName>) -> Self {
+        match enabled {
+            None => Self::Unknown,
+            Some(false) => Self::Off,
+            Some(true) => Self::On { preview },
+        }
     }
 
     /// A newer report that Studio Mode turned on or off, such as a transport
-    /// echo. Turning it off retires the Preview.
-    pub(crate) fn observe_mode_change(&mut self, enabled: bool) {
-        self.enabled = Some(enabled);
-        if !enabled {
-            self.preview = None;
+    /// echo. The Preview stays only while the mode stays on.
+    pub(crate) fn change(&mut self, enabled: bool) {
+        if !(enabled && self.is_on()) {
+            *self = Self::observed(Some(enabled), None);
+        }
+    }
+
+    /// `None` while the mode is unknown.
+    pub(crate) fn enabled(&self) -> Option<bool> {
+        match self {
+            Self::Unknown => None,
+            Self::Off => Some(false),
+            Self::On { .. } => Some(true),
+        }
+    }
+
+    pub(crate) fn is_on(&self) -> bool {
+        matches!(self, Self::On { .. })
+    }
+
+    pub(crate) fn preview(&self) -> Option<&SceneName> {
+        match self {
+            Self::On { preview } => preview.as_ref(),
+            Self::Unknown | Self::Off => None,
         }
     }
 }
@@ -67,6 +101,53 @@ impl From<TransitionDuration> for i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn on(preview: &str) -> StudioMode {
+        StudioMode::On {
+            preview: Some(preview.into()),
+        }
+    }
+
+    #[test]
+    fn a_read_keeps_the_preview_only_when_studio_mode_is_on() {
+        let read = |enabled| StudioMode::observed(enabled, Some("Next".into()));
+        assert_eq!(read(None), StudioMode::Unknown);
+        assert_eq!(read(Some(false)), StudioMode::Off);
+        assert_eq!(read(Some(true)), on("Next"));
+        assert_eq!(
+            read(Some(true)).preview().map(SceneName::as_str),
+            Some("Next")
+        );
+        for mode in [read(None), read(Some(false))] {
+            assert_eq!(mode.preview(), None);
+        }
+    }
+
+    #[test]
+    fn a_mode_change_keeps_the_preview_only_while_studio_mode_stays_on() {
+        let mut mode = on("Next");
+        mode.change(true);
+        assert_eq!(mode, on("Next"));
+        mode.change(false);
+        assert_eq!(mode, StudioMode::Off);
+        mode.change(true);
+        assert_eq!(mode, StudioMode::On { preview: None });
+        let mut unknown = StudioMode::Unknown;
+        unknown.change(true);
+        assert_eq!(unknown, StudioMode::On { preview: None });
+    }
+
+    #[test]
+    fn enabled_and_is_on_name_the_same_mode() {
+        for (mode, enabled) in [
+            (StudioMode::Unknown, None),
+            (StudioMode::Off, Some(false)),
+            (on("Next"), Some(true)),
+        ] {
+            assert_eq!(mode.enabled(), enabled);
+            assert_eq!(mode.is_on(), enabled == Some(true));
+        }
+    }
 
     #[test]
     fn transition_duration_accepts_only_its_inclusive_range() {

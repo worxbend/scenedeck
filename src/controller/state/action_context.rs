@@ -50,7 +50,10 @@ mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
     use crate::domain::connection::status::ObsStatus;
-    use crate::domain::program::{role::SceneRole, studio::StudioState};
+    use crate::domain::program::{
+        role::SceneRole,
+        studio::{StudioMode, StudioState},
+    };
     use crate::domain::workspace::source::ControlSnapshot;
     use crate::storage::registry::SceneEntry;
 
@@ -63,7 +66,7 @@ mod tests {
         state.show_registry.status = RegistryStatus::Ready;
         state.workspace.snapshot = Some(ControlSnapshot {
             studio: StudioState {
-                enabled: Some(true),
+                mode: StudioMode::On { preview: None },
                 ..Default::default()
             },
             ..Default::default()

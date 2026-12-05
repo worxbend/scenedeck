@@ -5,7 +5,11 @@ use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
         appearance::language::Language,
-        program::{role::SceneRole, scene::Scene, studio::StudioState},
+        program::{
+            role::SceneRole,
+            scene::Scene,
+            studio::{StudioMode, StudioState},
+        },
         test_support::audio::observed_input,
         workspace::source::ControlSnapshot,
     },
@@ -110,7 +114,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
         state.workspace.observed_at = Some(Instant::now());
         state.workspace.snapshot = Some(ControlSnapshot {
             studio: StudioState {
-                enabled: Some(true),
+                mode: StudioMode::On { preview: None },
                 transitions: vec!["Cut".into(), "Fade".into()],
                 transition: Some("Fade".into()),
                 transition_duration_ms: Some(350),

@@ -384,7 +384,7 @@ mod tests {
                 .as_mut()
                 .unwrap()
                 .studio
-                .enabled = Some(false);
+                .mode = crate::domain::program::studio::StudioMode::Off;
             search.emit_by_name::<()>("activate", &[]);
             assert_eq!(
                 nav.state.borrow().workspace.sequence.get(),

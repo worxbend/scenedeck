@@ -219,7 +219,7 @@ pub(crate) fn scene_hint(nav: &NavigationContext, hotkeys: &SceneHotkeyConfig) -
         .workspace
         .snapshot
         .as_ref()
-        .is_some_and(|snapshot| snapshot.studio.enabled == Some(true));
+        .is_some_and(|snapshot| snapshot.studio.mode.is_on());
     Some(if studio {
         fl!(LANGUAGE_LOADER, "hotkey-hint-stage-take", binding = binding)
     } else {
@@ -360,7 +360,7 @@ mod tests {
                     },
                 );
                 let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-                snapshot.studio.enabled = Some(false);
+                snapshot.studio.mode = crate::domain::program::studio::StudioMode::Off;
                 state.workspace.snapshot = Some(snapshot);
                 state.workspace.observed_at = Some(Instant::now());
                 state.workspace.observe_scene_controls();
@@ -418,7 +418,7 @@ mod tests {
                     },
                 );
                 let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-                snapshot.studio.enabled = Some(false);
+                snapshot.studio.mode = crate::domain::program::studio::StudioMode::Off;
                 state.workspace.snapshot = Some(snapshot);
                 state.workspace.observed_at = Some(Instant::now());
                 state.workspace.observe_scene_controls();

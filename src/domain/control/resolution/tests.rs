@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use super::*;
 use crate::domain::kernel::identity::ObsUuid;
-use crate::domain::program::studio::StudioState;
+use crate::domain::program::studio::{StudioMode, StudioState};
 use crate::domain::test_support::audio::observed_input;
 use crate::domain::workspace::source::{MediaStatus, SourceFilter, SourceItem};
 
@@ -27,7 +27,7 @@ impl Show {
             }],
             snapshot: ControlSnapshot {
                 studio: StudioState {
-                    enabled: Some(true),
+                    mode: StudioMode::On { preview: None },
                     ..Default::default()
                 },
                 replay_active: Some(true),
@@ -63,7 +63,7 @@ impl Show {
         ResolutionContext {
             readiness: Readiness::Ready,
             observation_current: true,
-            studio_mode: self.snapshot.studio.enabled,
+            studio_mode: self.snapshot.studio.mode.enabled(),
             capabilities: [
                 ObsCapability::SetCurrentPreviewScene,
                 ObsCapability::SetCurrentProgramScene,
@@ -410,7 +410,9 @@ fn observations_report_state_instead_of_requested_values() {
         Some(ObservedActionState::ReplayInactive)
     );
     assert_eq!(observe(&scene(), &show), Some(ObservedActionState::Ready));
-    show.snapshot.studio.preview = Some(CAMERA.into());
+    show.snapshot.studio.mode = StudioMode::On {
+        preview: Some(CAMERA.into()),
+    };
     assert_eq!(
         observe(&scene(), &show),
         Some(ObservedActionState::OnPreview)

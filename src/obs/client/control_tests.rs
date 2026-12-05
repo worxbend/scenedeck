@@ -4,6 +4,7 @@ use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
     outputs::command::OutputCommand,
+    program::studio::StudioMode,
     workspace::command::{MediaAction, SourceCommand},
 };
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
@@ -99,7 +100,12 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
     assert_eq!(names, ["Top", "Middle", "Bottom"]);
     assert_eq!(snapshot.scenes, inventory.scenes);
     assert_eq!(snapshot.studio.program.as_deref(), Some("Top"));
-    assert_eq!(snapshot.studio.preview.as_deref(), Some("Middle"));
+    assert_eq!(
+        snapshot.studio.mode,
+        StudioMode::On {
+            preview: Some("Middle".into())
+        }
+    );
     assert_eq!(snapshot.scene.as_deref(), Some("Top"));
     server.finish().await;
 }
@@ -109,9 +115,12 @@ async fn control_snapshot_lists_scenes_in_switcher_order() {
 #[tokio::test]
 async fn control_snapshot_drops_the_preview_unless_studio_mode_is_on() {
     const SCENE_UUID: &str = "00000000-0000-0000-0000-000000000001";
-    for studio_mode in [
-        Reply::Ok(json!({"studioModeEnabled": false})),
-        Reply::err(604),
+    for (studio_mode, expected) in [
+        (
+            Reply::Ok(json!({"studioModeEnabled": false})),
+            StudioMode::Off,
+        ),
+        (Reply::err(604), StudioMode::Unknown),
     ] {
         let (client, server) = ScriptedObs::by_type([
             (
@@ -136,7 +145,7 @@ async fn control_snapshot_drops_the_preview_unless_studio_mode_is_on() {
 
         let snapshot = client.get_control_snapshot(None, false).await.unwrap();
 
-        assert_eq!(snapshot.studio.preview, None);
+        assert_eq!(snapshot.studio.mode, expected);
         server.finish().await;
     }
 }

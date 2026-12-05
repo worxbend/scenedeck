@@ -7,7 +7,7 @@ use crate::{
         program::{
             role::SceneRole,
             scene::{Scene, SceneInventory},
-            studio::StudioState,
+            studio::{StudioMode, StudioState},
         },
         workspace::source::ControlSnapshot,
     },
@@ -90,7 +90,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         state.workspace.observed_at = Some(Instant::now());
         state.workspace.snapshot = Some(ControlSnapshot {
             studio: StudioState {
-                enabled: Some(false),
+                mode: StudioMode::Off,
                 ..Default::default()
             },
             ..Default::default()

@@ -55,7 +55,7 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
                     .workspace
                     .snapshot
                     .as_ref()
-                    .and_then(|s| s.studio.enabled)
+                    .and_then(|s| s.studio.mode.enabled())
                     .is_some_and(|current| current != desired)
                     && state
                         .capabilities
@@ -79,7 +79,7 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
             .workspace
             .snapshot
             .as_ref()
-            .and_then(|s| s.studio.enabled);
+            .and_then(|s| s.studio.mode.enabled());
         let requested = state.workspace.toggle_target(GlobalToggle::StudioMode);
         let request_finished = last_requested.replace(requested).is_some() && requested.is_none();
         syncing.set(true);
@@ -116,7 +116,7 @@ fn studio_ready(nav: &NavigationContext) -> bool {
             .workspace
             .snapshot
             .as_ref()
-            .is_some_and(|s| s.studio.enabled == Some(true))
+            .is_some_and(|s| s.studio.mode.is_on())
 }
 
 pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
@@ -194,7 +194,7 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
         };
         let state = nav.state.borrow();
         let studio = state.workspace.snapshot.as_ref().map(|s| &s.studio);
-        root.set_visible(studio.is_some_and(|s| s.enabled == Some(true)));
+        root.set_visible(studio.is_some_and(|s| s.mode.is_on()));
         if let Some(studio) = studio {
             syncing.set(true);
             let values: Vec<_> = studio.transitions.iter().map(String::as_str).collect();
@@ -245,7 +245,7 @@ mod tests {
     use crate::controller::{
         app_controller::AppController, event::AppEvent, test_support::state::app_state,
     };
-    use crate::domain::program::studio::StudioState;
+    use crate::domain::program::studio::{StudioMode, StudioState};
     use crate::domain::workspace::source::ControlSnapshot;
     use std::{cell::RefCell, sync::mpsc, time::Instant};
 
@@ -293,7 +293,7 @@ mod tests {
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.snapshot = Some(ControlSnapshot {
                 studio: StudioState {
-                    enabled: Some(false),
+                    mode: StudioMode::Off,
                     ..Default::default()
                 },
                 ..Default::default()
@@ -325,7 +325,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .studio
-            .enabled = Some(true);
+            .mode = StudioMode::On { preview: None };
         pump(Duration::from_millis(150));
         assert!(switch.is_active());
         assert!(switch.state());
@@ -338,7 +338,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .studio
-            .enabled = Some(false);
+            .mode = StudioMode::Off;
         pump(Duration::from_millis(150));
         assert!(!switch.is_active());
 
@@ -368,7 +368,7 @@ mod tests {
             state.workspace.pending = false;
             state.workspace.active_action = None;
             state.workspace.loading = false;
-            state.workspace.snapshot.as_mut().unwrap().studio.enabled = None;
+            state.workspace.snapshot.as_mut().unwrap().studio.mode = StudioMode::Unknown;
         }
         pump(Duration::from_millis(150));
         assert!(!switch.is_sensitive());
@@ -381,7 +381,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .studio
-            .enabled = Some(false);
+            .mode = StudioMode::Off;
         pump(Duration::from_millis(150));
         switch.activate();
         state
@@ -391,7 +391,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .studio
-            .enabled = None;
+            .mode = StudioMode::Unknown;
         pump(Duration::from_millis(350));
         assert_eq!(
             state.borrow().workspace.sequence.get(),
@@ -405,7 +405,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .studio
-            .enabled = Some(false);
+            .mode = StudioMode::Off;
         pump(Duration::from_millis(150));
         assert!(
             !switch.is_active(),

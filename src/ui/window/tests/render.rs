@@ -10,6 +10,7 @@ use crate::controller::event::AppEvent;
 use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::program::studio::StudioMode;
 use crate::domain::{
     connection::capabilities::ObsCapability,
     program::{role::SceneRole, scene::Scene},
@@ -68,7 +69,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
             .set_gtk_enable_animations(true);
         assert!(ThemeManager::apply(&Default::default()).is_ok());
         let mut snapshot = ControlSnapshot::default();
-        snapshot.studio.enabled = Some(false);
+        snapshot.studio.mode = StudioMode::Off;
         snapshot.virtual_camera_active = Some(false);
         {
             let mut state = nav.state.borrow_mut();
@@ -210,7 +211,7 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         ));
         assert!(camera.is_sensitive() && camera.has_css_class("output-active"));
         assert!(!camera.has_css_class("output-pending"));
-        snapshot.studio.enabled = Some(true);
+        snapshot.studio.mode = StudioMode::On { preview: None };
         complete(snapshot);
         assert!(switch.is_sensitive() && switch.is_active() && switch.state());
         assert!(!nav
@@ -260,7 +261,7 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
                     .set_scene_role(scene, Some(SceneRole::Primary));
             }
             state.workspace.snapshot = Some(Default::default());
-            state.workspace.snapshot.as_mut().unwrap().studio.enabled = Some(false);
+            state.workspace.snapshot.as_mut().unwrap().studio.mode = StudioMode::Off;
             state.workspace.observed_at = Some(Instant::now());
             state.workspace.observe_scene_controls();
             state.config.live.scene_previews = true;

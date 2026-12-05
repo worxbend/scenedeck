@@ -12,7 +12,7 @@ use gtk4::{
 
 use crate::controller::command::AppCommand;
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::program::role::SceneRole;
+use crate::domain::program::{role::SceneRole, studio::StudioMode};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::LocalizedLabel;
 use crate::storage::registry::parse_scene_accent;
@@ -326,9 +326,11 @@ fn studio_card_state(
     snapshot: Option<&crate::domain::workspace::source::ControlSnapshot>,
     scene: &str,
 ) -> (bool, bool) {
-    let studio = snapshot.is_some_and(|snapshot| snapshot.studio.enabled == Some(true));
-    let preview =
-        studio && snapshot.and_then(|snapshot| snapshot.studio.preview.as_deref()) == Some(scene);
+    let mode = snapshot.map(|snapshot| &snapshot.studio.mode);
+    let studio = mode.is_some_and(StudioMode::is_on);
+    let preview = mode
+        .and_then(StudioMode::preview)
+        .is_some_and(|preview| preview == scene);
     (studio, preview)
 }
 
@@ -460,9 +462,11 @@ mod tests {
     #[test]
     fn preview_tally_requires_observed_studio_mode_and_matching_scene() {
         let mut snapshot = crate::domain::workspace::source::ControlSnapshot::default();
-        snapshot.studio.preview = Some("Next".into());
+        snapshot.studio.mode = StudioMode::Off;
         assert_eq!(studio_card_state(Some(&snapshot), "Next"), (false, false));
-        snapshot.studio.enabled = Some(true);
+        snapshot.studio.mode = StudioMode::On {
+            preview: Some("Next".into()),
+        };
         snapshot.studio.program = Some("On air".into());
         assert_eq!(studio_card_state(Some(&snapshot), "Next"), (true, true));
         assert_eq!(studio_card_state(Some(&snapshot), "On air"), (true, false));

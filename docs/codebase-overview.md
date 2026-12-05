@@ -378,9 +378,11 @@ Application data types that do not depend on GTK or OBS crate types.
   `program/hotkey.rs` Live scene-shortcut preferences and slot numbering,
   with `program/hotkey/resolver.rs` the scene-shortcut resolution, including
   the leader-key state machine. `program/studio.rs` holds `StudioState`
-  (Studio Mode, Program, Preview, transitions) and the range-checked
-  `TransitionDuration`; `program/command.rs` holds `ProgramCommand`, the
-  scene activation, Studio Mode and transition controls.
+  (Studio Mode, Program, transitions), `StudioMode` (unknown, off, or on
+  with its Preview, so a Preview cannot outlive Studio Mode) and the
+  range-checked `TransitionDuration`; `program/command.rs` holds
+  `ProgramCommand`, the scene activation, Studio Mode and transition
+  controls.
 - `test_support.rs` (tests only): fixtures shared by domain tests and the
   layers above. `test_support/health.rs` holds healthy `stats()` and
   `stream()` samples, `feed` and `raise`, which drives a `HealthMonitor`

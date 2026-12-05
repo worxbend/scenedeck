@@ -19,7 +19,7 @@ use crate::domain::connection::{obs_lists::ObsNamedList, server_info::Connection
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
-use crate::domain::program::{command::ProgramCommand, scene::SceneInventory};
+use crate::domain::program::{command::ProgramCommand, scene::SceneInventory, studio::StudioMode};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::domain::workspace::source::{ControlSnapshot, MediaStatus, SourceDetail, SourceFilter};
 use crate::infra::error::AppError;
@@ -328,7 +328,7 @@ impl ObsClient {
         snapshot.scene = scene.cloned().or_else(|| snapshot.studio.program.clone());
         let studio_mode = self.request(self.inner.ui().studio_mode_enabled()).await;
         let preview = preview.map(|s| s.name.into());
-        snapshot.studio.observe_read(studio_mode.ok(), preview);
+        snapshot.studio.mode = StudioMode::observed(studio_mode.ok(), preview);
         if let Ok(transitions) = self.request(self.inner.transitions().list()).await {
             snapshot.studio.transitions = transitions
                 .transitions
