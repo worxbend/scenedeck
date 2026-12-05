@@ -232,6 +232,11 @@ ratchet: no file may hold a match, and there is no ceiling to lower.
 `the_domain_declares_no_bare_pub` is held at zero the same way: a domain
 item is `pub(crate)` when another module names it and private otherwise,
 macro bodies and test modules included, as ADR 0001 decides.
+`domain_measures_freshness_only_through_the_kernel_rule` keeps
+`kernel::observation::fresh_within` the one freshness rule: under
+`src/domain/` only `kernel/observation.rs` may call `checked_duration_since`
+and only the audio alerts' re-evaluation throttle may call
+`saturating_duration_since`, each held to a ratchet ceiling of one.
 `rules/test_layout.rs` reads test files too: tests modules stay private, no module is mounted with `#[path]`, and a
 suite takes shared fixtures from its layer's `test_support` module, not from
 another module's tests (the suites that still do are held to a ratchet).

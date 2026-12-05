@@ -37,6 +37,40 @@ fn domain_has_no_presentation() {
     );
 }
 
+/// Where the domain may measure an age by hand.
+///
+/// `kernel::observation::fresh_within` is the one freshness rule; an age
+/// measured anywhere else is a second rule that will drift from it. The
+/// audio alerts' re-evaluation throttle measures an age that is not a
+/// freshness decision.
+const HAND_MEASURED_AGES: &[(&str, &[(&str, usize)])] = &[
+    (
+        "checked_duration_since",
+        &[("domain/kernel/observation.rs", 1)],
+    ),
+    (
+        "saturating_duration_since",
+        &[("domain/diagnostics/health/audio_alerts.rs", 1)],
+    ),
+];
+
+/// Whether an observation is fresh enough to act on is decided in one place.
+/// The match is on source text, tests and comments included.
+#[test]
+fn domain_measures_freshness_only_through_the_kernel_rule() {
+    let offenders: Vec<_> = HAND_MEASURED_AGES
+        .iter()
+        .flat_map(|(method, ceilings)| ratchet("domain", method, ceilings))
+        .collect();
+
+    assert!(
+        offenders.is_empty(),
+        "judge an observation's age with kernel::observation::fresh_within \
+         and a named limit:\n{}",
+        offenders.join("\n")
+    );
+}
+
 /// Every domain file, production and test-only.
 fn domain_files() -> Vec<PathBuf> {
     source_files()
