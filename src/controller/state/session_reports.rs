@@ -338,10 +338,7 @@ impl AppState {
         }
         let mut alerts = BTreeMap::new();
         for alert in self.health.alerts(instant) {
-            let input = alert
-                .kind
-                .audio_index()
-                .map(|index| self.health.audio.name(index));
+            let input = alert.kind.input().map(|input| input.name.clone());
             alerts.insert(
                 (alert.kind.into(), input, alert.event_id),
                 alert.phase.into(),

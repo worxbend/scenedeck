@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use crate::domain::diagnostics::health::{
-    stats_alerts::StatsObservation, AlertKind, HealthMonitor,
+    stats_alerts::StatsObservation, HealthMonitor, StatsAlert,
 };
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 
@@ -58,7 +58,7 @@ pub(crate) fn feed(
 /// return the last sample.
 pub(crate) fn raise(
     monitor: &mut HealthMonitor,
-    kind: AlertKind,
+    kind: StatsAlert,
     start: Instant,
 ) -> (ObsStats, StreamHealth) {
     let mut stats = stats();
@@ -68,11 +68,10 @@ pub(crate) fn raise(
         stats.output_total_frames += 100;
         stream.total_frames += 100;
         match kind {
-            AlertKind::NetworkDrops => stream.skipped_frames += 10,
-            AlertKind::RenderOverload => stats.render_skipped_frames += 10,
-            AlertKind::EncoderOverload => stats.output_skipped_frames += 10,
-            AlertKind::LowDisk => stats.disk_space_mb = Some(512.0),
-            _ => panic!("performance fixture requires a sampled alert"),
+            StatsAlert::NetworkDrops => stream.skipped_frames += 10,
+            StatsAlert::RenderOverload => stats.render_skipped_frames += 10,
+            StatsAlert::EncoderOverload => stats.output_skipped_frames += 10,
+            StatsAlert::LowDisk => stats.disk_space_mb = Some(512.0),
         }
         feed(
             monitor,

@@ -3,10 +3,16 @@ use super::super::{audio_rule::AudioRule, sustained::Sustained};
 use super::AudioSnapshot;
 use crate::domain::{
     audio::meter::{InputLevels, MeterEvidence, METER_SAMPLE_MAX_AGE},
-    kernel::{identity::resolve, observation::fresh_within},
+    kernel::{
+        identity::{resolve, InputRef},
+        observation::fresh_within,
+    },
     workspace::operator_input::resolve_input,
 };
 use std::time::{Duration, Instant};
+
+const SILENCE_RAISE_AFTER: Duration = Duration::from_secs(15);
+const CLIPPING_RAISE_AFTER: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AudioState {
@@ -19,7 +25,8 @@ pub(crate) enum AudioState {
 
 #[derive(Debug, Clone)]
 pub(super) struct Watch {
-    pub(super) name: String,
+    /// Current identity. The name follows a rename; the uuid stays the rule's.
+    pub(super) input: InputRef,
     /// No other rule watches the same input; fixed while the rules stay the same.
     unique_target: bool,
     pub(super) state: AudioState,
@@ -37,12 +44,15 @@ impl Watch {
             })
             .count();
         Self {
-            name: rule.target.name.clone(),
+            input: InputRef {
+                name: rule.target.name.clone(),
+                uuid: rule.target.uuid.clone(),
+            },
             unique_target: watching == 1,
             state: AudioState::Unavailable,
             last_meter: None,
-            silence: Sustained::new(METER_SAMPLE_MAX_AGE, Duration::from_secs(15)),
-            clipping: Sustained::new(METER_SAMPLE_MAX_AGE, Duration::from_secs(1)),
+            silence: Sustained::new(METER_SAMPLE_MAX_AGE, SILENCE_RAISE_AFTER),
+            clipping: Sustained::new(METER_SAMPLE_MAX_AGE, CLIPPING_RAISE_AFTER),
         }
     }
     fn unavailable(&mut self, state: AudioState) {
@@ -79,8 +89,8 @@ impl Watch {
         }
         let inputs = data.inputs.ok_or(AudioState::Unavailable)?;
         let input = resolve_input(inputs, &rule.target).ok_or(AudioState::Missing)?;
-        if self.name != input.target.name {
-            self.name.clone_from(&input.target.name);
+        if self.input.name != input.target.name {
+            self.input.name.clone_from(&input.target.name);
         }
         let audio = resolve(data.audio, &input.target).unique();
         let reading = data
@@ -108,11 +118,7 @@ impl Watch {
         };
         self.silence
             .observe(Some(rule.silence && (muted || !levels.has_signal())), at);
-        self.clipping.observe(
-            Some(
-                rule.clipping && !muted && levels.channels.iter().any(|ch| ch.input_peak_db >= 0.0),
-            ),
-            at,
-        );
+        self.clipping
+            .observe(Some(rule.clipping && !muted && levels.is_clipping()), at);
     }
 }

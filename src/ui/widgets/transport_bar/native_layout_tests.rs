@@ -131,7 +131,7 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
     if with_alerts {
         crate::domain::test_support::health::raise(
             &mut state.borrow_mut().health,
-            crate::domain::diagnostics::health::AlertKind::NetworkDrops,
+            crate::domain::diagnostics::health::StatsAlert::NetworkDrops,
             Instant::now() - Duration::from_secs(6),
         );
     }

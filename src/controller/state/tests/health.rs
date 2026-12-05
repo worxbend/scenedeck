@@ -11,7 +11,10 @@ use crate::infra::clock::Now;
 
 #[test]
 fn delayed_output_publication_uses_source_times_for_stop_correlation() {
-    use crate::{controller::event::AppEvent, domain::diagnostics::health::AlertKind};
+    use crate::{
+        controller::event::AppEvent,
+        domain::diagnostics::health::{AlertKind, OutputAlert},
+    };
     let start = Instant::now() - std::time::Duration::from_secs(90);
     for (stop_second, expected_incident) in [(5, false), (32, true), (0, true)] {
         let mut state = app_state();
@@ -47,7 +50,7 @@ fn delayed_output_publication_uses_source_times_for_stop_correlation() {
                 .health
                 .alerts(Instant::now())
                 .iter()
-                .any(|alert| alert.kind == AlertKind::RecordStopped),
+                .any(|alert| alert.kind == AlertKind::Output(OutputAlert::RecordStopped)),
             expected_incident,
             "correlation must use source times, including observations preceding admission"
         );
@@ -58,7 +61,10 @@ fn delayed_output_publication_uses_source_times_for_stop_correlation() {
 fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks() {
     use crate::{
         controller::{command::AppCommand, event::AppEvent},
-        domain::{connection::server_info::ConnectionInfo, diagnostics::health::AlertKind},
+        domain::{
+            connection::server_info::ConnectionInfo,
+            diagnostics::health::{AlertKind, OutputAlert},
+        },
     };
     let info = || ConnectionInfo {
         connection_id: "test".into(),
@@ -75,7 +81,7 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
             .health
             .alerts(Instant::now())
             .iter()
-            .map(|alert| alert.kind)
+            .map(|alert| alert.kind.clone())
             .collect::<Vec<_>>()
     };
     state.apply_output_event(
@@ -103,7 +109,7 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
     );
     assert_eq!(
         kinds(&state),
-        [AlertKind::RecordStopped],
+        [AlertKind::Output(OutputAlert::RecordStopped)],
         "a click alone does not establish command admission"
     );
     state.apply_output_event(
@@ -178,12 +184,15 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
         ),
         Now::fixture(8),
     );
-    assert_eq!(kinds(&state), [AlertKind::RecordStopped]);
+    assert_eq!(
+        kinds(&state),
+        [AlertKind::Output(OutputAlert::RecordStopped)]
+    );
     state.note_command_intent(&AppCommand::Connect, Now::fixture(9));
     state.reset_obs_session(ObsStatus::Connecting, Now::fixture(0));
     assert_eq!(
         kinds(&state),
-        [AlertKind::RecordStopped],
+        [AlertKind::Output(OutputAlert::RecordStopped)],
         "reconnecting does not hide an already observed stop"
     );
     state.apply_connected(info(), Now::fixture(0));
@@ -196,7 +205,10 @@ fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks(
         Now::fixture(10),
     );
     state.reset_obs_session(ObsStatus::Error("transport ended".into()), Now::fixture(0));
-    assert_eq!(kinds(&state), [AlertKind::ConnectionLost]);
+    assert_eq!(
+        kinds(&state),
+        [AlertKind::Output(OutputAlert::ConnectionLost)]
+    );
     state.apply_connected(info(), Now::fixture(0));
     assert!(kinds(&state).is_empty());
     state.note_command_intent(&AppCommand::Disconnect, Now::fixture(11));

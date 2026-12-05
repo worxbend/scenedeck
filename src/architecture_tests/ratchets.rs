@@ -69,7 +69,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("controller/state.rs::AppState::apply_output_event", 114),
     (
         "controller/state/session_reports.rs::AppState::collect_report",
-        129,
+        126,
     ),
     ("controller/workspace.rs::WorkspaceController::request", 179),
     ("controller/workspace.rs::read_observation", 118),

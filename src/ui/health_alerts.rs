@@ -4,7 +4,9 @@ use super::navigation::NavigationContext;
 use crate::fl;
 use crate::{
     controller::state::Page,
-    domain::diagnostics::health::{Alert, AlertKind, AlertPhase},
+    domain::diagnostics::health::{
+        Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert,
+    },
     infra::i18n::LANGUAGE_LOADER,
 };
 use adw::prelude::*;
@@ -25,41 +27,59 @@ fn text(value: &str) -> Label {
         .xalign(0.0)
         .build()
 }
-fn title(kind: AlertKind, health: &crate::domain::diagnostics::health::HealthMonitor) -> String {
+fn title(kind: &AlertKind) -> String {
     match kind {
-        AlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),
-        AlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
-        AlertKind::RecordStopped => fl!(LANGUAGE_LOADER, "health-record-stopped"),
-        AlertKind::NetworkDrops => fl!(LANGUAGE_LOADER, "health-network"),
-        AlertKind::RenderOverload => fl!(LANGUAGE_LOADER, "health-render"),
-        AlertKind::EncoderOverload => fl!(LANGUAGE_LOADER, "health-encoder"),
-        AlertKind::LowDisk => fl!(LANGUAGE_LOADER, "health-disk"),
-        AlertKind::AudioSilence(index) => fl!(
+        AlertKind::Output(OutputAlert::ConnectionLost) => {
+            fl!(LANGUAGE_LOADER, "health-connection-lost")
+        }
+        AlertKind::Output(OutputAlert::StreamStopped) => {
+            fl!(LANGUAGE_LOADER, "health-stream-stopped")
+        }
+        AlertKind::Output(OutputAlert::RecordStopped) => {
+            fl!(LANGUAGE_LOADER, "health-record-stopped")
+        }
+        AlertKind::Stats(StatsAlert::NetworkDrops) => fl!(LANGUAGE_LOADER, "health-network"),
+        AlertKind::Stats(StatsAlert::RenderOverload) => fl!(LANGUAGE_LOADER, "health-render"),
+        AlertKind::Stats(StatsAlert::EncoderOverload) => fl!(LANGUAGE_LOADER, "health-encoder"),
+        AlertKind::Stats(StatsAlert::LowDisk) => fl!(LANGUAGE_LOADER, "health-disk"),
+        AlertKind::Audio(AudioAlert::Silence(input)) => fl!(
             LANGUAGE_LOADER,
             "health-audio-silence",
-            input = health.audio.name(index)
+            input = input.name.clone()
         ),
-        AlertKind::AudioClipping(index) => fl!(
+        AlertKind::Audio(AudioAlert::Clipping(input)) => fl!(
             LANGUAGE_LOADER,
             "health-audio-clipping",
-            input = health.audio.name(index)
+            input = input.name.clone()
         ),
     }
 }
-fn description(kind: AlertKind) -> String {
+fn description(kind: &AlertKind) -> String {
     match kind {
-        AlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-help"),
-        AlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped-help"),
-        AlertKind::RecordStopped => fl!(LANGUAGE_LOADER, "health-record-stopped-help"),
-        AlertKind::NetworkDrops => fl!(LANGUAGE_LOADER, "health-network-help"),
-        AlertKind::RenderOverload => fl!(LANGUAGE_LOADER, "health-render-help"),
-        AlertKind::EncoderOverload => fl!(LANGUAGE_LOADER, "health-encoder-help"),
-        AlertKind::LowDisk => fl!(LANGUAGE_LOADER, "health-disk-help"),
-        AlertKind::AudioSilence(_) => fl!(LANGUAGE_LOADER, "health-audio-silence-help"),
-        AlertKind::AudioClipping(_) => fl!(LANGUAGE_LOADER, "health-audio-clipping-help"),
+        AlertKind::Output(OutputAlert::ConnectionLost) => {
+            fl!(LANGUAGE_LOADER, "health-connection-help")
+        }
+        AlertKind::Output(OutputAlert::StreamStopped) => {
+            fl!(LANGUAGE_LOADER, "health-stream-stopped-help")
+        }
+        AlertKind::Output(OutputAlert::RecordStopped) => {
+            fl!(LANGUAGE_LOADER, "health-record-stopped-help")
+        }
+        AlertKind::Stats(StatsAlert::NetworkDrops) => fl!(LANGUAGE_LOADER, "health-network-help"),
+        AlertKind::Stats(StatsAlert::RenderOverload) => fl!(LANGUAGE_LOADER, "health-render-help"),
+        AlertKind::Stats(StatsAlert::EncoderOverload) => {
+            fl!(LANGUAGE_LOADER, "health-encoder-help")
+        }
+        AlertKind::Stats(StatsAlert::LowDisk) => fl!(LANGUAGE_LOADER, "health-disk-help"),
+        AlertKind::Audio(AudioAlert::Silence(_)) => {
+            fl!(LANGUAGE_LOADER, "health-audio-silence-help")
+        }
+        AlertKind::Audio(AudioAlert::Clipping(_)) => {
+            fl!(LANGUAGE_LOADER, "health-audio-clipping-help")
+        }
     }
 }
-fn caption(alert: Alert, health: &crate::domain::diagnostics::health::HealthMonitor) -> String {
+fn caption(alert: &Alert) -> String {
     let phase = match alert.phase {
         AlertPhase::Active => fl!(LANGUAGE_LOADER, "health-active"),
         AlertPhase::Recovering => fl!(LANGUAGE_LOADER, "health-recovering"),
@@ -68,7 +88,7 @@ fn caption(alert: Alert, health: &crate::domain::diagnostics::health::HealthMoni
     fl!(
         LANGUAGE_LOADER,
         "health-caption",
-        title = title(alert.kind, health),
+        title = title(&alert.kind),
         phase = phase
     )
 }
@@ -151,7 +171,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, glib::SourceId) {
             let alerts = health.alerts(Instant::now());
             root.set_visible(!alerts.is_empty());
             if let Some(first) = alerts.first() {
-                let summary = caption(*first, health);
+                let summary = caption(first);
                 label.set_text(&if alerts.len() > 1 {
                     fl!(
                         LANGUAGE_LOADER,
@@ -165,7 +185,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, glib::SourceId) {
                 root.set_tooltip_text(Some(
                     &alerts
                         .into_iter()
-                        .map(|alert| caption(alert, health))
+                        .map(|alert| caption(&alert))
                         .collect::<Vec<_>>()
                         .join("\n"),
                 ));
@@ -249,7 +269,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
             } else {
                 alerts
                     .into_iter()
-                    .map(|alert| format!("{}\n{}", caption(alert, health), description(alert.kind)))
+                    .map(|alert| format!("{}\n{}", caption(&alert), description(&alert.kind)))
                     .collect::<Vec<_>>()
                     .join("\n\n")
             };
@@ -284,7 +304,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 "stats" => nav.switch_to_page(Page::Stats),
                 "acknowledge" => {
                     for alert in displayed.borrow().iter() {
-                        nav.state.borrow_mut().health.acknowledge(*alert);
+                        nav.state.borrow_mut().health.acknowledge(alert.clone());
                     }
                 }
                 _ => {}
@@ -340,7 +360,7 @@ mod tests {
             let start = Instant::now() - Duration::from_secs(6);
             crate::domain::test_support::health::raise(
                 &mut nav.state.borrow_mut().health,
-                AlertKind::NetworkDrops,
+                StatsAlert::NetworkDrops,
                 start,
             );
             pump(Duration::from_millis(300));
@@ -378,7 +398,7 @@ mod tests {
             let mut stale = crate::domain::diagnostics::health::HealthMonitor::default();
             crate::domain::test_support::health::raise(
                 &mut stale,
-                AlertKind::NetworkDrops,
+                StatsAlert::NetworkDrops,
                 Instant::now() - Duration::from_secs(20),
             );
             nav.state.borrow_mut().health = stale;

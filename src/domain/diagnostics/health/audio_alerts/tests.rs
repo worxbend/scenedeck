@@ -1,6 +1,20 @@
 use super::*;
-use crate::domain::diagnostics::health::AlertPhase;
-use crate::domain::kernel::identity::{ActionTarget, ObsUuid};
+use crate::domain::diagnostics::health::{AlertPhase, AudioAlert};
+use crate::domain::kernel::identity::{ActionTarget, InputRef, ObsUuid};
+
+fn silence(target: &ActionTarget) -> AlertKind {
+    AlertKind::Audio(AudioAlert::Silence(InputRef {
+        name: target.name.clone(),
+        uuid: target.uuid.clone(),
+    }))
+}
+
+fn clipping(target: &ActionTarget) -> AlertKind {
+    AlertKind::Audio(AudioAlert::Clipping(InputRef {
+        name: target.name.clone(),
+        uuid: target.uuid.clone(),
+    }))
+}
 use crate::domain::test_support::{audio::observed_input, meter::input_levels_from_mul};
 
 struct Fixture {
@@ -125,7 +139,7 @@ fn audio_failure_and_recovery_require_distinct_sustained_observations() {
     assert_eq!(
         f.alerts(15),
         [Alert {
-            kind: AlertKind::AudioSilence(0),
+            kind: silence(&f.rules[0].target),
             phase: AlertPhase::Active,
             event_id: None
         }]
@@ -139,7 +153,7 @@ fn audio_failure_and_recovery_require_distinct_sustained_observations() {
     f.feed(27, 0.1, 1.0);
     assert!(f.alerts(27).is_empty());
     f.feed(28, 0.1, 1.0);
-    assert_eq!(f.alerts(28)[0].kind, AlertKind::AudioClipping(0));
+    assert_eq!(f.alerts(28)[0].kind, clipping(&f.rules[0].target));
     f.feed(29, 0.1, 0.1);
     assert_eq!(f.alerts(29)[0].phase, AlertPhase::Recovering);
     f.feed(30, 0.1, 1.0);
@@ -236,10 +250,9 @@ fn uuid_renames_follow_current_names_but_name_reuse_and_ambiguity_are_missing() 
     f.inputs[0].target.name = "Renamed".into();
     f.audio[0].id = "Renamed".into();
     f.feed(1, 0.1, 0.1);
-    assert_eq!(f.monitor.name(0), "Renamed");
     assert_eq!(
-        f.monitor.states(f.start + Duration::from_secs(1))[0].1,
-        AudioState::Monitoring
+        f.monitor.states(f.start + Duration::from_secs(1))[0],
+        ("Renamed".into(), AudioState::Monitoring)
     );
     f.inputs[0].target.name = "Mic".into();
     f.inputs[0].target.uuid = ObsUuid::parse("replacement");
@@ -268,9 +281,9 @@ fn mute_is_a_silence_condition_only_with_fresh_identity_and_meter_evidence() {
     assert_eq!(
         f.alerts(15)
             .iter()
-            .map(|alert| alert.kind)
+            .map(|alert| alert.kind.clone())
             .collect::<Vec<_>>(),
-        [AlertKind::AudioSilence(0)]
+        [silence(&f.rules[0].target)]
     );
     assert_eq!(
         f.monitor.states(f.start + Duration::from_secs(15))[0].1,
@@ -312,4 +325,64 @@ fn long_gaps_and_replayed_timestamps_cannot_complete_a_pending_alert() {
     assert!(f.alerts(29).is_empty());
     f.feed(30, 0.0, 0.0);
     assert_eq!(f.alerts(30)[0].phase, AlertPhase::Active);
+}
+
+#[test]
+fn an_audio_alert_names_the_input_not_its_place_in_the_rule_list() {
+    let amy = ActionTarget {
+        name: "Amy".into(),
+        uuid: ObsUuid::parse("amy"),
+    };
+    let bob = ActionTarget {
+        name: "Bob".into(),
+        uuid: ObsUuid::parse("bob"),
+    };
+    let rule = |target: ActionTarget| AudioRule {
+        target,
+        enabled: true,
+        silence: true,
+        clipping: false,
+    };
+    let rules = vec![rule(bob.clone()), rule(amy.clone())];
+    let inputs = vec![
+        InputIdentity {
+            target: bob.clone(),
+            kind: "audio".into(),
+        },
+        InputIdentity {
+            target: amy.clone(),
+            kind: "audio".into(),
+        },
+    ];
+    let audio = vec![
+        observed_input("Bob", false, 1.0, 0.0).with_identity(ObsUuid::parse("bob")),
+        observed_input("Amy", false, 1.0, 0.0).with_identity(ObsUuid::parse("amy")),
+    ];
+    let mut monitor = AudioAlerts::default();
+    let start = Instant::now();
+    for second in 0..=15 {
+        let at = start + Duration::from_secs(second);
+        let mut levels = InputLevelSnapshot::default();
+        levels.update_at(
+            vec![
+                input_levels_from_mul("Bob".into(), &[[0.0, 0.0, 0.1]]),
+                input_levels_from_mul("Amy".into(), &[[0.0, 0.0, 0.1]]),
+            ],
+            at,
+        );
+        monitor.observe(
+            Some((1, 1)),
+            &rules,
+            AudioSnapshot {
+                inputs: Some(&inputs),
+                audio: &audio,
+                levels: &levels,
+            },
+            at,
+        );
+    }
+    let alerts = monitor.alerts(start + Duration::from_secs(15));
+    assert_eq!(alerts.len(), 2);
+    assert!(alerts.iter().any(|alert| alert.kind == silence(&amy)));
+    assert!(alerts.iter().any(|alert| alert.kind == silence(&bob)));
 }

@@ -17,6 +17,8 @@ pub(crate) mod ballistics;
 pub(crate) const METER_FLOOR_DB: f64 = -60.0;
 /// Loudest level the meter shows; OBS clamps input levels at unity.
 pub(crate) const METER_CEILING_DB: f64 = 0.0;
+/// Pre-fader peak, in decibels, at or above which an input is clipping.
+pub(crate) const CLIP_DB: f64 = 0.0;
 /// Level at which the meter leaves the green zone.
 const METER_WARNING_DB: f64 = -20.0;
 /// Level at which the meter enters the red zone.
@@ -106,6 +108,13 @@ impl InputLevels {
         self.channels
             .iter()
             .any(|channel| channel.peak_db > SIGNAL_FLOOR_DB)
+    }
+
+    /// Whether any channel's pre-fader peak is at or above [`CLIP_DB`].
+    pub(crate) fn is_clipping(&self) -> bool {
+        self.channels
+            .iter()
+            .any(|channel| channel.input_peak_db >= CLIP_DB)
     }
 }
 
@@ -259,6 +268,22 @@ mod tests {
             Instant::now(),
         );
         snapshot
+    }
+
+    #[test]
+    fn clipping_is_a_pre_fader_peak_at_full_scale() {
+        let mut levels = InputLevels {
+            input: "Mic".into(),
+            valid: true,
+            channels: vec![ChannelLevel {
+                magnitude_db: -12.0,
+                peak_db: -12.0,
+                input_peak_db: CLIP_DB - 0.1,
+            }],
+        };
+        assert!(!levels.is_clipping());
+        levels.channels[0].input_peak_db = CLIP_DB;
+        assert!(levels.is_clipping());
     }
 
     #[test]

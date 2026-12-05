@@ -88,7 +88,9 @@ fn native_output_read_failure_cannot_replace_newer_evidence_or_invent_a_stop() {
         );
         assert_eq!(
             nav.state.borrow().health.alerts(Instant::now())[0].kind,
-            crate::domain::diagnostics::health::AlertKind::RecordStopped
+            crate::domain::diagnostics::health::AlertKind::Output(
+                crate::domain::diagnostics::health::OutputAlert::RecordStopped,
+            )
         );
     });
 }

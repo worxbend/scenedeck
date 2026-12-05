@@ -11,11 +11,11 @@ fn only_unrequested_connection_loss_latches_and_retry_does_not_hide_it() {
     assert!(health.alerts(Instant::now()).is_empty());
     health.connected();
     health.disconnected();
-    let alert = health.alerts(Instant::now())[0];
-    assert_eq!(alert.kind, AlertKind::ConnectionLost);
+    let alert = health.alerts(Instant::now())[0].clone();
+    assert_eq!(alert.kind, AlertKind::Output(OutputAlert::ConnectionLost));
     health.connection_requested();
     health.disconnected();
-    assert_eq!(health.alerts(Instant::now()), [alert]);
+    assert_eq!(health.alerts(Instant::now()), std::slice::from_ref(&alert));
     health.connected();
     assert!(health.alerts(Instant::now()).is_empty());
     health.disconnected();
@@ -25,7 +25,7 @@ fn only_unrequested_connection_loss_latches_and_retry_does_not_hide_it() {
         1,
         "old acknowledgement cannot dismiss new loss"
     );
-    health.acknowledge(health.alerts(Instant::now())[0]);
+    health.acknowledge(health.alerts(Instant::now())[0].clone());
     assert!(health.alerts(Instant::now()).is_empty());
 }
 #[test]
@@ -44,10 +44,10 @@ fn unexpected_stop_needs_observed_active_then_inactive_and_is_not_repeated() {
         );
         assert!(health.alerts(now).is_empty());
         health.observe_output(kind, &OutputStatus::inactive(), now);
-        let alert = health.alerts(now)[0];
-        assert_eq!(alert.kind, stopped(kind));
+        let alert = health.alerts(now)[0].clone();
+        assert_eq!(alert.kind, AlertKind::Output(stopped(kind)));
         health.observe_output(kind, &OutputStatus::inactive(), now);
-        assert_eq!(health.alerts(now), [alert]);
+        assert_eq!(health.alerts(now), std::slice::from_ref(&alert));
         health.acknowledge(alert);
         health.observe_output(kind, &OutputStatus::inactive(), now);
         assert!(health.alerts(now).is_empty());
@@ -81,7 +81,7 @@ fn admitted_stop_is_expected_but_failures_and_expired_intent_are_not_completion(
             &OutputStatus::inactive(),
             now + Duration::from_secs(1),
         );
-        assert_eq!(health.alerts(now)[0].kind, stopped(kind));
+        assert_eq!(health.alerts(now)[0].kind, AlertKind::Output(stopped(kind)));
         health.observe_output(kind, &OutputStatus::active(), now);
         assert!(health.alerts(now).is_empty());
         health.output_pending(kind, &pending, now);
@@ -90,7 +90,7 @@ fn admitted_stop_is_expected_but_failures_and_expired_intent_are_not_completion(
             &OutputStatus::inactive(),
             now + Duration::from_secs(31),
         );
-        assert_eq!(health.alerts(now)[0].kind, stopped(kind));
+        assert_eq!(health.alerts(now)[0].kind, AlertKind::Output(stopped(kind)));
         health.observe_output(kind, &OutputStatus::active(), now);
     }
 }
@@ -106,9 +106,12 @@ fn losing_connection_keeps_already_observed_stop_incidents_until_new_session() {
         health
             .alerts(now)
             .iter()
-            .map(|alert| alert.kind)
+            .map(|alert| alert.kind.clone())
             .collect::<Vec<_>>(),
-        [AlertKind::ConnectionLost, AlertKind::RecordStopped]
+        [
+            AlertKind::Output(OutputAlert::ConnectionLost),
+            AlertKind::Output(OutputAlert::RecordStopped),
+        ]
     );
     health.connected();
     assert!(health.alerts(now).is_empty());
@@ -132,14 +135,17 @@ fn session_retirement_cannot_invent_stops_or_carry_intent_into_a_new_session() {
         health
             .alerts(now)
             .iter()
-            .map(|alert| alert.kind)
+            .map(|alert| alert.kind.clone())
             .collect::<Vec<_>>(),
-        [AlertKind::ConnectionLost]
+        [AlertKind::Output(OutputAlert::ConnectionLost)]
     );
     health.connected();
     health.observe_output(OutputKind::Record, &OutputStatus::inactive(), now);
     assert!(health.alerts(now).is_empty());
     health.observe_output(OutputKind::Record, &OutputStatus::active(), now);
     health.observe_output(OutputKind::Record, &OutputStatus::inactive(), now);
-    assert_eq!(health.alerts(now)[0].kind, AlertKind::RecordStopped);
+    assert_eq!(
+        health.alerts(now)[0].kind,
+        AlertKind::Output(OutputAlert::RecordStopped)
+    );
 }

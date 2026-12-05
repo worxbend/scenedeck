@@ -1,5 +1,5 @@
 //! Rendering, encoding, network and disk conditions sampled from OBS statistics.
-use super::{sustained::Sustained, Alert, AlertKind};
+use super::{sustained::Sustained, Alert, AlertKind, StatsAlert};
 use crate::domain::{
     diagnostics::observation::{ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE},
     kernel::observation::fresh_within,
@@ -39,12 +39,12 @@ pub(crate) struct StatsObservation {
 }
 
 impl StatsObservation {
-    fn conditions(&self, previous: Option<Self>) -> [(AlertKind, Option<bool>); 4] {
+    fn conditions(&self, previous: Option<Self>) -> [(StatsAlert, Option<bool>); 4] {
         [
-            (AlertKind::NetworkDrops, self.network(previous)),
-            (AlertKind::RenderOverload, self.render(previous)),
-            (AlertKind::EncoderOverload, self.encoder(previous)),
-            (AlertKind::LowDisk, self.low_disk()),
+            (StatsAlert::NetworkDrops, self.network(previous)),
+            (StatsAlert::RenderOverload, self.render(previous)),
+            (StatsAlert::EncoderOverload, self.encoder(previous)),
+            (StatsAlert::LowDisk, self.low_disk()),
         ]
     }
     fn render(&self, previous: Option<Self>) -> Option<bool> {
@@ -99,7 +99,7 @@ impl StatsObservation {
 #[derive(Debug, Clone, Default)]
 pub(super) struct StatsAlerts {
     previous: Option<StatsObservation>,
-    conditions: BTreeMap<AlertKind, Sustained>,
+    conditions: BTreeMap<StatsAlert, Sustained>,
 }
 
 impl StatsAlerts {
@@ -137,7 +137,7 @@ impl StatsAlerts {
     pub(super) fn alerts(&self, now: Instant) -> impl Iterator<Item = Alert> + '_ {
         self.conditions.iter().filter_map(move |(kind, condition)| {
             condition.phase(now).map(|phase| Alert {
-                kind: *kind,
+                kind: AlertKind::Stats(*kind),
                 phase,
                 event_id: None,
             })

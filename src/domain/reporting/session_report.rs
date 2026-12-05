@@ -6,7 +6,7 @@ use super::{
     redaction::{Matching, Scrubber, REDACTED},
 };
 use crate::domain::diagnostics::{
-    health::{AlertKind, AlertPhase},
+    health::{AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert},
     observation::{ObsStats, StreamHealth},
 };
 use crate::domain::kernel::string_enum::string_enum;
@@ -86,15 +86,15 @@ string_enum! {
 impl From<AlertKind> for HealthAlertKind {
     fn from(kind: AlertKind) -> Self {
         match kind {
-            AlertKind::ConnectionLost => Self::ConnectionLost,
-            AlertKind::StreamStopped => Self::StreamStopped,
-            AlertKind::RecordStopped => Self::RecordStopped,
-            AlertKind::NetworkDrops => Self::NetworkDrops,
-            AlertKind::RenderOverload => Self::RenderOverload,
-            AlertKind::EncoderOverload => Self::EncoderOverload,
-            AlertKind::LowDisk => Self::LowDisk,
-            AlertKind::AudioSilence(_) => Self::AudioSilence,
-            AlertKind::AudioClipping(_) => Self::AudioClipping,
+            AlertKind::Output(OutputAlert::ConnectionLost) => Self::ConnectionLost,
+            AlertKind::Output(OutputAlert::StreamStopped) => Self::StreamStopped,
+            AlertKind::Output(OutputAlert::RecordStopped) => Self::RecordStopped,
+            AlertKind::Stats(StatsAlert::NetworkDrops) => Self::NetworkDrops,
+            AlertKind::Stats(StatsAlert::RenderOverload) => Self::RenderOverload,
+            AlertKind::Stats(StatsAlert::EncoderOverload) => Self::EncoderOverload,
+            AlertKind::Stats(StatsAlert::LowDisk) => Self::LowDisk,
+            AlertKind::Audio(AudioAlert::Silence(_)) => Self::AudioSilence,
+            AlertKind::Audio(AudioAlert::Clipping(_)) => Self::AudioClipping,
         }
     }
 }

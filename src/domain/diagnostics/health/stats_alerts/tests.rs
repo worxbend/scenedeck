@@ -38,10 +38,10 @@ fn cumulative_history_and_short_bursts_do_not_create_current_incidents() {
 #[test]
 fn sustained_incidents_remain_distinct_and_cool_down_only_on_healthy_samples() {
     for kind in [
-        AlertKind::NetworkDrops,
-        AlertKind::RenderOverload,
-        AlertKind::EncoderOverload,
-        AlertKind::LowDisk,
+        StatsAlert::NetworkDrops,
+        StatsAlert::RenderOverload,
+        StatsAlert::EncoderOverload,
+        StatsAlert::LowDisk,
     ] {
         let start = Instant::now();
         let mut monitor = HealthMonitor::default();
@@ -50,7 +50,7 @@ fn sustained_incidents_remain_distinct_and_cool_down_only_on_healthy_samples() {
             monitor.alerts(start + Duration::from_secs(6)),
             [Alert {
                 event_id: None,
-                kind,
+                kind: AlertKind::Stats(kind),
                 phase: AlertPhase::Active
             }]
         );
@@ -72,7 +72,7 @@ fn sustained_incidents_remain_distinct_and_cool_down_only_on_healthy_samples() {
                 } else {
                     vec![Alert {
                         event_id: None,
-                        kind,
+                        kind: AlertKind::Stats(kind),
                         phase: AlertPhase::Recovering,
                     }]
                 }
@@ -84,7 +84,7 @@ fn sustained_incidents_remain_distinct_and_cool_down_only_on_healthy_samples() {
 fn gaps_missing_or_stale_reads_are_unknown_and_never_advance_recovery() {
     let start = Instant::now();
     let mut monitor = HealthMonitor::default();
-    let (mut stats, stream) = raise(&mut monitor, AlertKind::NetworkDrops, start);
+    let (mut stats, stream) = raise(&mut monitor, StatsAlert::NetworkDrops, start);
     assert_eq!(
         monitor.alerts(start + Duration::from_secs(12))[0].phase,
         AlertPhase::Unobserved
@@ -145,7 +145,7 @@ fn a_stale_sample_does_not_shadow_fresh_samples_drained_after_it() {
         monitor.alerts(at),
         [Alert {
             event_id: None,
-            kind: AlertKind::LowDisk,
+            kind: AlertKind::Stats(StatsAlert::LowDisk),
             phase: AlertPhase::Active
         }],
         "the fresh samples from second 3 are sustained evidence"
@@ -165,7 +165,7 @@ fn reset_or_invalid_frame_counters_do_not_look_healthy() {
     }
     let start = Instant::now();
     let mut monitor = HealthMonitor::default();
-    let (mut stats, stream) = raise(&mut monitor, AlertKind::RenderOverload, start);
+    let (mut stats, stream) = raise(&mut monitor, StatsAlert::RenderOverload, start);
     stats.render_skipped_frames = 0;
     stats.render_total_frames = 1;
     feed(
@@ -231,7 +231,7 @@ fn low_space_needs_recording_and_invalid_or_unknown_evidence_cannot_clear_it() {
     }
     assert!(monitor.alerts(start + Duration::from_secs(6)).is_empty());
     monitor.clear_samples();
-    let (mut stats, _) = raise(&mut monitor, AlertKind::LowDisk, start);
+    let (mut stats, _) = raise(&mut monitor, StatsAlert::LowDisk, start);
     for (index, value) in [None, Some(f64::NAN), Some(f64::INFINITY), Some(-1.0)]
         .into_iter()
         .enumerate()
@@ -261,7 +261,7 @@ fn low_space_needs_recording_and_invalid_or_unknown_evidence_cannot_clear_it() {
 fn recurrence_interrupts_recovery_without_flickering_the_incident() {
     let start = Instant::now();
     let mut monitor = HealthMonitor::default();
-    let (mut stats, stream) = raise(&mut monitor, AlertKind::LowDisk, start);
+    let (mut stats, stream) = raise(&mut monitor, StatsAlert::LowDisk, start);
     for seconds in 7..=10 {
         stats.disk_space_mb = Some(4096.0);
         feed(
@@ -282,7 +282,7 @@ fn recurrence_interrupts_recovery_without_flickering_the_incident() {
         monitor.alerts(start + Duration::from_secs(11)),
         [Alert {
             event_id: None,
-            kind: AlertKind::LowDisk,
+            kind: AlertKind::Stats(StatsAlert::LowDisk),
             phase: AlertPhase::Active
         }]
     );
@@ -307,7 +307,7 @@ fn an_output_restart_drops_the_counters_read_before_it_as_a_baseline() {
             monitor
                 .alerts(at)
                 .into_iter()
-                .any(|alert| alert.kind == AlertKind::NetworkDrops),
+                .any(|alert| alert.kind == AlertKind::Stats(StatsAlert::NetworkDrops)),
         );
     }
     // The first sample after the restart has no baseline, so the drops

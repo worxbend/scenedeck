@@ -278,7 +278,7 @@ mod tests {
         use crate::{
             controller::event::AppEvent,
             domain::{
-                diagnostics::health::AlertKind,
+                diagnostics::health::{AlertKind, OutputAlert},
                 outputs::output::{OutputKind, OutputRunState},
             },
         };
@@ -322,9 +322,9 @@ mod tests {
                             .health
                             .alerts(Instant::now())
                             .iter()
-                            .map(|alert| alert.kind)
+                            .map(|alert| alert.kind.clone())
                             .collect::<Vec<_>>(),
-                        [AlertKind::RecordStopped]
+                        [AlertKind::Output(OutputAlert::RecordStopped)]
                     );
                 }
                 _ => unreachable!(),

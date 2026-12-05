@@ -1,5 +1,5 @@
 //! Connection and output incidents retain evidence until recovery or acknowledgement.
-use super::{Alert, AlertKind, AlertPhase};
+use super::{Alert, AlertKind, AlertPhase, OutputAlert};
 use crate::domain::{
     kernel::observation::fresh_within,
     outputs::{
@@ -42,10 +42,10 @@ impl OutputWatch {
         false
     }
 }
-fn stopped(kind: OutputKind) -> AlertKind {
+fn stopped(kind: OutputKind) -> OutputAlert {
     match kind {
-        OutputKind::Stream => AlertKind::StreamStopped,
-        OutputKind::Record => AlertKind::RecordStopped,
+        OutputKind::Stream => OutputAlert::StreamStopped,
+        OutputKind::Record => OutputAlert::RecordStopped,
     }
 }
 
@@ -58,11 +58,11 @@ pub(super) struct OutputAlerts {
     expected_disconnect: bool,
     watches: PerOutput<OutputWatch>,
     next_event: Generation,
-    events: BTreeMap<AlertKind, u64>,
+    events: BTreeMap<OutputAlert, u64>,
 }
 
 impl OutputAlerts {
-    fn latch(&mut self, kind: AlertKind) {
+    fn latch(&mut self, kind: OutputAlert) {
         if !self.events.contains_key(&kind) {
             self.next_event.advance();
             self.events.insert(kind, self.next_event.get());
@@ -80,7 +80,7 @@ impl OutputAlerts {
     pub(super) fn disconnected(&mut self) {
         self.watches = Default::default();
         if self.was_connected && !self.expected_disconnect {
-            self.latch(AlertKind::ConnectionLost);
+            self.latch(OutputAlert::ConnectionLost);
         }
         self.was_connected = false;
         self.expected_disconnect = false;
@@ -123,13 +123,16 @@ impl OutputAlerts {
         }
     }
     pub(super) fn acknowledge(&mut self, alert: Alert) {
-        if alert.event_id.is_some() && self.events.get(&alert.kind).copied() == alert.event_id {
-            self.events.remove(&alert.kind);
+        let AlertKind::Output(kind) = alert.kind else {
+            return;
+        };
+        if alert.event_id.is_some() && self.events.get(&kind).copied() == alert.event_id {
+            self.events.remove(&kind);
         }
     }
     pub(super) fn alerts(&self) -> impl Iterator<Item = Alert> + '_ {
         self.events.iter().map(|(kind, id)| Alert {
-            kind: *kind,
+            kind: AlertKind::Output(*kind),
             phase: AlertPhase::Active,
             event_id: Some(*id),
         })

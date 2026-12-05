@@ -298,7 +298,8 @@ Application data types that do not depend on GTK or OBS crate types.
   `diagnostics/stats_severity.rs` judges one reading as a `HealthSeverity`
   against the Stats page thresholds;
   `diagnostics/health.rs` turns recent OBS observations into sustained alerts: `health/alert.rs` is the
-  alert, its kind and its phase, `health/sustained.rs` is one
+  alert and the `StatsAlert`, `OutputAlert` and `AudioAlert` families under `AlertKind`,
+  `health/sustained.rs` is one
   condition's raise and recovery hysteresis, `health/stats_alerts.rs` the
   rendering, encoding, network and disk conditions (`stats_alerts/tests.rs`,
   tests only, holds their tests), `health/output_alerts.rs`

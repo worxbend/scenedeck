@@ -3,7 +3,7 @@ mod watch;
 
 pub(crate) use watch::AudioState;
 
-use super::{audio_rule::AudioRule, Alert, AlertKind};
+use super::{audio_rule::AudioRule, Alert, AlertKind, AudioAlert};
 use crate::domain::{
     audio::{
         input::AudioInput,
@@ -66,12 +66,6 @@ impl AudioAlerts {
             seen == sequence && now.saturating_duration_since(at) < REEVALUATE_AFTER
         })
     }
-    pub(crate) fn name(&self, index: usize) -> String {
-        self.watches
-            .get(index)
-            .map(|watch| watch.name.clone())
-            .unwrap_or_default()
-    }
     pub(crate) fn states(&self, now: Instant) -> Vec<(String, AudioState)> {
         self.watches
             .iter()
@@ -85,18 +79,24 @@ impl AudioAlerts {
                 } else {
                     watch.state
                 };
-                (watch.name.clone(), state)
+                (watch.input.name.clone(), state)
             })
             .collect()
     }
     pub(super) fn alerts(&self, now: Instant) -> Vec<Alert> {
         self.watches
             .iter()
-            .enumerate()
-            .flat_map(|(index, watch)| {
+            .flat_map(|watch| {
+                let input = watch.input.clone();
                 [
-                    (AlertKind::AudioSilence(index), watch.silence.phase(now)),
-                    (AlertKind::AudioClipping(index), watch.clipping.phase(now)),
+                    (
+                        AlertKind::Audio(AudioAlert::Silence(input.clone())),
+                        watch.silence.phase(now),
+                    ),
+                    (
+                        AlertKind::Audio(AudioAlert::Clipping(input)),
+                        watch.clipping.phase(now),
+                    ),
                 ]
             })
             .filter_map(|(kind, phase)| {

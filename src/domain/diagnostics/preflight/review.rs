@@ -12,7 +12,11 @@ use crate::domain::{
 };
 use std::time::{Duration, Instant};
 
-/// How long one heard signal keeps the signal check passing.
+/// How long a heard signal keeps the check passing while trusted meter
+/// readings keep arriving. A gap longer than
+/// [`METER_SAMPLE_MAX_AGE`](crate::domain::audio::meter::METER_SAMPLE_MAX_AGE)
+/// makes the check Unknown, and the latch survives the gap while the
+/// microphone stays unmuted.
 const SIGNAL_HOLD: Duration = Duration::from_secs(10);
 
 pub(crate) struct PreflightSnapshot<'a> {
@@ -82,7 +86,8 @@ impl PreflightReview {
     }
 
     /// A trusted meter reading settles the signal check from the latch;
-    /// without one it stays as the finding left it.
+    /// without one it stays as the finding left it. The latch only counts
+    /// while those readings keep arriving.
     fn signal(&self, microphone: &MicrophoneFinding, now: Instant) -> CheckStatus {
         match microphone.sample {
             Some(_) => outcome(

@@ -16,7 +16,7 @@ use crate::controller::lifecycle::{OperationEvidence, OperationKind, SessionReti
 use crate::controller::state::AppState;
 use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::diagnostics::health::AlertKind;
+use crate::domain::diagnostics::health::{AlertKind, OutputAlert};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::outputs::output_result::OutputResultStatus;
 use crate::domain::reporting::activity::ActivityOrigin;
@@ -103,7 +103,7 @@ impl<'a> Snapshot<'a> {
                 .health
                 .alerts(Instant::now())
                 .iter()
-                .map(|alert| alert.kind)
+                .map(|alert| alert.kind.clone())
                 .collect(),
             activity: state.workspace.activity.entries.len(),
             last_activity: state
@@ -631,7 +631,7 @@ fn golden_trace() -> Vec<(&'static str, Snapshot<'static>)> {
                 recording_path: None,
                 stop_ticket_open: false,
                 output_results: vec![UNCONFIRMED_STOP, FIRST_FILE, FIRST_FILE, SECOND_FILE],
-                alerts: vec![AlertKind::ConnectionLost],
+                alerts: vec![AlertKind::Output(OutputAlert::ConnectionLost)],
                 activity: 11,
                 last_activity: Some(ActivityOrigin::Connection),
                 workspace_revision: 23,
@@ -651,7 +651,7 @@ fn golden_trace() -> Vec<(&'static str, Snapshot<'static>)> {
                 recording_path: None,
                 stop_ticket_open: false,
                 output_results: vec![UNCONFIRMED_STOP, FIRST_FILE, FIRST_FILE, SECOND_FILE],
-                alerts: vec![AlertKind::ConnectionLost],
+                alerts: vec![AlertKind::Output(OutputAlert::ConnectionLost)],
                 activity: 12,
                 last_activity: Some(ActivityOrigin::Connection),
                 workspace_revision: 25,

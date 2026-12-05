@@ -4,7 +4,7 @@ use crate::{
     domain::{
         connection::server_info::ConnectionInfo,
         connection::status::ObsStatus,
-        diagnostics::health::AlertKind,
+        diagnostics::health::StatsAlert,
         outputs::output_result::{OutputResultKind, OutputResultStatus},
         reporting::activity::{ActivityOrigin, ActivityRecord},
     },
@@ -334,7 +334,7 @@ fn health_disappearance_is_not_a_claim_of_recovery() {
     let now = Instant::now();
     crate::domain::test_support::health::raise(
         &mut state.health,
-        AlertKind::NetworkDrops,
+        StatsAlert::NetworkDrops,
         now - Duration::from_secs(6),
     );
     state.collect_report(Now {

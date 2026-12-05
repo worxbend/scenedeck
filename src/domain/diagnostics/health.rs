@@ -6,7 +6,7 @@ mod output_alerts;
 pub(crate) mod stats_alerts;
 mod sustained;
 
-pub(crate) use alert::{Alert, AlertKind, AlertPhase};
+pub(crate) use alert::{Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert};
 
 use crate::domain::{
     diagnostics::observation::{ObsStats, StreamHealth},
@@ -94,7 +94,7 @@ impl HealthMonitor {
         let mut alerts: Vec<_> = self.stats.alerts(now).collect();
         alerts.extend(self.outputs.alerts());
         alerts.extend(self.audio.alerts(now));
-        alerts.sort_by_key(|alert| alert.kind);
+        alerts.sort_by(|left, right| left.kind.cmp(&right.kind));
         alerts
     }
 }
