@@ -192,7 +192,7 @@ impl AppState {
             self.report_history.eligible.insert(report.id.clone());
             self.report_history.owned.insert(report.id.clone());
         }
-        reports.activity_after = self.workspace.activity.sequence();
+        reports.activity_after = self.workspace.activity.received();
         reports.output_baseline = self
             .workspace
             .output_results
@@ -237,7 +237,7 @@ impl AppState {
     /// Its connection generation, never its endpoint text, identifies its report.
     pub(super) fn report_terminal_audit(&mut self, generation: u64) {
         let reports = &mut self.reports;
-        reports.activity_after = self.workspace.activity.sequence();
+        reports.activity_after = self.workspace.activity.received();
         let Some(id) = reports.generations.get(&generation) else {
             return;
         };
@@ -293,7 +293,7 @@ impl AppState {
                 );
             }
         }
-        reports.activity_after = self.workspace.activity.sequence();
+        reports.activity_after = self.workspace.activity.received();
         for entry in self.workspace.output_results.entries() {
             if entry.id > reports.output_baseline && reports.outputs.get(&entry.id) != Some(entry) {
                 reports.push(entry.updated_unix_ms, ReportEvent::Output(entry.clone()));

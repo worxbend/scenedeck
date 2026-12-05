@@ -22,13 +22,15 @@ pub(crate) struct ActivityRecord {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ActivityLog {
     pub(crate) entries: VecDeque<ActivityRecord>,
-    sequence: u64,
+    /// Records pushed so far, which is also the newest record's number. A
+    /// count that reports do arithmetic on, not a fence.
+    received: u64,
 }
 
 impl ActivityLog {
     pub(crate) const LIMIT: usize = 200;
     pub(crate) fn push(&mut self, entry: ActivityRecord) {
-        self.sequence = self.sequence.saturating_add(1);
+        self.received = self.received.saturating_add(1);
         while self.entries.len() >= Self::LIMIT {
             self.entries.pop_front();
         }
@@ -36,12 +38,12 @@ impl ActivityLog {
     }
 
     /// Monotonic receipt cursor; lets longer-lived reports detect ring-buffer gaps.
-    pub(crate) fn sequence(&self) -> u64 {
-        self.sequence
+    pub(crate) fn received(&self) -> u64 {
+        self.received
     }
 
     pub(crate) fn numbered(&self) -> impl Iterator<Item = (u64, &ActivityRecord)> {
-        let first = self.sequence.saturating_sub(self.entries.len() as u64) + 1;
+        let first = self.received.saturating_sub(self.entries.len() as u64) + 1;
         self.entries
             .iter()
             .enumerate()
