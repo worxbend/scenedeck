@@ -405,7 +405,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `SourceItem` and its `SceneItemId`, `SourceDetail`, `SourceFilter` and
   its `FilterName`, media status, `InventoryReadWarning`) and
   `CONTROL_FRESHNESS`; `workspace/command.rs` holds `SourceCommand`, the
-  scene item, filter, media and text controls, and its `MediaAction`.
+  scene item, filter, media and text controls, its `MediaAction`, and
+  `MediaCursor`, the seek position checked against the media duration OBS
+  reports when the seek is sent.
 
 `src/infra/`
 
@@ -463,8 +465,9 @@ OBS WebSocket integration.
   pins the request type and `requestData` every `ControlAction` arm sends,
   and fails when a command variant has no wire case.
 - `mapper.rs`: conversion from OBS response types into domain types,
-  including volume-meter multipliers into decibel readings, and the
-  allowlist of text source kinds the adapter may edit.
+  including volume-meter multipliers into decibel readings, a reported
+  media duration into a `MediaCursor`, and the allowlists of text source
+  kinds the adapter may edit and of media source kinds it reads playback of.
   `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
   keeps the advertised ones; requests no control checks are dropped.
   `mapper/event_tests.rs` (tests only) decodes one wire frame for every

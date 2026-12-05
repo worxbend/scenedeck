@@ -21,7 +21,9 @@ use crate::domain::kernel::identity::{InputName, ObsUuid};
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::program::studio::{CurrentTransition, TransitionDuration};
+use crate::domain::workspace::command::{MediaCursor, SeekRefusal};
 use crate::domain::workspace::source::{FilterName, MediaState, SourceFilter};
+use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
 
 mod capabilities;
@@ -332,6 +334,27 @@ pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {
         ObsMediaState::Error => MediaState::Error,
         _ => MediaState::Unknown,
     }
+}
+
+/// Where a seek to `position_ms` lands on media whose duration OBS reports
+/// now. A negative duration is no duration.
+pub(super) fn map_media_cursor(
+    position_ms: i64,
+    duration: Option<time::Duration>,
+) -> Result<MediaCursor, AppError> {
+    let duration = duration.and_then(|duration| std::time::Duration::try_from(duration).ok());
+    MediaCursor::within(position_ms, duration).map_err(|refusal| {
+        AppError::request(match refusal {
+            SeekRefusal::DurationUnknown => "Media duration unavailable; seeking disabled",
+            SeekRefusal::OutsideDuration => "Media position outside current duration",
+        })
+    })
+}
+
+/// OBS's built-in media sources, the only kinds whose playback SceneDeck
+/// reads and controls.
+pub(super) fn is_media_kind(kind: &str) -> bool {
+    matches!(kind, "ffmpeg_source" | "vlc_source")
 }
 
 /// Only OBS's built-in text sources have a defined text-editing contract.

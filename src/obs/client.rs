@@ -461,7 +461,7 @@ impl ObsClient {
             }
             Err(error) => detail.warnings.push(format!("Filters: {error}")),
         }
-        if matches!(detail.kind.as_str(), "ffmpeg_source" | "vlc_source") {
+        if mapper::is_media_kind(&detail.kind) {
             match self
                 .request(self.inner.media_inputs().status(InputId::Name(input)))
                 .await
@@ -684,18 +684,12 @@ impl ObsClient {
                     )
                     .await
                     .map_err(AppError::request)?;
-                let duration = status.duration.filter(|d| d.is_positive()).ok_or_else(|| {
-                    AppError::request("Media duration unavailable; seeking disabled")
-                })?;
-                let cursor = time::Duration::milliseconds(*position_ms);
-                if cursor.is_negative() || cursor > duration {
-                    return Err(AppError::request("Media position outside current duration"));
-                }
+                let cursor = mapper::map_media_cursor(*position_ms, status.duration)?;
                 self.mutation(
                     valid,
                     self.inner.media_inputs().set_cursor(
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
-                        cursor,
+                        time::Duration::milliseconds(cursor.position_ms()),
                     ),
                 )
                 .await

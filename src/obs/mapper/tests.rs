@@ -11,6 +11,39 @@ fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
 }
 
 #[test]
+fn media_allowlist_holds_only_the_built_in_media_sources() {
+    assert!(super::is_media_kind("ffmpeg_source"));
+    assert!(super::is_media_kind("vlc_source"));
+    assert!(!super::is_media_kind("browser_source"));
+    assert!(!super::is_media_kind("text_ft2_source_v2"));
+}
+
+#[test]
+fn a_seek_needs_a_positive_reported_duration_and_a_position_within_it() {
+    let seek = |position_ms, duration_ms: Option<i64>| {
+        super::map_media_cursor(position_ms, duration_ms.map(time::Duration::milliseconds))
+            .map(|cursor| cursor.position_ms())
+            .map_err(|error| error.to_string())
+    };
+
+    assert_eq!(seek(5_000, Some(5_000)), Ok(5_000));
+    for duration_ms in [None, Some(0), Some(-5_000)] {
+        let error = seek(0, duration_ms).unwrap_err();
+        assert!(
+            error.contains("duration unavailable"),
+            "{duration_ms:?}: {error}"
+        );
+    }
+    for position_ms in [-1, 5_001] {
+        let error = seek(position_ms, Some(5_000)).unwrap_err();
+        assert!(
+            error.contains("outside current duration"),
+            "{position_ms}: {error}"
+        );
+    }
+}
+
+#[test]
 fn version_is_bound_to_the_connection_and_endpoint_that_asked() {
     let version = serde_json::from_value(crate::obs::testing::wire::version(&["png"])).unwrap();
 

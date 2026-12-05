@@ -597,6 +597,10 @@ The media timing readout updates in place through the existing status refresher.
 It derives progress and remaining time only from valid observed cursor/duration
 pairs, rejects stale workspace evidence, and does not introduce another timer or
 OBS request. Seek editors remain separate from observed playback values.
+A seek reads the media duration from OBS again before it is sent, and
+`MediaCursor::within` refuses a position before the start or past the end, or
+media that reports no positive duration. Which OBS input kinds count as media
+or as editable text is OBS vocabulary, so only `obs/mapper.rs` names them.
 
 ## Scene thumbnails
 
