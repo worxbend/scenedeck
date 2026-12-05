@@ -20,11 +20,11 @@ const PRODUCTION_LINE_CAP: usize = 800;
 const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("controller/state.rs", 1012),
     ("obs/client.rs", 832),
-    ("ui/pages/inventory.rs", 1504),
+    ("ui/pages/inventory.rs", 1493),
     ("ui/pages/live.rs", 850),
     ("ui/pages/mixer.rs", 1159),
     ("ui/pages/settings.rs", 804),
-    ("ui/pages/stats.rs", 841),
+    ("ui/pages/stats.rs", 837),
     ("ui/widgets/operating_panel.rs", 1460),
     ("ui/window.rs", 1486),
 ];
@@ -119,7 +119,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/pages/settings.rs::build_custom_css_rows", 86),
     ("ui/pages/settings.rs::build_hotkey_group", 131),
     ("ui/pages/settings/connections.rs::build", 142),
-    ("ui/pages/stats.rs::build_activity", 104),
+    ("ui/pages/stats.rs::build_activity", 100),
     ("ui/pages/stats.rs::build_gauges", 98),
     ("ui/pages/stats.rs::open_popout", 85),
     ("ui/preflight.rs::show", 234),
@@ -129,7 +129,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/quick_actions.rs::picker", 82),
     ("ui/report_history.rs::save", 103),
     ("ui/report_history.rs::show", 172),
-    ("ui/session_reports.rs::event_text", 85),
     ("ui/session_reports.rs::show", 174),
     ("ui/sidebar.rs::build", 111),
     ("ui/widgets/audio_card.rs::build", 112),
@@ -140,7 +139,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/widgets/operating_panel.rs::update_detail_values", 88),
     ("ui/widgets/operating_panel.rs::update_status", 102),
     ("ui/widgets/operating_panel/advanced_audio.rs::build", 171),
-    ("ui/widgets/output_results_tray.rs::populate", 86),
     ("ui/widgets/scene_card.rs::build", 148),
     ("ui/widgets/status_bar.rs::build", 112),
     ("ui/widgets/studio_controls.rs::transition_row", 117),
@@ -229,7 +227,7 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("ui/pages/settings/connections.rs", 416),
     ("ui/quick_actions.rs", 325),
     ("ui/session_reports.rs", 217),
-    ("ui/widgets/operating_panel/media_progress.rs", 254),
+    ("ui/widgets/operating_panel/media_progress.rs", 252),
 ];
 
 /// A few short tests stay inline; a longer suite moves out.

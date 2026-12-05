@@ -84,7 +84,7 @@ where
     insert_grid_child(&grid, &clear);
 
     for icon in ICON_CATALOGUE {
-        let is_selected = selected == Some(icon.key);
+        let is_selected = selected == Some(icon.as_str());
         let choice = icon_button(choice_icon_name(icon), &icon.label(), is_selected);
         choice.connect_clicked({
             let button = button.downgrade();
@@ -98,7 +98,7 @@ where
                     button.set_icon_name(choice_icon_name(icon));
                 }
                 popover.popdown();
-                on_choose(Some(icon.key.to_string()));
+                on_choose(Some(icon.as_str().to_string()));
             }
         });
         insert_grid_child(&grid, &choice);

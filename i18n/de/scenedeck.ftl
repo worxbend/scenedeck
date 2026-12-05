@@ -821,6 +821,11 @@ control-audio-balance = Balance (0 = links, 0,5 = Mitte, 1 = rechts)
 control-audio-track = Audiospur { $track }
 control-audio-tracks = Audiospurzuordnung
 control-advanced-audio = Erweiterte Audioeinstellungen der Quelle
+activity-named = { $action } · { $name }
+activity-duration = { $action } · { $milliseconds }
+activity-volume = { $action } · { $decibels } dB
+activity-filter = { $action } · { $input } / { $filter }
+activity-item = { $action } · { $owner } #{ $item }
 
 
 # Operating workspace
@@ -839,13 +844,10 @@ stats-activity-clear-marker = Diagrammmarkierung löschen
 stats-activity-marker-visible = Gestrichelte Linien markieren das ausgewählte Ereignis zwischen erfassten Messpunkten. Die Diagramme verwenden den Abstand der Messpunkte.
 stats-activity-marker-unavailable = Keine Diagrammmarkierung: Dieses Ereignis liegt außerhalb der gespeicherten Messwerte, in einer Messlücke oder ist von einer Änderung der Systemzeit betroffen.
 stats-activity-empty = In dieser Sitzung wurden noch keine Vorgänge erfasst.
-stats-activity-requested = Angefordert
-stats-activity-observed = Beobachtet
-stats-activity-failed = Fehlgeschlagen
-stats-activity-connection = Verbindung
 stats-activity-entry = { $time } · { $origin } · { $description }
 scene-card-stage-hint = Diese Szene in der Vorschau vorbereiten. Mit „Übernehmen“ ändern Sie das Programm.
 scene-card-preview-label = Vorschau
+scene-card-tally = { $program } · { $preview }
 hotkey-hint-stage-take = { $binding } · In der Vorschau vorbereiten; mit „Übernehmen“ das Programm ändern.
 
 
@@ -982,6 +984,7 @@ settings-obs-connected-profile = Verbunden mit { $name } ({ $endpoint }), OBS { 
 inventory-retained-identity = { $role } · Nach einem Namens- oder Identitätskonflikt aufbewahrt; keiner Szene zugeordnet.
 
 inventory-scene-favorite = Favorit
+inventory-curation-summary = { $favorite } · { $tags }
 inventory-scene-tags = Tags (durch Kommas getrennt)
 inventory-apply-tags = Tags anwenden
 
@@ -1192,6 +1195,20 @@ reports-empty = Noch keine Sitzungen erfasst. Mit OBS verbinden, um einen Berich
 reports-current = Aktuelle Sitzung
 reports-scene = Beobachtete Szene: { $scene }
 reports-ended = Beobachtungssitzung beendet: { $reason }
+reports-activity = { $origin } · { $description }
+reports-output-acknowledged = { $status } · { $kind }
+reports-health = { $title } · { $phase }
+reports-event-heading = { $time } · { $collection }
+reports-output = { $has_path ->
+    [1] { $has_detail ->
+        [1] { $status } · { $kind } · { $path } { $detail }
+       *[other] { $status } · { $kind } · { $path }
+    }
+   *[other] { $has_detail ->
+        [1] { $status } · { $kind } · { $detail }
+       *[other] { $status } · { $kind }
+    }
+}
 reports-alert-cleared = Warnung entfernt; eine Erholung ist damit nicht bestätigt
 reports-exporting = Export läuft…
 reports-exported = Export gespeichert: { $path }
@@ -1254,6 +1271,9 @@ preset-failed = Anfrage fehlgeschlagen
 preset-unconfirmed = Ergebnis nicht vollständig bestätigt
 preset-cancelled = Verbleibende Änderungen abgebrochen
 preset-acknowledgements = OBS-Bestätigungen: Pegel { $gain }, Stumm { $mute }
+preset-outcome = { $phase } · { $acknowledgements }
+preset-outcome-with-detail = { $phase } · { $acknowledgements } · { $detail }
+preset-activity = { $preset } · { $input }: { $outcome }
 preset-unavailable = Anwenden nicht möglich: Verbindung nicht verfügbar, andere Voreinstellung läuft oder Prüfung abgelaufen.
 preset-review = Änderungen prüfen
 preset-apply = Verfügbare Eingänge anwenden

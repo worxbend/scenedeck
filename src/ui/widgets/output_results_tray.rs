@@ -1,8 +1,8 @@
 //! Copyable OBS-host output evidence, separate from command acknowledgement.
 
-use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
@@ -61,19 +61,8 @@ fn populate(root: &GtkBox, entries: Vec<crate::domain::outputs::output_result::O
         .build();
     root.append(&note);
     for entry in entries {
-        let kind = match entry.kind {
-            OutputResultKind::ReplaySave => fl!(LANGUAGE_LOADER, "control-replay-save"),
-            OutputResultKind::RecordingStop => fl!(LANGUAGE_LOADER, "output-results-record-stop"),
-            OutputResultKind::RecordingSplit => fl!(LANGUAGE_LOADER, "control-split"),
-            OutputResultKind::RecordingChapter => fl!(LANGUAGE_LOADER, "control-chapter"),
-        };
-        let status = match entry.status {
-            OutputResultStatus::Requested => fl!(LANGUAGE_LOADER, "workflow-activity-requested"),
-            OutputResultStatus::Acknowledged => fl!(LANGUAGE_LOADER, "output-results-acknowledged"),
-            OutputResultStatus::Observed => fl!(LANGUAGE_LOADER, "workflow-activity-observed"),
-            OutputResultStatus::Failed => fl!(LANGUAGE_LOADER, "workflow-activity-failed"),
-            OutputResultStatus::Unconfirmed => fl!(LANGUAGE_LOADER, "output-results-unconfirmed"),
-        };
+        let kind = entry.kind.label();
+        let status = entry.status.label();
         let time = glib::DateTime::from_unix_local(
             (entry.updated_unix_ms / 1000).min(i64::MAX as u64) as i64,
         )

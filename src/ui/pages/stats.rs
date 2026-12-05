@@ -695,7 +695,8 @@ fn update_cards(cards: &StatsCards, state: &AppState) {
 /// Activity is bounded independently of the chart window. A retained activity
 /// entry can legitimately have no corresponding statistics sample.
 fn build_activity(nav: &NavigationContext, charts: Vec<Chart>) -> (GtkBox, Rc<dyn Fn()>) {
-    use crate::domain::reporting::activity::{ActivityOrigin, ActivityRecord};
+    use crate::domain::reporting::activity::ActivityRecord;
+    use crate::presentation::LocalizedLabel;
     let section = GtkBox::new(Orientation::Vertical, 8);
     let heading = Label::builder()
         .label(fl!(LANGUAGE_LOADER, "stats-activity-title"))
@@ -759,12 +760,7 @@ fn build_activity(nav: &NavigationContext, charts: Vec<Chart>) -> (GtkBox, Rc<dy
             );
         }
         for record in &records {
-            let origin = match record.origin {
-                ActivityOrigin::Requested => fl!(LANGUAGE_LOADER, "stats-activity-requested"),
-                ActivityOrigin::Observed => fl!(LANGUAGE_LOADER, "stats-activity-observed"),
-                ActivityOrigin::Failed => fl!(LANGUAGE_LOADER, "stats-activity-failed"),
-                ActivityOrigin::Connection => fl!(LANGUAGE_LOADER, "stats-activity-connection"),
-            };
+            let origin = record.origin.label();
             let time = i64::try_from(record.timestamp_unix_ms / 1000)
                 .ok()
                 .and_then(|seconds| glib::DateTime::from_unix_local(seconds).ok())

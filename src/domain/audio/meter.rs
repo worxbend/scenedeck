@@ -213,7 +213,7 @@ impl InputLevelSnapshot {
         })
     }
 
-    /// Whether any input reported levels in the last update.
+    /// Test-only. True when the last update reported no inputs.
     #[cfg(test)]
     pub(crate) fn is_empty(&self) -> bool {
         self.levels.is_empty()

@@ -532,23 +532,30 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
   localized system-default entry).
 - `audio.rs`: Audio context labels: `AudioSourceScope`, `MixerGrouping`,
   `MixerMode` and its Mixer page description, meter channel names,
-  `PresetPhase`, and the audio preset outcome line the controller logs.
-- `curation.rs`: Show curation labels: the icon picker names.
+  `PresetPhase`, the audio preset outcome line, and the preset activity line
+  the controller logs.
+- `curation.rs`: Show curation labels: the icon picker names, and the
+  inventory favorite-and-tags line.
 - `diagnostics.rs`: the Doctor row (`Diagnostic`: scene, message, suggestion
-  and row title), `DiagnosticSeverity` group titles, and the plural-aware
-  Doctor count labels.
+  and row title), `DiagnosticSeverity` group titles, the plural-aware
+  Doctor count labels, and the health alert titles and phases.
 - `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, the scene card's
   shortcut badge and shortcut label, and the Live scene-grid hint.
 - `operating.rs`: Operating workspace labels: inventory read warnings
   (`InventoryReadWarning`), `MediaState` and `ObservedActionState`.
-- `outputs.rs`: `OutputKind` and `OutputRunState` labels.
+- `outputs.rs`: `OutputKind`, `OutputRunState`, `OutputResultKind` and
+  `OutputResultStatus` labels.
 - `program.rs`: `SceneRole` labels, the unassigned-role label, the
   Inventory role descriptions, and the graph `EdgeStatus` labels and
   tooltips.
+- `reporting.rs`: `ActivityOrigin`, `ReportEndReason` and `HealthPhase`
+  labels, and the session-report event lines.
 - `session.rs`: `ObsStatus` labels, which the controller also writes into the
   activity log and session reports.
 - `tests.rs`: label completeness: every variant of each labelled enum gets a
   resolved, non-empty English label distinct from its siblings.
+- `time.rs`: media, elapsed and bookmark clocks, and UTC timestamps, with
+  no GTK dependency.
 
 `src/storage/`
 

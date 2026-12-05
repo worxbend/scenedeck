@@ -13,7 +13,7 @@ use gtk4::{
 use crate::domain::{kernel::identity::SceneName, program::role::SceneRole};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::presentation::{program, LocalizedLabel};
+use crate::presentation::{curation, program, LocalizedLabel};
 use crate::storage::registry::{
     parse_scene_accent, scene_accent_hex, write_registry_yaml_to_path, SceneEntry, SceneRegistry,
 };
@@ -290,7 +290,7 @@ fn update_rows(
             if let Some(label) = inventory_widget(&row, &format!("inventory-curation-{}", scene.id))
                 .and_then(|widget| widget.downcast::<Label>().ok())
             {
-                let text = scene_curation_label(&scene.tags, scene.favorite);
+                let text = curation::scene_curation_label(scene.favorite, &scene.tags);
                 label.set_text(&text);
                 label.set_visible(!text.is_empty());
             }
@@ -572,17 +572,6 @@ fn build_registry_save_status() -> GtkBox {
     row
 }
 
-fn scene_curation_label(tags: &[String], favorite: bool) -> String {
-    let mut parts = Vec::new();
-    if favorite {
-        parts.push(fl!(LANGUAGE_LOADER, "inventory-scene-favorite"));
-    }
-    if !tags.is_empty() {
-        parts.push(tags.join(", "));
-    }
-    parts.join(" · ")
-}
-
 /// Literal, height-for-width labels also wrap unbroken OBS names.
 fn inventory_label(text: &str) -> Label {
     Label::builder()
@@ -658,7 +647,7 @@ fn build_scene_row(
         .get(scene_id)
         .cloned()
         .unwrap_or_default();
-    let curation_text = scene_curation_label(&entry.tags, entry.favorite);
+    let curation_text = curation::scene_curation_label(entry.favorite, &entry.tags);
     let curation = inventory_label(&curation_text);
     curation.set_widget_name(&format!("inventory-curation-{scene_id}"));
     curation.set_visible(!curation_text.is_empty());

@@ -170,7 +170,7 @@ impl InputMeterState {
         }
     }
 
-    /// How many channels are being metered.
+    /// Test-only count of channels stored by the last observation.
     #[cfg(test)]
     pub(crate) fn channel_count(&self) -> usize {
         self.channels.len()
@@ -181,7 +181,8 @@ impl InputMeterState {
         self.channels.iter().map(|state| state.display()).collect()
     }
 
-    /// Whether every channel is empty, so the widget can skip a redraw.
+    /// Test-only. True when every channel would draw as empty.
+    /// Production redraw does not call this.
     #[cfg(test)]
     fn is_idle(&self) -> bool {
         self.channels

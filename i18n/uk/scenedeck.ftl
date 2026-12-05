@@ -834,6 +834,11 @@ control-audio-balance = Баланс (0 = ліворуч, 0,5 = центр, 1 = 
 control-audio-track = Звукова доріжка { $track }
 control-audio-tracks = Маршрутизація звукових доріжок
 control-advanced-audio = Розширені налаштування звуку джерела
+activity-named = { $action } · { $name }
+activity-duration = { $action } · { $milliseconds }
+activity-volume = { $action } · { $decibels } dB
+activity-filter = { $action } · { $input } / { $filter }
+activity-item = { $action } · { $owner } #{ $item }
 
 
 # Operating workspace
@@ -852,13 +857,10 @@ stats-activity-clear-marker = Прибрати позначку з графік�
 stats-activity-marker-visible = Пунктирні лінії позначають вибрану подію між вимірюваннями. Графіки використовують інтервали між вимірюваннями.
 stats-activity-marker-unavailable = Немає позначки: подія поза збереженими вимірюваннями, у прогалині вимірювань або на неї вплинула зміна годинника.
 stats-activity-empty = У цьому сеансі ще не спостерігалося жодних операцій.
-stats-activity-requested = Запитано
-stats-activity-observed = Спостережено
-stats-activity-failed = Помилка
-stats-activity-connection = З’єднання
 stats-activity-entry = { $time } · { $origin } · { $description }
 scene-card-stage-hint = Підготуйте цю сцену в Перегляді. Виконайте перехід, щоб змінити Програму.
 scene-card-preview-label = Перегляд
+scene-card-tally = { $program } · { $preview }
 hotkey-hint-stage-take = { $binding } · Підготувати в Перегляді; виконайте перехід, щоб змінити Програму.
 
 
@@ -997,6 +999,7 @@ settings-obs-connected-profile = Підключено до { $name } ({ $endpoin
 inventory-retained-identity = { $role } · Збережено після конфлікту назви або ідентичності; не застосовано до сцени.
 
 inventory-scene-favorite = Обране
+inventory-curation-summary = { $favorite } · { $tags }
 inventory-scene-tags = Теги (через кому)
 inventory-apply-tags = Застосувати теги
 
@@ -1212,6 +1215,20 @@ reports-empty = Сеансів ще не зафіксовано. Під’єдн
 reports-current = Поточний сеанс
 reports-scene = Спостережена сцена: { $scene }
 reports-ended = Сеанс спостереження завершено: { $reason }
+reports-activity = { $origin } · { $description }
+reports-output-acknowledged = { $status } · { $kind }
+reports-health = { $title } · { $phase }
+reports-event-heading = { $time } · { $collection }
+reports-output = { $has_path ->
+    [1] { $has_detail ->
+        [1] { $status } · { $kind } · { $path } { $detail }
+       *[other] { $status } · { $kind } · { $path }
+    }
+   *[other] { $has_detail ->
+        [1] { $status } · { $kind } · { $detail }
+       *[other] { $status } · { $kind }
+    }
+}
 reports-alert-cleared = Сповіщення прибрано; це не підтверджує відновлення
 reports-exporting = Експорт…
 reports-exported = Експорт збережено: { $path }
@@ -1274,6 +1291,9 @@ preset-failed = Помилка запиту
 preset-unconfirmed = Результат підтверджено не повністю
 preset-cancelled = Решту змін скасовано
 preset-acknowledgements = Підтвердження OBS: підсилення { $gain }, вимкнення звуку { $mute }
+preset-outcome = { $phase } · { $acknowledgements }
+preset-outcome-with-detail = { $phase } · { $acknowledgements } · { $detail }
+preset-activity = { $preset } · { $input }: { $outcome }
 preset-unavailable = Неможливо застосувати: підключення недоступне, інший пресет виконується або перегляд застарів.
 preset-review = Переглянути зміни
 preset-apply = Застосувати до доступних входів

@@ -14,7 +14,9 @@ pub(crate) mod hotkey;
 pub(crate) mod operating;
 pub(crate) mod outputs;
 pub(crate) mod program;
+pub(crate) mod reporting;
 pub(crate) mod session;
+pub(crate) mod time;
 
 /// A domain value's name in the active locale.
 ///

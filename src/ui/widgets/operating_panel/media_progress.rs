@@ -6,6 +6,7 @@ use gtk4::{Box as GtkBox, Label, ProgressBar};
 
 use crate::domain::workspace::source::{MediaState, MediaStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::time::media_clock;
 
 pub(super) fn build() -> GtkBox {
     let root = super::column(3);
@@ -44,20 +45,6 @@ fn timing(media: Option<&MediaStatus>, fresh: bool) -> (Option<i64>, Option<i64>
     (position, duration)
 }
 
-fn clock(ms: i64) -> String {
-    let seconds = ms / 1000;
-    if seconds >= 3600 {
-        format!(
-            "{}:{:02}:{:02}",
-            seconds / 3600,
-            seconds / 60 % 60,
-            seconds % 60
-        )
-    } else {
-        format!("{:02}:{:02}", seconds / 60, seconds % 60)
-    }
-}
-
 pub(super) fn update(root: &GtkBox, media: Option<&MediaStatus>, fresh: bool) {
     let (position, duration) = timing(media, fresh);
     let remaining = position
@@ -67,19 +54,19 @@ pub(super) fn update(root: &GtkBox, media: Option<&MediaStatus>, fresh: bool) {
     let position_text = fl!(
         LANGUAGE_LOADER,
         "media-position-observed",
-        time = position.map(clock).unwrap_or_else(unavailable)
+        time = position.map(media_clock).unwrap_or_else(unavailable)
     );
     let duration_text = fl!(
         LANGUAGE_LOADER,
         "media-duration-observed",
         time = duration
-            .map(clock)
+            .map(media_clock)
             .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "media-duration-unavailable"))
     );
     let remaining_text = fl!(
         LANGUAGE_LOADER,
         "media-time-remaining",
-        time = remaining.map(clock).unwrap_or_else(unavailable)
+        time = remaining.map(media_clock).unwrap_or_else(unavailable)
     );
     super::visit(root.upcast_ref(), &mut |widget| {
         if let Some(label) = widget.downcast_ref::<Label>() {
@@ -136,8 +123,6 @@ mod tests {
             media.state = state;
             assert_eq!(timing(Some(&media), true), (None, None));
         }
-        assert_eq!(clock(3_661_999), "1:01:01");
-        assert_eq!(clock(0), "00:00");
     }
 
     #[test]

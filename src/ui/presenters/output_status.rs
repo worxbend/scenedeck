@@ -3,12 +3,13 @@
 //! The transport bar and the window status bar describe an output the same
 //! way, so they share these formatters.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::fl;
 
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::time::elapsed_clock;
 use crate::presentation::LocalizedLabel;
 
 pub(crate) fn output_label(
@@ -45,26 +46,15 @@ pub(crate) fn output_status_line(
     active_since: Option<Instant>,
     now: Instant,
 ) -> String {
-    let elapsed = active_since.map(|since| format_elapsed(now.saturating_duration_since(since)));
+    let elapsed = active_since.map(|since| elapsed_clock(now.saturating_duration_since(since)));
     output_label(kind, status, elapsed.as_deref())
-}
-
-fn format_elapsed(elapsed: Duration) -> String {
-    let elapsed = elapsed.as_secs();
-    let hours = elapsed / 3600;
-    let minutes = (elapsed % 3600) / 60;
-    let seconds = elapsed % 60;
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{minutes}:{seconds:02}")
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::outputs::output::OutputRunState;
+    use std::time::Duration;
 
     fn output_status(active: bool, state: OutputRunState) -> OutputStatus {
         OutputStatus {

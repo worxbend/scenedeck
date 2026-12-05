@@ -12,6 +12,7 @@ use crate::{
         reporting::bookmark::{Bookmark, RecordingTime, NAME_POLICY},
     },
     infra::i18n::LANGUAGE_LOADER,
+    presentation::time::{precise_clock, utc_timestamp},
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Entry, Label, Orientation};
@@ -106,17 +107,6 @@ fn labeled_button(label: &str) -> Button {
     button
 }
 
-fn clock(ms: u64) -> String {
-    let seconds = ms / 1000;
-    format!(
-        "{}:{:02}:{:02}.{:03}",
-        seconds / 3600,
-        seconds / 60 % 60,
-        seconds % 60,
-        ms % 1000
-    )
-}
-
 pub(super) fn describe(note: &Bookmark) -> String {
     let recording = match note.recording {
         RecordingTime::Unavailable => fl!(LANGUAGE_LOADER, "bookmark-record-unknown"),
@@ -128,7 +118,7 @@ pub(super) fn describe(note: &Bookmark) -> String {
         } => fl!(
             LANGUAGE_LOADER,
             "bookmark-record-time",
-            time = clock(duration_ms),
+            time = precise_clock(duration_ms),
             age = format!("{:.1}", age_ms as f64 / 1000.0),
             state = if paused {
                 fl!(LANGUAGE_LOADER, "output-state-paused")
@@ -141,14 +131,9 @@ pub(super) fn describe(note: &Bookmark) -> String {
     fl!(
         LANGUAGE_LOADER,
         "bookmark-description",
-        created = glib::DateTime::from_unix_utc(
-            (note.created_unix_ms / 1000).min(i64::MAX as u64) as i64
-        )
-        .and_then(|date| date.format("%Y-%m-%d %H:%M:%S UTC"))
-        .map(|value| value.to_string())
-        .unwrap_or_else(|_| unknown()),
+        created = utc_timestamp(note.created_unix_ms),
         session = note.session_id.to_string(),
-        elapsed = clock(note.session_elapsed_ms),
+        elapsed = precise_clock(note.session_elapsed_ms),
         connection = note.connection_id.as_str(),
         endpoint = note.endpoint.as_str(),
         collection = note.collection.clone().unwrap_or_else(unknown),

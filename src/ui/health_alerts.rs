@@ -4,10 +4,9 @@ use super::navigation::NavigationContext;
 use crate::fl;
 use crate::{
     controller::state::Page,
-    domain::diagnostics::health::{
-        Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert,
-    },
+    domain::diagnostics::health::{Alert, AlertKind, AudioAlert, OutputAlert, StatsAlert},
     infra::i18n::LANGUAGE_LOADER,
+    presentation::{diagnostics::alert_title, LocalizedLabel},
 };
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
@@ -26,33 +25,6 @@ fn text(value: &str) -> Label {
         .width_chars(1)
         .xalign(0.0)
         .build()
-}
-fn title(kind: &AlertKind) -> String {
-    match kind {
-        AlertKind::Output(OutputAlert::ConnectionLost) => {
-            fl!(LANGUAGE_LOADER, "health-connection-lost")
-        }
-        AlertKind::Output(OutputAlert::StreamStopped) => {
-            fl!(LANGUAGE_LOADER, "health-stream-stopped")
-        }
-        AlertKind::Output(OutputAlert::RecordStopped) => {
-            fl!(LANGUAGE_LOADER, "health-record-stopped")
-        }
-        AlertKind::Stats(StatsAlert::NetworkDrops) => fl!(LANGUAGE_LOADER, "health-network"),
-        AlertKind::Stats(StatsAlert::RenderOverload) => fl!(LANGUAGE_LOADER, "health-render"),
-        AlertKind::Stats(StatsAlert::EncoderOverload) => fl!(LANGUAGE_LOADER, "health-encoder"),
-        AlertKind::Stats(StatsAlert::LowDisk) => fl!(LANGUAGE_LOADER, "health-disk"),
-        AlertKind::Audio(AudioAlert::Silence(input)) => fl!(
-            LANGUAGE_LOADER,
-            "health-audio-silence",
-            input = input.name.clone()
-        ),
-        AlertKind::Audio(AudioAlert::Clipping(input)) => fl!(
-            LANGUAGE_LOADER,
-            "health-audio-clipping",
-            input = input.name.clone()
-        ),
-    }
 }
 fn description(kind: &AlertKind) -> String {
     match kind {
@@ -80,16 +52,11 @@ fn description(kind: &AlertKind) -> String {
     }
 }
 fn caption(alert: &Alert) -> String {
-    let phase = match alert.phase {
-        AlertPhase::Active => fl!(LANGUAGE_LOADER, "health-active"),
-        AlertPhase::Recovering => fl!(LANGUAGE_LOADER, "health-recovering"),
-        AlertPhase::Unobserved => fl!(LANGUAGE_LOADER, "health-unobserved"),
-    };
     fl!(
         LANGUAGE_LOADER,
         "health-caption",
-        title = title(&alert.kind),
-        phase = phase
+        title = alert_title(&alert.kind),
+        phase = alert.phase.label()
     )
 }
 

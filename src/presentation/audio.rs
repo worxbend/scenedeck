@@ -100,20 +100,38 @@ impl LocalizedLabel for PresetPhase {
 /// and any detail OBS reported. The controller logs it and the preset dialog
 /// shows it.
 pub(crate) fn preset_outcome_description(outcome: &PresetOutcome) -> String {
-    let acks = fl!(
+    let acknowledgements = fl!(
         LANGUAGE_LOADER,
         "preset-acknowledgements",
         gain = if outcome.gain_ack { "✓" } else { "—" },
         mute = if outcome.mute_ack { "✓" } else { "—" }
     );
-    format!(
-        "{} · {acks}{}",
-        outcome.phase.label(),
-        outcome
-            .detail
-            .as_ref()
-            .map(|text| format!(" · {text}"))
-            .unwrap_or_default()
+    let phase = outcome.phase.label();
+    match outcome.detail.as_deref() {
+        Some(detail) => fl!(
+            LANGUAGE_LOADER,
+            "preset-outcome-with-detail",
+            phase = phase,
+            acknowledgements = acknowledgements,
+            detail = detail
+        ),
+        None => fl!(
+            LANGUAGE_LOADER,
+            "preset-outcome",
+            phase = phase,
+            acknowledgements = acknowledgements
+        ),
+    }
+}
+
+/// The activity-log line for one input of a preset run.
+pub(crate) fn preset_activity_line(preset: &str, input: &str, outcome: &PresetOutcome) -> String {
+    fl!(
+        LANGUAGE_LOADER,
+        "preset-activity",
+        preset = preset,
+        input = input,
+        outcome = preset_outcome_description(outcome)
     )
 }
 
@@ -153,6 +171,10 @@ mod tests {
         assert_eq!(
             preset_outcome_description(&failed),
             "Request failed · OBS acknowledgements: gain —, mute ✓ · input gone"
+        );
+        assert_eq!(
+            preset_activity_line("Show", "Mic", &observed),
+            "Show · Mic: Values confirmed by OBS · OBS acknowledgements: gain ✓, mute —"
         );
     }
 }

@@ -3,17 +3,12 @@
 use super::{background_io, navigation::NavigationContext};
 use crate::fl;
 use crate::{
-    domain::{
-        outputs::output_result::{OutputResultKind, OutputResultStatus},
-        reporting::{
-            activity::ActivityOrigin,
-            session_report::{
-                HealthAlertKind, HealthPhase, ReportDocument, ReportEndReason, ReportEvent,
-            },
-        },
-    },
+    domain::reporting::session_report::ReportDocument,
     infra::i18n::LANGUAGE_LOADER,
-    presentation::LocalizedLabel,
+    presentation::{
+        reporting::{report_event_text, report_record_heading},
+        time::utc_timestamp,
+    },
     storage::report_export::Format,
 };
 use adw::prelude::*;
@@ -127,136 +122,22 @@ fn shared_copy(
     shared
 }
 
-fn date(ms: u64) -> String {
-    glib::DateTime::from_unix_utc((ms / 1_000).min(i64::MAX as u64) as i64)
-        .and_then(|date| date.format("%Y-%m-%d %H:%M:%S UTC"))
-        .map(|value| value.to_string())
-        .unwrap_or_else(|_| fl!(LANGUAGE_LOADER, "media-time-unavailable"))
-}
-
-fn origin(value: ActivityOrigin) -> String {
-    match value {
-        ActivityOrigin::Requested => fl!(LANGUAGE_LOADER, "workflow-activity-requested"),
-        ActivityOrigin::Observed => fl!(LANGUAGE_LOADER, "workflow-activity-observed"),
-        ActivityOrigin::Failed => fl!(LANGUAGE_LOADER, "workflow-activity-failed"),
-        ActivityOrigin::Connection => fl!(LANGUAGE_LOADER, "workflow-activity-connection"),
-    }
-}
-
-/// Each code reads as the label reports stored before the codes existed;
-/// legacy text shows as it was stored.
-fn end_reason(reason: &ReportEndReason) -> String {
-    match reason {
-        ReportEndReason::Reconnected => fl!(LANGUAGE_LOADER, "obs-status-connecting"),
-        ReportEndReason::AppClosed => fl!(LANGUAGE_LOADER, "history-app-closed"),
-        ReportEndReason::ExitRequested => fl!(LANGUAGE_LOADER, "history-exit-requested"),
-        ReportEndReason::Disconnected => fl!(LANGUAGE_LOADER, "obs-status-disconnected"),
-        ReportEndReason::ConnectionError => fl!(LANGUAGE_LOADER, "obs-status-error"),
-        ReportEndReason::Other(text) => text.clone(),
-    }
-}
-
-fn event_text(event: &ReportEvent) -> String {
-    let unknown = || fl!(LANGUAGE_LOADER, "media-time-unavailable");
-    match event {
-        ReportEvent::Activity(record) => {
-            format!("{} · {}", origin(record.origin), record.description)
-        }
-        ReportEvent::Output(result) => {
-            let kind = match result.kind {
-                OutputResultKind::ReplaySave => fl!(LANGUAGE_LOADER, "control-replay-save"),
-                OutputResultKind::RecordingStop => {
-                    fl!(LANGUAGE_LOADER, "output-results-record-stop")
-                }
-                OutputResultKind::RecordingSplit => fl!(LANGUAGE_LOADER, "control-split"),
-                OutputResultKind::RecordingChapter => fl!(LANGUAGE_LOADER, "control-chapter"),
-            };
-            let status = match result.status {
-                OutputResultStatus::Requested => origin(ActivityOrigin::Requested),
-                OutputResultStatus::Acknowledged => {
-                    fl!(LANGUAGE_LOADER, "output-results-acknowledged")
-                }
-                OutputResultStatus::Observed => origin(ActivityOrigin::Observed),
-                OutputResultStatus::Failed => origin(ActivityOrigin::Failed),
-                OutputResultStatus::Unconfirmed => {
-                    fl!(LANGUAGE_LOADER, "output-results-unconfirmed")
-                }
-            };
-            let path = result
-                .path
-                .as_ref()
-                .filter(|_| result.status == OutputResultStatus::Observed)
-                .map(|path| {
-                    fl!(
-                        LANGUAGE_LOADER,
-                        "output-results-host-path",
-                        path = path.as_str()
-                    )
-                })
-                .unwrap_or_default();
-            format!(
-                "{status} · {kind} · {path} {}",
-                result.detail.as_deref().unwrap_or_default()
-            )
-        }
-        ReportEvent::OutputAcknowledged { kind } => format!(
-            "{} · {}",
-            fl!(LANGUAGE_LOADER, "output-results-acknowledged"),
-            kind.label()
-        ),
-        ReportEvent::Scene { scene, .. } => fl!(
-            LANGUAGE_LOADER,
-            "reports-scene",
-            scene = scene.clone().unwrap_or_else(unknown)
-        ),
-        ReportEvent::Ended { reason } => fl!(
-            LANGUAGE_LOADER,
-            "reports-ended",
-            reason = end_reason(reason)
-        ),
-        ReportEvent::Health { kind, input, phase } => {
-            let input = || input.clone().unwrap_or_else(unknown);
-            let title = match kind {
-                HealthAlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),
-                HealthAlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
-                HealthAlertKind::RecordStopped => fl!(LANGUAGE_LOADER, "health-record-stopped"),
-                HealthAlertKind::NetworkDrops => fl!(LANGUAGE_LOADER, "health-network"),
-                HealthAlertKind::RenderOverload => fl!(LANGUAGE_LOADER, "health-render"),
-                HealthAlertKind::EncoderOverload => fl!(LANGUAGE_LOADER, "health-encoder"),
-                HealthAlertKind::LowDisk => fl!(LANGUAGE_LOADER, "health-disk"),
-                HealthAlertKind::AudioSilence => {
-                    fl!(LANGUAGE_LOADER, "health-audio-silence", input = input())
-                }
-                HealthAlertKind::AudioClipping => {
-                    fl!(LANGUAGE_LOADER, "health-audio-clipping", input = input())
-                }
-            };
-            let phase = match phase {
-                Some(HealthPhase::Active) => fl!(LANGUAGE_LOADER, "health-active"),
-                Some(HealthPhase::Recovering) => fl!(LANGUAGE_LOADER, "health-recovering"),
-                Some(HealthPhase::Unobserved) => fl!(LANGUAGE_LOADER, "health-unobserved"),
-                None => fl!(LANGUAGE_LOADER, "reports-alert-cleared"),
-            };
-            format!("{title} · {phase}")
-        }
-    }
-}
-
 fn summary(document: &ReportDocument) -> String {
     let report = &document.report;
     let unknown = || fl!(LANGUAGE_LOADER, "media-time-unavailable");
     fl!(
         LANGUAGE_LOADER,
         "reports-summary",
-        start = date(report.started_unix_ms()),
-        end = report
-            .ended_unix_ms()
-            .map(date)
-            .unwrap_or_else(|| if report.interrupted() {
-                fl!(LANGUAGE_LOADER, "reports-interrupted")
-            } else {
-                fl!(LANGUAGE_LOADER, "reports-current")
-            }),
+        start = utc_timestamp(report.started_unix_ms()),
+        end =
+            report
+                .ended_unix_ms()
+                .map(utc_timestamp)
+                .unwrap_or_else(|| if report.interrupted() {
+                    fl!(LANGUAGE_LOADER, "reports-interrupted")
+                } else {
+                    fl!(LANGUAGE_LOADER, "reports-current")
+                }),
         connection = report.connection_name().unwrap_or(report.connection_id()),
         endpoint = report.endpoint(),
         events = report.events().len().to_string(),
@@ -281,10 +162,12 @@ fn body(document: &ReportDocument) -> String {
     let mut lines = vec![fl!(LANGUAGE_LOADER, "reports-view-limit")];
     for record in document.report.events().iter().rev().take(150) {
         lines.push(format!(
-            "{} · {}\n{}",
-            date(record.timestamp_unix_ms),
-            record.collection.clone().unwrap_or_else(unknown),
-            event_text(&record.event)
+            "{}\n{}",
+            report_record_heading(
+                &utc_timestamp(record.timestamp_unix_ms),
+                &record.collection.clone().unwrap_or_else(unknown)
+            ),
+            report_event_text(&record.event)
         ));
     }
     lines.push(fl!(LANGUAGE_LOADER, "bookmarks-title"));

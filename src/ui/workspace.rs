@@ -44,13 +44,17 @@ fn program_description(command: &ProgramCommand) -> String {
         }
         ProgramCommand::Take => fl!(LANGUAGE_LOADER, "control-take"),
         ProgramCommand::SetStudioMode(_) => fl!(LANGUAGE_LOADER, "control-studio"),
-        ProgramCommand::SetTransition(name) => {
-            format!("{} · {name}", fl!(LANGUAGE_LOADER, "control-transition"))
-        }
-        ProgramCommand::SetTransitionDuration(duration) => format!(
-            "{} · {}",
-            fl!(LANGUAGE_LOADER, "control-duration"),
-            i64::from(*duration)
+        ProgramCommand::SetTransition(name) => fl!(
+            LANGUAGE_LOADER,
+            "activity-named",
+            action = fl!(LANGUAGE_LOADER, "control-transition"),
+            name = name.as_str()
+        ),
+        ProgramCommand::SetTransitionDuration(duration) => fl!(
+            LANGUAGE_LOADER,
+            "activity-duration",
+            action = fl!(LANGUAGE_LOADER, "control-duration"),
+            milliseconds = i64::from(*duration).to_string()
         ),
     }
 }
@@ -78,43 +82,61 @@ fn audio_description(command: &AudioCommand) -> String {
                 source = input.as_str()
             )
         }
-        AudioCommand::Volume { input, db } => format!(
-            "{} · {:.1} dB",
-            fl!(
+        AudioCommand::Volume { input, db } => fl!(
+            LANGUAGE_LOADER,
+            "activity-volume",
+            action = fl!(
                 LANGUAGE_LOADER,
                 "audio-source-volume",
                 source = input.as_str()
             ),
-            f64::from(*db)
+            decibels = format!("{:.1}", f64::from(*db))
         ),
         AudioCommand::Monitoring { input, .. }
         | AudioCommand::SyncOffset { input, .. }
         | AudioCommand::Balance { input, .. }
-        | AudioCommand::Tracks { input, .. } => format!(
-            "{} · {input}",
-            fl!(LANGUAGE_LOADER, "control-advanced-audio")
+        | AudioCommand::Tracks { input, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-named",
+            action = fl!(LANGUAGE_LOADER, "control-advanced-audio"),
+            name = input.as_str()
         ),
     }
 }
 
 fn source_description(command: &SourceCommand) -> String {
     match command {
-        SourceCommand::SetText { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-text-save"))
-        }
-        SourceCommand::SetFilterEnabled { input, filter, .. } => format!(
-            "{} · {input} / {filter}",
-            fl!(LANGUAGE_LOADER, "control-filters")
+        SourceCommand::SetText { input, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-named",
+            action = fl!(LANGUAGE_LOADER, "control-text-save"),
+            name = input.as_str()
         ),
-        SourceCommand::Media { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media"))
-        }
-        SourceCommand::SeekMedia { input, .. } => {
-            format!("{} · {input}", fl!(LANGUAGE_LOADER, "control-media-seek"))
-        }
-        SourceCommand::SetItemEnabled { owner, item_id, .. } => format!(
-            "{} · {owner} #{item_id}",
-            fl!(LANGUAGE_LOADER, "workflow-check-item")
+        SourceCommand::SetFilterEnabled { input, filter, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-filter",
+            action = fl!(LANGUAGE_LOADER, "control-filters"),
+            input = input.as_str(),
+            filter = filter.as_str()
+        ),
+        SourceCommand::Media { input, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-named",
+            action = fl!(LANGUAGE_LOADER, "control-media"),
+            name = input.as_str()
+        ),
+        SourceCommand::SeekMedia { input, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-named",
+            action = fl!(LANGUAGE_LOADER, "control-media-seek"),
+            name = input.as_str()
+        ),
+        SourceCommand::SetItemEnabled { owner, item_id, .. } => fl!(
+            LANGUAGE_LOADER,
+            "activity-item",
+            action = fl!(LANGUAGE_LOADER, "workflow-check-item"),
+            owner = owner.as_str(),
+            item = item_id.to_string()
         ),
     }
 }

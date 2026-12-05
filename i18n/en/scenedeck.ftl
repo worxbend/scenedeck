@@ -829,6 +829,11 @@ control-audio-balance = Balance (0 = left, 0.5 = center, 1 = right)
 control-audio-track = Audio track { $track }
 control-audio-tracks = Audio track routing
 control-advanced-audio = Advanced source audio
+activity-named = { $action } · { $name }
+activity-duration = { $action } · { $milliseconds }
+activity-volume = { $action } · { $decibels } dB
+activity-filter = { $action } · { $input } / { $filter }
+activity-item = { $action } · { $owner } #{ $item }
 
 
 # Operating workspace
@@ -847,13 +852,10 @@ stats-activity-clear-marker = Clear chart marker
 stats-activity-marker-visible = Dashed lines mark the selected event between observed samples. Charts use sample spacing.
 stats-activity-marker-unavailable = No chart marker: this event is outside retained samples, in a sampling gap, or affected by a clock change.
 stats-activity-empty = No operations observed in this session yet.
-stats-activity-requested = Requested
-stats-activity-observed = Observed
-stats-activity-failed = Failed
-stats-activity-connection = Connection
 stats-activity-entry = { $time } · { $origin } · { $description }
 scene-card-stage-hint = Stage this scene in Preview. Use Take to change Program.
 scene-card-preview-label = Preview
+scene-card-tally = { $program } · { $preview }
 hotkey-hint-stage-take = { $binding } · Stage in Preview; use Take to change Program.
 
 
@@ -986,6 +988,7 @@ settings-obs-connected-profile = Connected to { $name } ({ $endpoint }), OBS { $
 inventory-retained-identity = { $role } · Retained after a name or identity conflict; not applied to a scene.
 
 inventory-scene-favorite = Favorite
+inventory-curation-summary = { $favorite } · { $tags }
 inventory-scene-tags = Tags (separated by commas)
 inventory-apply-tags = Apply tags
 
@@ -1199,6 +1202,20 @@ reports-empty = No sessions captured yet. Connect to OBS to start a report.
 reports-current = Current session
 reports-scene = Observed scene: { $scene }
 reports-ended = Observation session ended: { $reason }
+reports-activity = { $origin } · { $description }
+reports-output-acknowledged = { $status } · { $kind }
+reports-health = { $title } · { $phase }
+reports-event-heading = { $time } · { $collection }
+reports-output = { $has_path ->
+    [1] { $has_detail ->
+        [1] { $status } · { $kind } · { $path } { $detail }
+       *[other] { $status } · { $kind } · { $path }
+    }
+   *[other] { $has_detail ->
+        [1] { $status } · { $kind } · { $detail }
+       *[other] { $status } · { $kind }
+    }
+}
 reports-alert-cleared = Alert cleared; recovery is not implied
 reports-exporting = Exporting…
 reports-exported = Export saved: { $path }
@@ -1261,6 +1278,9 @@ preset-failed = Request failed
 preset-unconfirmed = Result not fully confirmed
 preset-cancelled = Remaining changes cancelled
 preset-acknowledgements = OBS acknowledgements: gain { $gain }, mute { $mute }
+preset-outcome = { $phase } · { $acknowledgements }
+preset-outcome-with-detail = { $phase } · { $acknowledgements } · { $detail }
+preset-activity = { $preset } · { $input }: { $outcome }
 preset-unavailable = Cannot apply: the connection is unavailable, another preset is running, or the review has expired.
 preset-review = Review changes
 preset-apply = Apply available inputs

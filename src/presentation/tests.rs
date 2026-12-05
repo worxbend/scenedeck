@@ -15,7 +15,8 @@ use std::fmt::Debug;
 
 use super::appearance::language_display_name;
 use super::audio::mixer_mode_description;
-use super::diagnostics::diagnostic_count_label;
+use super::curation::no_icon_label;
+use super::diagnostics::{diagnostic_count_label, health_alert_title};
 use super::program::{edge_status_tooltip, role_description, unassigned_role_label};
 use super::LocalizedLabel;
 use crate::domain::appearance::language::Language;
@@ -24,11 +25,16 @@ use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
 use crate::domain::audio::preset::PresetPhase;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::resolution::ObservedActionState;
+use crate::domain::curation::icon::{IconChoice, ICON_CATALOGUE};
 use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
+use crate::domain::diagnostics::health::AlertPhase;
 use crate::domain::outputs::output::{OutputKind, OutputRunState};
+use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
 use crate::domain::program::graph::EdgeStatus;
 use crate::domain::program::hotkey::{LeaderKey, SceneHotkeyStyle};
 use crate::domain::program::role::SceneRole;
+use crate::domain::reporting::activity::ActivityOrigin;
+use crate::domain::reporting::session_report::{HealthAlertKind, HealthPhase, ReportEndReason};
 use crate::domain::workspace::source::{InventoryReadWarning, MediaState};
 
 /// Every variant of a fieldless enum, in the listed order.
@@ -395,4 +401,150 @@ fn languages_have_display_names() {
 
     assert_lists_every_variant("Language::ALL", &Language::ALL, &languages);
     assert_labelled("Language display name", &languages, language_display_name);
+}
+
+#[test]
+fn activity_origins_have_labels() {
+    let origins = every_variant!(ActivityOrigin {
+        Requested,
+        Observed,
+        Failed,
+        Connection
+    });
+
+    assert_lists_every_variant("ActivityOrigin::ALL", &ActivityOrigin::ALL, &origins);
+    assert_labelled("ActivityOrigin label", &origins, |origin| origin.label());
+}
+
+#[test]
+fn output_result_kinds_and_statuses_have_labels() {
+    let kinds = every_variant!(OutputResultKind {
+        ReplaySave,
+        RecordingStop,
+        RecordingSplit,
+        RecordingChapter
+    });
+    let statuses = every_variant!(OutputResultStatus {
+        Requested,
+        Acknowledged,
+        Observed,
+        Failed,
+        Unconfirmed
+    });
+
+    assert_lists_every_variant("OutputResultKind::ALL", &OutputResultKind::ALL, &kinds);
+    assert_labelled("OutputResultKind label", &kinds, |kind| kind.label());
+    assert_lists_every_variant(
+        "OutputResultStatus::ALL",
+        &OutputResultStatus::ALL,
+        &statuses,
+    );
+    assert_labelled("OutputResultStatus label", &statuses, |status| {
+        status.label()
+    });
+}
+
+#[test]
+fn health_alert_kinds_and_phases_have_labels() {
+    let kinds = every_variant!(HealthAlertKind {
+        AudioClipping,
+        AudioSilence,
+        ConnectionLost,
+        EncoderOverload,
+        LowDisk,
+        NetworkDrops,
+        RecordStopped,
+        RenderOverload,
+        StreamStopped
+    });
+    let phases = every_variant!(AlertPhase {
+        Active,
+        Recovering,
+        Unobserved
+    });
+    let recorded = every_variant!(HealthPhase {
+        Active,
+        Recovering,
+        Unobserved
+    });
+
+    assert_lists_every_variant("HealthAlertKind::ALL", &HealthAlertKind::ALL, &kinds);
+    assert_labelled("HealthAlertKind title", &kinds, |kind| {
+        health_alert_title(kind, Some("Mic"))
+    });
+    assert_labelled("AlertPhase label", &phases, |phase| phase.label());
+    assert_lists_every_variant("HealthPhase::ALL", &HealthPhase::ALL, &recorded);
+    assert_labelled("HealthPhase label", &recorded, |phase| phase.label());
+}
+
+#[test]
+fn report_end_reasons_have_labels() {
+    let _listed_exhaustively: fn(&ReportEndReason) = |reason| match reason {
+        ReportEndReason::Reconnected
+        | ReportEndReason::AppClosed
+        | ReportEndReason::ExitRequested
+        | ReportEndReason::Disconnected
+        | ReportEndReason::ConnectionError
+        | ReportEndReason::Other(_) => {}
+    };
+    let coded = [
+        ReportEndReason::Reconnected,
+        ReportEndReason::AppClosed,
+        ReportEndReason::ExitRequested,
+        ReportEndReason::Disconnected,
+        ReportEndReason::ConnectionError,
+    ];
+
+    assert_lists_every_variant("ReportEndReason::CODED", &ReportEndReason::CODED, &coded);
+    let mut reasons = coded.to_vec();
+    reasons.push(ReportEndReason::Other("legacy free text".into()));
+    assert_usable_and_distinct(
+        "ReportEndReason label",
+        reasons.iter().map(|reason| (reason, reason.label())),
+    );
+}
+
+#[test]
+fn icons_have_labels() {
+    let icons = every_variant!(IconChoice {
+        Camera,
+        Desktop,
+        Game,
+        Film,
+        Images,
+        Television,
+        Browser,
+        Terminal,
+        Code,
+        Chat,
+        Guests,
+        Star,
+        Alert,
+        Break,
+        Countdown,
+        Start,
+        Pause,
+        Stop,
+        Settings,
+        Layers,
+        Microphone,
+        Headset,
+        Headphones,
+        Speaker,
+        Volume,
+        Music,
+        Instrument,
+        Radio,
+        Call,
+        Waveform
+    });
+
+    assert_lists_every_variant("IconChoice::ALL", &IconChoice::ALL, &icons);
+    assert_eq!(ICON_CATALOGUE, IconChoice::ALL);
+    assert_labelled("IconChoice label", &icons, |icon| icon.label());
+    let none = no_icon_label();
+    assert!(
+        icons.iter().all(|icon| icon.label() != none),
+        "an icon must not be labelled as no icon"
+    );
 }

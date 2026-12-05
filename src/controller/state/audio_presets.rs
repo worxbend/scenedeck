@@ -7,7 +7,7 @@ use crate::domain::{
 use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::presentation::audio::preset_outcome_description;
+use crate::presentation::audio::preset_activity_line;
 
 impl AppState {
     pub(crate) fn start_preset(
@@ -121,12 +121,7 @@ impl AppState {
         } else {
             ActivityOrigin::Observed
         };
-        let description = format!(
-            "{} · {}: {}",
-            note.preset,
-            note.input,
-            preset_outcome_description(&note.outcome)
-        );
+        let description = preset_activity_line(&note.preset, &note.input, &note.outcome);
         self.workspace.log(origin, description, now.unix_ms);
     }
 }

@@ -4,6 +4,8 @@ use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
+use crate::domain::diagnostics::health::{AlertKind, AlertPhase};
+use crate::domain::reporting::session_report::HealthAlertKind;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for DiagnosticSeverity {
@@ -12,6 +14,46 @@ impl LocalizedLabel for DiagnosticSeverity {
             Self::Info => fl!(LANGUAGE_LOADER, "diag-label-info"),
             Self::Warning => fl!(LANGUAGE_LOADER, "diag-label-warning"),
             Self::Error => fl!(LANGUAGE_LOADER, "diag-label-error"),
+        }
+    }
+}
+
+impl LocalizedLabel for AlertPhase {
+    fn label(&self) -> String {
+        match self {
+            Self::Active => fl!(LANGUAGE_LOADER, "health-active"),
+            Self::Recovering => fl!(LANGUAGE_LOADER, "health-recovering"),
+            Self::Unobserved => fl!(LANGUAGE_LOADER, "health-unobserved"),
+        }
+    }
+}
+
+/// The banner title for a live alert. Audio titles name the input.
+pub(crate) fn alert_title(kind: &AlertKind) -> String {
+    let input = kind.input().map(|input| input.name.clone());
+    health_alert_title(HealthAlertKind::from(kind.clone()), input.as_deref())
+}
+
+/// The title shared by a live alert and the same alert in a session report.
+///
+/// A report stores the input beside the kind. `None` is the unavailable
+/// label, which is what a report shows when the recorded input is missing.
+pub(crate) fn health_alert_title(kind: HealthAlertKind, input: Option<&str>) -> String {
+    let missing = fl!(LANGUAGE_LOADER, "media-time-unavailable");
+    let input = input.unwrap_or(missing.as_str());
+    match kind {
+        HealthAlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),
+        HealthAlertKind::StreamStopped => fl!(LANGUAGE_LOADER, "health-stream-stopped"),
+        HealthAlertKind::RecordStopped => fl!(LANGUAGE_LOADER, "health-record-stopped"),
+        HealthAlertKind::NetworkDrops => fl!(LANGUAGE_LOADER, "health-network"),
+        HealthAlertKind::RenderOverload => fl!(LANGUAGE_LOADER, "health-render"),
+        HealthAlertKind::EncoderOverload => fl!(LANGUAGE_LOADER, "health-encoder"),
+        HealthAlertKind::LowDisk => fl!(LANGUAGE_LOADER, "health-disk"),
+        HealthAlertKind::AudioSilence => {
+            fl!(LANGUAGE_LOADER, "health-audio-silence", input = input)
+        }
+        HealthAlertKind::AudioClipping => {
+            fl!(LANGUAGE_LOADER, "health-audio-clipping", input = input)
         }
     }
 }

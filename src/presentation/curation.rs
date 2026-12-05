@@ -8,50 +8,59 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 
 impl LocalizedLabel for IconChoice {
     fn label(&self) -> String {
-        icon_label(self.key)
-    }
-}
-
-/// User-facing name for one catalogue key.
-fn icon_label(key: &str) -> String {
-    match key {
-        "camera" => fl!(LANGUAGE_LOADER, "icon-camera"),
-        "desktop" => fl!(LANGUAGE_LOADER, "icon-desktop"),
-        "game" => fl!(LANGUAGE_LOADER, "icon-game"),
-        "film" => fl!(LANGUAGE_LOADER, "icon-film"),
-        "images" => fl!(LANGUAGE_LOADER, "icon-images"),
-        "television" => fl!(LANGUAGE_LOADER, "icon-television"),
-        "browser" => fl!(LANGUAGE_LOADER, "icon-browser"),
-        "terminal" => fl!(LANGUAGE_LOADER, "icon-terminal"),
-        "code" => fl!(LANGUAGE_LOADER, "icon-code"),
-        "chat" => fl!(LANGUAGE_LOADER, "icon-chat"),
-        "guests" => fl!(LANGUAGE_LOADER, "icon-guests"),
-        "star" => fl!(LANGUAGE_LOADER, "icon-star"),
-        "alert" => fl!(LANGUAGE_LOADER, "icon-alert"),
-        "break" => fl!(LANGUAGE_LOADER, "icon-break"),
-        "countdown" => fl!(LANGUAGE_LOADER, "icon-countdown"),
-        "start" => fl!(LANGUAGE_LOADER, "icon-start"),
-        "pause" => fl!(LANGUAGE_LOADER, "icon-pause"),
-        "stop" => fl!(LANGUAGE_LOADER, "icon-stop"),
-        "settings" => fl!(LANGUAGE_LOADER, "icon-settings"),
-        "layers" => fl!(LANGUAGE_LOADER, "icon-layers"),
-        "microphone" => fl!(LANGUAGE_LOADER, "icon-microphone"),
-        "headset" => fl!(LANGUAGE_LOADER, "icon-headset"),
-        "headphones" => fl!(LANGUAGE_LOADER, "icon-headphones"),
-        "speaker" => fl!(LANGUAGE_LOADER, "icon-speaker"),
-        "volume" => fl!(LANGUAGE_LOADER, "icon-volume"),
-        "music" => fl!(LANGUAGE_LOADER, "icon-music"),
-        "instrument" => fl!(LANGUAGE_LOADER, "icon-instrument"),
-        "radio" => fl!(LANGUAGE_LOADER, "icon-radio"),
-        "call" => fl!(LANGUAGE_LOADER, "icon-call"),
-        "waveform" => fl!(LANGUAGE_LOADER, "icon-waveform"),
-        _ => fl!(LANGUAGE_LOADER, "icon-none"),
+        match self {
+            Self::Camera => fl!(LANGUAGE_LOADER, "icon-camera"),
+            Self::Desktop => fl!(LANGUAGE_LOADER, "icon-desktop"),
+            Self::Game => fl!(LANGUAGE_LOADER, "icon-game"),
+            Self::Film => fl!(LANGUAGE_LOADER, "icon-film"),
+            Self::Images => fl!(LANGUAGE_LOADER, "icon-images"),
+            Self::Television => fl!(LANGUAGE_LOADER, "icon-television"),
+            Self::Browser => fl!(LANGUAGE_LOADER, "icon-browser"),
+            Self::Terminal => fl!(LANGUAGE_LOADER, "icon-terminal"),
+            Self::Code => fl!(LANGUAGE_LOADER, "icon-code"),
+            Self::Chat => fl!(LANGUAGE_LOADER, "icon-chat"),
+            Self::Guests => fl!(LANGUAGE_LOADER, "icon-guests"),
+            Self::Star => fl!(LANGUAGE_LOADER, "icon-star"),
+            Self::Alert => fl!(LANGUAGE_LOADER, "icon-alert"),
+            Self::Break => fl!(LANGUAGE_LOADER, "icon-break"),
+            Self::Countdown => fl!(LANGUAGE_LOADER, "icon-countdown"),
+            Self::Start => fl!(LANGUAGE_LOADER, "icon-start"),
+            Self::Pause => fl!(LANGUAGE_LOADER, "icon-pause"),
+            Self::Stop => fl!(LANGUAGE_LOADER, "icon-stop"),
+            Self::Settings => fl!(LANGUAGE_LOADER, "icon-settings"),
+            Self::Layers => fl!(LANGUAGE_LOADER, "icon-layers"),
+            Self::Microphone => fl!(LANGUAGE_LOADER, "icon-microphone"),
+            Self::Headset => fl!(LANGUAGE_LOADER, "icon-headset"),
+            Self::Headphones => fl!(LANGUAGE_LOADER, "icon-headphones"),
+            Self::Speaker => fl!(LANGUAGE_LOADER, "icon-speaker"),
+            Self::Volume => fl!(LANGUAGE_LOADER, "icon-volume"),
+            Self::Music => fl!(LANGUAGE_LOADER, "icon-music"),
+            Self::Instrument => fl!(LANGUAGE_LOADER, "icon-instrument"),
+            Self::Radio => fl!(LANGUAGE_LOADER, "icon-radio"),
+            Self::Call => fl!(LANGUAGE_LOADER, "icon-call"),
+            Self::Waveform => fl!(LANGUAGE_LOADER, "icon-waveform"),
+        }
     }
 }
 
 /// Label for the picker entry that clears the icon.
 pub(crate) fn no_icon_label() -> String {
     fl!(LANGUAGE_LOADER, "icon-none")
+}
+
+/// Favorite mark and tag list for one inventory scene row.
+pub(crate) fn scene_curation_label(favorite: bool, tags: &[String]) -> String {
+    let tags = tags.join(", ");
+    match (favorite, tags.is_empty()) {
+        (false, _) => tags,
+        (true, true) => fl!(LANGUAGE_LOADER, "inventory-scene-favorite"),
+        (true, false) => fl!(
+            LANGUAGE_LOADER,
+            "inventory-curation-summary",
+            favorite = fl!(LANGUAGE_LOADER, "inventory-scene-favorite"),
+            tags = tags
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -72,6 +81,17 @@ mod tests {
         assert!(
             !labels.contains(&no_icon_label()),
             "an icon must not be labelled as no icon"
+        );
+    }
+
+    #[test]
+    fn scene_row_joins_a_favorite_with_its_tags() {
+        assert_eq!(scene_curation_label(false, &[]), "");
+        assert_eq!(scene_curation_label(true, &[]), "Favorite");
+        assert_eq!(scene_curation_label(false, &["News".into()]), "News");
+        assert_eq!(
+            scene_curation_label(true, &["News".into(), "Live".into()]),
+            "Favorite · News, Live"
         );
     }
 }

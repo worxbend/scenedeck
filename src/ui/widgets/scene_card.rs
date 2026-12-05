@@ -312,14 +312,17 @@ fn preview_card_height(width: i32, viewport_height: i32) -> i32 {
 }
 
 fn tally_description(program: bool, preview: bool) -> String {
-    let mut states = Vec::new();
-    if program {
-        states.push(fl!(LANGUAGE_LOADER, "scene-card-program-label"));
+    match (program, preview) {
+        (false, false) => String::new(),
+        (true, false) => fl!(LANGUAGE_LOADER, "scene-card-program-label"),
+        (false, true) => fl!(LANGUAGE_LOADER, "scene-card-preview-label"),
+        (true, true) => fl!(
+            LANGUAGE_LOADER,
+            "scene-card-tally",
+            program = fl!(LANGUAGE_LOADER, "scene-card-program-label"),
+            preview = fl!(LANGUAGE_LOADER, "scene-card-preview-label")
+        ),
     }
-    if preview {
-        states.push(fl!(LANGUAGE_LOADER, "scene-card-preview-label"));
-    }
-    states.join(" · ")
 }
 
 fn studio_card_state(

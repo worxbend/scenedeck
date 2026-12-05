@@ -137,13 +137,13 @@ impl StatsHistory {
             .collect()
     }
 
-    /// Number of samples currently retained.
+    /// Test-only count of retained samples.
     #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.samples.len()
     }
 
-    /// Whether no sample has been recorded yet.
+    /// Test-only. True when no sample has been recorded.
     #[cfg(test)]
     pub(crate) fn is_empty(&self) -> bool {
         self.samples.is_empty()

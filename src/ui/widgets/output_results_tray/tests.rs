@@ -62,9 +62,15 @@ fn outline_rows(widget: &gtk4::Widget, outline: &mut Vec<String>) {
 /// A title starts with the local wall-clock time, which depends on the time
 /// zone; keep the `HH:MM:SS` shape and drop the digits.
 fn without_clock(text: &str) -> String {
-    match text.split_once(" · ") {
-        Some((clock, rest)) if is_clock(clock) => format!("HH:MM:SS · {rest}"),
-        _ => text.to_owned(),
+    let Some((clock, rest)) = text.split_once('\u{00b7}') else {
+        return text.to_owned();
+    };
+    let clock = clock.trim_end();
+    let rest = rest.trim_start();
+    if is_clock(clock) {
+        format!("HH:MM:SS · {rest}")
+    } else {
+        text.to_owned()
     }
 }
 
