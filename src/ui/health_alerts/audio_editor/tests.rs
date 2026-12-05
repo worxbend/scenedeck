@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::kernel::identity::ObsUuid;
 use crate::storage::show_workspaces::RegistryTarget;
 use crate::ui::{
     preflight::tests::{connected, find, window},

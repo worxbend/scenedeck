@@ -318,7 +318,9 @@ Application data types that do not depend on GTK or OBS crate types.
   (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and
   `targets_distinct` checks that no two references in one configured set share
   a name or an identity. `ActionTarget` (what an operator action points at),
-  `SceneRef` and `InputRef` are all still `ObsRef<String>`.
+  `SceneRef` and `InputRef` are all still `ObsRef<String>`;
+  `from_observed` builds one from any `ObsIdentified` object OBS reports now,
+  such as a scene or an audio input.
   `SceneName` and `InputName` are the names OBS addresses a scene or an input
   by: distinct types that read, compare, hash and serialize as the plain
   string, so a map keyed by one is queried with a `&str`.

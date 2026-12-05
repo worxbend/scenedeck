@@ -3,6 +3,7 @@ use crate::controller::state::RegistryStatus;
 use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
+    kernel::identity::ObsUuid,
     program::{role::SceneRole, scene::Scene, studio::StudioState},
     workspace::source::{ControlSnapshot, SourceDetail, SourceFilter, SourceItem},
 };

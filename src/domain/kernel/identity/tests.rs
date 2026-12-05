@@ -49,6 +49,30 @@ fn a_reference_keeps_its_stored_shape_and_refuses_a_uuid_without_identity() {
     }
 }
 
+/// An observed object as a context reports it, with a name of its own type.
+struct Observed(SceneName, Option<ObsUuid>);
+
+impl ObsIdentified for Observed {
+    fn obs_name(&self) -> &str {
+        &self.0
+    }
+
+    fn obs_uuid(&self) -> Option<&ObsUuid> {
+        self.1.as_ref()
+    }
+}
+
+#[test]
+fn a_target_from_an_observed_object_keeps_its_current_name_and_identity() {
+    for uuid in [Some("scene-1"), None] {
+        let observed = Observed("Main".into(), uuid.and_then(ObsUuid::parse));
+        assert_eq!(
+            ActionTarget::from_observed(&observed),
+            reference("Main", uuid)
+        );
+    }
+}
+
 #[test]
 fn a_known_uuid_never_falls_back_to_a_name() {
     let cases = [

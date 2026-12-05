@@ -2,7 +2,7 @@ use super::*;
 use crate::infra::clock::Now;
 use crate::{
     domain::{
-        audio::gain::LinearGain, test_support::audio::observed_input,
+        audio::gain::LinearGain, kernel::identity::ObsUuid, test_support::audio::observed_input,
         workspace::operator_input::InputIdentity,
     },
     storage::show_workspaces::RegistryTarget,

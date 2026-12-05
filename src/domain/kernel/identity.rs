@@ -158,6 +158,17 @@ impl<N: AsRef<str>> ObsRef<N> {
     }
 }
 
+impl ObsRef<String> {
+    /// A reference to an object OBS reports now: its current name, and its
+    /// uuid when OBS reported one.
+    pub(crate) fn from_observed(object: &impl ObsIdentified) -> Self {
+        Self {
+            name: object.obs_name().to_owned(),
+            uuid: object.obs_uuid().cloned(),
+        }
+    }
+}
+
 /// What an operator action points at: a scene or an input, with a name
 /// fallback for older servers.
 pub(crate) type ActionTarget = ObsRef<String>;
@@ -173,7 +184,7 @@ pub(crate) type InputRef = ObsRef<String>;
 /// An observed OBS object that a reference can resolve to.
 pub(crate) trait ObsIdentified {
     fn obs_name(&self) -> &str;
-    fn obs_uuid(&self) -> Option<&str>;
+    fn obs_uuid(&self) -> Option<&ObsUuid>;
 }
 
 impl<N: AsRef<str>> ObsIdentified for ObsRef<N> {
@@ -181,8 +192,8 @@ impl<N: AsRef<str>> ObsIdentified for ObsRef<N> {
         self.name.as_ref()
     }
 
-    fn obs_uuid(&self) -> Option<&str> {
-        self.uuid.as_deref()
+    fn obs_uuid(&self) -> Option<&ObsUuid> {
+        self.uuid.as_ref()
     }
 }
 
@@ -214,7 +225,7 @@ where
 {
     let mut matches = items
         .iter()
-        .filter(|item| target.matches(item.obs_name(), item.obs_uuid()));
+        .filter(|item| target.matches(item.obs_name(), item.obs_uuid().map(|uuid| &**uuid)));
     let Some(found) = matches.next() else {
         return Resolution::Missing;
     };

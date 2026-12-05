@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use crate::controller::state::{AppState, Page};
 use crate::domain::control::resolution::{ResolutionContext, ResolvedAction};
-use crate::domain::kernel::identity::{ActionTarget, ObsUuid};
+use crate::domain::kernel::identity::ActionTarget;
 use crate::domain::workspace::operator_action::OperatorAction;
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -65,10 +65,7 @@ pub(super) fn entries(state: &AppState, now: Instant) -> Vec<Entry> {
         }
         add(
             OperatorAction::Scene {
-                target: ActionTarget {
-                    name: scene.id.to_string(),
-                    uuid: scene.uuid.clone().and_then(ObsUuid::parse),
-                },
+                target: ActionTarget::from_observed(scene),
             },
             (state.registry.scenes.get(scene.id.as_str()))
                 .map(|metadata| metadata.tags.join(" "))

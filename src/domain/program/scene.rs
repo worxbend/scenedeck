@@ -17,8 +17,8 @@ impl ObsIdentified for Scene {
         &self.id
     }
 
-    fn obs_uuid(&self) -> Option<&str> {
-        self.uuid.as_deref()
+    fn obs_uuid(&self) -> Option<&ObsUuid> {
+        self.uuid.as_ref()
     }
 }
 

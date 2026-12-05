@@ -98,7 +98,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/global_shortcuts.rs::controls", 87),
     ("ui/global_shortcuts.rs::start", 144),
     ("ui/health_alerts.rs::show", 129),
-    ("ui/health_alerts/audio_editor.rs::show", 178),
+    ("ui/health_alerts/audio_editor.rs::show", 175),
     ("ui/operator_picker.rs::ActionPicker::new", 105),
     (
         "ui/operator_picker.rs::ActionPicker::refresh_with_selection",
@@ -124,7 +124,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/pages/stats.rs::build_gauges", 98),
     ("ui/pages/stats.rs::open_popout", 85),
     ("ui/preflight.rs::show", 291),
-    ("ui/preflight/editor.rs::show", 344),
+    ("ui/preflight/editor.rs::show", 335),
     ("ui/presenters/diagnostics.rs::format_finding", 83),
     ("ui/previews.rs::tick", 87),
     ("ui/quick_actions.rs::build", 155),

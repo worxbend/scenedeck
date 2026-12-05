@@ -2,7 +2,7 @@
 use super::*;
 use crate::domain::{
     diagnostics::{observation::LOW_DISK_FLOOR_MIB, preflight::SavedPreflight},
-    kernel::identity::{ActionTarget, ObsUuid},
+    kernel::identity::ActionTarget,
 };
 use crate::ui::presenters::save_error::save_error_text;
 use std::cell::Cell;
@@ -66,10 +66,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
                 .workspace
                 .audio
                 .iter()
-                .map(|audio| ActionTarget {
-                    name: audio.id.to_string(),
-                    uuid: audio.uuid.clone().and_then(ObsUuid::parse),
-                })
+                .map(ActionTarget::from_observed)
                 .filter(|target| {
                     state
                         .workspace
@@ -150,13 +147,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
             let preserve = expected == original.expected_collection;
             let observed = expected == observed_collection;
             let mut targets: Vec<_> = if observed {
-                scenes
-                    .iter()
-                    .map(|scene| ActionTarget {
-                        name: scene.id.to_string(),
-                        uuid: scene.uuid.clone().and_then(ObsUuid::parse),
-                    })
-                    .collect()
+                scenes.iter().map(ActionTarget::from_observed).collect()
             } else {
                 Vec::new()
             };

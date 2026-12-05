@@ -1,7 +1,7 @@
 //! Input identities and targeted observations shared by operator controls.
 
 use crate::domain::{
-    kernel::identity::{resolve, ActionTarget, ObsIdentified},
+    kernel::identity::{resolve, ActionTarget, ObsIdentified, ObsUuid},
     workspace::operator_action::OperatorAction,
     workspace::source::{MediaStatus, SourceFilter},
 };
@@ -17,7 +17,7 @@ impl ObsIdentified for InputIdentity {
         self.target.obs_name()
     }
 
-    fn obs_uuid(&self) -> Option<&str> {
+    fn obs_uuid(&self) -> Option<&ObsUuid> {
         self.target.obs_uuid()
     }
 }

@@ -18,7 +18,7 @@ use crate::{
             PRESET_LIMIT,
         },
         connection::capabilities::ObsCapability,
-        kernel::identity::{ActionTarget, ObsUuid},
+        kernel::identity::ActionTarget,
         workspace::operator_input::resolve_input,
     },
     infra::i18n::LANGUAGE_LOADER,
@@ -53,10 +53,7 @@ fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
         .audio
         .iter()
         .map(|audio| {
-            let target = ActionTarget {
-                name: audio.id.to_string(),
-                uuid: audio.uuid.clone().and_then(ObsUuid::parse),
-            };
+            let target = ActionTarget::from_observed(audio);
             let target = resolve_input(catalog, &target)?.target.clone();
             Some(PresetInput {
                 target,
