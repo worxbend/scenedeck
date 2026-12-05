@@ -147,8 +147,8 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                 Some(crate::domain::workspace::request::WorkspaceRequest {
                     operator_reads: Vec::new(),
                     target_uuid: None,
-                    epoch: state.workspace.epoch.get(),
-                    sequence: state.workspace.sequence.get(),
+                    epoch: state.workspace.epoch,
+                    sequence: state.workspace.sequence,
                     scope: state.workflow_scope().clone(),
                     scene: state.workspace.selected_scene.clone(),
                     input: state.workspace.selected_input.clone(),

@@ -9,6 +9,7 @@ use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
     program::command::ProgramCommand,
+    revision::Revision,
     workspace::{command::SourceCommand, source::InventoryReadWarning},
 };
 use crate::fl;
@@ -396,7 +397,7 @@ async fn read_observation(
 ) -> Result<WorkspaceObservation, String> {
     perf::count(Counter::WorkspaceReadback);
     let observed_at = Instant::now();
-    let audio_revision = client.next_observation();
+    let audio_revision = Revision::new(client.next_observation());
     let mut snapshot = client
         .get_control_snapshot(request.scene.as_ref(), request.include_sources)
         .await
@@ -524,7 +525,7 @@ mod scene_activation_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::audio::command::AudioCommand;
+    use crate::domain::{audio::command::AudioCommand, test_support::revision::generation};
     use futures_util::{SinkExt, StreamExt};
     use serde_json::{json, Value};
     use std::sync::mpsc;
@@ -667,8 +668,8 @@ mod tests {
         let request = WorkspaceRequest {
             operator_reads: Vec::new(),
             target_uuid: None,
-            epoch: 1,
-            sequence: 1,
+            epoch: generation(1),
+            sequence: generation(1),
             scope: scope(&client),
             scene: Some("Previously inspected scene".into()),
             input: Some("Previously inspected input".into()),
@@ -720,8 +721,8 @@ mod tests {
                 operator_reads: Vec::new(),
                 target_uuid: None,
                 result_id: None,
-                epoch: 4,
-                sequence: 9,
+                epoch: generation(4),
+                sequence: generation(9),
                 scope: scope(&mock.client),
                 scene: None,
                 input: None,
@@ -749,7 +750,7 @@ mod tests {
                 action,
                 ..
             } => {
-                assert_eq!((epoch, sequence, action), (4, 9, true));
+                assert_eq!((epoch.get(), sequence.get(), action), (4, 9, true));
                 assert!(result.unwrap_err().contains("collection changed"));
             }
             event => panic!("unexpected workspace result: {event:?}"),
@@ -821,13 +822,13 @@ mod tests {
         );
     }
 
-    fn read_request(sequence: u64) -> WorkspaceRequest {
+    fn read_request(token: u64) -> WorkspaceRequest {
         WorkspaceRequest {
             operator_reads: Vec::new(),
             target_uuid: None,
             result_id: None,
-            epoch: 1,
-            sequence,
+            epoch: generation(1),
+            sequence: generation(token),
             scope: ProductionScope::default(),
             scene: None,
             input: None,
@@ -856,7 +857,7 @@ mod tests {
             else {
                 panic!("expected a workspace failure, got {event:?}");
             };
-            assert_eq!(sequence, expected);
+            assert_eq!(sequence.get(), expected);
             assert_eq!(result.unwrap_err(), "Not connected to OBS");
         }
     }

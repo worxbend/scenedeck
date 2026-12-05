@@ -100,12 +100,12 @@ fn workspace_generation_rejects_old_and_out_of_order_results() {
         screenshot: Some("old image".into()),
         ..Default::default()
     };
-    assert!(workspace.accepts(7, 12));
-    assert!(!workspace.accepts(7, 11));
-    assert!(!workspace.accepts(6, 12));
+    assert!(workspace.accepts(generation(7), generation(12)));
+    assert!(!workspace.accepts(generation(7), generation(11)));
+    assert!(!workspace.accepts(generation(6), generation(12)));
     workspace.invalidate(0);
-    assert!(!workspace.accepts(7, 12));
-    assert!(workspace.accepts(8, 13));
+    assert!(!workspace.accepts(generation(7), generation(12)));
+    assert!(workspace.accepts(generation(8), generation(13)));
     assert!(!workspace.loading);
     assert!(!workspace.pending);
     assert!(workspace.snapshot.is_none());

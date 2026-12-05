@@ -3,6 +3,7 @@
 use crate::controller::state::update_active_since;
 use crate::controller::state::AppState;
 use crate::domain::kernel::identity::InputName;
+use crate::domain::revision::Generation;
 use crate::domain::workspace::request::WorkspaceObservation;
 use crate::domain::workspace::source::SourceDetail;
 use crate::fl;
@@ -10,8 +11,8 @@ use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 pub(super) struct WorkspaceCompletion {
-    pub epoch: u64,
-    pub sequence: u64,
+    pub epoch: Generation,
+    pub sequence: Generation,
     pub result_id: Option<u64>,
     pub acknowledged: bool,
     pub uncertain: bool,
@@ -21,8 +22,8 @@ pub(super) struct WorkspaceCompletion {
 
 pub(super) fn acknowledge(
     state: &mut AppState,
-    epoch: u64,
-    sequence: u64,
+    epoch: Generation,
+    sequence: Generation,
     result_id: Option<u64>,
     now: Now,
 ) {
@@ -40,8 +41,8 @@ pub(super) fn acknowledge(
 
 pub(super) fn media_loaded(
     state: &mut AppState,
-    epoch: u64,
-    sequence: u64,
+    epoch: Generation,
+    sequence: Generation,
     input: InputName,
     result: Result<SourceDetail, String>,
 ) {
@@ -235,7 +236,7 @@ mod tests {
 
     fn observation() -> Box<crate::domain::workspace::request::WorkspaceObservation> {
         Box::new(crate::domain::workspace::request::WorkspaceObservation {
-            audio_revision: 0,
+            audio_revision: crate::domain::revision::Revision::new(0),
             input_catalog: Ok(Vec::new()),
             operator_inputs: Vec::new(),
             snapshot: Default::default(),
@@ -262,8 +263,8 @@ mod tests {
 
     fn completion(state: &AppState) -> WorkspaceCompletion {
         WorkspaceCompletion {
-            epoch: state.workspace.epoch.get(),
-            sequence: state.workspace.sequence.get(),
+            epoch: state.workspace.epoch,
+            sequence: state.workspace.sequence,
             result_id: None,
             acknowledged: false,
             uncertain: false,
@@ -373,7 +374,7 @@ mod tests {
         state.workspace.loading = true;
         state.workspace.pending = true;
         let mut event = completion(&state);
-        event.sequence = event.sequence.wrapping_add(1);
+        event.sequence.advance();
         assert!(!complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.workspace.loading && state.workspace.pending);
         assert!(state.workspace.snapshot.is_none());
@@ -436,15 +437,11 @@ mod tests {
             state.workflow_scope().clone(),
             Now::fixture(1),
         );
-        let epoch = state.workspace.epoch.get();
-        let sequence = state.workspace.sequence.get();
-        acknowledge(
-            &mut state,
-            epoch.wrapping_add(1),
-            sequence,
-            Some(id),
-            Now::fixture(0),
-        );
+        let epoch = state.workspace.epoch;
+        let sequence = state.workspace.sequence;
+        let mut newer_epoch = epoch;
+        newer_epoch.advance();
+        acknowledge(&mut state, newer_epoch, sequence, Some(id), Now::fixture(0));
         assert!(state.workspace.pending);
         assert_eq!(state.workspace.revision(), 0);
         acknowledge(&mut state, epoch, sequence, Some(id), Now::fixture(0));
@@ -495,8 +492,8 @@ mod tests {
             state.workspace.selected_input = Some("Mic".into());
             state.workspace.pending = pending;
             state.workspace.dirty = dirty;
-            let epoch = state.workspace.epoch.get();
-            let sequence = state.workspace.sequence.get();
+            let epoch = state.workspace.epoch;
+            let sequence = state.workspace.sequence;
             media_loaded(
                 &mut state,
                 epoch,
@@ -534,7 +531,7 @@ mod tests {
             filters: Some(Ok(Vec::new())),
         }];
         let mut stale = completion(&state);
-        stale.epoch += 1;
+        stale.epoch.advance();
         assert!(!complete_workspace(&mut state, stale, Now::fixture(0)));
         assert!(state.workspace.input_catalog.is_none());
         assert!(complete_workspace(&mut state, event, Now::fixture(0)));
@@ -587,7 +584,7 @@ mod tests {
         for (revision, expected_muted, expected_db) in [(2, true, -6.0), (5, false, 0.0)] {
             let mut event = completion(&state);
             let observed = event.result.as_mut().unwrap();
-            observed.audio_revision = revision;
+            observed.audio_revision = crate::domain::revision::Revision::new(revision);
             observed.audio = vec![observed_input("Mic", false, 1.0, 0.0)];
             observed.detail = Some(SourceDetail {
                 input: "Mic".into(),
@@ -627,7 +624,7 @@ mod tests {
         }
         let mut event = completion(&state);
         let observed = event.result.as_mut().unwrap();
-        observed.audio_revision = 1;
+        observed.audio_revision = crate::domain::revision::Revision::new(1);
         observed.audio = vec![observed_input("Mic0", false, 1.0, 0.0)];
         observed.detail = Some(SourceDetail {
             input: "Mic0".into(),

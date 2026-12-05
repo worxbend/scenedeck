@@ -174,7 +174,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
         );
         nav.state.borrow_mut().workspace.observe_scene_controls();
         nav.dispatch(AppCommand::SwitchPrimaryScene("Main".into()));
-        let first_sequence = nav.state.borrow().workspace.sequence.get();
+        let first_sequence = nav.state.borrow().workspace.sequence;
         assert_eq!(
             nav.state.borrow().workspace.pending_scene.as_deref(),
             Some("Main")
@@ -185,12 +185,12 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             "scene activation must not disable the scene wall"
         );
         nav.dispatch(AppCommand::SwitchPrimaryScene("Main".into()));
-        let next_sequence = nav.state.borrow().workspace.sequence.get();
+        let next_sequence = nav.state.borrow().workspace.sequence;
         assert!(
-            next_sequence > first_sequence,
+            next_sequence.get() > first_sequence.get(),
             "rapid clicks must reach the latest-wins queue"
         );
-        let epoch = nav.state.borrow().workspace.epoch.get();
+        let epoch = nav.state.borrow().workspace.epoch;
         apply_event(
             &nav,
             AppEvent::WorkspaceAcknowledged {
@@ -205,7 +205,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             nav.state.borrow().workspace.pending,
             "old acknowledgement cleared the newer action"
         );
-        let epoch = nav.state.borrow().workspace.epoch.get();
+        let epoch = nav.state.borrow().workspace.epoch;
         apply_event(
             &nav,
             AppEvent::WorkspaceAcknowledged {
@@ -235,7 +235,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             .workspace
             .scene_control_observation
             .is_none());
-        let sequence = nav.state.borrow().workspace.sequence.get();
+        let sequence = nav.state.borrow().workspace.sequence;
         apply_event(
             &nav,
             AppEvent::WorkspaceAcknowledged {

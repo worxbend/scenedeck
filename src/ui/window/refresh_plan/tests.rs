@@ -15,6 +15,7 @@ use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::diagnostics::observation::ObsStats;
 use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
+use crate::domain::test_support::revision::generation;
 use crate::domain::workspace::request::ThumbnailRequest;
 use crate::infra::error::AppError;
 
@@ -192,8 +193,8 @@ fn workspace_rows() -> Vec<Row> {
         row(AppEvent::WorkspaceScopeChanging, SESSION_PAGES),
         row(
             AppEvent::WorkspaceLoaded {
-                epoch: 1,
-                sequence: 1,
+                epoch: generation(1),
+                sequence: generation(1),
                 result_id: None,
                 acknowledged: false,
                 uncertain: false,
@@ -204,8 +205,8 @@ fn workspace_rows() -> Vec<Row> {
         ),
         row(
             AppEvent::WorkspaceAcknowledged {
-                epoch: 1,
-                sequence: 1,
+                epoch: generation(1),
+                sequence: generation(1),
                 result_id: None,
             },
             NONE,
@@ -213,8 +214,8 @@ fn workspace_rows() -> Vec<Row> {
         row(
             AppEvent::ThumbnailLoaded {
                 request: ThumbnailRequest {
-                    epoch: 1,
-                    generation: 1,
+                    epoch: generation(1),
+                    generation: generation(1),
                     scope: ProductionScope {
                         endpoint: "fixture:4455".into(),
                         collection: "Fixture".into(),
@@ -227,8 +228,8 @@ fn workspace_rows() -> Vec<Row> {
         ),
         row(
             AppEvent::WorkspaceMediaLoaded {
-                epoch: 1,
-                sequence: 1,
+                epoch: generation(1),
+                sequence: generation(1),
                 input: "Clip".into(),
                 result: Err("unavailable".into()),
             },

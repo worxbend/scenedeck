@@ -9,6 +9,7 @@ use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::program::scene::SceneInventory;
+use crate::domain::revision::Generation;
 use crate::infra::error::AppError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,8 +85,8 @@ pub enum AppEvent {
     },
     /// The mutation was accepted; subsequent readback is independent evidence.
     WorkspaceAcknowledged {
-        epoch: u64,
-        sequence: u64,
+        epoch: Generation,
+        sequence: Generation,
         result_id: Option<u64>,
     },
     /// A rejected command or failed readback does not imply a lost connection.
@@ -104,14 +105,14 @@ pub enum AppEvent {
         result: Result<String, String>,
     },
     WorkspaceMediaLoaded {
-        epoch: u64,
-        sequence: u64,
+        epoch: Generation,
+        sequence: Generation,
         input: InputName,
         result: Result<crate::domain::workspace::source::SourceDetail, String>,
     },
     WorkspaceLoaded {
-        epoch: u64,
-        sequence: u64,
+        epoch: Generation,
+        sequence: Generation,
         result_id: Option<u64>,
         acknowledged: bool,
         uncertain: bool,

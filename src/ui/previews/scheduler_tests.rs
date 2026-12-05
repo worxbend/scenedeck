@@ -9,6 +9,7 @@ use crate::{
             scene::{Scene, SceneInventory},
             studio::{StudioMode, StudioState},
         },
+        test_support::revision::generation,
         workspace::source::ControlSnapshot,
     },
     storage::{config::AppConfig, registry::SceneRegistry},
@@ -187,11 +188,11 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         obs_version: "synthetic fixture".into(),
     };
     let scope = state.borrow().workflow_scope().clone();
-    let epoch = state.borrow().workspace.epoch.get();
+    let epoch = state.borrow().workspace.epoch;
     for scene in &inventory.scenes {
         let request = ThumbnailRequest {
             epoch,
-            generation: 99,
+            generation: generation(99),
             scope: scope.clone(),
             scene: scene.id.clone(),
         };

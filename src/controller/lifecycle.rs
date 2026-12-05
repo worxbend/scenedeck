@@ -32,6 +32,7 @@ use tokio::sync::Notify;
 use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::controller::runtime::budgets::{JOURNAL_CAPACITY, TASK_CAPACITY, TERMINAL_HISTORY};
+use crate::domain::revision::Generation;
 use crate::infra::sync::lock_or_recover;
 use crate::obs::client::ObsClient;
 
@@ -57,8 +58,8 @@ pub(crate) enum OperationKind {
     Stream,
     Record,
     Workspace {
-        epoch: u64,
-        sequence: u64,
+        epoch: Generation,
+        sequence: Generation,
         result_id: Option<u64>,
     },
     Audio,

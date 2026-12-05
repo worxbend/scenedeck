@@ -5,6 +5,7 @@ use crate::{
         connection::capabilities::ObsCapability,
         connection::status::ObsStatus,
         kernel::{identity::SceneName, scope::ProductionScope},
+        revision::Generation,
         workspace::request::ThumbnailRequest,
     },
     ui::{navigation::NavigationContext, pages::live::LivePageHandle},
@@ -21,8 +22,8 @@ const INTERVAL: Duration = Duration::from_millis(500);
 const REFRESH: Duration = Duration::from_secs(3);
 #[derive(Default)]
 pub(crate) struct PreviewState {
-    scope: Option<(u64, ProductionScope)>,
-    generation: u64,
+    scope: Option<(Generation, ProductionScope)>,
+    generation: Generation,
     pending: Option<(ThumbnailRequest, Instant)>,
     last_request: Option<Instant>,
     images: HashMap<SceneName, (gdk::Texture, Instant)>,
@@ -52,7 +53,7 @@ pub(crate) fn install(handle: Rc<LivePageHandle>, nav: NavigationContext) {
 pub(crate) fn clear(handle: &LivePageHandle, nav: &NavigationContext) {
     let mut cache = handle.previews.borrow_mut();
     if cache.scope.is_some() || cache.pending.is_some() || !cache.images.is_empty() {
-        cache.generation = cache.generation.wrapping_add(1);
+        cache.generation.advance();
         cache.scope = None;
         cache.pending = None;
         cache.images.clear();
@@ -84,7 +85,7 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
                 && handle.root.visible_child_name().as_deref() == Some("live")
                 && matches!(state.obs_status, ObsStatus::Connected { .. }),
             state.workflow_scope().clone(),
-            state.workspace.epoch.get(),
+            state.workspace.epoch,
             state
                 .capabilities
                 .contains(ObsCapability::GetSourceScreenshot),
@@ -196,7 +197,7 @@ pub(crate) fn apply(
     if !state.config.live.scene_previews
         || !visible_window(&handle.root)
         || !matches!(state.obs_status, ObsStatus::Connected { .. })
-        || request.epoch != state.workspace.epoch.get()
+        || request.epoch != state.workspace.epoch
         || !request.scope.matches(state.workflow_scope())
         || cache.pending.as_ref().map(|(pending, _)| pending) != Some(&request)
     {
@@ -257,7 +258,7 @@ pub(crate) fn restore(handle: &LivePageHandle, nav: &NavigationContext) {
     let cache = handle.previews.borrow();
     if !state.config.live.scene_previews
         || !cache.scope.as_ref().is_some_and(|(epoch, scope)| {
-            *epoch == state.workspace.epoch.get() && scope == state.workflow_scope()
+            *epoch == state.workspace.epoch && scope == state.workflow_scope()
         })
     {
         return;

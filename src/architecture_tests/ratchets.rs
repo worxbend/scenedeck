@@ -231,7 +231,7 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("domain/program/hotkey/resolver.rs", 261),
     ("storage/show_workspaces.rs", 326),
     ("ui/bookmarks.rs", 277),
-    ("ui/event_reconciliation.rs", 426),
+    ("ui/event_reconciliation.rs", 422),
     ("ui/pages/settings/connections.rs", 416),
     ("ui/presenters/diagnostics.rs", 377),
     ("ui/quick_actions.rs", 327),

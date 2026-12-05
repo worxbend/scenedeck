@@ -364,8 +364,10 @@ Application data types that do not depend on GTK or OBS crate types.
 - `revision.rs`: the two fence counters.
   [ADR 0002](adr/0002-observation-fences-and-counters.md) gives the policy.
   `Generation` is the equality fence behind AppState's workspace epoch and
-  sequence, request tokens and render keys. It wraps at `u64::MAX`, and
-  `get()` issues the token a request carries back. `Revision` is the
+  sequence, request tokens and render keys. It wraps at `u64::MAX`.
+  Requests and events carry the `Generation` itself; `get()` issues a plain
+  token for a UI binding or a report, and `is_current()` checks that token
+  later. `Revision` is the
   ordering fence behind the topology, active-audio and `Observations`
   revisions. It saturates at `u64::MAX`, so it never moves backwards, and
   `new()` admits the revision a controller event carries.

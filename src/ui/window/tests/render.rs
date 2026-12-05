@@ -168,15 +168,15 @@ fn native_global_toggles_only_show_their_own_pending_state() {
         let complete = |snapshot: ControlSnapshot| {
             let state = nav.state.borrow();
             let event = AppEvent::WorkspaceLoaded {
-                epoch: state.workspace.epoch.get(),
-                sequence: state.workspace.sequence.get(),
+                epoch: state.workspace.epoch,
+                sequence: state.workspace.sequence,
                 result_id: None,
                 acknowledged: true,
                 uncertain: false,
                 action: true,
                 result: Ok(Box::new(
                     crate::domain::workspace::request::WorkspaceObservation {
-                        audio_revision: 0,
+                        audio_revision: crate::domain::revision::Revision::new(0),
                         input_catalog: Ok(Vec::new()),
                         operator_inputs: Vec::new(),
                         snapshot,

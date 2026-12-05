@@ -5,6 +5,7 @@ use crate::domain::audio::input::AudioInput;
 use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output::OutputStatus;
+use crate::domain::revision::{Generation, Revision};
 use crate::domain::workspace::operator_input::{InputIdentity, InputObservation, InputRead};
 use crate::domain::workspace::source::{
     ControlSnapshot, InventoryReadWarning, SourceDetail, SourceItem,
@@ -16,8 +17,8 @@ pub(crate) struct WorkspaceRequest {
     pub(crate) operator_reads: Vec<InputRead>,
     /// Stable target for explicit actions; never fall back to its cached name.
     pub(crate) target_uuid: Option<ObsUuid>,
-    pub(crate) epoch: u64,
-    pub(crate) sequence: u64,
+    pub(crate) epoch: Generation,
+    pub(crate) sequence: Generation,
     pub(crate) scope: ProductionScope,
     pub(crate) scene: Option<SceneName>,
     pub(crate) input: Option<InputName>,
@@ -29,7 +30,7 @@ pub(crate) struct WorkspaceRequest {
 #[derive(Debug, Clone)]
 pub(crate) struct WorkspaceObservation {
     /// Transport observation clock issued before this read starts.
-    pub(crate) audio_revision: u64,
+    pub(crate) audio_revision: Revision,
     pub(crate) input_catalog: Result<Vec<InputIdentity>, String>,
     pub(crate) operator_inputs: Vec<InputObservation>,
     pub(crate) snapshot: ControlSnapshot,
@@ -47,8 +48,8 @@ pub(crate) struct WorkspaceObservation {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ThumbnailRequest {
-    pub(crate) epoch: u64,
-    pub(crate) generation: u64,
+    pub(crate) epoch: Generation,
+    pub(crate) generation: Generation,
     pub(crate) scope: ProductionScope,
     pub(crate) scene: SceneName,
 }

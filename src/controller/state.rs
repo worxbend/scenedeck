@@ -304,8 +304,8 @@ impl WorkspaceState {
         }
         self.mark_dirty();
     }
-    pub fn accepts(&self, epoch: u64, sequence: u64) -> bool {
-        self.epoch.get() == epoch && self.sequence.get() == sequence
+    pub fn accepts(&self, epoch: Generation, sequence: Generation) -> bool {
+        self.epoch == epoch && self.sequence == sequence
     }
 }
 

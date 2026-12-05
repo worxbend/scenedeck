@@ -72,9 +72,16 @@ Ordering fences: the topology and active-audio revisions on `AppState`, and
 every revision held by `Observations` (stream and record status, Program echo,
 input echoes, and the discarded-echo watermark).
 
-Wire values cross into and out of a fence as plain `u64`. `Generation::get`
-issues a token, and `Revision::new` admits a wire revision. Requests and events
-still carry `u64`. They get the types when their envelopes are reworked.
+Requests and events carry the fence types themselves. The operating read
+(`WorkspaceRequest`, its `WorkspaceObservation` audio revision and the
+workspace events) and the thumbnail request carry `Generation` and `Revision`,
+so an epoch cannot be compared with a sequence or a revision without a type
+error. A fence becomes a plain `u64` only where a number has to leave the
+type: `Revision::new` admits the wire revision from
+`ObsClient::next_observation`, `Generation::get` issues a token that a UI
+binding or a report keeps, and `Generation::is_current` checks that token
+later. The mixer and preset request envelopes still carry `u64` until they
+are reworked.
 
 ## Consequences
 

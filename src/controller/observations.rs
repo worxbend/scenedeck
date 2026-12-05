@@ -32,7 +32,7 @@ impl Observations {
         &self,
         observed: &mut crate::domain::workspace::request::WorkspaceObservation,
     ) {
-        let revision = Revision::new(observed.audio_revision);
+        let revision = observed.audio_revision;
         if revision < self.discarded_before {
             observed.audio.clear();
             if let Some(detail) = &mut observed.detail {

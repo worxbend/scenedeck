@@ -175,6 +175,7 @@ mod tests {
         use crate::controller::event::OutputCommandFailureRecovery;
         use crate::domain::connection::server_info::ConnectionInfo;
         use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+        use crate::domain::test_support::revision::generation;
         use crate::infra::error::AppError;
 
         let failure = || {
@@ -233,8 +234,8 @@ mod tests {
             ),
             (
                 AppEvent::WorkspaceAcknowledged {
-                    epoch: 1,
-                    sequence: 1,
+                    epoch: generation(1),
+                    sequence: generation(1),
                     result_id: None,
                 },
                 true,

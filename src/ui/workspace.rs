@@ -178,8 +178,8 @@ fn request(
     Some(WorkspaceRequest {
         operator_reads: operator_reads(&state),
         target_uuid: None,
-        epoch: workspace.epoch.get(),
-        sequence: workspace.sequence.get(),
+        epoch: workspace.epoch,
+        sequence: workspace.sequence,
         scope,
         scene: workspace.selected_scene.clone(),
         input: workspace.selected_input.clone(),

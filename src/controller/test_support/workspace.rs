@@ -1,6 +1,7 @@
 //! Workspace requests bound to a loopback client.
 
 use crate::domain::kernel::scope::ProductionScope;
+use crate::domain::test_support::revision::generation;
 use crate::domain::workspace::request::WorkspaceRequest;
 use crate::obs::client::ObsClient;
 
@@ -18,8 +19,8 @@ pub(crate) fn request(client: &ObsClient) -> WorkspaceRequest {
     WorkspaceRequest {
         operator_reads: Vec::new(),
         target_uuid: None,
-        epoch: 1,
-        sequence: 1,
+        epoch: generation(1),
+        sequence: generation(1),
         scope: binding(client),
         scene: None,
         input: Some("Text".into()),

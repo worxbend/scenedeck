@@ -1,6 +1,8 @@
 //! Loopback protocol fixtures for workspace lifecycle invariants.
 
 use super::*;
+use crate::domain::revision::Generation;
+use crate::domain::test_support::revision::generation;
 use crate::domain::test_support::workspace::scene_item_id;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -87,11 +89,11 @@ async fn mock_connection(held_request: &'static str) -> MockConnection {
     }
 }
 
-fn request(client: &ObsClient, sequence: u64) -> WorkspaceRequest {
+fn request(client: &ObsClient, sequence: Generation) -> WorkspaceRequest {
     WorkspaceRequest {
         operator_reads: Vec::new(),
         target_uuid: None,
-        epoch: 5,
+        epoch: generation(5),
         sequence,
         scope: ProductionScope {
             endpoint: client.endpoint().into(),
@@ -202,15 +204,15 @@ async fn replacing_many_reads_drains_one_transaction_then_runs_only_the_latest_r
         tx,
         Arc::new(Mutex::new(Some(mock.client.clone()))),
     );
-    workspace.request(request(&mock.client, 1), None, None);
+    workspace.request(request(&mock.client, generation(1)), None, None);
     if tokio::time::timeout(Duration::from_secs(1), mock.entered.notified())
         .await
         .is_err()
     {
         panic!("request did not reach gated read: {:?}", rx.try_recv());
     }
-    for sequence in 2..=129 {
-        workspace.request(request(&mock.client, sequence), None, None);
+    for token in 2..=129 {
+        workspace.request(request(&mock.client, generation(token)), None, None);
     }
     mock.release.notify_one();
     tokio::time::timeout(Duration::from_secs(2), workspace.task.take().unwrap())
@@ -220,10 +222,10 @@ async fn replacing_many_reads_drains_one_transaction_then_runs_only_the_latest_r
     assert!(matches!(
         rx.try_recv(),
         Ok(AppEvent::WorkspaceLoaded {
-            sequence: 129,
+            sequence,
             result: Ok(_),
             ..
-        })
+        }) if sequence == generation(129)
     ));
     assert!(
         rx.try_recv().is_err(),
@@ -261,7 +263,7 @@ async fn acknowledged_write_is_published_before_gated_readback_and_deadline_neve
         Arc::new(Mutex::new(Some(mock.client.clone()))),
     );
     workspace.request(
-        request(&mock.client, 1),
+        request(&mock.client, generation(1)),
         Some(ControlAction::Source(SourceCommand::SetItemEnabled {
             owner: "Program".into(),
             item_id: scene_item_id(1),
@@ -278,10 +280,10 @@ async fn acknowledged_write_is_published_before_gated_readback_and_deadline_neve
     assert!(matches!(
         rx.try_recv(),
         Ok(AppEvent::WorkspaceAcknowledged {
-            sequence: 1,
+            sequence,
             result_id: Some(11),
             ..
-        })
+        }) if sequence == generation(1)
     ));
     assert!(
         rx.try_recv().is_err(),

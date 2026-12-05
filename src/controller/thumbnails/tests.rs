@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::test_support::revision::generation;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use std::sync::mpsc;
@@ -105,8 +106,8 @@ fn controller(client: &ObsClient) -> (ThumbnailController, mpsc::Receiver<AppEve
 
 fn request(client: &ObsClient) -> ThumbnailRequest {
     ThumbnailRequest {
-        epoch: 7,
-        generation: 3,
+        epoch: generation(7),
+        generation: generation(3),
         scope: ProductionScope {
             endpoint: client.endpoint().into(),
             collection: "Expected".into(),
@@ -264,7 +265,10 @@ async fn late_image_is_discarded_when_collection_changes_during_capture() {
         .unwrap()
         .unwrap();
     let (request, image) = result(&events);
-    assert_eq!((request.epoch, request.generation), (7, 3));
+    assert_eq!(
+        (request.epoch, request.generation),
+        (generation(7), generation(3))
+    );
     assert!(image.unwrap_err().contains("collection changed"));
     mock.finish.send(()).unwrap();
     assert_eq!(mock.server.await.unwrap().len(), 5);
@@ -320,10 +324,10 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
     );
     assert!(!controller.task.as_ref().unwrap().is_finished());
     // Repeated timeouts/page hides cannot enqueue new protocol transactions.
-    for generation in 4..68 {
+    for token in 4..68 {
         controller.cancel();
         let mut retry = request(&mock.client);
-        retry.generation = generation;
+        retry.generation = generation(token);
         controller.request(retry);
         assert!(result(&events)
             .1
