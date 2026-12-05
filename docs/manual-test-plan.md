@@ -188,12 +188,12 @@ keeps the built-in theme fallback, and recovers when the path is reset.
 
 ### Stream Start and Stop Confirmations
 
-1. In Settings, enable Confirm Start Stream and Confirm Stop Stream.
-2. On Live, click Start Stream and cancel the confirmation.
-3. Click Start Stream again and confirm.
-4. Click Stop Stream and cancel the confirmation.
-5. Click Stop Stream again and confirm.
-6. Disable Confirm Start Stream and Confirm Stop Stream, then repeat start and
+1. In Settings, enable Confirm stream start and Confirm stream stop.
+2. On Live, click Start stream and cancel the confirmation.
+3. Click Start stream again and confirm.
+4. Click Stop stream and cancel the confirmation.
+5. Click Stop stream again and confirm.
+6. Disable Confirm stream start and Confirm stream stop, then repeat start and
    stop.
 
 Expected result: canceled confirmations do not send OBS output commands,
@@ -202,13 +202,13 @@ disabled during transitions, and disabled confirmations run immediately.
 
 ### Recording Start and Stop Confirmations
 
-1. In Settings, enable Confirm Start Recording and Confirm Stop Recording.
-2. On Live, click Start Record and cancel the confirmation.
-3. Click Start Record again and confirm.
-4. Click Stop Record and cancel the confirmation.
-5. Click Stop Record again and confirm.
-6. Disable Confirm Start Recording and Confirm Stop Recording, then repeat start
-   and stop.
+1. In Settings, enable Confirm recording start and Confirm recording stop.
+2. On Live, click Start recording and cancel the confirmation.
+3. Click Start recording again and confirm.
+4. Click Stop recording and cancel the confirmation.
+5. Click Stop recording again and confirm.
+6. Disable Confirm recording start and Confirm recording stop, then repeat
+   start and stop.
 
 Expected result: canceled confirmations do not send OBS output commands,
 confirmed actions update button labels and recording state, pending controls are
@@ -244,7 +244,7 @@ switch happens from a page other than Live.
 
 ### Scene Hotkeys: Bare Digits and Leader Key
 
-1. Open Settings → Scene Hotkeys and select the digit-only combination.
+1. Open Settings → Scene hotkeys and select the digit-only combination.
 2. Return to Live and press `1`, then `2`.
 3. Go back to Settings, select the leader style with Space as the leader, and
    set the leader timeout to its minimum.
@@ -253,7 +253,7 @@ switch happens from a page other than Live.
 6. Press Space, wait past the timeout, then press `1`.
 7. Press Space, then Escape.
 8. Press Space alone with the Settings page open and a text field focused.
-9. Turn Scene Hotkeys off and press the previously working keys.
+9. Turn Scene hotkeys off and press the previously working keys.
 
 Expected result: bare digits switch scenes; Space arms the leader and the next
 digit switches; an expired or Escape-cancelled leader switches nothing and

@@ -342,6 +342,29 @@ Add a built-in theme:
 4. Update `docs/custom-themes.md` and `docs/theme-css-reference.md` if new
    stable classes or semantics are introduced.
 
+## Writing UI Text
+
+Every string a user reads, in every catalog, follows these rules:
+
+1. Sentence case. Titles, headings, button labels, menu items, tooltips and
+   messages capitalize only the first word and names: page names (Live,
+   Inventory, Mixer), acronyms and brands (OBS, CSS, SceneDeck). Write
+   "Scene hotkeys", not "Scene Hotkeys". `src/infra/i18n/sentence_case_tests.rs`
+   fails on an English message whose id ends in `-title`, `-heading`, `-label`
+   or `-button` and breaks the rule. Other catalogs follow their own grammar,
+   so German still capitalizes every noun.
+2. Plain words. Use the names users see, never internal ones such as
+   registry, admission, mutation or budget. The saved curation of one scene
+   collection is the "show workspace", the live source controls are "sources",
+   and the YAML export is the "scene setup file". See
+   [ubiquitous-language.md](ubiquitous-language.md).
+3. An error says what happened and what to do next: "Too many source changes
+   are waiting for OBS. Wait a moment, then try again." Detail text from OBS
+   or the OS goes last, after a colon or "Details:", so it cannot break the
+   sentence around it.
+4. Help text that names a button or setting quotes its label exactly, so a
+   label change updates the help topics and the user docs in the same commit.
+
 ## Manual OBS Test Checklist
 
 Use an isolated OBS instance with disposable configuration and local output

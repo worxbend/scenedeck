@@ -40,7 +40,7 @@ Open Settings and configure:
 - Port: OBS WebSocket port, usually `4455`.
 - Password: optional OBS WebSocket password. It is stored in the system keyring,
   not in the JSON config file.
-- Color Scheme: System, Light, or Dark.
+- Color scheme: System, Light, or Dark.
 
 Use the Connect control at the bottom of the sidebar. The Live page shows a
 disconnected view until OBS is connected.
@@ -218,7 +218,7 @@ A shortcut can still activate a scene hidden by the current filter. Reordering
 scenes in the unfiltered Inventory changes slot assignments; scenes after the
 tenth slot have no digit shortcut. Text-entry focus suppresses scene shortcuts.
 
-Settings → Scene Hotkeys chooses how the digit is pressed:
+Settings → Scene hotkeys chooses how the digit is pressed:
 
 - A modifier plus the digit: `Ctrl`, `Alt`, `Shift`, `Super`, `Ctrl+Alt`, or
   `Ctrl+Shift`. `Ctrl` is the default because it cannot fire by accident while
@@ -354,8 +354,8 @@ output-result details. OBS may reject a supported request when its output or
 recording format is incompatible. The status bar reports stream/record state
 and elapsed wall-clock time on every page.
 
-Output Safety preferences control start/stop confirmations. Stop Stream and
-Stop Recording are confirmed by default; starting either runs immediately.
+Output safety preferences control start/stop confirmations. Stop stream and
+Stop recording are confirmed by default; starting either runs immediately.
 Output evidence distinguishes a request or acknowledgement from a separate
 observed file event. Reported paths belong to the OBS host; Copy copies text.
 
@@ -490,14 +490,14 @@ thumbnail work without restarting; it currently defaults to off.
 There are 12 built-in theme families, each with light and dark variants. Motion
 preferences honor the desktop animation setting as well as the app preference.
 
-Color Scheme can follow the system preference or force light/dark mode. Themes
+Color scheme can follow the system preference or force light/dark mode. Themes
 are light/dark-aware families, so the selected theme applies its light or dark
 variant based on the effective color scheme. The `OBS` family mirrors OBS
 Studio's own default look, for a control surface that matches the app it drives.
 
 Custom CSS supports separate light and dark file paths, which must be
 absolute. In System mode, SceneDeck loads the custom file matching the current
-libadwaita/system side. Use Reload Custom CSS after editing a file. See
+libadwaita/system side. Use Reload custom CSS after editing a file. See
 [custom-themes.md](custom-themes.md) for examples, reset instructions, and the
 folders the Snap and Flatpak builds can read.
 
@@ -515,14 +515,14 @@ $HOME/.config/scenedeck/config.json
 
 The OBS password is stored separately in the system Secret Service keyring.
 
-Output Safety controls whether SceneDeck asks before starting or stopping OBS
-streaming and recording. The four toggles are Confirm Start Stream, Confirm Stop
-Stream, Confirm Start Recording, and Confirm Stop Recording. Changes apply to
+Output safety controls whether SceneDeck asks before starting or stopping OBS
+streaming and recording. The four toggles are Confirm stream start, Confirm
+stream stop, Confirm recording start, and Confirm recording stop. Changes apply to
 Live page output buttons immediately and are stored in the local config file.
 
-Scene Hotkeys controls the keyboard shortcuts that switch Live scene cards: an
+Scene hotkeys controls the keyboard shortcuts that switch Live scene cards: an
 on/off switch, the key combination, and — for the leader style — the leader key
-and how long it stays armed. The Current Bindings row previews the result.
+and how long it stays armed. The Current bindings row previews the result.
 Changes take effect on the next key press; scene-card badges update the next
 time the Live page is shown. See [Scene Hotkeys](#scene-hotkeys) above.
 

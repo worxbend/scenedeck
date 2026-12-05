@@ -500,9 +500,9 @@ fn stream_start_confirmation_metadata_is_suggested() {
     assert_eq!(
         output_confirmation_dialog(OutputKind::Stream, OutputAction::Start),
         OutputConfirmationDialog {
-            heading: "Start Stream?".to_string(),
+            heading: "Start stream?".to_string(),
             body: "OBS will start sending the live stream.".to_string(),
-            confirm_label: "Start Stream".to_string(),
+            confirm_label: "Start stream".to_string(),
             appearance: OutputConfirmationAppearance::Suggested,
         }
     );
@@ -513,9 +513,9 @@ fn stream_stop_confirmation_metadata_is_destructive() {
     assert_eq!(
         output_confirmation_dialog(OutputKind::Stream, OutputAction::Stop),
         OutputConfirmationDialog {
-            heading: "Stop Stream?".to_string(),
+            heading: "Stop stream?".to_string(),
             body: "OBS will stop sending the live stream.".to_string(),
-            confirm_label: "Stop Stream".to_string(),
+            confirm_label: "Stop stream".to_string(),
             appearance: OutputConfirmationAppearance::Destructive,
         }
     );
@@ -526,9 +526,9 @@ fn recording_start_confirmation_metadata_is_suggested() {
     assert_eq!(
         output_confirmation_dialog(OutputKind::Record, OutputAction::Start),
         OutputConfirmationDialog {
-            heading: "Start Recording?".to_string(),
+            heading: "Start recording?".to_string(),
             body: "OBS will start a new recording.".to_string(),
-            confirm_label: "Start Recording".to_string(),
+            confirm_label: "Start recording".to_string(),
             appearance: OutputConfirmationAppearance::Suggested,
         }
     );
@@ -539,9 +539,9 @@ fn recording_stop_confirmation_metadata_is_destructive() {
     assert_eq!(
         output_confirmation_dialog(OutputKind::Record, OutputAction::Stop),
         OutputConfirmationDialog {
-            heading: "Stop Recording?".to_string(),
+            heading: "Stop recording?".to_string(),
             body: "OBS will stop the current recording.".to_string(),
-            confirm_label: "Stop Recording".to_string(),
+            confirm_label: "Stop recording".to_string(),
             appearance: OutputConfirmationAppearance::Destructive,
         }
     );

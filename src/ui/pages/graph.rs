@@ -812,7 +812,7 @@ mod tests {
             }
             crate::ui::clear_children(&container);
             populate(&container, &nav);
-            assert!(page_text(container.upcast_ref()).contains("Scene Dependencies"));
+            assert!(page_text(container.upcast_ref()).contains("Scene dependencies"));
             nav.state
                 .borrow_mut()
                 .set_topology_failed("Group <b>& read failed".into());
@@ -831,7 +831,7 @@ mod tests {
                 .set_topology_ready(SceneGraph::default());
             crate::ui::clear_children(&container);
             populate(&container, &nav);
-            assert!(page_text(container.upcast_ref()).contains("Scene Dependencies"));
+            assert!(page_text(container.upcast_ref()).contains("Scene dependencies"));
             nav.state
                 .borrow_mut()
                 .invalidate_collection_runtime(Now::fixture(0));

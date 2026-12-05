@@ -91,7 +91,7 @@ mod tests {
         for status in [ActiveAudioStatus::Missing, ActiveAudioStatus::Loading] {
             assert_eq!(
                 active_audio_notice(&status).as_deref(),
-                Some("Loading Mixer Audio")
+                Some("Loading mixer audio")
             );
         }
         let failed = ActiveAudioStatus::Failed(MixerAudioError {
@@ -100,7 +100,7 @@ mod tests {
         });
         assert_eq!(
             active_audio_notice(&failed).as_deref(),
-            Some("Mixer Audio Unavailable: input list timed out")
+            Some("Mixer audio unavailable: input list timed out")
         );
     }
 
@@ -114,7 +114,7 @@ mod tests {
     fn no_scenes_notice_asks_to_connect_while_offline() {
         let notice = no_scenes_notice(&ObsStatus::Disconnected, true);
 
-        assert_eq!(notice.title, "No Mixer Data");
+        assert_eq!(notice.title, "No mixer data");
         assert_eq!(
             notice.description,
             "Connect to OBS to load scenes and audio sources."
@@ -126,14 +126,14 @@ mod tests {
         let notice = no_scenes_notice(&connected(), false);
 
         assert_eq!(notice.icon_name, "view-refresh-symbolic");
-        assert_eq!(notice.title, "Loading Scenes");
+        assert_eq!(notice.title, "Loading scenes");
     }
 
     #[test]
     fn no_scenes_notice_names_an_empty_collection_once_obs_reported_it() {
         let notice = no_scenes_notice(&connected(), true);
 
-        assert_eq!(notice.title, "No Scenes");
+        assert_eq!(notice.title, "No scenes");
         assert_eq!(
             notice.description,
             "OBS has no scenes in this collection. Create a scene in OBS to mix its audio."

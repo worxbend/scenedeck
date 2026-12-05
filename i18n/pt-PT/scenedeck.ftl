@@ -69,7 +69,7 @@ mixer-mode-active-desc = Seguir a cena de emissão do OBS.
 mixer-mode-selected-desc = Inspecionar a cena selecionada sem seguir o OBS.
 mixer-mode-pinned-desc = Manter a cena selecionada estável durante a operação.
 mixer-grouping-scope = Âmbito
-mixer-grouping-scene-path = Caminho da Cena
+mixer-grouping-scene-path = Caminho da cena
 mixer-grouping-none = Nenhum
 
 ## domain/diagnostic.rs — DiagnosticSeverity label/count
@@ -138,22 +138,22 @@ config-parse-failed = Não foi possível processar as definições: { $detail }
 
 ## graph.rs
 
-graph-page-title = Dependências de Cenas
+graph-page-title = Dependências de cenas
 graph-reset-tooltip = Repor disposição do grafo
 graph-edge-summary-count = { $label } { $count }
 
 ## mixer.rs
 
 ## Page chrome / empty state
-mixer-empty-title = Sem Dados da Mesa de Mistura
+mixer-empty-title = Sem dados da mesa de mistura
 mixer-empty-description = Ligue-se ao OBS para carregar cenas e fontes de áudio.
-mixer-scenes-loading-title = A Carregar Cenas
+mixer-scenes-loading-title = A carregar cenas
 mixer-scenes-loading-description = A aguardar que o OBS indique as cenas desta coleção.
-mixer-no-scenes-title = Sem Cenas
+mixer-no-scenes-title = Sem cenas
 mixer-no-scenes-description = Esta coleção do OBS não tem cenas. Crie uma cena no OBS para misturar o seu áudio.
 mixer-page-title = Mesa de Mistura
-mixer-controls-title = Controlos da Mesa de Mistura
-mixer-summary-title = Fonte Atual da Mesa de Mistura
+mixer-controls-title = Controlos da mesa de mistura
+mixer-summary-title = Fonte atual da mesa de mistura
 
 ## Control rows (ComboRow / EntryRow titles+subtitles)
 mixer-mode-row-title = Modo
@@ -161,29 +161,29 @@ mixer-mode-row-subtitle = Ativo segue o OBS; Selecionado e Fixado mantêm a cena
 mixer-scene-row-title = Cena
 mixer-scene-row-subtitle = Utilizado pelos modos Selecionado e Fixado.
 mixer-scene-row-unset = Cena ativa do OBS
-mixer-grouping-row-title = Agrupar Por
+mixer-grouping-row-title = Agrupar por
 mixer-grouping-row-subtitle = Controla a forma como as fontes de áudio são organizadas abaixo.
 mixer-search-row-title = Pesquisar
 
 ## Scene-loading / no-scene placeholders
-mixer-no-scene-title = Nenhuma Cena Selecionada
+mixer-no-scene-title = Nenhuma cena selecionada
 mixer-no-scene-description = Escolha uma cena para carregar o respetivo áudio da mesa de mistura.
-mixer-loading-title = A Carregar Áudio da Mesa de Mistura
+mixer-loading-title = A carregar áudio da mesa de mistura
 mixer-loading-description = A carregar fontes de áudio para { $scene }.
 
 ## Audio-source empty states
 mixer-current-scene-fallback = A cena atual
-mixer-no-audio-sources-title = Sem Fontes de Áudio
+mixer-no-audio-sources-title = Sem fontes de áudio
 mixer-no-audio-sources-description = { $scene } não tem fontes de áudio configuradas no OBS correspondentes.
-mixer-no-matching-title = Sem Fontes de Áudio Correspondentes
+mixer-no-matching-title = Sem fontes de áudio correspondentes
 mixer-no-matching-description = Ajuste o filtro de pesquisa para mostrar as fontes de áudio disponíveis.
 
 ## Group titles
-mixer-group-all-sources = Todas as Fontes
+mixer-group-all-sources = Todas as fontes
 mixer-group-global-fallback = Global
 
 ## Error placeholder + retry
-mixer-error-title = Áudio da Mesa de Mistura Indisponível
+mixer-error-title = Áudio da mesa de mistura indisponível
 mixer-error-description = Não foi possível carregar as fontes de áudio para { $scene }: { $message }
 mixer-retry-button-label = Repetir
 mixer-retry-button-tooltip = Repetir o carregamento do áudio da mesa de mistura
@@ -212,7 +212,7 @@ doctor-all-clear-detail = A sua configuração de cenas passa em todas as verifi
 ## `role-*-desc`, `role-unassigned`) and are reused directly via
 ## SceneRole::label()/description()/unassigned_label(). The already-present
 ## `inventory-no-role-assigned` message is also left untouched.
-inventory-empty-state-title = Sem Cenas
+inventory-empty-state-title = Sem cenas
 inventory-empty-state-description = Ligue-se ao OBS para carregar a lista de cenas.
 inventory-scenes-group-title = Cenas do OBS
 inventory-scenes-group-description = Atribua funções para controlar quais as cenas apresentadas na página Direto.
@@ -266,10 +266,10 @@ window-toast-obs-error = Erro do OBS: { $error }
 window-output-kind-stream = Emissão
 window-output-kind-record = Gravação
 
-window-sidebar-start-stream = Iniciar Emissão
-window-sidebar-stop-stream = Parar Emissão
-window-sidebar-start-recording = Iniciar Gravação
-window-sidebar-stop-recording = Parar Gravação
+window-sidebar-start-stream = Iniciar emissão
+window-sidebar-stop-stream = Parar emissão
+window-sidebar-start-recording = Iniciar gravação
+window-sidebar-stop-recording = Parar gravação
 
 window-selector-profile-label = Perfil
 window-selector-profile-tooltip = Mudar de perfil do OBS
@@ -278,8 +278,8 @@ window-selector-collection-tooltip = Mudar de coleção de cenas do OBS
 
 ## live.rs
 
-live-start-stream-label = Iniciar Emissão
-live-stop-stream-label = Parar Emissão
+live-start-stream-label = Iniciar emissão
+live-stop-stream-label = Parar emissão
 live-audio-section-label = Áudio
 live-disconnected-title = Ligue-se ao OBS para utilizar os controlos de Direto
 live-disconnected-detail = Utilize o controlo de ligação na parte inferior da barra lateral.
@@ -289,16 +289,16 @@ live-output-label-with-elapsed = { $kind }: { $state } · { $elapsed }
 live-scenes-no-primary-hint = Não foram encontradas cenas com função Principal. Atribua funções no Inventário.
 live-audio-empty-hint = Nenhuma entrada de áudio configurada.
 live-cancel-button-label = Cancelar
-live-start-stream-confirm-heading = Iniciar Emissão?
+live-start-stream-confirm-heading = Iniciar emissão?
 live-start-stream-confirm-body = O OBS irá começar a enviar a emissão em direto.
-live-stop-stream-confirm-heading = Parar Emissão?
+live-stop-stream-confirm-heading = Parar emissão?
 live-stop-stream-confirm-body = O OBS irá parar de enviar a emissão em direto.
-live-start-recording-confirm-heading = Iniciar Gravação?
+live-start-recording-confirm-heading = Iniciar gravação?
 live-start-recording-confirm-body = O OBS irá iniciar uma nova gravação.
-live-start-recording-confirm-label = Iniciar Gravação
-live-stop-recording-confirm-heading = Parar Gravação?
+live-start-recording-confirm-label = Iniciar gravação
+live-stop-recording-confirm-heading = Parar gravação?
 live-stop-recording-confirm-body = O OBS irá parar a gravação atual.
-live-stop-recording-confirm-label = Parar Gravação
+live-stop-recording-confirm-label = Parar gravação
 
 ## audio_card.rs
 audio-card-mute-tooltip = Silenciar entrada
@@ -418,7 +418,7 @@ settings-appearance-description = As aplicações GNOME devem seguir o estilo do
 settings-theme-mode-system = Sistema
 settings-theme-mode-light = Claro
 settings-theme-mode-dark = Escuro
-settings-color-scheme-title = Esquema de Cores
+settings-color-scheme-title = Esquema de cores
 settings-color-scheme-subtitle = Seguir a preferência do sistema ou forçar claro / escuro
 settings-motion-title = Movimento
 settings-motion-subtitle = Quanto a interface anima. Os indicadores em direto continuam legíveis em todos os níveis.
@@ -426,22 +426,22 @@ settings-motion-full = Completo
 settings-motion-reduced = Reduzido
 settings-motion-off = Desligado
 settings-theme-title = Tema
-settings-theme-status-title = Estado do Tema
+settings-theme-status-title = Estado do tema
 settings-theme-status-initial = Tema carregado.
 settings-failed-to-save = Falha ao guardar: { $err }
-settings-custom-css-title = CSS Personalizado
+settings-custom-css-title = CSS personalizado
 settings-custom-css-subtitle = Carregar ficheiros CSS separados para os modos claro e escuro
-settings-custom-light-css-title = Caminho do CSS Claro Personalizado
-settings-custom-dark-css-title = Caminho do CSS Escuro Personalizado
-settings-reload-css-title = Recarregar CSS Personalizado
+settings-custom-light-css-title = Caminho do CSS claro personalizado
+settings-custom-dark-css-title = Caminho do CSS escuro personalizado
+settings-reload-css-title = Recarregar CSS personalizado
 settings-reload-css-subtitle = Reaplicar o tema selecionado e o ficheiro CSS personalizado claro/escuro correspondente.
 settings-reload-button = Recarregar
 settings-language-title = Idioma
 settings-language-description = As alterações têm efeito após reiniciar o SceneDeck.
-settings-display-language-title = Idioma de Apresentação
+settings-display-language-title = Idioma de apresentação
 settings-display-language-subtitle = Escolha um idioma, ou siga a definição regional do sistema.
 language-system-default = Predefinição do sistema
-settings-language-status-title = Estado do Idioma
+settings-language-status-title = Estado do idioma
 settings-language-status-initial = Reinicie para aplicar uma alteração de idioma.
 settings-language-saved = Idioma guardado. Reinicie o SceneDeck para o aplicar.
 settings-obs-connection-title = Ligação ao OBS
@@ -452,27 +452,27 @@ settings-obs-status-title = Estado do OBS
 settings-saved = Definições guardadas.
 settings-password-saved = Palavra-passe guardada no chaveiro.
 settings-keyring-error = Erro no chaveiro: { $err }
-settings-output-safety-title = Segurança de Saída
+settings-output-safety-title = Segurança de saída
 settings-output-safety-description = Confirmações opcionais para ações críticas de emissão e gravação.
-settings-confirm-start-stream-title = Confirmar Início de Emissão
+settings-confirm-start-stream-title = Confirmar início de emissão
 settings-confirm-start-stream-subtitle = Perguntar antes de iniciar a emissão em direto.
-settings-confirm-stop-stream-title = Confirmar Paragem de Emissão
+settings-confirm-stop-stream-title = Confirmar paragem de emissão
 settings-confirm-stop-stream-subtitle = Perguntar antes de parar a emissão em direto.
-settings-confirm-start-recording-title = Confirmar Início de Gravação
+settings-confirm-start-recording-title = Confirmar início de gravação
 settings-confirm-start-recording-subtitle = Perguntar antes de iniciar uma gravação.
-settings-confirm-stop-recording-title = Confirmar Paragem de Gravação
+settings-confirm-stop-recording-title = Confirmar paragem de gravação
 settings-confirm-stop-recording-subtitle = Perguntar antes de parar uma gravação.
-settings-hotkeys-title = Atalhos de Cena
+settings-hotkeys-title = Atalhos de cena
 settings-hotkeys-description = Mude as cenas do Direto pelo teclado. As posições seguem a ordem de cenas definida no Inventário.
-settings-hotkeys-enabled-title = Ativar Atalhos de Cena
+settings-hotkeys-enabled-title = Ativar atalhos de cena
 settings-hotkeys-enabled-subtitle = As teclas numéricas mudam os cartões de cena da página Direto, pela ordem dos cartões.
-settings-hotkeys-style-title = Combinação de Teclas
+settings-hotkeys-style-title = Combinação de teclas
 settings-hotkeys-style-subtitle = Que teclas mudam de cena. Os dígitos isolados ficam inativos enquanto um campo de texto tem o foco.
-settings-hotkeys-leader-title = Tecla Líder
+settings-hotkeys-leader-title = Tecla líder
 settings-hotkeys-leader-subtitle = Primeira tecla do atalho de duas etapas, ao estilo do vim.
-settings-hotkeys-timeout-title = Tempo Limite do Líder
+settings-hotkeys-timeout-title = Tempo limite do líder
 settings-hotkeys-timeout-subtitle = Quanto tempo o líder espera pelo dígito, em milissegundos.
-settings-hotkeys-preview-title = Atribuições Atuais
+settings-hotkeys-preview-title = Atribuições atuais
 settings-hotkeys-preview-subtitle = { $count ->
     [one] { $first } muda a primeira cena do Direto.
    *[other] { $first } … { $last } mudam as primeiras { $count } cenas do Direto.
@@ -670,7 +670,7 @@ help-hotkeys-subtitle = Ctrl+1 … Ctrl+0 por predefinição e configurável
 help-hotkeys-body =
     As primeiras dez cenas selecionáveis na ordem guardada do Inventário recebem os dígitos 1–9, seguidos de 0. Cada cartão visível mostra o dígito atribuído; a indicação da cena apresenta a combinação configurada.
     A pesquisa, as vistas guardadas e as favoritas no início não alteram os números. Um atalho pode ativar uma cena ocultada pelo filtro. Reordenar o Inventário sem filtros altera as atribuições.
-    Definições → Atalhos de Cena permite escolher como premir o algarismo. Um modificador mais o algarismo (Ctrl por predefinição) evita ativações acidentais enquanto escreve. O algarismo isolado é a opção mais rápida. O estilo de tecla líder funciona como no vim: prima a tecla líder, liberte-a e depois prima o algarismo; enquanto aguarda, a legenda apresenta «Líder ativo».
+    Definições → Atalhos de cena permite escolher como premir o algarismo. Um modificador mais o algarismo (Ctrl por predefinição) evita ativações acidentais enquanto escreve. O algarismo isolado é a opção mais rápida. O estilo de tecla líder funciona como no vim: prima a tecla líder, liberte-a e depois prima o algarismo; enquanto aguarda, a legenda apresenta «Líder ativo».
     Os atalhos de cenas funcionam apenas em Live e ficam suspensos quando um campo de texto tem o foco. Um dígito sem cena atribuída indica uma posição vazia sem mudar de cena.
 
 help-audio-title = Áudio: a página Mesa de Mistura e os medidores
@@ -741,7 +741,7 @@ help-shortcuts-body =
     Ctrl+R — voltar a ligar ao OBS.
     Ctrl+, — abrir Definições.
     Ctrl+Q — sair do SceneDeck.
-    Ctrl+1 … Ctrl+0 em Live — ativar a cena atribuída a essa posição do Inventário, mesmo que esteja filtrada. Configure a combinação em Definições → Atalhos de cenas.
+    Ctrl+1 … Ctrl+0 em Live — ativar a cena atribuída a essa posição do Inventário, mesmo que esteja filtrada. Configure a combinação em Definições → Atalhos de cena.
     { palette-title }
 
 ## ui/window.rs — janela de boas-vindas da primeira execução

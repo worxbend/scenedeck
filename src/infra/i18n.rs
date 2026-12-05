@@ -46,3 +46,6 @@ mod tests;
 
 #[cfg(test)]
 mod plural_tests;
+
+#[cfg(test)]
+mod sentence_case_tests;

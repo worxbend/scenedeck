@@ -382,7 +382,8 @@ module, and `architecture_tests` enforces that.
   locales to catalogs with fluent-langneg. `i18n/macros.rs` defines
   `crate::fl!`. `i18n/tests.rs` checks catalog parity and negotiation;
   `i18n/plural_tests.rs` checks that count messages pick each locale's
-  plural form.
+  plural form; `i18n/sentence_case_tests.rs` checks that English titles and
+  button labels use sentence case.
 - `logging.rs`: tracing subscriber setup.
 - `perf.rs`: opt-in `perf-trace` counters (events drained, pump batches,
   dropped meter frames, `collect_report` calls, meter tick frames, live-page

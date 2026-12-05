@@ -66,7 +66,7 @@ mixer-mode-active-desc = Follow the OBS program scene.
 mixer-mode-selected-desc = Inspect the selected scene without following OBS.
 mixer-mode-pinned-desc = Keep the selected scene stable while operating.
 mixer-grouping-scope = Scope
-mixer-grouping-scene-path = Scene Path
+mixer-grouping-scene-path = Scene path
 mixer-grouping-none = None
 
 ## domain/diagnostic.rs — DiagnosticSeverity label/count
@@ -141,22 +141,22 @@ app-startup-reader-failed = reading the saved files stopped unexpectedly
 
 ## graph.rs
 
-graph-page-title = Scene Dependencies
+graph-page-title = Scene dependencies
 graph-reset-tooltip = Reset graph layout
 graph-edge-summary-count = { $label } { $count }
 
 ## mixer.rs
 
 ## Page chrome / empty state
-mixer-empty-title = No Mixer Data
+mixer-empty-title = No mixer data
 mixer-empty-description = Connect to OBS to load scenes and audio sources.
-mixer-scenes-loading-title = Loading Scenes
+mixer-scenes-loading-title = Loading scenes
 mixer-scenes-loading-description = Waiting for OBS to report the scenes in this collection.
-mixer-no-scenes-title = No Scenes
+mixer-no-scenes-title = No scenes
 mixer-no-scenes-description = OBS has no scenes in this collection. Create a scene in OBS to mix its audio.
 mixer-page-title = Mixer
-mixer-controls-title = Mixer Controls
-mixer-summary-title = Current Mixer Source
+mixer-controls-title = Mixer controls
+mixer-summary-title = Current mixer source
 
 ## Control rows (ComboRow / EntryRow titles+subtitles)
 mixer-mode-row-title = Mode
@@ -164,29 +164,29 @@ mixer-mode-row-subtitle = Active follows OBS; Selected and Pinned keep the chose
 mixer-scene-row-title = Scene
 mixer-scene-row-subtitle = Used by Selected and Pinned modes.
 mixer-scene-row-unset = Active OBS scene
-mixer-grouping-row-title = Group By
+mixer-grouping-row-title = Group by
 mixer-grouping-row-subtitle = Controls how audio sources are arranged below.
 mixer-search-row-title = Search
 
 ## Scene-loading / no-scene placeholders
-mixer-no-scene-title = No Scene Selected
+mixer-no-scene-title = No scene selected
 mixer-no-scene-description = Choose a scene to load its mixer audio.
-mixer-loading-title = Loading Mixer Audio
+mixer-loading-title = Loading mixer audio
 mixer-loading-description = Loading audio sources for { $scene }.
 
 ## Audio-source empty states
 mixer-current-scene-fallback = The current scene
-mixer-no-audio-sources-title = No Audio Sources
+mixer-no-audio-sources-title = No audio sources
 mixer-no-audio-sources-description = { $scene } has no matching configured OBS audio sources.
-mixer-no-matching-title = No Matching Audio Sources
+mixer-no-matching-title = No matching audio sources
 mixer-no-matching-description = Adjust the search filter to show available audio sources.
 
 ## Group titles
-mixer-group-all-sources = All Sources
+mixer-group-all-sources = All sources
 mixer-group-global-fallback = Global
 
 ## Error placeholder + retry
-mixer-error-title = Mixer Audio Unavailable
+mixer-error-title = Mixer audio unavailable
 mixer-error-description = Could not load audio sources for { $scene }: { $message }
 mixer-retry-button-label = Retry
 mixer-retry-button-tooltip = Retry loading mixer audio
@@ -215,9 +215,9 @@ doctor-all-clear-detail = Your scene setup passes every check.
 ## `role-*-desc`, `role-unassigned`) and are reused directly via
 ## SceneRole::label()/description()/unassigned_label(). The already-present
 ## `inventory-no-role-assigned` message is also left untouched.
-inventory-empty-state-title = No Scenes
+inventory-empty-state-title = No scenes
 inventory-empty-state-description = Connect to OBS to load the scene list.
-inventory-scenes-group-title = OBS Scenes
+inventory-scenes-group-title = OBS scenes
 inventory-scenes-group-description = Drag scenes to order them, and assign roles to control which appear on Live.
 inventory-stale-group-title = Scenes no longer in OBS
 inventory-stale-group-description = SceneDeck has saved settings for these scenes, but OBS no longer has them, or a renamed scene already uses their name. The settings are not applied. Remove the ones you no longer need.
@@ -269,10 +269,10 @@ window-toast-obs-error = OBS error: { $error }
 window-output-kind-stream = Stream
 window-output-kind-record = Record
 
-window-sidebar-start-stream = Start Stream
-window-sidebar-stop-stream = Stop Stream
-window-sidebar-start-recording = Start Recording
-window-sidebar-stop-recording = Stop Recording
+window-sidebar-start-stream = Start stream
+window-sidebar-stop-stream = Stop stream
+window-sidebar-start-recording = Start recording
+window-sidebar-stop-recording = Stop recording
 
 window-selector-profile-label = Profile
 window-selector-profile-tooltip = Switch OBS profile
@@ -281,8 +281,8 @@ window-selector-collection-tooltip = Switch OBS scene collection
 
 ## live.rs
 
-live-start-stream-label = Start Stream
-live-stop-stream-label = Stop Stream
+live-start-stream-label = Start stream
+live-stop-stream-label = Stop stream
 live-audio-section-label = Audio
 live-disconnected-title = Connect to OBS to use Live controls
 live-disconnected-detail = Use the connection control at the bottom of the sidebar.
@@ -292,16 +292,16 @@ live-output-label-with-elapsed = { $kind }: { $state } · { $elapsed }
 live-scenes-no-primary-hint = No Primary-role scenes found. Assign roles in Inventory.
 live-audio-empty-hint = No audio inputs configured.
 live-cancel-button-label = Cancel
-live-start-stream-confirm-heading = Start Stream?
+live-start-stream-confirm-heading = Start stream?
 live-start-stream-confirm-body = OBS will start sending the live stream.
-live-stop-stream-confirm-heading = Stop Stream?
+live-stop-stream-confirm-heading = Stop stream?
 live-stop-stream-confirm-body = OBS will stop sending the live stream.
-live-start-recording-confirm-heading = Start Recording?
+live-start-recording-confirm-heading = Start recording?
 live-start-recording-confirm-body = OBS will start a new recording.
-live-start-recording-confirm-label = Start Recording
-live-stop-recording-confirm-heading = Stop Recording?
+live-start-recording-confirm-label = Start recording
+live-stop-recording-confirm-heading = Stop recording?
 live-stop-recording-confirm-body = OBS will stop the current recording.
-live-stop-recording-confirm-label = Stop Recording
+live-stop-recording-confirm-label = Stop recording
 
 ## audio_card.rs
 audio-card-mute-tooltip = Mute input
@@ -418,7 +418,7 @@ settings-appearance-description = GNOME apps should follow the system style by d
 settings-theme-mode-system = System
 settings-theme-mode-light = Light
 settings-theme-mode-dark = Dark
-settings-color-scheme-title = Color Scheme
+settings-color-scheme-title = Color scheme
 settings-color-scheme-subtitle = Follow the system preference or force light / dark
 settings-motion-title = Motion
 settings-motion-subtitle = How much the interface animates. Live indicators stay readable at every level.
@@ -426,53 +426,53 @@ settings-motion-full = Full
 settings-motion-reduced = Reduced
 settings-motion-off = Off
 settings-theme-title = Theme
-settings-theme-status-title = Theme Status
+settings-theme-status-title = Theme status
 settings-theme-status-initial = Theme loaded.
 settings-failed-to-save = Failed to save: { $err }
 settings-custom-css-title = Custom CSS
 settings-custom-css-subtitle = Load separate user CSS files for light and dark mode
-settings-custom-light-css-title = Custom Light CSS Path
-settings-custom-dark-css-title = Custom Dark CSS Path
-settings-reload-css-title = Reload Custom CSS
+settings-custom-light-css-title = Custom light CSS path
+settings-custom-dark-css-title = Custom dark CSS path
+settings-reload-css-title = Reload custom CSS
 settings-reload-css-subtitle = Reapply the selected theme and the matching light/dark custom CSS file.
 settings-reload-button = Reload
 settings-language-title = Language
 settings-language-description = Changes take effect after restarting SceneDeck.
-settings-display-language-title = Display Language
+settings-display-language-title = Display language
 settings-display-language-subtitle = Pick a language, or follow the system locale.
-language-system-default = System Default
-settings-language-status-title = Language Status
+language-system-default = System default
+settings-language-status-title = Language status
 settings-language-status-initial = Restart to apply a changed language.
 settings-language-saved = Language saved. Restart SceneDeck to apply it.
-settings-obs-connection-title = OBS Connection
+settings-obs-connection-title = OBS connection
 settings-host-title = Host
 settings-port-title = Port
 settings-password-title = Password (optional)
-settings-obs-status-title = OBS Status
+settings-obs-status-title = OBS status
 settings-saved = Settings saved.
 settings-password-saved = Password saved to keyring.
 settings-keyring-error = Keyring error: { $err }
-settings-output-safety-title = Output Safety
+settings-output-safety-title = Output safety
 settings-output-safety-description = Optional confirmations for critical stream and recording actions.
-settings-confirm-start-stream-title = Confirm Start Stream
+settings-confirm-start-stream-title = Confirm stream start
 settings-confirm-start-stream-subtitle = Ask before starting the live stream.
-settings-confirm-stop-stream-title = Confirm Stop Stream
+settings-confirm-stop-stream-title = Confirm stream stop
 settings-confirm-stop-stream-subtitle = Ask before stopping the live stream.
-settings-confirm-start-recording-title = Confirm Start Recording
+settings-confirm-start-recording-title = Confirm recording start
 settings-confirm-start-recording-subtitle = Ask before starting a recording.
-settings-confirm-stop-recording-title = Confirm Stop Recording
+settings-confirm-stop-recording-title = Confirm recording stop
 settings-confirm-stop-recording-subtitle = Ask before stopping a recording.
-settings-hotkeys-title = Scene Hotkeys
+settings-hotkeys-title = Scene hotkeys
 settings-hotkeys-description = Switch Live scenes from the keyboard. Slot numbers follow the scene order set in Inventory.
-settings-hotkeys-enabled-title = Enable Scene Hotkeys
+settings-hotkeys-enabled-title = Enable scene hotkeys
 settings-hotkeys-enabled-subtitle = Number keys switch the scene cards on the Live page, in card order.
-settings-hotkeys-style-title = Key Combination
+settings-hotkeys-style-title = Key combination
 settings-hotkeys-style-subtitle = Which keys switch a scene. Bare digits stand down while a text field has focus.
-settings-hotkeys-leader-title = Leader Key
+settings-hotkeys-leader-title = Leader key
 settings-hotkeys-leader-subtitle = First key of the two-stroke shortcut, vim style.
-settings-hotkeys-timeout-title = Leader Timeout
+settings-hotkeys-timeout-title = Leader timeout
 settings-hotkeys-timeout-subtitle = How long the leader waits for its digit, in milliseconds.
-settings-hotkeys-preview-title = Current Bindings
+settings-hotkeys-preview-title = Current bindings
 settings-hotkeys-preview-subtitle = { $count ->
     [one] { $first } switches the first scene on Live.
    *[other] { $first } … { $last } switch the first { $count } scenes on Live.
@@ -519,7 +519,7 @@ theme-custom-css-path-not-absolute = Custom CSS paths must be absolute. Enter th
 theme-css-no-display = { $label } was not loaded because no GTK display is available.
 theme-css-parse-error = { $label } CSS parse error: { $message }
 ## stats.rs — live streaming telemetry
-stats-page-title = Stream Statistics
+stats-page-title = Stream statistics
 stats-page-subtitle = Live telemetry polled from OBS once a second while connected.
 stats-popout-button = Open stats in a separate window
 stats-gauge-fps = FPS
@@ -546,7 +546,7 @@ stats-value-kbps = { $value } kbps
 
 ## ui/pages/help.rs — onboarding guide. Bodies are multi-line on purpose: each
 ## line is rendered as its own line inside an expandable topic.
-help-page-title = Help & Onboarding
+help-page-title = Help & onboarding
 help-hero-title = Welcome to SceneDeck
 help-hero-description = A native Linux control surface for OBS Studio. This guide walks through the first connection, shows how to keep the Live page down to the scenes you actually switch, and explains every page in the sidebar. Expand a topic to read it.
 help-expand-hint = Tap a topic to expand it.
@@ -609,7 +609,7 @@ help-connect-share-body =
     Do not forward the WebSocket port to the internet so a remote collaborator can reach it. Put both of you on the same VPN or Tailscale network, or tunnel the connection over SSH, and point Host at the tunnel's address instead.
     Everyone connected sees the same live state — a scene switch or fader move from either side shows up for both, immediately, the same way it would if you were sitting at the same keyboard.
 
-help-connect-trouble-title = When Connect does not work
+help-connect-trouble-title = When the connection fails
 help-connect-trouble-subtitle = Read the error, then work down this list
 help-connect-trouble-body =
     "Connection refused" almost always means the WebSocket server is not enabled in OBS, or the port does not match. Re-check both in Tools → WebSocket Server Settings.
@@ -662,7 +662,7 @@ help-hotkeys-subtitle = Ctrl+1 … Ctrl+0 by default, and configurable
 help-hotkeys-body =
     The first ten switchable scenes in the saved Inventory order receive digits 1–9, then 0. Each visible card shows its assigned digit; the scene hint names the configured binding.
     Search, saved decks and showing favorites first do not renumber slots. A shortcut can activate a filtered-out scene. Reordering the unfiltered Inventory changes the assignments.
-    Settings → Scene Hotkeys chooses how the digit is pressed. A modifier plus the digit (Ctrl by default) cannot fire by accident while you type. The bare digit is fastest. The leader style is the vim-like option: press the leader key, release it, then press the digit; the caption reads "Leader armed" while it waits.
+    Settings → Scene hotkeys chooses how the digit is pressed. A modifier plus the digit (Ctrl by default) cannot fire by accident while you type. The bare digit is fastest. The leader style is the vim-like option: press the leader key, release it, then press the digit; the caption reads "Leader armed" while it waits.
     Scene shortcuts act only on Live and pause while a text field has focus. A digit with no assigned scene reports an empty slot without switching anything.
 
 help-audio-title = Audio: the Mixer page and the meters
@@ -679,7 +679,7 @@ help-outputs-title = Streaming, recording, replay and virtual camera
 help-outputs-subtitle = And the confirmations that stop an accident
 help-outputs-body =
     The output bar on Live contains stream, recording, replay buffer and virtual camera controls. More output controls opens recording pause/resume, split/chapter actions and recent results.
-    Settings → Output Safety controls confirmations for starting and stopping streaming and recording. Stops ask for confirmation by default.
+    Settings → Output safety controls confirmations for starting and stopping streaming and recording. Stops ask for confirmation by default.
     OBS events and refreshed observations determine the displayed state. An acknowledged request alone does not prove that an output started or that a file was saved. Paths belong to the OBS host.
 
 help-group-inspect-title = Checking your setup
@@ -714,9 +714,9 @@ help-group-personalise-description = Appearance, language, and where your files 
 help-appearance-title = Themes and appearance
 help-appearance-subtitle = Including a look that matches OBS itself
 help-appearance-body =
-    Colour Scheme follows your desktop's light/dark preference by default, or you can force one side.
+    Color scheme follows your desktop's light/dark preference by default, or you can force one side.
     Themes are light/dark-aware families: pick one and it applies the variant matching the current colour scheme. The OBS family mirrors OBS Studio's own look, for a control surface that does not clash with the app it drives.
-    Custom CSS takes separate light and dark files, so a custom look follows the colour scheme too. Reload Custom CSS picks up edits without a restart.
+    Custom CSS takes separate light and dark files, so a custom look follows the colour scheme too. Reload custom CSS picks up edits without a restart.
     Motion controls how much the interface animates — set it to Reduced or Off if movement is distracting or the machine is busy.
 
 help-files-title = Where SceneDeck keeps things
@@ -733,7 +733,7 @@ help-shortcuts-body =
     Ctrl+R — reconnect to OBS.
     Ctrl+, — open Settings.
     Ctrl+Q — quit SceneDeck.
-    Ctrl+1 … Ctrl+0 on Live — activate the scene assigned to that Inventory slot, even if filtered out. Configure the combination in Settings → Scene Hotkeys.
+    Ctrl+1 … Ctrl+0 on Live — activate the scene assigned to that Inventory slot, even if filtered out. Configure the combination in Settings → Scene hotkeys.
     { palette-title }
 
 ## ui/window.rs — first-run welcome dialog
@@ -902,8 +902,8 @@ output-replay-name = Replay
 
 # Hardening: save completion and safe custom-theme dependencies.
 app-persistence-drain-timeout = Pending saves have not finished. Retry waits again; Cancel keeps the application open.
-app-persistence-drain-worker-failed = A background operation failed. Changes may not have reached disk. Cancel keeps the application open so you can check and save again. Retry waits for later saves but cannot recover the failed operation. Close Anyway acknowledges that its changes may be lost; other pending saves will still be completed.
-app-persistence-close-anyway = Close Anyway (Changes May Be Lost)
+app-persistence-drain-worker-failed = A background operation failed. Changes may not have reached disk. Cancel keeps the application open so you can check and save again. Retry waits for later saves but cannot recover the failed operation. Close anyway acknowledges that its changes may be lost; other pending saves will still be completed.
+app-persistence-close-anyway = Close anyway (changes may be lost)
 theme-custom-css-dependencies-forbidden = Custom CSS must be self-contained: @import, image url() dependencies, and malformed or excessively nested rules are not allowed. Inline the styles and use gradients or colors instead of external images.
 
 # Topology readiness: no structural verdict before a complete observation.

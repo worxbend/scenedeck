@@ -54,11 +54,11 @@ The Snap and Flatpak builds can read fewer folders; see
 In Settings:
 
 1. Choose a built-in theme family.
-2. Keep Color Scheme on `System` unless you want to force one side.
+2. Keep Color scheme on `System` unless you want to force one side.
 3. Enable Custom CSS.
-4. Set Custom Light CSS Path.
-5. Set Custom Dark CSS Path.
-6. Use Reload Custom CSS after editing a file.
+4. Set Custom light CSS path.
+5. Set Custom dark CSS path.
+6. Use Reload custom CSS after editing a file.
 
 Both paths must be absolute, starting with `/`; `~` and `$XDG_CONFIG_HOME` are
 not expanded. SceneDeck refuses a relative path with a warning instead of
