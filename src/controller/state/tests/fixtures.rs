@@ -9,9 +9,9 @@ use crate::controller::state::{
 };
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::mixer::MixerAudioRequest;
-use crate::domain::capabilities::ObsCapability;
+use crate::domain::connection::capabilities::ObsCapability;
+use crate::domain::connection::obs_lists::ObsNamedList;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::obs::ObsNamedList;
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
 use crate::infra::clock::Now;

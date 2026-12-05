@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::domain::audio::{command::AudioCommand, input::AudioInput};
-use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{self, ActionTarget, InputName};
 use crate::domain::outputs::command::OutputCommand;

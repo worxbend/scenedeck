@@ -56,7 +56,7 @@ _Avoid_: account, server.
 **Capability**:
 An OBS request that the connected server says it supports.
 Today: `ObsCapability` names one request a control checks, and
-`ObsCapabilities` in `domain::capabilities` is the set the connected server
+`ObsCapabilities` in `domain::connection::capabilities` is the set the connected server
 advertised. Only `obs/mapper/capabilities.rs` spells the request names.
 _Avoid_: feature, permission.
 

@@ -5,8 +5,8 @@ use crate::ui::{
 };
 use crate::{
     domain::{
+        connection::server_info::ConnectionInfo,
         connection::status::ObsStatus,
-        obs::ConnectionInfo,
         reporting::{activity::ActivityOrigin, session_report::SessionReport},
     },
     storage::report_history::{read, write},

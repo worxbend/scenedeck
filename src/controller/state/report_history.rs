@@ -210,7 +210,7 @@ mod tests {
     use crate::{
         controller::test_support::state::app_state,
         domain::{
-            obs::ConnectionInfo,
+            connection::server_info::ConnectionInfo,
             reporting::{activity::ActivityOrigin, session_report::HistoryPolicy},
         },
     };

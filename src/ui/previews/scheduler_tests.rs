@@ -82,9 +82,10 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
             obs_version: "synthetic fixture".into(),
         };
         state.scene_collections.current = Some("Disposable fixture".into());
-        state.capabilities = [crate::domain::capabilities::ObsCapability::GetSourceScreenshot]
-            .into_iter()
-            .collect();
+        state.capabilities =
+            [crate::domain::connection::capabilities::ObsCapability::GetSourceScreenshot]
+                .into_iter()
+                .collect();
         state.scene_inventory = inventory.clone();
         state.workspace.observed_at = Some(Instant::now());
         state.workspace.snapshot = Some(ControlSnapshot {

@@ -2,13 +2,11 @@
 
 pub(crate) mod appearance;
 pub(crate) mod audio;
-pub(crate) mod capabilities;
 pub(crate) mod connection;
 pub(crate) mod control;
 pub(crate) mod curation;
 pub(crate) mod diagnostics;
 pub(crate) mod kernel;
-pub(crate) mod obs;
 pub(crate) mod outputs;
 pub(crate) mod program;
 pub(crate) mod reporting;

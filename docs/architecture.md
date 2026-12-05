@@ -270,10 +270,10 @@ a message a call names.
 
 `src/obs/` is the only boundary that imports `obws`. OBS response types are
 mapped to domain types before crossing into the controller or UI. The requests
-OBS advertises cross as `domain::capabilities::ObsCapabilities`, built once per
-session by `obs/mapper/capabilities.rs`; controls ask it whether OBS accepts
-the request they send. `rules/obs_boundary.rs` keeps OBS request names out of
-every string literal outside `src/obs/`.
+OBS advertises cross as `domain::connection::capabilities::ObsCapabilities`,
+built once per session by `obs/mapper/capabilities.rs`; controls ask it
+whether OBS accepts the request they send. `rules/obs_boundary.rs` keeps OBS
+request names out of every string literal outside `src/obs/`.
 
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and
@@ -321,8 +321,7 @@ operating workspace), `domain/curation/` (show curation),
 `domain/diagnostics/`, `domain/reporting/` and `domain/appearance/`.
 `domain/kernel/` (OBS identity, key strokes, production scope, operator label policies,
 observation freshness, the string-enum serde macro) and `domain/revision.rs` are the shared kernel.
-Session concepts sit in
-`domain/connection/`, `domain/capabilities.rs` and `domain/obs.rs`, and
+Session concepts sit in `domain/connection/`, and
 `domain/control.rs` holds the cross-context `ControlAction`, one variant
 per context wrapping that context's command enum. `domain/mod.rs` declares
 only these modules.

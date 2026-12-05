@@ -1,19 +1,4 @@
-//! OBS server metadata and lightweight list state used by selector widgets.
-
-use super::capabilities::ObsCapabilities;
-use super::connection::id::ConnectionId;
-
-/// What a connected OBS reported about itself, bound to the session that
-/// asked.
-#[derive(Debug, Clone)]
-pub struct ConnectionInfo {
-    pub connection_id: ConnectionId,
-    pub endpoint: String,
-    pub obs_version: String,
-    pub websocket_version: String,
-    pub capabilities: ObsCapabilities,
-    pub supported_image_formats: Vec<String>,
-}
+//! Lightweight OBS list state used by selector widgets.
 
 /// Named OBS resources plus the currently selected item.
 #[derive(Debug, Default, Clone)]

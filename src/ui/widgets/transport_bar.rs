@@ -3,7 +3,7 @@
 use crate::controller::state::Page;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
-    capabilities::ObsCapability,
+    connection::capabilities::ObsCapability,
     control::ControlAction,
     outputs::command::OutputCommand,
     outputs::output::{OutputKind, OutputRunState, OutputStatus},

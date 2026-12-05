@@ -58,7 +58,7 @@ fn delayed_output_publication_uses_source_times_for_stop_correlation() {
 fn health_alerts_follow_observed_outputs_and_connection_lifecycle_not_fallbacks() {
     use crate::{
         controller::{command::AppCommand, event::AppEvent},
-        domain::{diagnostics::health::AlertKind, obs::ConnectionInfo},
+        domain::{connection::server_info::ConnectionInfo, diagnostics::health::AlertKind},
     };
     let info = || ConnectionInfo {
         connection_id: "test".into(),

@@ -12,8 +12,8 @@ use gtk4::{
 use crate::app_info::{APP_ID, APP_NAME};
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, Page};
+use crate::domain::connection::obs_lists::ObsNamedList;
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::obs::ObsNamedList;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::outputs::policy::disconnect_stops_outputs;
 use crate::infra::i18n::LANGUAGE_LOADER;

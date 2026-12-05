@@ -338,7 +338,7 @@ mod tests {
     use std::sync::{mpsc, Mutex};
     use std::time::Duration;
 
-    use crate::domain::obs::ConnectionInfo;
+    use crate::domain::connection::server_info::ConnectionInfo;
 
     struct FakeSessionRunner {
         runs: Arc<AtomicUsize>,

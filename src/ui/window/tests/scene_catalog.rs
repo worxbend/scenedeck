@@ -52,7 +52,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
         }
         apply_event(
             &nav,
-            AppEvent::SceneCollectionsUpdated(crate::domain::obs::ObsNamedList {
+            AppEvent::SceneCollectionsUpdated(crate::domain::connection::obs_lists::ObsNamedList {
                 current: Some("Show".into()),
                 items: vec!["Show".into()],
             }),

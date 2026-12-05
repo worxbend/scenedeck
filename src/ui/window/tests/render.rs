@@ -12,7 +12,7 @@ use crate::controller::test_support::deps::NoPassword;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     audio::input::AudioInput,
-    capabilities::ObsCapability,
+    connection::capabilities::ObsCapability,
     program::{role::SceneRole, scene::Scene},
 };
 use crate::infra::clock::Now;

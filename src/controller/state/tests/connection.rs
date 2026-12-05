@@ -9,7 +9,7 @@ use crate::controller::state::{
 };
 use crate::domain::appearance::theme::ThemeMode;
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
-use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::program::graph::SceneGraph;
@@ -148,7 +148,7 @@ fn connecting_resets_outputs_to_unknown_and_records_the_session() {
     let mut state = app_state();
     state.stream_status = OutputStatus::new(true, OutputRunState::Active);
     let status = state.apply_connected(
-        crate::domain::obs::ConnectionInfo {
+        crate::domain::connection::server_info::ConnectionInfo {
             connection_id: "default".into(),
             endpoint: "ws://obs:4455".into(),
             obs_version: "32.2.2".into(),

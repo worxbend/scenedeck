@@ -3,7 +3,7 @@ use crate::fl;
 use crate::{
     domain::connection::status::ObsStatus,
     domain::{
-        capabilities::ObsCapability,
+        connection::capabilities::ObsCapability,
         outputs::command::GlobalToggle,
         program::{command::ProgramCommand, studio::TransitionDuration},
     },

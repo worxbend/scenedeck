@@ -11,7 +11,7 @@ use super::{
     add_numeric_apply, bind_numeric_draft, column, expand, mark_mutation, row, string_selector,
     text, LocalState,
 };
-use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::{
     audio::command::AudioCommand,
     audio::settings::{AudioBalance, AudioMonitoring, AudioSyncOffset, AudioTracks},

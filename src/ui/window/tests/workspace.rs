@@ -44,10 +44,12 @@ fn native_workspace_switch_isolates_edits_and_imports() {
         let select = |name: &str| {
             apply_event(
                 &nav,
-                AppEvent::SceneCollectionsUpdated(crate::domain::obs::ObsNamedList {
-                    current: Some(name.into()),
-                    items: vec![name.into()],
-                }),
+                AppEvent::SceneCollectionsUpdated(
+                    crate::domain::connection::obs_lists::ObsNamedList {
+                        current: Some(name.into()),
+                        items: vec![name.into()],
+                    },
+                ),
                 None,
                 Now::capture(),
             );

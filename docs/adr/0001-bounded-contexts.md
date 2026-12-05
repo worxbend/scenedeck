@@ -78,7 +78,8 @@ This is what the code has on 2026-12-05:
 - **OBS WebSocket to SceneDeck: anti-corruption layer, partly built.** Only
   `src/obs/` imports `obws` (`only_the_obs_adapter_imports_obws`), and
   `obs/mapper.rs` converts its types. Advertised requests cross as
-  `domain::capabilities::ObsCapabilities`; OBS errors still cross as strings.
+  `domain::connection::capabilities::ObsCapabilities`; OBS errors still cross
+  as strings.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**
   `SceneRegistry` is both the DTO and the aggregate, as described above.
 - **Between domain contexts: modules, but no checked boundary.** Each context
@@ -93,20 +94,17 @@ This is what the code has on 2026-12-05:
 The domain imports below come from the `crate::domain::` paths under
 `src/domain/`, grouped imports included. Test code is left out: the
 `test_support` module and `#[cfg(test)]` modules import more. Session is
-`connection/`, `capabilities.rs` and `obs.rs`; `control.rs` belongs to the
-Operating workspace.
+`connection/`; `control.rs` belongs to the Operating workspace.
 
 | Module | Imports from the rest of `domain` | Why |
 |---|---|---|
 | `kernel` | nothing | |
 | `revision` | nothing | |
 | `connection` | nothing | |
-| `capabilities` | nothing | |
-| `obs` | `connection`, `capabilities` | `ConnectionInfo` carries the `ConnectionId` and `ObsCapabilities` |
 | `program` | `kernel` | |
 | `outputs` | `kernel` | |
 | `audio` | `kernel` | |
-| `workspace` | `kernel`, `program`, `outputs`, `audio`, `control`, `capabilities` | `workspace/resolution.rs` resolves operator actions into `ControlAction`; `workspace/request.rs` carries `OutputStatus` |
+| `workspace` | `kernel`, `program`, `outputs`, `audio`, `control`, `connection` | `workspace/resolution.rs` resolves operator actions into `ControlAction`; `workspace/request.rs` carries `OutputStatus` |
 | `control` | `program`, `outputs`, `audio`, `workspace` | `ControlAction` wraps each context's command |
 | `curation` | `kernel`, `program` | |
 | `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts read `ObsStats`, `StreamHealth` and the alert kinds from `reporting` |

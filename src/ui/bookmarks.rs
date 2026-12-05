@@ -468,7 +468,7 @@ mod tests {
     use crate::{
         controller::event::AppEvent,
         domain::{
-            obs::ConnectionInfo,
+            connection::server_info::ConnectionInfo,
             outputs::output::{OutputKind, OutputRunState, OutputStatus},
         },
     };

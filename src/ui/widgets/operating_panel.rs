@@ -10,7 +10,7 @@ use adw::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CheckButton, DropDown, Label, Orientation, SpinButton};
 
 use crate::domain::audio::settings::AudioMonitoring;
-use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};

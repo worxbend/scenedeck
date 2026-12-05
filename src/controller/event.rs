@@ -1,7 +1,7 @@
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::meter::InputLevels;
+use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::obs::{ConnectionInfo, ObsNamedList};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::program::scene::SceneInventory;

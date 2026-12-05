@@ -1,6 +1,6 @@
 use super::*;
 use crate::controller::state::RegistryStatus;
-use crate::domain::capabilities::ObsCapability;
+use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     program::{role::SceneRole, scene::Scene, studio::StudioState},

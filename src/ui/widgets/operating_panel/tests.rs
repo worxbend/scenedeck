@@ -1,5 +1,5 @@
 use super::LocalState;
-use crate::domain::capabilities::ObsCapability;
+use crate::domain::connection::capabilities::ObsCapability;
 use crate::ui::test_support::{expect_named, find_named, find_where};
 
 #[test]

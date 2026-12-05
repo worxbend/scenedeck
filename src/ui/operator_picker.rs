@@ -411,9 +411,9 @@ mod tests {
                     })),
                     filters: Some(Ok(Vec::new())),
                 });
-                state
-                    .capabilities
-                    .extend([crate::domain::capabilities::ObsCapability::TriggerMediaInputAction]);
+                state.capabilities.extend([
+                    crate::domain::connection::capabilities::ObsCapability::TriggerMediaInputAction,
+                ]);
             }
             picker.refresh();
             assert_eq!(

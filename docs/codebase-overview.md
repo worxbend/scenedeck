@@ -225,9 +225,9 @@ Application data types that do not depend on GTK or OBS crate types.
   `audio/command.rs`: `AudioCommand`, the audio controls an operator sends
   for one input, and `InputAudioSetting` (input plus `AudioSetting`), the
   setting a command overwrites.
-- `capabilities.rs`: `ObsCapability`, one OBS request a control needs before
-  it is enabled, and `ObsCapabilities`, the set a connected OBS advertised
-  (a `u64` bitset, empty while disconnected).
+- `connection/capabilities.rs`: `ObsCapability`, one OBS request a control
+  needs before it is enabled, and `ObsCapabilities`, the set a connected OBS
+  advertised (a `u64` bitset, empty while disconnected).
 - `connection/credential.rs`: `ObsPassword`, the OBS password. Its `Debug`
   prints a placeholder and it has no `Display`; `expose()` is called only at
   the keyring, the OBS handshake and the Settings password field.
@@ -242,6 +242,10 @@ Application data types that do not depend on GTK or OBS crate types.
   identity, which keys its credential, its show workspaces and the live
   session. `legacy_default()` and `is_legacy_default()` name the migrated
   setup.
+- `connection/obs_lists.rs`: `ObsNamedList`, a named OBS list such as
+  profiles or scene collections, with the current item.
+- `connection/server_info.rs`: `ConnectionInfo`, what a connected OBS
+  reported about itself, bound to the session that asked.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the
   current session, which `AppState` tracks.
 - `control.rs`: `ControlAction`, the native OBS control an operator sends.
@@ -297,8 +301,6 @@ Application data types that do not depend on GTK or OBS crate types.
   collection) a command or read is bound to.
 - `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed
   set of states persisted as one lowercase word.
-- `obs.rs`: `ConnectionInfo`, what a connected OBS reported about itself,
-  and named OBS lists such as profiles and scene collections.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
   record status and the status a failed start or stop settles to; `outputs/output_result.rs` keeps command acknowledgements
   apart from observed output evidence; `outputs/per_output.rs` holds

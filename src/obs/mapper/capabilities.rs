@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 
 /// Keep the advertised requests a control depends on; drop the rest.
 pub(super) fn map_capabilities(available_requests: &[String]) -> ObsCapabilities {
@@ -58,7 +58,7 @@ fn request_type(capability: ObsCapability) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::{map_capabilities, request_type};
-    use crate::domain::capabilities::{ObsCapabilities, ObsCapability};
+    use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 
     #[test]
     fn each_advertised_request_maps_to_its_own_capability() {

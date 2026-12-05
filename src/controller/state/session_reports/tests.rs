@@ -2,9 +2,9 @@ use super::*;
 use crate::{
     controller::event::AppEvent,
     domain::{
+        connection::server_info::ConnectionInfo,
         connection::status::ObsStatus,
         diagnostics::health::AlertKind,
-        obs::ConnectionInfo,
         outputs::output_result::{OutputResultKind, OutputResultStatus},
         reporting::activity::{ActivityOrigin, ActivityRecord},
     },

@@ -73,7 +73,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                 }];
             state
                 .capabilities
-                .extend([crate::domain::capabilities::ObsCapability::SetInputMute]);
+                .extend([crate::domain::connection::capabilities::ObsCapability::SetInputMute]);
         }
         let mut sources = WindowSources::default();
         let (live, refreshers) = add_pages(&stack, &nav, &mut sources, Arc::new(NoPassword));
@@ -337,9 +337,10 @@ fn native_identical_inventory_readback_keeps_live_preview_paintables() {
             };
             state.connected_endpoint = Some("fixture".into());
             state.scene_collections.current = Some("Fixture".into());
-            state.capabilities = [crate::domain::capabilities::ObsCapability::GetSourceScreenshot]
-                .into_iter()
-                .collect();
+            state.capabilities =
+                [crate::domain::connection::capabilities::ObsCapability::GetSourceScreenshot]
+                    .into_iter()
+                    .collect();
             state.scene_inventory.scenes = vec![crate::domain::program::scene::Scene {
                 uuid: None,
                 id: "Main".into(),

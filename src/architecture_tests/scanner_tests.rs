@@ -165,7 +165,7 @@ fn scanner_expands_grouped_imports_before_checking_aliases() {
         (Forbidden::PathPrefix("gio::"), "use gio::{self as toolkit, Action};"),
         (Forbidden::PathPrefix("crate::storage"), "use crate::{domain::Scene, storage::{self as disk, config::AppConfig}};"),
         (Forbidden::AnySegment("AppController"), "use crate::{controller::{app_controller::AppController as Controller}, domain::Scene};"),
-        (Forbidden::PathPrefix("crate::obs"), "use crate::{domain::obs::ObsNamedList, obs::{self as backend, client::ObsClient as Client}};"),
+        (Forbidden::PathPrefix("crate::obs"), "use crate::{fixture::obs::ObsNamedList, obs::{self as backend, client::ObsClient as Client}};"),
         (Forbidden::PathPrefix("crate::obs"), "use crate::{obs::*};"),
         (Forbidden::PathPrefix("crate::obs"), "fn connect() { crate::obs::client::ObsClient::new(); }"),
     ];
@@ -177,7 +177,7 @@ fn scanner_expands_grouped_imports_before_checking_aliases() {
         );
     }
     assert!(source_violations(
-        "use crate::domain::obs::ObsNamedList;",
+        "use crate::fixture::obs::ObsNamedList;",
         &prefixes(&["crate::obs"])
     )
     .is_empty());

@@ -2,7 +2,7 @@
 use crate::{
     controller::command::AppCommand,
     domain::{
-        capabilities::ObsCapability,
+        connection::capabilities::ObsCapability,
         connection::status::ObsStatus,
         kernel::{identity::SceneName, scope::ScopeBinding},
         workspace::request::ThumbnailRequest,

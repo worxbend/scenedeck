@@ -90,7 +90,7 @@ fn isolated_config_dir(suffix: &str) -> std::path::PathBuf {
 
 fn connect_report(state: &mut AppState) {
     state.apply_connected(
-        crate::domain::obs::ConnectionInfo {
+        crate::domain::connection::server_info::ConnectionInfo {
             connection_id: "report-fixture".into(),
             endpoint: "fixture:4455".into(),
             obs_version: "fixture".into(),

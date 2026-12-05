@@ -17,7 +17,7 @@ use crate::{
             AudioPreset, PlannedInput, PresetGain, PresetInput, PresetPlan, PresetRun, NAME_POLICY,
             PRESET_LIMIT,
         },
-        capabilities::ObsCapability,
+        connection::capabilities::ObsCapability,
         kernel::identity::{ActionTarget, ObsUuid},
         workspace::operator_input::resolve_input,
     },

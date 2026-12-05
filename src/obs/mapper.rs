@@ -12,8 +12,8 @@ use obws::responses::streaming::StreamStatus;
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
 use crate::domain::connection::id::ConnectionId;
+use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::kernel::identity::InputName;
-use crate::domain::obs::ConnectionInfo;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::reporting::stats::{ObsStats, StreamHealth};
@@ -314,7 +314,7 @@ pub(super) fn is_text_kind(kind: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::domain::capabilities::ObsCapability;
+    use crate::domain::connection::capabilities::ObsCapability;
 
     #[test]
     fn text_allowlist_excludes_browser_and_arbitrary_plugins() {

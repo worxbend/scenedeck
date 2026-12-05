@@ -167,7 +167,7 @@ mod tests {
                 state.current_page = Page::Sources;
                 state.scene_collections.current = Some("Fixture".into());
                 state.capabilities =
-                    [crate::domain::capabilities::ObsCapability::SetMediaInputCursor]
+                    [crate::domain::connection::capabilities::ObsCapability::SetMediaInputCursor]
                         .into_iter()
                         .collect();
                 state.workspace.snapshot = Some(ControlSnapshot::default());

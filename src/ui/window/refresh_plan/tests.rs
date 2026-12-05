@@ -11,8 +11,8 @@ use crate::controller::event::{AppEvent, FailedOperation, OutputCommandFailureRe
 use crate::controller::lifecycle::SessionRetirement;
 use crate::controller::state::Page;
 use crate::domain::audio::mixer::MixerAudioRequest;
+use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::kernel::scope::ScopeBinding;
-use crate::domain::obs::ConnectionInfo;
 use crate::domain::outputs::output::{OutputKind, OutputStatus};
 use crate::domain::reporting::stats::ObsStats;
 use crate::domain::workspace::request::ThumbnailRequest;
