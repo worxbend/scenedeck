@@ -16,6 +16,7 @@ use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::infra::perf::{self, Counter};
 use crate::obs::client::ObsClient;
+use crate::presentation::error::user_message;
 use futures_util::FutureExt;
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
@@ -143,7 +144,7 @@ impl WorkspaceController {
                 client
                     .get_source_detail(&input)
                     .await
-                    .map_err(|error| error.user_message())
+                    .map_err(|error| user_message(&error))
             };
             let result = bounded_workspace_read(&client, operation).await;
             if cancellation.load(std::sync::atomic::Ordering::Acquire) == ticket {
@@ -236,7 +237,7 @@ impl WorkspaceController {
                                     let detail = client
                                         .get_source_detail(input)
                                         .await
-                                        .map_err(|error| error.user_message())?;
+                                        .map_err(|error| user_message(&error))?;
                                     if detail.text != expected_text {
                                         return Err(fl!(
                                             LANGUAGE_LOADER,
@@ -278,7 +279,7 @@ impl WorkspaceController {
                                         },
                                     )
                                     .await
-                                    .map_err(|error| error.user_message())?;
+                                    .map_err(|error| user_message(&error))?;
                             }
                             Ok(())
                         };
@@ -370,7 +371,7 @@ async fn validate_scope(client: &ObsClient, scope: &ProductionScope) -> Result<(
     let collection = client
         .get_scene_collections()
         .await
-        .map_err(|error| error.user_message())?
+        .map_err(|error| user_message(&error))?
         .current;
     if collection.as_deref() != Some(scope.collection.as_str()) {
         return Err(fl!(LANGUAGE_LOADER, "controller-collection-changed"));
@@ -391,6 +392,10 @@ async fn bounded_workspace_read<T>(
     }
 }
 
+fn operator_text<T>(result: Result<T, crate::infra::error::AppError>) -> Result<T, String> {
+    result.map_err(|error| user_message(&error))
+}
+
 async fn read_observation(
     client: &ObsClient,
     request: &WorkspaceRequest,
@@ -401,7 +406,7 @@ async fn read_observation(
     let mut snapshot = client
         .get_control_snapshot(request.scene.as_ref(), request.include_sources)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| user_message(&e))?;
     let mut warnings = Vec::new();
     let input = request.input.as_ref().filter(|_| request.include_sources);
     let detail = if let Some(input) = input {
@@ -409,7 +414,7 @@ async fn read_observation(
             Ok(value) => Some(value),
             Err(e) => {
                 warnings.push(InventoryReadWarning::ReadFailed {
-                    detail: e.to_string(),
+                    detail: user_message(&e),
                 });
                 None
             }
@@ -425,7 +430,7 @@ async fn read_observation(
             }
             Err(e) => {
                 warnings.push(InventoryReadWarning::ReadFailed {
-                    detail: e.to_string(),
+                    detail: user_message(&e),
                 });
                 Vec::new()
             }
@@ -433,13 +438,13 @@ async fn read_observation(
     } else {
         Vec::new()
     };
-    let input_catalog = client.get_input_catalog().await.map_err(|e| e.to_string());
+    let input_catalog = operator_text(client.get_input_catalog().await);
     let (audio_read, operator_inputs) = match &input_catalog {
         Ok(inventory) => (
             client
                 .get_audio_for_catalog(inventory)
                 .await
-                .map_err(|e| e.to_string()),
+                .map_err(|e| user_message(&e)),
             client
                 .get_operator_inputs(inventory, &request.operator_reads)
                 .await,
@@ -465,7 +470,7 @@ async fn read_observation(
                 Ok(image) => Some(image),
                 Err(e) => {
                     warnings.push(InventoryReadWarning::ReadFailed {
-                        detail: e.to_string(),
+                        detail: user_message(&e),
                     });
                     None
                 }
@@ -480,11 +485,7 @@ async fn read_observation(
     let stream_status = client.get_stream_status().await.ok();
     let record_observed_at = Instant::now();
     let record_status = client.get_record_status().await.ok();
-    let collection = client
-        .get_scene_collections()
-        .await
-        .map_err(|e| e.to_string())?
-        .current;
+    let collection = operator_text(client.get_scene_collections().await)?.current;
     if collection.as_deref() != Some(request.scope.collection.as_str()) {
         return Err(fl!(
             LANGUAGE_LOADER,

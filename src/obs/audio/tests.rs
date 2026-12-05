@@ -1,5 +1,6 @@
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{input, scene_item, Reply};
+use crate::presentation::error::user_message;
 use serde_json::json;
 
 #[tokio::test]
@@ -48,7 +49,7 @@ async fn transient_and_ambiguous_audio_rejections_never_become_empty_success() {
         ])
         .connect()
         .await;
-        let error = client.get_all_audio_inputs().await.unwrap_err().to_string();
+        let error = user_message(&client.get_all_audio_inputs().await.unwrap_err());
         assert!(error.contains("Failed mic mute unavailable"));
         assert_eq!(server.finish().await.len(), 3);
     }
@@ -66,12 +67,8 @@ async fn volume_failure_invalidates_audio_snapshot_instead_of_losing_the_row() {
     ])
     .connect()
     .await;
-    assert!(client
-        .get_all_audio_inputs()
-        .await
-        .unwrap_err()
-        .to_string()
-        .contains("Mic volume unavailable"));
+    let error = client.get_all_audio_inputs().await.unwrap_err();
+    assert!(user_message(&error).contains("Mic volume unavailable"));
     assert_eq!(server.finish().await.len(), 4);
 }
 
@@ -87,12 +84,11 @@ async fn unknown_active_scene_visibility_fails_closed() {
     ])
     .connect()
     .await;
-    assert!(client
+    let error = client
         .get_scene_audio_inputs(&"Program".into(), &[])
         .await
-        .unwrap_err()
-        .to_string()
-        .contains("visibility unavailable"));
+        .unwrap_err();
+    assert!(user_message(&error).contains("visibility unavailable"));
     assert_eq!(server.finish().await.len(), 4);
 }
 
@@ -113,12 +109,8 @@ async fn partial_audio_failure_is_explicit_and_drains_other_admitted_reads() {
     ])
     .connect()
     .await;
-    assert!(client
-        .get_all_audio_inputs()
-        .await
-        .unwrap_err()
-        .to_string()
-        .contains("Failed mute unavailable"));
+    let error = client.get_all_audio_inputs().await.unwrap_err();
+    assert!(user_message(&error).contains("Failed mute unavailable"));
     client.set_current_program_scene("Program").await.unwrap();
     assert_eq!(server.finish().await.len(), 6);
 }

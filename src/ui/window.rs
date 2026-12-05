@@ -748,7 +748,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             }
         }
         AppEvent::GraphFailed(error) | AppEvent::GraphRefreshRejected(error) => {
-            let message = error.user_message();
+            let message = crate::presentation::error::user_message(&error);
             nav.state.borrow_mut().set_topology_failed(message.clone());
             if let Some(ui) = ui {
                 ui.toast.add_toast(plain_toast(&message));
@@ -901,7 +901,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             error,
             observed_at,
         } => {
-            let message = error.user_message();
+            let message = crate::presentation::error::user_message(&error);
             let changed = {
                 let mut state = nav.state.borrow_mut();
                 if !state.accept_output_observation(kind, observed_at) {
@@ -1080,10 +1080,10 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         }
 
         AppEvent::Error(err) => {
-            // `user_message` rather than `to_string`: the latter is the raw
-            // English text from the error type's derive, which would reach a
-            // Spanish or Polish user untranslated.
-            let message = err.user_message();
+            // `presentation::error::user_message` rather than `to_string`:
+            // the latter is the raw English text from the error type's
+            // derive, which would reach a Spanish or Polish user untranslated.
+            let message = crate::presentation::error::user_message(&err);
             show_no_session_ui(nav, ui, &ObsStatus::Error(message.clone()), now);
 
             // Surface the error as a dismissable toast so it's visible even
@@ -1347,7 +1347,7 @@ fn report_failure(nav: &NavigationContext, ui: Option<&EventUiContext>, message:
 }
 
 fn command_failure_message(operation: FailedOperation, error: &AppError) -> String {
-    let message = error.user_message();
+    let message = crate::presentation::error::user_message(error);
     match operation {
         FailedOperation::Command => fl!(
             LANGUAGE_LOADER,

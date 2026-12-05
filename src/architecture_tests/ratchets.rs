@@ -19,7 +19,7 @@ const PRODUCTION_LINE_CAP: usize = 800;
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("controller/state.rs", 1012),
-    ("obs/client.rs", 832),
+    ("obs/client.rs", 824),
     ("ui/pages/inventory.rs", 1493),
     ("ui/pages/live.rs", 850),
     ("ui/pages/mixer.rs", 1159),
@@ -61,7 +61,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "controller/output_controller.rs::OutputController::set_output",
         116,
     ),
-    ("controller/refresh_controller.rs::run_event_loop", 182),
+    ("controller/refresh_controller.rs::run_event_loop", 178),
     (
         "controller/session_controller.rs::SessionController::disconnect",
         87,
@@ -72,17 +72,17 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         126,
     ),
     ("controller/workspace.rs::WorkspaceController::request", 179),
-    ("controller/workspace.rs::read_observation", 118),
-    ("controller/workspace/audio_presets.rs::apply_input", 151),
-    ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 88),
+    ("controller/workspace.rs::read_observation", 114),
+    ("controller/workspace/audio_presets.rs::apply_input", 149),
+    ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 83),
     (
         "obs/client.rs::ObsClient::execute_control_with_identity_if",
-        271,
+        267,
     ),
-    ("obs/client.rs::ObsClient::get_source_detail", 119),
+    ("obs/client.rs::ObsClient::get_source_detail", 113),
     ("obs/mapper.rs::map_event", 95),
-    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 88),
-    ("obs/sources.rs::ObsClient::scan_source_paths", 85),
+    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 84),
+    ("obs/sources.rs::ObsClient::scan_source_paths", 83),
     (
         "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",
         92,

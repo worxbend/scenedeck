@@ -10,9 +10,10 @@ use obws::responses::{scene_items::SourceType, StatusCode};
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::{AudioInput, AudioSourceScope};
 use crate::domain::kernel::identity::{ObsUuid, SceneName};
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, ObsRequestError};
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::error::{from_gate, from_gate_about, item_visibility, protocol, refused, refused_about};
 use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};
 
@@ -43,11 +44,9 @@ impl ObsClient {
         let inputs = self
             .request(self.inner.inputs().list(None))
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetInputList", error))?;
         if inputs.len() > MAX_INSPECTED_ITEMS {
-            return Err(AppError::request(
-                "Input inventory exceeds inspection budget",
-            ));
+            return Err(refused(ObsRequestError::INPUT_BUDGET));
         }
         Ok(inputs
             .into_iter()
@@ -119,12 +118,7 @@ impl ObsClient {
                             .enabled(SceneId::Name(&owner), item.id),
                     )
                     .await
-                    .map_err(|error| {
-                        AppError::request(format!(
-                            "{owner} / {} visibility unavailable: {error}",
-                            item.source_name
-                        ))
-                    })?;
+                    .map_err(|error| item_visibility(&owner, &item.source_name, error))?;
                 Ok::<_, AppError>((item, enabled))
             })
             .await?;
@@ -172,7 +166,7 @@ impl ObsClient {
         let specials = self
             .request(self.inner.inputs().specials())
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetSpecialInputs", error))?;
         Ok([
             specials.desktop1,
             specials.desktop2,
@@ -191,9 +185,7 @@ impl ObsClient {
         sources: Vec<AudioInputSource>,
     ) -> Result<Vec<AudioInput>, AppError> {
         if sources.len() > MAX_INSPECTED_ITEMS {
-            return Err(AppError::request(
-                "Audio inventory exceeds inspection budget",
-            ));
+            return Err(refused(ObsRequestError::AUDIO_BUDGET));
         }
         let inputs =
             collect_bounded_ordered(sources, MAX_CONCURRENT_OBS_REQUESTS, |source| async move {
@@ -202,29 +194,19 @@ impl ObsClient {
                     .as_deref()
                     .map(|uuid| uuid.parse().map(InputId::Uuid))
                     .transpose()
-                    .map_err(AppError::request)?
+                    .map_err(|error| protocol("identity", error))?
                     .unwrap_or(InputId::Name(&source.name));
                 let muted = match self.request(self.inner.inputs().muted(input)).await {
                     Ok(muted) => muted,
                     Err(error) if is_non_audio(&error) => return Ok(None),
-                    Err(error) => {
-                        return Err(AppError::request(format!(
-                            "{} mute unavailable: {error}",
-                            source.name
-                        )))
-                    }
+                    Err(error) => return Err(from_gate_about("GetInputMute", &source.name, error)),
                 };
                 let volume = self
                     .request(self.inner.inputs().volume(input))
                     .await
-                    .map_err(|error| {
-                        AppError::request(format!("{} volume unavailable: {error}", source.name))
-                    })?;
+                    .map_err(|error| from_gate_about("GetInputVolume", &source.name, error))?;
                 if !volume.mul.is_finite() || volume.mul < 0.0 || !volume.db.is_finite() {
-                    return Err(AppError::request(format!(
-                        "{} returned invalid audio volume",
-                        source.name
-                    )));
+                    return Err(refused_about(ObsRequestError::INVALID_VOLUME, &source.name));
                 }
                 Ok(Some(
                     AudioInput::new(

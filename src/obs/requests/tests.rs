@@ -317,7 +317,8 @@ fn deadline_reason_wins_regardless_of_order() {
         cancelled_first.retirement_reason(),
         deadline_first.retirement_reason()
     );
-    assert!(deadline_first
-        .retirement_reason()
-        .is_some_and(|reason| reason.contains("deadline")));
+    assert_eq!(
+        deadline_first.retirement_reason(),
+        Some(super::RetirementReason::Deadline)
+    );
 }

@@ -447,7 +447,9 @@ module, and `architecture_tests` enforces that.
   `Now::fixture(ms)` gives tests fixed times.
 - `error.rs`: `AppError`, plus `StorageError`, `CredentialError` and
   `RegistryLoadError`. File and keyring failures stay distinct, and an OBS
-  handshake closed with code 4009 is `AppError::Auth`.
+  handshake closed with code 4009 is `AppError::Auth`. A failed OBS request
+  is `AppError::Obs`, whose cause chain lives in `error/obs.rs` as
+  `ObsRequestError`. The adapter is the only place that names `obws`.
 - `i18n.rs`: the shared `LANGUAGE_LOADER` and `init`, which takes a locale
   tag (`None` for the desktop locale); callers pass `Language::locale_tag()`.
   `i18n/loader.rs` compiles every `.ftl` catalog into the binary, parses
@@ -477,6 +479,8 @@ OBS WebSocket integration.
 
 - `connect.rs`: maps a connect failure to `AppError::Auth` when OBS closes
   the handshake with code 4009, and to `AppError::Connection` otherwise.
+- `error.rs`: turns a gate or OBS failure into `AppError::Obs` and keeps
+  the cause, including the comment OBS attached to an API error.
 - `event.rs`: `ObsEventStream`, the owned event stream, and `ObsEvent`, the
   controller-facing event model that `mapper::map_event` builds from each
   OBS event.
@@ -529,10 +533,11 @@ fails the tests if one does.
 
 `src/presentation/`
 
-Localized labels for domain values. Depends on `src/domain/` and
-`infra::i18n` only; the domain, storage and the OBS adapter must not
-import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
-`value.label()`.
+Localized labels for domain values. Depends on `src/domain/`,
+`infra::i18n` and `infra::error`. The domain, storage and the OBS adapter
+must not import it. Callers import the `LocalizedLabel` trait (in `mod.rs`)
+to call `value.label()`. `error.rs` turns `AppError::Obs` into the sentence
+an operator reads.
 
 - `appearance.rs`: the Settings language picker names (autonyms, plus the
   localized system-default entry).

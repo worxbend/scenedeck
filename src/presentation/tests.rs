@@ -363,6 +363,11 @@ fn inventory_read_warnings_have_labels() {
         ReadFailed => [Warning::ReadFailed {
             detail: "connection lost".into(),
         }],
+        InvalidItemId => [Warning::InvalidItemId {
+            owner: "Main".into(),
+            item: "Cam".into(),
+            id: -1,
+        }],
     });
 
     assert_usable_and_distinct(

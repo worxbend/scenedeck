@@ -54,6 +54,13 @@ impl LocalizedLabel for InventoryReadWarning {
                 fl!(LANGUAGE_LOADER, "workspace-warning-omitted", count = count)
             }
             Self::ReadFailed { detail } => detail.clone(),
+            Self::InvalidItemId { owner, item, id } => fl!(
+                LANGUAGE_LOADER,
+                "obs-error-invalid-scene-item",
+                owner = owner.as_str(),
+                item = item.as_str(),
+                id = *id
+            ),
         }
     }
 }

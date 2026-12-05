@@ -115,7 +115,7 @@ impl ThumbnailController {
                 let image = client
                     .get_scene_thumbnail(&request.scene, &cancelled)
                     .await
-                    .map_err(|error| error.to_string())?;
+                    .map_err(|error| crate::presentation::error::user_message(&error))?;
                 if cancelled.load(Ordering::Relaxed) {
                     return Err("Thumbnail cancelled".into());
                 }
@@ -153,7 +153,7 @@ async fn check_collection(client: &ObsClient, scope: &ProductionScope) -> Result
     let collection = client
         .get_thumbnail_collection()
         .await
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| crate::presentation::error::user_message(&error))?;
     if collection != scope.collection {
         return Err("Thumbnail collection changed".into());
     }

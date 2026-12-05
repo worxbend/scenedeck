@@ -23,7 +23,8 @@ use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::program::studio::{CurrentTransition, TransitionDuration};
 use crate::domain::workspace::command::{MediaCursor, SeekRefusal};
 use crate::domain::workspace::source::{FilterName, MediaState, SourceFilter};
-use crate::infra::error::AppError;
+use crate::infra::error::ObsRequestError;
+use crate::obs::error::refused;
 use crate::obs::event::ObsEvent;
 
 mod capabilities;
@@ -341,12 +342,12 @@ pub(crate) fn map_media_state(state: ObsMediaState) -> MediaState {
 pub(super) fn map_media_cursor(
     position_ms: i64,
     duration: Option<time::Duration>,
-) -> Result<MediaCursor, AppError> {
+) -> Result<MediaCursor, crate::infra::error::AppError> {
     let duration = duration.and_then(|duration| std::time::Duration::try_from(duration).ok());
     MediaCursor::within(position_ms, duration).map_err(|refusal| {
-        AppError::request(match refusal {
-            SeekRefusal::DurationUnknown => "Media duration unavailable; seeking disabled",
-            SeekRefusal::OutsideDuration => "Media position outside current duration",
+        refused(match refusal {
+            SeekRefusal::DurationUnknown => ObsRequestError::SEEK_DURATION,
+            SeekRefusal::OutsideDuration => ObsRequestError::SEEK_OUTSIDE,
         })
     })
 }

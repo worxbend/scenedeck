@@ -39,12 +39,8 @@ impl ObsClient {
                     Err(error) => {
                         return Ok::<_, AppError>(InputObservation {
                             target: input.target.clone(),
-                            media: read
-                                .media
-                                .then(|| Err(format!("Invalid input identity: {error}"))),
-                            filters: read
-                                .filters
-                                .then(|| Err(format!("Invalid input identity: {error}"))),
+                            media: read.media.then(|| Err(error.to_string())),
+                            filters: read.filters.then(|| Err(error.to_string())),
                         })
                     }
                 };

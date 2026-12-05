@@ -1,5 +1,6 @@
 //! Exact linear gain and directional mute for identity-bound preset steps.
 use super::client::ObsClient;
+use super::error::{from_gate, static_cause};
 use crate::{
     domain::{
         audio::preset::{PresetGain, PresetInput, PresetProperty},
@@ -13,11 +14,10 @@ impl ObsClient {
     pub(crate) async fn read_preset_input(
         &self,
         identity: &InputIdentity,
-    ) -> Result<Option<PresetInput>, String> {
+    ) -> Result<Option<PresetInput>, AppError> {
         let inputs = self
             .get_audio_for_catalog(std::slice::from_ref(identity))
-            .await
-            .map_err(|error| error.user_message())?;
+            .await?;
         inputs
             .first()
             .map(|input| {
@@ -25,7 +25,7 @@ impl ObsClient {
                     target: identity.target.clone(),
                     muted: input.muted,
                     gain: PresetGain::try_from(f64::from(input.volume_mul))
-                        .map_err(str::to_owned)?,
+                        .map_err(|error| static_cause("preset-gain", error))?,
                 })
             })
             .transpose()
@@ -35,15 +35,19 @@ impl ObsClient {
         input: &PresetInput,
         property: PresetProperty,
         valid: &(impl Fn() -> bool + Sync),
-    ) -> Result<(), String> {
+    ) -> Result<(), AppError> {
         let id = input
             .target
             .uuid
             .as_deref()
             .map(|value| value.parse().map(InputId::Uuid))
             .transpose()
-            .map_err(|error| AppError::request(error).user_message())?
+            .map_err(|error| super::error::protocol("identity", error))?
             .unwrap_or(InputId::Name(&input.target.name));
+        let request = match property {
+            PresetProperty::Gain => "SetInputVolume",
+            PresetProperty::Mute => "SetInputMute",
+        };
         match property {
             PresetProperty::Gain => {
                 self.mutation(
@@ -59,6 +63,6 @@ impl ObsClient {
                     .await
             }
         }
-        .map_err(|error| AppError::request(error).user_message())
+        .map_err(|error| from_gate(request, error))
     }
 }

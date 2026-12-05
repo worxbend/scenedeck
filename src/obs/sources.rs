@@ -9,9 +9,10 @@ use obws::responses::scene_items::{SceneItem, SourceType};
 use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::workspace::source::{InventoryReadWarning, SceneItemId, SourceItem};
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, ObsRequestError};
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
+use super::error::{from_gate, from_gate_about, refused, warning_detail};
 
 pub(super) const MAX_INSPECTED_ITEMS: usize = 4096;
 const MAX_ROOT_SCENES: usize = 64;
@@ -35,14 +36,14 @@ impl ScanBudget {
         self.remaining = self
             .remaining
             .checked_sub(count)
-            .ok_or_else(|| AppError::request("Source inspection budget exhausted"))?;
+            .ok_or_else(|| refused(ObsRequestError::SOURCE_BUDGET))?;
         Ok(())
     }
     fn container(&mut self) -> Result<(), AppError> {
         self.containers = self
             .containers
             .checked_sub(1)
-            .ok_or_else(|| AppError::request("Container inspection budget exhausted"))?;
+            .ok_or_else(|| refused(ObsRequestError::CONTAINER_BUDGET))?;
         Ok(())
     }
 }
@@ -81,7 +82,17 @@ impl ObsClient {
         } else {
             self.request(items.list(SceneId::Name(owner))).await
         }
-        .map_err(|error| AppError::request(format!("{owner}: {error}")))
+        .map_err(|error| {
+            from_gate_about(
+                if group {
+                    "GetGroupSceneItemList"
+                } else {
+                    "GetSceneItemList"
+                },
+                owner,
+                error,
+            )
+        })
     }
 
     /// Structural scene edges include disabled groups, flattened into the owning
@@ -144,7 +155,7 @@ impl ObsClient {
                 .collect(),
             Err(error) => {
                 warnings.push(InventoryReadWarning::IdentityLookup {
-                    detail: error.to_string(),
+                    detail: warning_detail(&error),
                 });
                 HashMap::new()
             }
@@ -188,7 +199,9 @@ impl ObsClient {
                 items.into_iter().take(count),
                 MAX_CONCURRENT_OBS_REQUESTS,
                 |item| async {
-                    let visibility = self.read_visibility(&owner, item.id).await;
+                    let visibility = self
+                        .read_visibility(&owner, &item.source_name, item.id)
+                        .await;
                     Ok::<_, std::convert::Infallible>((item, visibility))
                 },
             )
@@ -197,12 +210,8 @@ impl ObsClient {
             for (item, visibility) in observed {
                 let (item_id, enabled) = match visibility {
                     Ok(visibility) => visibility,
-                    Err(detail) => {
-                        warnings.push(InventoryReadWarning::VisibilityUnavailable {
-                            owner: owner.to_string(),
-                            item: item.source_name.clone(),
-                            detail,
-                        });
+                    Err(warning) => {
+                        warnings.push(warning);
                         continue;
                     }
                 };
@@ -242,19 +251,31 @@ impl ObsClient {
     async fn read_visibility(
         &self,
         owner: &SceneName,
+        item: &str,
         raw_id: i64,
-    ) -> Result<(SceneItemId, bool), String> {
-        let item_id = SceneItemId::parse(raw_id)
-            .ok_or_else(|| format!("OBS reported an invalid scene item id {raw_id}"))?;
-        let enabled = self
+    ) -> Result<(SceneItemId, bool), InventoryReadWarning> {
+        let Some(item_id) = SceneItemId::parse(raw_id) else {
+            return Err(InventoryReadWarning::InvalidItemId {
+                owner: owner.to_string(),
+                item: item.to_owned(),
+                id: raw_id,
+            });
+        };
+        match self
             .request(
                 self.inner
                     .scene_items()
                     .enabled(SceneId::Name(owner), item_id.get()),
             )
             .await
-            .map_err(|error| error.to_string())?;
-        Ok((item_id, enabled))
+        {
+            Ok(enabled) => Ok((item_id, enabled)),
+            Err(error) => Err(InventoryReadWarning::VisibilityUnavailable {
+                owner: owner.to_string(),
+                item: item.to_owned(),
+                detail: warning_detail(&error),
+            }),
+        }
     }
 
     /// All usage paths, including disabled ancestors. Failures and truncation
@@ -275,7 +296,7 @@ impl ObsClient {
         let scenes = self
             .request(self.inner.scenes().list())
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetSceneList", error))?;
         let mut result = Vec::new();
         let mut warnings = ScanWarnings::default();
         let identities = self.input_identities(&mut warnings).await;

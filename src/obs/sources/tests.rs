@@ -232,7 +232,7 @@ async fn a_negative_scene_item_id_is_reported_without_a_visibility_read() {
     assert_eq!(items[0].input, "Camera");
     assert!(matches!(
         warnings.as_slice(),
-        [InventoryReadWarning::VisibilityUnavailable { item, .. }] if item == "Broken"
+        [InventoryReadWarning::InvalidItemId { item, id, .. }] if item == "Broken" && *id == -1
     ));
     let requests = server.finish().await;
     let visibility_reads: Vec<_> = requests

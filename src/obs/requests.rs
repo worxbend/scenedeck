@@ -16,20 +16,7 @@ use crate::infra::sync::lock_or_recover;
 pub(super) const MAX_CONCURRENT_REQUESTS: usize = 8;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum RetirementReason {
-    Cancelled,
-    Deadline,
-}
-
-impl RetirementReason {
-    fn message(self) -> &'static str {
-        match self {
-            Self::Cancelled => "OBS request cancelled; outstanding outcomes/readback are unknown; commands were not retried",
-            Self::Deadline => "OBS request deadline exceeded; outstanding outcomes/readback are unknown; commands were not retried",
-        }
-    }
-}
+pub(super) use crate::infra::error::ObsRetirement as RetirementReason;
 
 /// Why the gate refused or abandoned a request.
 ///
@@ -131,8 +118,8 @@ impl RequestGate {
         self.retired.send_replace(true);
     }
 
-    pub(super) fn retirement_reason(&self) -> Option<String> {
-        lock_or_recover(&self.reason).map(|reason| reason.message().to_owned())
+    pub(super) fn retirement_reason(&self) -> Option<RetirementReason> {
+        *lock_or_recover(&self.reason)
     }
 
     pub(super) async fn wait_retired(&self) {

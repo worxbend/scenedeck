@@ -12,6 +12,10 @@ use thiserror::Error;
 
 use crate::infra::i18n::LANGUAGE_LOADER;
 
+mod obs;
+
+pub(crate) use obs::{ObsErrorKind, ObsRequestError, ObsRetirement};
+
 /// Application-level error normalized for controller/UI handling.
 ///
 /// Sources that are not `Clone` are held in `Arc`, because `AppEvent` clones
@@ -29,6 +33,11 @@ pub enum AppError {
     /// OBS accepted the connection but a request failed.
     #[error("OBS request failed: {0}")]
     Request(String),
+
+    /// OBS accepted the connection but one request failed, and the cause
+    /// chain is still attached.
+    #[error("OBS request failed: {0}")]
+    Obs(#[source] ObsRequestError),
 
     /// Local file storage failed.
     #[error("Storage error: {0}")]
@@ -164,6 +173,12 @@ impl AppError {
                 fl!(LANGUAGE_LOADER, "error-auth", detail = detail.as_str())
             }
             Self::Request(detail) => {
+                fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
+            }
+            // The catalogs' specific sentences are chosen by the caller. This
+            // arm stays a generic wrap so the cause is still visible.
+            Self::Obs(error) => {
+                let detail = error.to_string();
                 fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
             }
             Self::Storage(detail) => {

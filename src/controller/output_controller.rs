@@ -18,6 +18,7 @@ use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
+use crate::presentation::error::user_message;
 
 #[derive(Debug, Default)]
 struct OutputPending {
@@ -150,10 +151,10 @@ impl OutputController {
                         OutputCommandClient::Fake(_) => matches!(error, AppError::Connection(_)),
                     };
                     let failure = if uncertain {
-                        OutputCommandFailureRecovery::outcome_unknown(error.user_message())
+                        OutputCommandFailureRecovery::outcome_unknown(user_message(&error))
                     } else {
                         OutputCommandFailureRecovery::with_failed_command_fallback_status(
-                            error.user_message(),
+                            user_message(&error),
                             fallback,
                         )
                     };
@@ -502,7 +503,7 @@ impl OutputReadbackErrors {
         };
         error
             .as_ref()
-            .map_or(Ok(()), |(error, _)| Err(error.user_message()))
+            .map_or(Ok(()), |(error, _)| Err(user_message(error)))
     }
 
     pub(crate) async fn publish(self, tx: &EventSender) {

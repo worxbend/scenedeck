@@ -79,7 +79,30 @@ pub(crate) struct SourceDetail {
     /// adapter decides which kinds do.
     pub(crate) text: Option<String>,
     pub(crate) text_from_file: bool,
-    pub(crate) warnings: Vec<String>,
+    /// Optional reads that failed. The prefix is localized; `detail` is the cause.
+    pub(crate) warnings: Vec<SourceReadWarning>,
+}
+
+/// One optional read that failed while inspecting a source.
+///
+/// `detail` is the upstream cause, including the comment OBS sent when it
+/// sent one. The sentence around it is chosen with the active locale.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SourceReadWarning {
+    /// Built-in text defaults could not be read, so editing stays disabled.
+    TextDefaults { detail: String },
+    /// GetInputSettings failed.
+    InputSettings { detail: String },
+    /// The filter list could not be read.
+    Filters { detail: String },
+    /// Media status could not be read.
+    Media { detail: String },
+    /// Mute state could not be read, and the input was not a definite non-audio source.
+    AudioMute { detail: String },
+    /// Volume could not be read after mute succeeded.
+    AudioVolume { detail: String },
+    /// Balance, sync, monitor or tracks could not be read.
+    AdvancedAudio { detail: String },
 }
 
 impl SourceDetail {
@@ -143,6 +166,12 @@ pub(crate) enum InventoryReadWarning {
     /// One sub-read failed; the rest of the workspace is still valid.
     ReadFailed {
         detail: String,
+    },
+    /// OBS numbered a scene item below zero, so visibility was not requested.
+    InvalidItemId {
+        owner: String,
+        item: String,
+        id: i64,
     },
 }
 

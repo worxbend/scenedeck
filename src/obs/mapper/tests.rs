@@ -23,7 +23,7 @@ fn a_seek_needs_a_positive_reported_duration_and_a_position_within_it() {
     let seek = |position_ms, duration_ms: Option<i64>| {
         super::map_media_cursor(position_ms, duration_ms.map(time::Duration::milliseconds))
             .map(|cursor| cursor.position_ms())
-            .map_err(|error| error.to_string())
+            .map_err(|error| crate::presentation::error::user_message(&error))
     };
 
     assert_eq!(seek(5_000, Some(5_000)), Ok(5_000));

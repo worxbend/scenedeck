@@ -13,6 +13,9 @@ use crate::{
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+use crate::domain::workspace::operator_input::InputIdentity;
+use crate::presentation::error::user_message;
+
 impl WorkspaceController {
     pub(crate) fn cancel_preset(&mut self) {
         self.preset_cancellation.fetch_add(1, Ordering::AcqRel);
@@ -104,6 +107,28 @@ async fn publish(
     .await
 }
 
+async fn read_shown(
+    client: &ObsClient,
+    identity: &InputIdentity,
+) -> Result<Option<PresetInput>, String> {
+    client
+        .read_preset_input(identity)
+        .await
+        .map_err(|error| user_message(&error))
+}
+
+async fn apply_shown(
+    client: &ObsClient,
+    input: &PresetInput,
+    property: PresetProperty,
+    valid: &(impl Fn() -> bool + Sync),
+) -> Result<(), String> {
+    client
+        .apply_preset_property(input, property, valid)
+        .await
+        .map_err(|error| user_message(&error))
+}
+
 async fn apply_input(
     client: &ObsClient,
     tx: &crate::controller::event_sender::EventSender,
@@ -122,15 +147,14 @@ async fn apply_input(
         client
             .get_input_catalog()
             .await
-            .map_err(|error| error.user_message())
+            .map_err(|error| user_message(&error))
     })
     .await?;
     let Some(identity) = resolve_input(&inventory, &input.desired.target) else {
         outcome.phase = PresetPhase::Missing;
         return Ok(());
     };
-    let Some(mut observed) =
-        bounded_workspace_read(client, client.read_preset_input(identity)).await?
+    let Some(mut observed) = bounded_workspace_read(client, read_shown(client, identity)).await?
     else {
         outcome.phase = PresetPhase::Missing;
         return Ok(());
@@ -196,7 +220,7 @@ async fn apply_input(
         };
         let result = bounded_workspace_read(
             client,
-            client.apply_preset_property(&desired, property, &|| {
+            apply_shown(client, &desired, property, &|| {
                 if !valid() || !plan.is_fresh(Instant::now()) {
                     return false;
                 }
@@ -230,8 +254,7 @@ async fn apply_input(
             PresetProperty::Gain => expected.gain = desired.gain,
             PresetProperty::Mute => expected.muted = desired.muted,
         }
-        let Some(readback) =
-            bounded_workspace_read(client, client.read_preset_input(identity)).await?
+        let Some(readback) = bounded_workspace_read(client, read_shown(client, identity)).await?
         else {
             outcome.phase = PresetPhase::Unconfirmed;
             return Ok(());

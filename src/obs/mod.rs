@@ -6,6 +6,7 @@
 mod audio;
 mod audio_presets;
 mod connect;
+mod error;
 mod operator_inputs;
 mod requests;
 mod scene_activation;

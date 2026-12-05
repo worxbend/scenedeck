@@ -165,7 +165,7 @@ async fn seeking_checks_fresh_duration_before_sending_cursor() {
         }))
         .await
         .unwrap_err();
-    assert!(error.to_string().contains("outside current duration"));
+    assert!(crate::presentation::error::user_message(&error).contains("outside current duration"));
     assert_eq!(server.finish().await.len(), 2);
 }
 

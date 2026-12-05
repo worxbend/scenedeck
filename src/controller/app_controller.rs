@@ -32,6 +32,7 @@ use crate::domain::program::command::ProgramCommand;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
+use crate::presentation::error::user_message;
 
 pub struct AppController {
     event_tx: EventSender,
@@ -342,7 +343,7 @@ impl AppController {
                         let _ = tx
                             .send(AppEvent::MixerAudioInputsFailed {
                                 request,
-                                message: error.user_message(),
+                                message: user_message(&error),
                             })
                             .await;
                     }

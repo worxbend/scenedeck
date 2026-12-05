@@ -14,6 +14,7 @@ use crate::domain::outputs::output::OutputKind;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::obs::event::{ObsEvent, ObsEventStream};
+use crate::presentation::error::{retirement_message, user_message};
 
 mod stats_poll;
 
@@ -199,7 +200,7 @@ async fn refresh_scene_audio(
         Some(scene) => client
             .get_scene_audio_inputs(scene, audio_filter)
             .await
-            .map_err(|error| error.user_message()),
+            .map_err(|error| user_message(&error)),
         None => Ok(Vec::new()),
     };
     let _ = tx
@@ -283,7 +284,7 @@ async fn refresh_worker(
                     Ok(inventory) => inventory.current_id,
                     Err(error) => {
                         let _ = scan_tx
-                            .send(AppEvent::WorkspaceAudioFailed(error.user_message()))
+                            .send(AppEvent::WorkspaceAudioFailed(user_message(&error)))
                             .await;
                         None
                     }
@@ -504,12 +505,15 @@ pub(crate) async fn run_event_loop(
             break;
         }
     }
-    tx.terminal_reason(
-        client
-            .retirement_reason()
-            .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "controller-event-connection-ended")),
-    );
+    tx.terminal_reason(ended_because(&client));
     client.retire();
+}
+
+fn ended_because(client: &ObsClient) -> String {
+    client
+        .retirement_reason()
+        .map(retirement_message)
+        .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "controller-event-connection-ended"))
 }
 
 #[cfg(test)]

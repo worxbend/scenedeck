@@ -25,9 +25,11 @@ use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
 use crate::domain::program::{command::ProgramCommand, scene::SceneInventory, studio::StudioMode};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
 use crate::domain::workspace::source::{ControlSnapshot, MediaStatus, SourceDetail};
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, ObsRequestError, ObsRetirement};
 use crate::obs::event::ObsEventStream;
 use crate::obs::mapper;
+
+use super::error::{control_request, from_gate, protocol, refused};
 
 pub(super) const MAX_CONCURRENT_OBS_REQUESTS: usize = super::requests::MAX_CONCURRENT_REQUESTS;
 
@@ -138,7 +140,7 @@ impl ObsClient {
         self.requests
             .drain_for_shutdown()
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("disconnect", error))?;
         Ok(Self {
             requests: Arc::new(super::requests::RequestGate::shutdown()),
             ..self.clone()
@@ -150,7 +152,7 @@ impl ObsClient {
             .retire_with_reason(super::requests::RetirementReason::Deadline);
     }
 
-    pub(crate) fn retirement_reason(&self) -> Option<String> {
+    pub(crate) fn retirement_reason(&self) -> Option<ObsRetirement> {
         self.requests.retirement_reason()
     }
 
@@ -189,14 +191,14 @@ impl ObsClient {
         self.request(self.inner.general().version())
             .await
             .map(|v| mapper::map_version(&v, self.endpoint.clone(), self.connection_id.clone()))
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetVersion", error))
     }
 
     pub async fn get_scene_inventory(&self) -> Result<SceneInventory, AppError> {
         self.request(self.inner.scenes().list())
             .await
             .map(mapper::map_scenes)
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetSceneList", error))
     }
 
     #[cfg(test)]
@@ -209,20 +211,20 @@ impl ObsClient {
         self.request(self.inner.profiles().list())
             .await
             .map(|reply| ProfileList::reported(reply.profiles, reply.current))
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetProfileList", error))
     }
 
     pub async fn set_current_profile(&self, name: &ProfileName) -> Result<(), AppError> {
         self.request(self.inner.profiles().set_current(name.as_str()))
             .await
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("SetCurrentProfile", error))
     }
 
     pub async fn get_scene_collections(&self) -> Result<CollectionList, AppError> {
         self.request(self.inner.scene_collections().list())
             .await
             .map(|reply| CollectionList::reported(reply.collections, reply.current))
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetSceneCollectionList", error))
     }
 
     pub async fn set_current_scene_collection(
@@ -231,14 +233,14 @@ impl ObsClient {
     ) -> Result<(), AppError> {
         self.request(self.inner.scene_collections().set_current(name.as_str()))
             .await
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("SetCurrentSceneCollection", error))
     }
 
     pub async fn get_stream_status(&self) -> Result<OutputStatus, AppError> {
         self.request(self.inner.streaming().status())
             .await
             .map(mapper::map_stream_status)
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetStreamStatus", error))
     }
 
     /// OBS process performance counters (`GetStats`) — CPU, memory, FPS,
@@ -248,7 +250,7 @@ impl ObsClient {
             .request(self.inner.general().stats())
             .await
             .map(mapper::map_stats)
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetStats", error))?;
         match self.request(self.inner.config().video_settings()).await {
             Ok(settings) => stats.configured_fps = mapper::configured_fps(&settings),
             Err(error) => tracing::debug!(%error, "configured video FPS unavailable"),
@@ -263,7 +265,7 @@ impl ObsClient {
         self.request(self.inner.streaming().status())
             .await
             .map(mapper::map_stream_health)
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetStreamStatus", error))
     }
 
     pub(crate) async fn set_streaming_if(
@@ -277,14 +279,14 @@ impl ObsClient {
         } else {
             self.mutation(valid, streaming.stop()).await
         }
-        .map_err(AppError::request)
+        .map_err(|error| from_gate(if active { "StartStream" } else { "StopStream" }, error))
     }
 
     pub async fn get_record_status(&self) -> Result<OutputStatus, AppError> {
         self.request(self.inner.recording().status())
             .await
             .map(mapper::map_record_status)
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetRecordStatus", error))
     }
 
     pub(crate) async fn set_recording_if(
@@ -297,12 +299,12 @@ impl ObsClient {
             self.mutation(valid, recording.start())
                 .await
                 .map(|()| None)
-                .map_err(AppError::request)
+                .map_err(|error| from_gate("StartRecord", error))
         } else {
             self.mutation(valid, recording.stop())
                 .await
                 .map(Some)
-                .map_err(AppError::request)
+                .map_err(|error| from_gate("StopRecord", error))
         }
     }
 }
@@ -317,7 +319,7 @@ impl ObsClient {
         let mut scene_list = self
             .request(self.inner.scenes().list())
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetSceneList", error))?;
         let preview = scene_list.current_preview_scene.take();
         let inventory = mapper::map_scenes(scene_list);
         let mut snapshot = ControlSnapshot {
@@ -360,15 +362,15 @@ impl ObsClient {
         cancelled: &std::sync::atomic::AtomicBool,
     ) -> Result<String, AppError> {
         if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(AppError::request("Thumbnail cancelled"));
+            return Err(refused(ObsRequestError::THUMBNAIL_CANCELLED));
         }
         let settings = self
             .images
             .run(self.inner.config().video_settings())
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetVideoSettings", error))?;
         if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(AppError::request("Thumbnail cancelled"));
+            return Err(refused(ObsRequestError::THUMBNAIL_CANCELLED));
         }
         let (width, height) = thumbnail_dimensions(settings.base_width, settings.base_height);
         self.source_screenshot(source, width, height, &self.images)
@@ -380,7 +382,7 @@ impl ObsClient {
             .run(self.inner.scene_collections().list())
             .await
             .map(|collections| collections.current)
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetSceneCollectionList", error))
     }
     pub async fn get_source_screenshot(&self, source: &str) -> Result<String, AppError> {
         self.source_screenshot(source, 960, 540, &self.requests)
@@ -406,7 +408,7 @@ impl ObsClient {
                     }),
             )
             .await
-            .map_err(AppError::request)
+            .map_err(|error| from_gate("GetSourceScreenshot", error))
     }
 
     pub async fn get_source_detail(&self, input: &InputName) -> Result<SourceDetail, AppError> {
@@ -444,13 +446,11 @@ impl ObsClient {
                             detail.text_from_file =
                                 text_is_file_backed(&settings.settings, &defaults);
                         }
-                        Err(error) => detail.warnings.push(format!(
-                            "Text defaults unavailable; editing disabled: {error}"
-                        )),
+                        Err(error) => detail.warnings.push(super::error::text_defaults(&error)),
                     }
                 }
             }
-            Err(error) => detail.warnings.push(format!("Input settings: {error}")),
+            Err(error) => detail.warnings.push(super::error::input_settings(&error)),
         }
         match self
             .request(self.inner.filters().list(SourceId::Name(input)))
@@ -459,7 +459,7 @@ impl ObsClient {
             Ok(filters) => {
                 detail.filters = filters.into_iter().map(mapper::map_source_filter).collect()
             }
-            Err(error) => detail.warnings.push(format!("Filters: {error}")),
+            Err(error) => detail.warnings.push(super::error::filters(&error)),
         }
         if mapper::is_media_kind(&detail.kind) {
             match self
@@ -473,7 +473,7 @@ impl ObsClient {
                         cursor_ms: media.cursor.map(|d| d.whole_milliseconds() as i64),
                     })
                 }
-                Err(error) => detail.warnings.push(format!("Media: {error}")),
+                Err(error) => detail.warnings.push(super::error::media(&error)),
             }
         }
         match self
@@ -482,9 +482,7 @@ impl ObsClient {
         {
             Ok(muted) => detail.muted = Some(muted),
             Err(error) if super::audio::is_non_audio(&error) => {}
-            Err(error) => detail
-                .warnings
-                .push(format!("Audio mute unavailable: {error}")),
+            Err(error) => detail.warnings.push(super::error::audio_mute(&error)),
         }
         if detail.muted.is_some() {
             match self
@@ -492,9 +490,7 @@ impl ObsClient {
                 .await
             {
                 Ok(volume) => detail.volume_db = Some(f64::from(volume.db)),
-                Err(error) => detail
-                    .warnings
-                    .push(format!("Audio volume unavailable: {error}")),
+                Err(error) => detail.warnings.push(super::error::audio_volume(&error)),
             }
         }
         if detail.muted.is_some() {
@@ -523,7 +519,7 @@ impl ObsClient {
             .await;
             match audio {
                 Ok(audio) => detail.audio = Some(audio),
-                Err(error) => detail.warnings.push(format!("Advanced audio: {error}")),
+                Err(error) => detail.warnings.push(super::error::advanced_audio(&error)),
             }
         }
         Ok(detail)
@@ -558,7 +554,7 @@ impl ObsClient {
         let identity = target_uuid
             .map(|value| value.parse().map(InputId::Uuid))
             .transpose()
-            .map_err(AppError::request)?;
+            .map_err(|error| protocol("identity", error))?;
         let uuid = identity.and_then(|id| id.as_uuid());
         match action {
             A::Program(ProgramCommand::ActivateScene {
@@ -683,7 +679,7 @@ impl ObsClient {
                             .status(uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input))),
                     )
                     .await
-                    .map_err(AppError::request)?;
+                    .map_err(|error| from_gate("GetMediaInputStatus", error))?;
                 let cursor = mapper::map_media_cursor(*position_ms, status.duration)?;
                 self.mutation(
                     valid,
@@ -717,11 +713,9 @@ impl ObsClient {
                         uuid.map(InputId::Uuid).unwrap_or(InputId::Name(input)),
                     ))
                     .await
-                    .map_err(AppError::request)?;
+                    .map_err(|error| from_gate("GetInputSettings", error))?;
                 if !mapper::is_text_kind(&settings.kind) {
-                    return Err(AppError::request(
-                        "Only built-in text sources can be edited",
-                    ));
+                    return Err(refused(ObsRequestError::TEXT_BUILTIN));
                 }
                 let defaults = self
                     .request(
@@ -730,11 +724,9 @@ impl ObsClient {
                             .default_settings::<serde_json::Value>(&settings.kind),
                     )
                     .await
-                    .map_err(AppError::request)?;
+                    .map_err(|error| from_gate("GetInputDefaultSettings", error))?;
                 if text_is_file_backed(&settings.settings, &defaults) {
-                    return Err(AppError::request(
-                        "File-backed text sources cannot be edited",
-                    ));
+                    return Err(refused(ObsRequestError::TEXT_FILE));
                 }
                 self.mutation(
                     valid,
@@ -816,7 +808,7 @@ impl ObsClient {
                 .await
             }
         }
-        .map_err(AppError::request)
+        .map_err(|error| from_gate(control_request(action), error))
     }
 }
 

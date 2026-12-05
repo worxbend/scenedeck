@@ -1,9 +1,8 @@
 //! Resolve scene clicks against authoritative Studio state, without replay.
 
 use super::client::ObsClient;
-use crate::fl;
-use crate::infra::error::AppError;
-use crate::infra::i18n::LANGUAGE_LOADER;
+use super::error::{from_gate, refused};
+use crate::infra::error::{AppError, ObsRequestError};
 use obws::requests::scenes::SceneId;
 
 impl ObsClient {
@@ -20,13 +19,15 @@ impl ObsClient {
         let authoritative = self
             .request(self.inner.ui().studio_mode_enabled())
             .await
-            .map_err(AppError::request)?;
+            .map_err(|error| from_gate("GetStudioModeEnabled", error))?;
         if authoritative != studio_enabled {
-            return Err(AppError::request(fl!(
-                LANGUAGE_LOADER,
-                "control-scene-mode-changed"
-            )));
+            return Err(refused(ObsRequestError::SCENE_MODE));
         }
+        let request = if authoritative {
+            "SetCurrentPreviewScene"
+        } else {
+            "SetCurrentProgramScene"
+        };
         if authoritative {
             self.mutation(valid, self.inner.scenes().set_current_preview_scene(scene))
                 .await
@@ -34,7 +35,7 @@ impl ObsClient {
             self.mutation(valid, self.inner.scenes().set_current_program_scene(scene))
                 .await
         }
-        .map_err(AppError::request)
+        .map_err(|error| from_gate(request, error))
     }
 }
 

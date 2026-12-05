@@ -147,7 +147,7 @@ impl AudioWorker {
                     valid
                 })
                 .await
-                .map_err(|error| error.user_message())
+                .map_err(|error| crate::presentation::error::user_message(&error))
         };
         let result = bounded_workspace_read(&self.client, write).await;
         if result.is_ok() {

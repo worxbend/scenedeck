@@ -1039,7 +1039,7 @@ fn populate(root: &GtkBox, nav: &NavigationContext, local: &Rc<RefCell<LocalStat
             detail_root.append(&usage);
         }
         for warning in &detail.warnings {
-            detail_root.append(&text(warning));
+            detail_root.append(&text(&warning.label()));
         }
         let editor = column(16);
         // Draft-only editors remain focusable during reads. Gate OBS actions,
