@@ -18,15 +18,15 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1022),
+    ("controller/state.rs", 1021),
     ("obs/client.rs", 856),
     ("ui/pages/inventory.rs", 1504),
-    ("ui/pages/live.rs", 859),
-    ("ui/pages/mixer.rs", 1161),
+    ("ui/pages/live.rs", 850),
+    ("ui/pages/mixer.rs", 1159),
     ("ui/pages/settings.rs", 804),
     ("ui/pages/stats.rs", 841),
     ("ui/widgets/operating_panel.rs", 1461),
-    ("ui/window.rs", 1488),
+    ("ui/window.rs", 1486),
 ];
 
 /// Production files stay small enough to read in one sitting.
@@ -113,7 +113,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/pages/inventory.rs::populate", 127),
     ("ui/pages/inventory.rs::update_rows", 106),
     ("ui/pages/live.rs::build", 191),
-    ("ui/pages/live.rs::rebuild_audio_cards", 136),
+    ("ui/pages/live.rs::rebuild_audio_cards", 127),
     ("ui/pages/live.rs::rebuild_scene_cards", 147),
     ("ui/pages/mixer.rs::populate", 196),
     ("ui/pages/settings.rs::build_appearance_group", 93),
@@ -151,7 +151,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/widgets/transport_bar.rs::build", 165),
     ("ui/widgets/transport_bar.rs::update", 149),
     ("ui/window.rs::add_pages", 124),
-    ("ui/window.rs::apply_event", 558),
+    ("ui/window.rs::apply_event", 555),
     ("ui/window.rs::build_main_window", 211),
 ];
 

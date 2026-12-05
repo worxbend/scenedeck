@@ -11,9 +11,9 @@ use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
-    audio::input::AudioInput,
     connection::capabilities::ObsCapability,
     program::{role::SceneRole, scene::Scene},
+    test_support::audio::observed_input,
 };
 use crate::infra::clock::Now;
 use crate::ui::presenters::page::page_id;
@@ -234,8 +234,8 @@ fn native_scene_readback_retains_audio_and_page_geometry() {
             .set_gtk_enable_animations(true);
         assert!(ThemeManager::apply(&Default::default()).is_ok());
         let inputs = vec![
-            AudioInput::new("Microphone".into(), false, 1.0, 0.0),
-            AudioInput::new("Music".into(), false, 0.5, -6.0),
+            observed_input("Microphone", false, 1.0, 0.0),
+            observed_input("Music", false, 0.5, -6.0),
         ];
         {
             let mut state = nav.state.borrow_mut();

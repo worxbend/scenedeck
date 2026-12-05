@@ -5,8 +5,8 @@ use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
         appearance::language::Language,
-        audio::input::AudioInput,
         program::{role::SceneRole, scene::Scene, studio::StudioState},
+        test_support::audio::observed_input,
         workspace::source::ControlSnapshot,
     },
     storage::{config::AppConfig, registry::SceneRegistry},
@@ -148,8 +148,8 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
     fixture_events
         .send(crate::controller::event::AppEvent::ActiveAudioObserved {
             scene: inventory.current_id.clone(),
-            result: Ok(vec![AudioInput::new(
-                "Synthetic audio input".into(),
+            result: Ok(vec![observed_input(
+                "Synthetic audio input",
                 true,
                 1.0,
                 0.0,

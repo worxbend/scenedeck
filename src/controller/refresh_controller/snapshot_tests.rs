@@ -45,14 +45,14 @@ async fn bootstrap_active_audio_snapshot_merges_newer_mute_and_volume_echoes() {
             {
                 let inputs = result.unwrap();
                 assert!(inputs[0].muted);
-                assert_eq!(inputs[0].volume_mul, 0.25);
+                assert_eq!(f64::from(inputs[0].volume_mul), 0.25);
                 state.apply_active_audio(scene, Ok(inputs));
                 break;
             }
         }
     }
     assert!(state.audio_inputs[0].muted);
-    assert_eq!(state.audio_inputs[0].volume_mul, 0.25);
+    assert_eq!(f64::from(state.audio_inputs[0].volume_mul), 0.25);
     assert!(
         matches!(state.visible_mixer_render_source(), MixerVisibleRenderSource::ActiveScene(inputs) if inputs[0].muted)
     );

@@ -5,6 +5,7 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 use std::collections::BTreeMap;
 
 use super::event::AppEvent;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::AudioInput;
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::revision::Revision;
@@ -148,8 +149,7 @@ impl Observations {
             }
             if let Some((echo_revision, mul, db)) = echo.volume {
                 if echo_revision > revision {
-                    input.volume_mul = mul;
-                    input.volume_db = db;
+                    input.set_volume(LinearGain::new(mul), Decibels::new(db));
                 }
             }
         }
@@ -159,6 +159,7 @@ impl Observations {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::test_support::audio::observed_input;
 
     #[test]
     fn echo_budget_exhaustion_fails_old_observations_instead_of_publishing_partial_merge() {
@@ -177,7 +178,7 @@ mod tests {
             Revision::new(1),
             AppEvent::ActiveAudioObserved {
                 scene: Some("A".into()),
-                result: Ok(vec![AudioInput::new("Mic0".into(), false, 0.5, -6.0)]),
+                result: Ok(vec![observed_input("Mic0", false, 0.5, -6.0)]),
             },
         );
         assert!(matches!(
@@ -200,7 +201,7 @@ mod tests {
             Revision::new(2),
             AppEvent::ActiveAudioObserved {
                 scene: Some("A".into()),
-                result: Ok(vec![AudioInput::new("Mic".into(), false, 0.5, -6.0)]),
+                result: Ok(vec![observed_input("Mic", false, 0.5, -6.0)]),
             },
         );
         assert!(

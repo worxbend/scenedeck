@@ -14,6 +14,7 @@ use crate::domain::connection::obs_lists::ObsNamedList;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+use crate::domain::test_support::audio::observed_input;
 use crate::infra::clock::Now;
 
 use crate::controller::test_support::output;
@@ -54,9 +55,7 @@ pub(in crate::controller::state) fn hidden_loaded_input<'a>(
 }
 
 pub(in crate::controller::state) fn loud_muted_input(id: &str) -> AudioInput {
-    let mut input = AudioInput::new(id.into(), true, 0.5, -6.24);
-    input.display_name = format!("{id} Display");
-    input
+    observed_input(id, true, 0.5, -6.24)
 }
 
 pub(in crate::controller::state) fn assert_snapshot_input(
@@ -65,7 +64,6 @@ pub(in crate::controller::state) fn assert_snapshot_input(
     muted: bool,
 ) {
     assert_eq!(input.name, name);
-    assert_eq!(input.display_name, format!("{name} Display"));
     assert_eq!(input.muted, muted);
     assert_eq!(input.volume_mul, 0.5);
     assert_eq!(input.volume_db, -6.24);

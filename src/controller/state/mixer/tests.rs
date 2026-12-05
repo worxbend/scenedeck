@@ -821,15 +821,15 @@ fn mixer_input_volume_update_changes_visible_loaded_snapshot() {
     assert!(state.update_mixer_input_volume("Music", 0.42, -7.5));
 
     assert_eq!(
-        visible_loaded_input(&state, "Scene A", "Music").volume_mul,
+        f64::from(visible_loaded_input(&state, "Scene A", "Music").volume_mul),
         0.42
     );
     assert_eq!(
-        visible_loaded_input(&state, "Scene A", "Music").volume_db,
+        f64::from(visible_loaded_input(&state, "Scene A", "Music").volume_db),
         -7.5
     );
     assert_eq!(
-        visible_loaded_input(&state, "Scene A", "Mic").volume_mul,
+        f64::from(visible_loaded_input(&state, "Scene A", "Mic").volume_mul),
         1.0
     );
 }
@@ -864,30 +864,30 @@ fn mixer_input_volume_update_preserves_hidden_loaded_snapshot_invariant() {
     let request = state.set_mixer_audio_loading("Scene A".into());
     assert_eq!(state.mixer_audio_refresh.requested.as_ref(), Some(&request));
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Music").volume_mul,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Music").volume_mul),
         0.42
     );
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Music").volume_db,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Music").volume_db),
         -7.5
     );
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Mic").volume_mul,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Mic").volume_mul),
         1.0
     );
 
     let transition = state.set_mixer_audio_failure(request.clone(), "OBS failed".to_string());
     assert_eq!(transition, MixerAudioRefreshTransition::Failure);
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Music").volume_mul,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Music").volume_mul),
         0.42
     );
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Music").volume_db,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Music").volume_db),
         -7.5
     );
     assert_eq!(
-        hidden_loaded_input(&state, "Scene A", "Mic").volume_mul,
+        f64::from(hidden_loaded_input(&state, "Scene A", "Mic").volume_mul),
         1.0
     );
 }
@@ -944,11 +944,11 @@ fn mixer_input_volume_update_is_hidden_by_same_scene_loading_and_failure_status(
     let request = state.set_mixer_audio_loading("Scene A".into());
     state.set_mixer_audio_success(request.clone(), vec![input("Mic"), input("Music")]);
     assert_eq!(
-        visible_loaded_input(&state, "Scene A", "Music").volume_mul,
+        f64::from(visible_loaded_input(&state, "Scene A", "Music").volume_mul),
         1.0
     );
     assert_eq!(
-        visible_loaded_input(&state, "Scene A", "Music").volume_db,
+        f64::from(visible_loaded_input(&state, "Scene A", "Music").volume_db),
         0.0
     );
 }

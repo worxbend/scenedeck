@@ -1,7 +1,10 @@
 use super::*;
 use crate::infra::clock::Now;
 use crate::{
-    domain::{audio::input::AudioInput, workspace::operator_input::InputIdentity},
+    domain::{
+        audio::gain::LinearGain, test_support::audio::observed_input,
+        workspace::operator_input::InputIdentity,
+    },
     storage::show_workspaces::RegistryTarget,
     ui::{
         preflight::tests::{connected, find, window},
@@ -71,8 +74,8 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
                     kind: "audio".into(),
                 });
             state.workspace.audio.push(
-                AudioInput::new("Music <b>literal</b>".into(), true, 2.0, 6.0206)
-                    .with_identity(Some("music".into())),
+                observed_input("Music <b>literal</b>", true, 2.0, 6.0206)
+                    .with_identity(ObsUuid::parse("music")),
             );
         }
         let parent = adw::Window::new();
@@ -92,7 +95,7 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
         {
             let mut state = nav.state.borrow_mut();
             state.workspace.audio[0].muted = true;
-            state.workspace.audio[0].volume_mul = 0.0;
+            state.workspace.audio[0].volume_mul = LinearGain::new(0.0);
             state.workspace.audio[0].id = "Renamed microphone".into();
             state
                 .workspace
@@ -138,7 +141,7 @@ fn native_presets_capture_preview_rename_and_reject_missing_or_replaced_inputs()
         assert!(!target.read().unwrap().audio_presets.contains_key("Podcast"));
         {
             let mut state = nav.state.borrow_mut();
-            state.workspace.audio[0].uuid = Some("replacement".into());
+            state.workspace.audio[0].uuid = ObsUuid::parse("replacement");
             state
                 .workspace
                 .input_catalog
@@ -262,7 +265,7 @@ fn native_preset_review_fences_apply_and_results_survive_editor_close() {
         assert!(!find(&editor, "preset-apply").is_sensitive());
         click(&editor, "preset-review");
         assert!(find(&editor, "preset-apply").is_sensitive());
-        nav.state.borrow_mut().workspace.audio[0].volume_mul = 0.25;
+        nav.state.borrow_mut().workspace.audio[0].volume_mul = LinearGain::new(0.25);
         click(&editor, "preset-apply");
         assert!(
             nav.state.borrow().preset_run.is_none(),

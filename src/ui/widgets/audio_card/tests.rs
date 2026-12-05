@@ -1,5 +1,6 @@
 use super::{AudioTargetScope, OBS_FADER_INVERTED, OBS_FADER_MARKS_DB};
 use crate::domain::kernel::scope::ProductionScope;
+use crate::domain::test_support::audio::observed_input;
 
 type GainDispatch = (ProductionScope, String, f64);
 
@@ -52,7 +53,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
             };
             state.scope.set_collection(Some("Fixture"));
         }
-        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let input = observed_input("Mic", false, 1.0, 0.0);
         for compact in [false, true] {
             for immediate_b in [false, true] {
                 for reverse_echoes in [false, true] {
@@ -94,7 +95,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
                     card.vol_scale.set_value(-12.0);
                     for echo in if reverse_echoes { [b, a] } else { [a, b] } {
                         let echo = f64::from(echo as f32);
-                        card.update_volume(echo, f64::from(LinearGain::new(echo).to_db()));
+                        card.update_volume(LinearGain::new(echo), LinearGain::new(echo).to_db());
                         assert_eq!(
                             card.vol_scale.value(),
                             -12.0,
@@ -112,7 +113,7 @@ fn native_multiple_outstanding_same_input_echoes_preserve_dispatched_gain() {
 
                     // Unmatched actual external observations still win.
                     card.vol_scale.set_value(-15.0);
-                    card.update_volume(f64::from(VolumeDb::clamped(-3.0).to_gain()), -3.0);
+                    card.update_volume(VolumeDb::clamped(-3.0).to_gain(), Decibels::new(-3.0));
                     assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
                     assert!(card.volume_debounce_source.borrow().is_none());
                     pump(VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30));
@@ -147,7 +148,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             };
             state.scope.set_collection(Some("Fixture"));
         }
-        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let input = observed_input("Mic", false, 1.0, 0.0);
         for compact in [false, true] {
             let card = if compact {
                 build_compact(&input, nav.clone(), true)
@@ -159,7 +160,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             assert!(card.volume_debounce_source.borrow().is_none());
             card.vol_scale.set_value(-9.0);
             let sent = f64::from(f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32);
-            card.update_volume(sent, f64::from(LinearGain::new(sent).to_db()));
+            card.update_volume(LinearGain::new(sent), LinearGain::new(sent).to_db());
             assert_eq!(
                 card.vol_scale.value(),
                 -9.0,
@@ -178,7 +179,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
 
             card.vol_scale.set_value(-12.0);
             let external = f64::from(VolumeDb::clamped(-3.0).to_gain());
-            card.update_volume(external, -3.0);
+            card.update_volume(LinearGain::new(external), Decibels::new(-3.0));
             assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
             assert!(card.volume_debounce_source.borrow().is_none());
             assert_eq!(card.volume_debouncer.borrow_mut().take_due(), None);
@@ -194,7 +195,7 @@ fn native_same_input_delayed_echo_preserves_pending_gain_and_timer() {
             );
             assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
             card.set_available(true);
-            card.update_volume(external, -3.0);
+            card.update_volume(LinearGain::new(external), Decibels::new(-3.0));
             assert!((card.vol_scale.value() + 3.0).abs() < 0.0001);
             card.vol_scale.set_value(-15.0);
             nav.state.borrow_mut().workspace.epoch.advance();
@@ -340,7 +341,7 @@ fn native_locked_mixer_card_fine_controls_send_no_volume() {
             };
             state.scope.set_collection(Some("Fixture"));
         }
-        let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        let input = observed_input("Mic", false, 0.5, -6.0);
         GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
 
         // Locked by the operator on this card, then rebuilt already locked.
@@ -395,7 +396,7 @@ fn native_compact_card_fine_controls_ignore_the_mixer_lock() {
             state.scope.set_collection(Some("Fixture"));
             state.mixer_session.locked_inputs.insert("Mic".into());
         }
-        let input = AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        let input = observed_input("Mic", false, 0.5, -6.0);
         GAIN_DISPATCHES.with_borrow_mut(|log| *log = Some(Vec::new()));
 
         let card = build_compact(&input, nav.clone(), true);
@@ -425,7 +426,7 @@ fn native_mixer_card_keeps_scope_name_level_fader_buttons_and_overflow_in_order(
         use super::*;
         use crate::ui::test_support::{expect_named, navigation};
         let (nav, _stack, _runtime, _events) = navigation();
-        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let input = observed_input("Mic", false, 1.0, 0.0);
         let card = build(&input, nav);
         let root: &gtk4::Widget = card.root.upcast_ref();
 
@@ -500,7 +501,7 @@ fn native_compact_card_shows_fine_controls_only_while_expanded() {
         use super::*;
         use crate::ui::test_support::{expect_named, navigation};
         let (nav, _stack, _runtime, _events) = navigation();
-        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let input = observed_input("Mic", false, 1.0, 0.0);
         let outline = [
             "GtkBox.vertical.live-audio-card",
             "  GtkBox.horizontal",
@@ -543,7 +544,7 @@ fn native_muted_card_paints_its_mute_button_destructive() {
         use super::*;
         use crate::ui::test_support::{expect_named, navigation};
         let (nav, _stack, _runtime, _events) = navigation();
-        let input = AudioInput::new("Mic".into(), true, 1.0, 0.0);
+        let input = observed_input("Mic", true, 1.0, 0.0);
         for card in [
             build(&input, nav.clone()),
             build_compact(&input, nav.clone(), false),

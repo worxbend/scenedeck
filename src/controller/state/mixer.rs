@@ -2,6 +2,7 @@
 //! the inspection/render decisions the Mixer page reads.
 
 use super::{ActiveAudioStatus, AppState, Page};
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::kernel::identity::SceneName;
@@ -88,7 +89,6 @@ pub enum MixerInspectionStatus<'a> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MixerInspectionInput<'a> {
     pub name: &'a str,
-    pub display_name: &'a str,
     pub muted: bool,
     pub volume_mul: f64,
     pub volume_db: f64,
@@ -413,8 +413,7 @@ impl AppState {
     ) -> bool {
         match self.mixer_input_mut(input_id) {
             Some(input) => {
-                input.volume_mul = volume_mul;
-                input.volume_db = volume_db;
+                input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
                 true
             }
             None => false,
@@ -455,11 +454,10 @@ pub(super) fn mixer_inspection_inputs(inputs: &[AudioInput]) -> Vec<MixerInspect
     inputs
         .iter()
         .map(|input| MixerInspectionInput {
-            name: input.name.as_str(),
-            display_name: input.display_name.as_str(),
+            name: input.id.as_str(),
             muted: input.muted,
-            volume_mul: input.volume_mul,
-            volume_db: input.volume_db,
+            volume_mul: input.volume_mul.into(),
+            volume_db: input.volume_db.into(),
         })
         .collect()
 }

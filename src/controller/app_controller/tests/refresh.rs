@@ -125,7 +125,7 @@ async fn selected_audio_real_command_snapshot_merges_newer_echoes() {
         }
     }
     assert!(
-        matches!(state.visible_mixer_audio_status("A"), MixerVisibleAudioStatus::Loaded(inputs) if inputs[0].muted && inputs[0].volume_mul == 0.25)
+        matches!(state.visible_mixer_audio_status("A"), MixerVisibleAudioStatus::Loaded(inputs) if inputs[0].muted && f64::from(inputs[0].volume_mul) == 0.25)
     );
     controller.shutdown().await.unwrap();
     task.await.unwrap();

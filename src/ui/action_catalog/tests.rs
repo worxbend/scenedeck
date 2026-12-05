@@ -71,8 +71,8 @@ pub(crate) fn connected() -> AppState {
     ]));
     state.workspace.audio =
         vec![
-            crate::domain::audio::input::AudioInput::new("Microphone".into(), false, 1.0, 0.0)
-                .with_identity(Some("input-1".into())),
+            crate::domain::test_support::audio::observed_input("Microphone", false, 1.0, 0.0)
+                .with_identity(ObsUuid::parse("input-1")),
         ];
     state.workspace.operator_inputs =
         vec![crate::domain::workspace::operator_input::InputObservation {

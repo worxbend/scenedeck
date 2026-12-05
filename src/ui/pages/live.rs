@@ -43,7 +43,7 @@ struct AudioPresentation {
     registry_status: crate::controller::state::RegistryStatus,
     scope: crate::domain::kernel::scope::ProductionScope,
     language: crate::domain::appearance::language::Language,
-    inputs: Vec<(String, String, String)>,
+    inputs: Vec<crate::domain::kernel::identity::InputName>,
 }
 
 #[derive(PartialEq, Eq)]
@@ -726,16 +726,7 @@ pub(crate) fn rebuild_audio_cards(
                 registry_status: state.show_registry.status.clone(),
                 scope: state.workflow_scope().clone(),
                 language: state.config.language,
-                inputs: inputs
-                    .iter()
-                    .map(|input| {
-                        (
-                            input.id.to_string(),
-                            input.name.clone(),
-                            input.display_name.clone(),
-                        )
-                    })
-                    .collect(),
+                inputs: inputs.iter().map(|input| input.id.clone()).collect(),
             },
             crate::ui::presenters::audio::active_audio_notice(&state.active_audio_status),
             matches!(state.active_audio_status, ActiveAudioStatus::Loading),
@@ -800,7 +791,7 @@ pub(crate) fn rebuild_audio_cards(
     retained.retain(|card| {
         let unchanged = same_owner
             && presentation.inputs.iter().any(|input| {
-                card.input_id == input.0 && previous.as_ref().unwrap().inputs.contains(input)
+                card.input_id == *input && previous.as_ref().unwrap().inputs.contains(input)
             });
         if !unchanged {
             if let Some(wrapper) = card.root.parent() {

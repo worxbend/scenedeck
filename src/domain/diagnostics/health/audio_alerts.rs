@@ -216,10 +216,9 @@ impl AudioAlerts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::diagnostics::health::AlertPhase;
     use crate::domain::kernel::identity::{ActionTarget, ObsUuid};
-    use crate::domain::{
-        diagnostics::health::AlertPhase, test_support::meter::input_levels_from_mul,
-    };
+    use crate::domain::test_support::{audio::observed_input, meter::input_levels_from_mul};
 
     struct Fixture {
         start: Instant,
@@ -247,8 +246,9 @@ mod tests {
                     target,
                     kind: "audio".into(),
                 }],
-                audio: vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)
-                    .with_identity(Some("mic-id".into()))],
+                audio: vec![
+                    observed_input("Mic", false, 1.0, 0.0).with_identity(ObsUuid::parse("mic-id"))
+                ],
                 levels: InputLevelSnapshot::default(),
                 monitor: AudioAlerts::default(),
             }

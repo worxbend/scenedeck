@@ -107,8 +107,10 @@ SceneDeck's fader can show or send: -100 dB (exact silence) to 0 dB, never a
 boost. An audio preset stores linear gain in a wider range, up to 20, because
 it saves observed OBS gain exactly.
 Today: `LinearGain`, `Decibels`, `VolumeDb`, `FADER_RANGE` and `PRESET_RANGE`
-in `domain::audio::gain`. `AudioInput.volume_mul`/`volume_db` and the
-debouncer still hold plain `f64`.
+in `domain::audio::gain`. `AudioInput` holds both scales as `volume_mul`
+(`LinearGain`) and `volume_db` (`Decibels`), named after the OBS fields
+`inputVolumeMul` and `inputVolumeDb`; the volume events and the debouncer
+still carry plain `f64`.
 _Avoid_: volume (bare), when it is unclear which scale is meant.
 
 **Input audio setting**:

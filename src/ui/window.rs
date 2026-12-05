@@ -22,6 +22,7 @@ use crate::controller::command::AppCommand;
 use crate::controller::event::{AppEvent, FailedOperation};
 use crate::controller::state::{AppState, MixerAudioRefreshTransition, Page};
 use crate::domain::appearance::theme::ThemeMode;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::{connection::status::ObsStatus, reporting::activity::ActivityOrigin};
 use crate::infra::clock::Now;
@@ -1147,13 +1148,10 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
             };
 
             if let Some(ui) = ui {
-                update_live_audio_card(&ui.live, &input, |card| {
-                    card.update_volume(volume_mul, volume_db)
-                });
+                let (mul, db) = (LinearGain::new(volume_mul), Decibels::new(volume_db));
+                update_live_audio_card(&ui.live, &input, |card| card.update_volume(mul, db));
                 if rebuild_mixer {
-                    ui.refreshers
-                        .mixer_handle
-                        .update_volume(&input, volume_mul, volume_db);
+                    ui.refreshers.mixer_handle.update_volume(&input, mul, db);
                 }
             }
         }

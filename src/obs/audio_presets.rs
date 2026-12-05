@@ -24,7 +24,8 @@ impl ObsClient {
                 Ok(PresetInput {
                     target: identity.target.clone(),
                     muted: input.muted,
-                    gain: PresetGain::try_from(input.volume_mul).map_err(str::to_owned)?,
+                    gain: PresetGain::try_from(f64::from(input.volume_mul))
+                        .map_err(str::to_owned)?,
                 })
             })
             .transpose()

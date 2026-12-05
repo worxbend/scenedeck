@@ -61,7 +61,7 @@ fn snapshot(state: &AppState) -> Option<Vec<PresetInput>> {
             Some(PresetInput {
                 target,
                 muted: audio.muted,
-                gain: PresetGain::try_from(audio.volume_mul).ok()?,
+                gain: PresetGain::try_from(f64::from(audio.volume_mul)).ok()?,
             })
         })
         .collect()

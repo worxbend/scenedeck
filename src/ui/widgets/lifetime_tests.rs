@@ -1,7 +1,7 @@
 //! Native regressions exercise real constructors and retained public handles.
 
 use super::{audio_card, icon_picker, operating_panel, studio_controls, transport_bar};
-use crate::domain::{audio::input::AudioInput, program::scene::Scene};
+use crate::domain::{program::scene::Scene, test_support::audio::observed_input};
 use crate::ui::{pages, test_support};
 use gtk4::prelude::*;
 use std::time::Duration;
@@ -35,7 +35,7 @@ fn native_repeated_audio_cards_and_icon_pickers_release_all_widgets() {
     crate::ui::native_test!(|| {
         let (nav, stack, _runtime, _events) = test_support::navigation();
         let mut refs = Vec::new();
-        let input = AudioInput::new("Mic".into(), false, 1.0, 0.0);
+        let input = observed_input("Mic", false, 1.0, 0.0);
         for _ in 0..128 {
             let card = audio_card::build(&input, nav.clone());
             weak_tree(&card.root, &mut refs);

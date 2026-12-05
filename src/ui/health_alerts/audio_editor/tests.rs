@@ -77,7 +77,7 @@ fn native_audio_rules_save_selected_inputs_and_preserve_missing_identity() {
                 .unwrap()[0]
                 .target
                 .uuid = ObsUuid::parse("replacement");
-            state.workspace.audio[0].uuid = Some("replacement".into());
+            state.workspace.audio[0].uuid = ObsUuid::parse("replacement");
         }
         show(parent.upcast_ref(), &nav);
         let missing = window("health-audio-editor");

@@ -566,7 +566,7 @@ mod tests {
     fn workspace_readback_retains_newer_mute_and_volume_echoes_for_pins_and_sources() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::input::AudioInput, workspace::source::SourceDetail},
+            domain::{test_support::audio::observed_input, workspace::source::SourceDetail},
         };
         let mut state = app_state();
         state.reconcile_observation(
@@ -588,7 +588,7 @@ mod tests {
             let mut event = completion(&state);
             let observed = event.result.as_mut().unwrap();
             observed.audio_revision = revision;
-            observed.audio = vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)];
+            observed.audio = vec![observed_input("Mic", false, 1.0, 0.0)];
             observed.detail = Some(SourceDetail {
                 input: "Mic".into(),
                 muted: Some(false),
@@ -597,7 +597,7 @@ mod tests {
             });
             assert!(complete_workspace(&mut state, event, Now::fixture(0)));
             assert_eq!(state.workspace.audio[0].muted, expected_muted);
-            assert_eq!(state.workspace.audio[0].volume_db, expected_db);
+            assert_eq!(f64::from(state.workspace.audio[0].volume_db), expected_db);
             assert_eq!(
                 state.workspace.detail.as_ref().unwrap().muted,
                 Some(expected_muted)
@@ -613,7 +613,7 @@ mod tests {
     fn lost_echo_coverage_leaves_workspace_audio_unknown_and_other_controls_intact() {
         use crate::{
             controller::event::AppEvent,
-            domain::{audio::input::AudioInput, workspace::source::SourceDetail},
+            domain::{test_support::audio::observed_input, workspace::source::SourceDetail},
         };
         let mut state = app_state();
         for index in 0..=4096 {
@@ -628,7 +628,7 @@ mod tests {
         let mut event = completion(&state);
         let observed = event.result.as_mut().unwrap();
         observed.audio_revision = 1;
-        observed.audio = vec![AudioInput::new("Mic0".into(), false, 1.0, 0.0)];
+        observed.audio = vec![observed_input("Mic0", false, 1.0, 0.0)];
         observed.detail = Some(SourceDetail {
             input: "Mic0".into(),
             muted: Some(false),

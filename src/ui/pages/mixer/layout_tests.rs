@@ -62,8 +62,10 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
             crate::domain::audio::fader::VOLUME_SLIDER_DEBOUNCE + Duration::from_millis(30),
         );
         scale.set_value(-9.0);
-        let sent = f64::from(f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32);
-        let sent_db = f64::from(LinearGain::new(sent).to_db());
+        let sent = LinearGain::new(f64::from(
+            f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32
+        ));
+        let sent_db = sent.to_db();
         {
             let mut state = nav.state.borrow_mut();
             state.audio_inputs[1].volume_mul = sent;
@@ -78,8 +80,8 @@ fn native_mixer_echoes_preserve_cards_drafts_focus_and_popovers() {
         );
         let focus = gtk4::prelude::RootExt::focus(&window).unwrap();
         for index in 0..128 {
-            let mul = 0.1 + index as f64 / 200.0;
-            let db = f64::from(LinearGain::new(mul).to_db());
+            let mul = LinearGain::new(0.1 + index as f64 / 200.0);
+            let db = mul.to_db();
             {
                 let mut state = nav.state.borrow_mut();
                 state.audio_inputs[0].muted = index % 2 == 0;

@@ -53,14 +53,14 @@ fn applying_an_input_change_updates_both_places_the_input_is_held() {
         .find(|candidate| candidate.id == "Mic")
         .expect("live input");
     assert!(live.muted);
-    assert_eq!(live.volume_mul, 0.5);
-    assert_eq!(live.volume_db, -6.0);
+    assert_eq!(f64::from(live.volume_mul), 0.5);
+    assert_eq!(f64::from(live.volume_db), -6.0);
 
     // ...and the mixer's snapshot of the scene must agree.
     let mixed = visible_loaded_input(&state, "Scene A", "Mic");
     assert!(mixed.muted);
-    assert_eq!(mixed.volume_mul, 0.5);
-    assert_eq!(mixed.volume_db, -6.0);
+    assert_eq!(f64::from(mixed.volume_mul), 0.5);
+    assert_eq!(f64::from(mixed.volume_db), -6.0);
 
     // An input the change did not name is untouched in both.
     assert!(!visible_loaded_input(&state, "Scene A", "Music").muted);

@@ -6,6 +6,7 @@ use crate::domain::{
     },
     kernel::identity::{InputRef, ObsUuid, SceneRef},
     program::scene::Scene,
+    test_support::audio::observed_input,
     workspace::operator_input::InputIdentity,
 };
 use std::time::{Duration, Instant};
@@ -45,7 +46,7 @@ impl Fixture {
                 kind: "audio".into(),
             }],
             audio: vec![
-                AudioInput::new("Mic".into(), false, 1.0, 0.0).with_identity(Some("mic-id".into()))
+                observed_input("Mic", false, 1.0, 0.0).with_identity(ObsUuid::parse("mic-id"))
             ],
             levels: InputLevelSnapshot::default(),
             start,

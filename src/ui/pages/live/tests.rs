@@ -181,7 +181,7 @@ use crate::storage::registry::{SceneEntry, SceneRegistry};
 fn native_audio_refresh_retains_controls_until_their_owner_changes() {
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
-        let input = crate::domain::audio::input::AudioInput::new("Mic".into(), false, 0.5, -6.0);
+        let input = crate::domain::test_support::audio::observed_input("Mic", false, 0.5, -6.0);
         nav.state.borrow_mut().set_current_program("Main".into());
         nav.state
             .borrow_mut()
@@ -217,7 +217,7 @@ fn native_audio_refresh_retains_controls_until_their_owner_changes() {
             "Program changed the layout before membership arrived"
         );
         let other =
-            crate::domain::audio::input::AudioInput::new("Other input".into(), false, 1.0, 0.0);
+            crate::domain::test_support::audio::observed_input("Other input", false, 1.0, 0.0);
         let inputs = vec![input.clone(), other];
         nav.state
             .borrow_mut()
@@ -247,11 +247,8 @@ fn native_active_audio_readiness_retains_loading_but_retires_failed_controls() {
             state.set_current_program("A".into());
             state.apply_active_audio(
                 Some("A".into()),
-                Ok(vec![crate::domain::audio::input::AudioInput::new(
-                    "MicA".into(),
-                    false,
-                    0.5,
-                    -6.0,
+                Ok(vec![crate::domain::test_support::audio::observed_input(
+                    "MicA", false, 0.5, -6.0,
                 )]),
             );
         }

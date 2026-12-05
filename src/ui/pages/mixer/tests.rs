@@ -9,28 +9,25 @@ use crate::controller::state::{
     MixerVisibleAudioStatus,
 };
 use crate::controller::test_support::state::app_state;
-use crate::domain::audio::gain::Decibels;
-use crate::domain::audio::input::AudioInput;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::mixer::MixerMode;
 use crate::domain::program::scene::Scene;
+use crate::domain::test_support::audio::observed_input;
 use crate::ui::presenters::audio::fader_level_text;
 
 #[test]
 fn mixer_structure_ignores_audio_echoes_but_tracks_membership_and_scope() {
     let mut state = app_state();
-    state.apply_active_audio(
-        None,
-        Ok(vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)]),
-    );
+    state.apply_active_audio(None, Ok(vec![observed_input("Mic", false, 1.0, 0.0)]));
     let initial = super::mixer_structure(&state);
     state.audio_inputs[0].muted = true;
-    state.audio_inputs[0].volume_mul = 0.5;
-    state.audio_inputs[0].volume_db = -6.0;
+    state.audio_inputs[0].volume_mul = LinearGain::new(0.5);
+    state.audio_inputs[0].volume_db = Decibels::new(-6.0);
     state.mixer_session.locked_inputs.insert("Mic".into());
     assert_eq!(initial, super::mixer_structure(&state));
     state
         .audio_inputs
-        .push(AudioInput::new("Other".into(), false, 1.0, 0.0));
+        .push(observed_input("Other", false, 1.0, 0.0));
     assert_ne!(initial, super::mixer_structure(&state));
     state.audio_inputs.pop();
     state.workspace.epoch.advance();
@@ -60,12 +57,6 @@ fn mixer_error() -> MixerAudioError {
 
 fn loaded_status() -> MixerVisibleAudioStatus<'static> {
     MixerVisibleAudioStatus::Loaded(&[])
-}
-
-fn input(id: &str, muted: bool, volume_mul: f64, volume_db: f64) -> AudioInput {
-    let mut input = AudioInput::new(id.into(), muted, volume_mul, volume_db);
-    input.display_name = format!("{id} Display");
-    input
 }
 
 fn inspection_json(line: &str) -> serde_json::Value {
@@ -164,8 +155,8 @@ fn mixer_inspection_line_reports_visible_cards() {
     state.mixer.mode = MixerMode::ActiveScene;
     state.scene_inventory.current_id = Some("Program".into());
     state.audio_inputs = vec![
-        input("Music", true, 0.5, -6.24),
-        input("Mic", false, 1.0, 0.0),
+        observed_input("Music", true, 0.5, -6.24),
+        observed_input("Mic", false, 1.0, 0.0),
     ];
     let visible_cards = vec![state.audio_inputs[0].clone()];
     let snapshot = state.mixer_inspection_snapshot();
@@ -186,7 +177,7 @@ fn mixer_inspection_line_reports_visible_cards() {
     let cards = json["visible_cards"].as_array().unwrap();
     assert_eq!(cards.len(), 1);
     assert_eq!(cards[0]["name"], "Music");
-    assert_eq!(cards[0]["display_name"], "Music Display");
+    assert_eq!(cards[0]["display_name"], "Music");
     assert_eq!(cards[0]["muted"], true);
     assert_eq!(cards[0]["volume_mul"], 0.5);
     assert_eq!(cards[0]["volume_db"], -6.24);
@@ -209,7 +200,7 @@ fn mixer_inspection_line_volume_labels_match_audio_card_formatter() {
     ];
     state.audio_inputs = volume_cases
         .iter()
-        .map(|(name, volume_db)| input(name, false, 1.0, *volume_db))
+        .map(|(name, volume_db)| observed_input(name, false, 1.0, *volume_db))
         .collect();
     let visible_cards = state.audio_inputs.clone();
     let snapshot = state.mixer_inspection_snapshot();
@@ -238,9 +229,9 @@ fn mixer_inspection_line_volume_label_uses_visible_card_volume() {
     let mut state = app_state();
     state.mixer.mode = MixerMode::ActiveScene;
     state.scene_inventory.current_id = Some("Program".into());
-    state.audio_inputs = vec![input("Mic", false, 1.0, -120.0)];
+    state.audio_inputs = vec![observed_input("Mic", false, 1.0, -120.0)];
     let snapshot = state.mixer_inspection_snapshot();
-    let visible_cards = vec![input("Mic", false, 0.5, -6.24)];
+    let visible_cards = vec![observed_input("Mic", false, 0.5, -6.24)];
 
     let json = inspection_json(&format_mixer_inspection_line(
         &snapshot,
@@ -359,7 +350,7 @@ fn mixer_inspection_line_reports_loaded_filtered_empty_audio_sources() {
     state.mixer.selected_scene = Some("Scene A".into());
     state.mixer_session.search = "does-not-match".to_string();
     let request = state.set_mixer_audio_loading("Scene A".into());
-    state.set_mixer_audio_success(request, vec![input("Mic", false, 1.0, 0.0)]);
+    state.set_mixer_audio_success(request, vec![observed_input("Mic", false, 1.0, 0.0)]);
     let snapshot = state.mixer_inspection_snapshot();
     assert_eq!(
         snapshot.status,

@@ -7,8 +7,9 @@ use obws::error::Error;
 use obws::requests::{inputs::InputId, scenes::SceneId};
 use obws::responses::{scene_items::SourceType, StatusCode};
 
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::{AudioInput, AudioSourceScope};
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{ObsUuid, SceneName};
 use crate::infra::error::AppError;
 
 use super::client::{collect_bounded_ordered, ObsClient, MAX_CONCURRENT_OBS_REQUESTS};
@@ -67,7 +68,7 @@ impl ObsClient {
         let sources = inventory
             .iter()
             .map(|input| AudioInputSource {
-                uuid: input.target.uuid.clone().map(String::from),
+                uuid: input.target.uuid.clone(),
                 name: input.target.name.clone(),
                 scope: AudioSourceScope::Global,
                 parent_scene_path: Vec::new(),
@@ -229,8 +230,8 @@ impl ObsClient {
                     AudioInput::new(
                         source.name.into(),
                         muted,
-                        f64::from(volume.mul),
-                        f64::from(volume.db),
+                        LinearGain::new(f64::from(volume.mul)),
+                        Decibels::new(f64::from(volume.db)),
                     )
                     .with_source_context(source.scope, source.parent_scene_path)
                     .with_identity(source.uuid),
@@ -243,7 +244,7 @@ impl ObsClient {
 
 struct AudioInputSource {
     name: String,
-    uuid: Option<String>,
+    uuid: Option<ObsUuid>,
     scope: AudioSourceScope,
     parent_scene_path: Vec<SceneName>,
 }

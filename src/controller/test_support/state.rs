@@ -2,6 +2,7 @@
 
 use crate::controller::state::AppState;
 use crate::domain::audio::input::AudioInput;
+use crate::domain::test_support::audio::observed_input;
 use crate::storage::{config::AppConfig, registry::SceneRegistry};
 
 /// A fresh state with default config, an empty registry and no startup
@@ -12,5 +13,5 @@ pub(crate) fn app_state() -> AppState {
 
 /// An unmuted input at unity gain (0 dB).
 pub(crate) fn input(id: &str) -> AudioInput {
-    AudioInput::new(id.into(), false, 1.0, 0.0)
+    observed_input(id, false, 1.0, 0.0)
 }

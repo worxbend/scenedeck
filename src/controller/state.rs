@@ -2,6 +2,7 @@
 //! `Rc<RefCell<AppState>>` on the GTK main thread.
 
 use crate::controller::event::OutputCommandFailureRecovery;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::audio::{input::AudioInput, mixer::MixerPreference};
 use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
@@ -993,14 +994,12 @@ impl AppState {
     /// input may be held. See [`AppState::apply_input_mute`].
     pub fn apply_input_volume(&mut self, input_id: &str, volume_mul: f64, volume_db: f64) {
         if let Some(input) = self.audio_input_mut(input_id) {
-            input.volume_mul = volume_mul;
-            input.volume_db = volume_db;
+            input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
         }
         self.update_mixer_input_volume(input_id, volume_mul, volume_db);
         for input in &mut self.workspace.audio {
             if input.id == input_id {
-                input.volume_mul = volume_mul;
-                input.volume_db = volume_db;
+                input.set_volume(LinearGain::new(volume_mul), Decibels::new(volume_db));
             }
         }
         if let Some(detail) = self

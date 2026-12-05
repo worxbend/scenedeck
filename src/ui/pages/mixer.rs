@@ -18,8 +18,9 @@ use crate::controller::state::{
     MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
     MixerVisibleRenderSource,
 };
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
-use crate::domain::{audio::gain::Decibels, audio::input::AudioInput, kernel::identity::InputName};
+use crate::domain::{audio::input::AudioInput, kernel::identity::InputName};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
@@ -84,7 +85,7 @@ impl MixerPageHandle {
     }
 
     /// Apply an OBS gain echo without resetting unrelated controls or search drafts.
-    pub(crate) fn update_volume(&self, input: &str, mul: f64, db: f64) {
+    pub(crate) fn update_volume(&self, input: &str, mul: LinearGain, db: Decibels) {
         if self.is_current() {
             if let Some(card) = self.cards.borrow().get(input) {
                 card.update_volume(mul, db);
@@ -180,8 +181,6 @@ fn mixer_structure(state: &crate::controller::state::AppState) -> String {
         .map(|input| {
             (
                 &input.id,
-                &input.name,
-                &input.display_name,
                 input.source_scope,
                 &input.parent_scene_path,
                 state.registry.input_icon(&input.id),
@@ -837,8 +836,7 @@ fn filter_inputs(inputs: &[AudioInput], search: &str) -> Vec<AudioInput> {
     inputs
         .iter()
         .filter(|input| {
-            input.name.to_lowercase().contains(&needle)
-                || input.display_name.to_lowercase().contains(&needle)
+            input.id.to_lowercase().contains(&needle)
                 || input
                     .source_path_label()
                     .unwrap_or_default()
@@ -899,12 +897,12 @@ fn format_mixer_inspection_line(
         .iter()
         .map(|input| {
             serde_json::json!({
-                "name": input.name,
-                "display_name": input.display_name,
+                "name": input.id,
+                "display_name": input.id,
                 "muted": input.muted,
-                "volume_mul": input.volume_mul,
-                "volume_db": input.volume_db,
-                "volume_label": fader_level_text(Decibels::new(input.volume_db).fader_level()),
+                "volume_mul": f64::from(input.volume_mul),
+                "volume_db": f64::from(input.volume_db),
+                "volume_label": fader_level_text(input.volume_db.fader_level()),
             })
         })
         .collect();

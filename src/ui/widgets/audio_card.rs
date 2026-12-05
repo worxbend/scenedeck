@@ -136,9 +136,9 @@ impl AudioCardHandle {
     }
 
     /// Update volume from an OBS event without triggering the dispatch signal.
-    pub(crate) fn update_volume(&self, mul: f64, db: f64) {
-        let volume_mul = LinearGain::new(mul).clamped_to_fader();
-        let volume_db = Decibels::new(db).fader_level();
+    pub(crate) fn update_volume(&self, volume_mul: LinearGain, volume_db: Decibels) {
+        let volume_mul = volume_mul.clamped_to_fader();
+        let volume_db = volume_db.fader_level();
         if self.observed_volume.replace((volume_mul, volume_db)) == (volume_mul, volume_db) {
             return;
         }
@@ -202,7 +202,7 @@ fn build_mute_button(
 /// The source name, ellipsized to one line with the full path in a tooltip.
 fn build_name_label(input: &AudioInput) -> Label {
     let name_label = Label::builder()
-        .label(&input.display_name)
+        .label(input.id.as_str())
         .xalign(0.0)
         .halign(Align::Fill)
         .hexpand(true)
@@ -390,7 +390,7 @@ fn build_volume_controls(
         "audio-source-volume",
         source = input_id.as_str()
     ))]);
-    vol_scale.set_value(LinearGain::new(input.volume_mul).fader_level().into());
+    vol_scale.set_value(input.volume_mul.fader_level().into());
     vol_scale.set_inverted(OBS_FADER_INVERTED);
     vol_scale.set_draw_value(false);
     vol_scale.set_vexpand(false);
@@ -400,9 +400,7 @@ fn build_volume_controls(
     vol_scale.set_tooltip_text(Some(&fl!(LANGUAGE_LOADER, "audio-card-fader-tooltip")));
 
     let db_label = Label::builder()
-        .label(fader_level_text(
-            Decibels::new(input.volume_db).fader_level(),
-        ))
+        .label(fader_level_text(input.volume_db.fader_level()))
         .xalign(0.0)
         .halign(Align::Start)
         // Reserve the longest readout ("-100.0 dB"). Otherwise changing gain
@@ -412,7 +410,9 @@ fn build_volume_controls(
     db_label.add_css_class("numeric");
     db_label.add_css_class("audio-card-db");
 
-    let volume_debouncer = Rc::new(RefCell::new(VolumeChangeDebouncer::new(input.volume_mul)));
+    let volume_debouncer = Rc::new(RefCell::new(VolumeChangeDebouncer::new(
+        input.volume_mul.into(),
+    )));
     let volume_debounce_source = Rc::new(RefCell::new(None));
 
     let vol_signal_id = {
@@ -565,8 +565,8 @@ pub(crate) fn build(input: &AudioInput, nav: NavigationContext) -> AudioCardHand
         mute_signal_id,
         vol_signal_id,
         observed_volume: Cell::new((
-            LinearGain::new(input.volume_mul).clamped_to_fader(),
-            Decibels::new(input.volume_db).fader_level(),
+            input.volume_mul.clamped_to_fader(),
+            input.volume_db.fader_level(),
         )),
     }
 }
@@ -613,8 +613,8 @@ pub(crate) fn build_compact(
         volume_debounce_source: controls.debounce_source,
         vol_signal_id: controls.signal_id,
         observed_volume: Cell::new((
-            LinearGain::new(input.volume_mul).clamped_to_fader(),
-            Decibels::new(input.volume_db).fader_level(),
+            input.volume_mul.clamped_to_fader(),
+            input.volume_db.fader_level(),
         )),
     }
 }

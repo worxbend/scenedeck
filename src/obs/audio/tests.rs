@@ -32,7 +32,7 @@ async fn definite_non_audio_is_omitted_but_complete_audio_is_retained() {
         Some("00000000-0000-0000-0000-000000000001")
     );
     assert!(!inputs[0].muted);
-    assert_eq!(inputs[0].volume_mul, 0.5);
+    assert_eq!(f64::from(inputs[0].volume_mul), 0.5);
     assert_eq!(server.finish().await.len(), 5);
 }
 

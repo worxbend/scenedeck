@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use super::*;
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::program::studio::StudioState;
+use crate::domain::test_support::audio::observed_input;
 use crate::domain::workspace::source::{MediaStatus, SourceFilter, SourceItem};
 
 const CAMERA: &str = "Camera <b>One</b>";
@@ -48,8 +49,8 @@ impl Show {
                 target: microphone(),
                 kind: "audio".into(),
             }],
-            audio: vec![AudioInput::new("Microphone".into(), false, 1.0, 0.0)
-                .with_identity(Some("input-1".into()))],
+            audio: vec![observed_input("Microphone", false, 1.0, 0.0)
+                .with_identity(ObsUuid::parse("input-1"))],
             observations: vec![InputObservation {
                 target: microphone(),
                 media: None,
@@ -248,9 +249,9 @@ fn audio_actions_keep_identity_across_renames() {
     show.audio[0].id = "Renamed".into();
     show.inputs[0].target.name = "Renamed".into();
     assert_eq!(action.resolve(&show.context()), mute("Renamed", true));
-    show.audio[0].uuid = Some("replacement".into());
+    show.audio[0].uuid = ObsUuid::parse("replacement");
     assert_eq!(action.resolve(&show.context()), None);
-    show.audio[0].uuid = Some("input-1".into());
+    show.audio[0].uuid = ObsUuid::parse("input-1");
     let stale = ResolutionContext {
         observation_current: false,
         ..show.context()

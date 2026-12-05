@@ -12,8 +12,8 @@ use crate::controller::command::AppCommand;
 use crate::controller::event::AppEvent;
 use crate::controller::state::Page;
 use crate::controller::test_support::deps::NoPassword;
-use crate::domain::audio::input::AudioInput;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::test_support::audio::observed_input;
 use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -50,7 +50,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
             state.set_topology_ready(Default::default());
             state.apply_active_audio(
                 Some("Main".into()),
-                Ok(vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)]),
+                Ok(vec![observed_input("Mic", false, 1.0, 0.0)]),
             );
             let target = crate::domain::kernel::identity::ActionTarget {
                 name: "Mic".into(),
@@ -62,7 +62,7 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                     kind: "audio".into(),
                 },
             ]));
-            state.workspace.audio = vec![AudioInput::new("Mic".into(), false, 1.0, 0.0)];
+            state.workspace.audio = vec![observed_input("Mic", false, 1.0, 0.0)];
             state.registry.quick_actions =
                 vec![crate::domain::workspace::operator_action::OperatorPin {
                     action:
