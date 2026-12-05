@@ -13,12 +13,12 @@ string_enum! {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ThemeId(pub(crate) String);
-
-/// Theme the app falls back to when no selection has been persisted.
-pub(crate) const DEFAULT_THEME_ID: &str = "adwaita-default";
+pub(crate) struct ThemeId(String);
 
 impl ThemeId {
+    /// Theme the app falls back to when no selection has been persisted.
+    pub(crate) const DEFAULT: &'static str = "adwaita-default";
+
     pub(crate) fn new(id: impl Into<String>) -> Self {
         Self(id.into())
     }
@@ -30,7 +30,7 @@ impl ThemeId {
 
 impl Default for ThemeId {
     fn default() -> Self {
-        Self::new(DEFAULT_THEME_ID)
+        Self::new(Self::DEFAULT)
     }
 }
 
@@ -53,5 +53,14 @@ mod tests {
         let mode: ThemeMode = serde_json::from_str("\"future-mode\"").unwrap();
 
         assert_eq!(mode, ThemeMode::System);
+    }
+
+    #[test]
+    fn default_theme_serializes_as_its_spelling() {
+        assert_eq!(ThemeId::default().as_str(), ThemeId::DEFAULT);
+        assert_eq!(
+            serde_json::to_string(&ThemeId::default()).unwrap(),
+            "\"adwaita-default\""
+        );
     }
 }

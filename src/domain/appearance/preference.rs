@@ -1,7 +1,7 @@
 //! The persisted appearance preference: theme, density, motion and custom CSS.
 
 use super::motion::MotionLevel;
-use super::theme::{ThemeId, ThemeMode, DEFAULT_THEME_ID};
+use super::theme::{ThemeId, ThemeMode};
 use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -58,7 +58,7 @@ impl ThemePreference {
         self.selected_theme
             .as_ref()
             .map(ThemeId::as_str)
-            .unwrap_or(DEFAULT_THEME_ID)
+            .unwrap_or(ThemeId::DEFAULT)
     }
 
     pub(crate) fn custom_css_enabled(&self) -> bool {
@@ -108,7 +108,7 @@ impl ThemePreference {
 }
 
 fn default_selected_theme() -> Option<ThemeId> {
-    Some(ThemeId::default())
+    Some(ThemeId::new(ThemeId::DEFAULT))
 }
 
 #[cfg(test)]
@@ -127,10 +127,17 @@ mod tests {
         let preference: ThemePreference = serde_json::from_str("{}").unwrap();
 
         assert_eq!(preference.mode, ThemeMode::System);
-        assert_eq!(preference.selected_theme_id(), "adwaita-default");
+        assert_eq!(preference.selected_theme_id(), ThemeId::DEFAULT);
+        assert_eq!(
+            ThemePreference::default().selected_theme_id(),
+            ThemeId::DEFAULT
+        );
         assert_eq!(preference.ui_density, UiDensity::Comfortable);
         assert_eq!(preference.motion, MotionLevel::Full);
         assert!(!preference.custom_css_enabled());
+
+        let null_theme: ThemePreference = serde_json::from_str(r#"{"theme":null}"#).unwrap();
+        assert_eq!(null_theme.selected_theme_id(), ThemeId::DEFAULT);
     }
 
     #[test]
