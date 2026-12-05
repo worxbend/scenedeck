@@ -1,45 +1,35 @@
 //! How much movement the interface may use.
 
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 
-/// How much movement the interface is allowed to use.
-///
-/// Animation is not decoration here: a recording indicator that pulses is
-/// readable from across a room in a way that a static red dot is not. But
-/// constant movement is actively harmful for some people — it can trigger
-/// motion sickness, and it pulls attention away from the thing you are
-/// actually doing. So the choice belongs to the user, in three steps rather
-/// than an on/off switch:
-///
-/// * `Full` — looping animations play (the recording dot pulses continuously).
-/// * `Reduced` — state *changes* still animate briefly so you can see that
-///   something happened, but nothing loops forever. This is also what `Full`
-///   degrades to when the desktop itself asks for reduced motion.
-/// * `Off` — no animation at all; state is carried by colour, icon and text.
-///
-/// Every state remains readable at `Off`: animation only ever reinforces
-/// information that is already shown some other way.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MotionLevel {
-    #[default]
-    Full,
-    Reduced,
-    Off,
+string_enum! {
+    /// How much movement the interface is allowed to use.
+    ///
+    /// Animation is not decoration here: a recording indicator that pulses is
+    /// readable from across a room in a way that a static red dot is not. But
+    /// constant movement is actively harmful for some people — it can trigger
+    /// motion sickness, and it pulls attention away from the thing you are
+    /// actually doing. So the choice belongs to the user, in three steps rather
+    /// than an on/off switch:
+    ///
+    /// * `Full` — looping animations play (the recording dot pulses continuously).
+    /// * `Reduced` — state *changes* still animate briefly so you can see that
+    ///   something happened, but nothing loops forever. This is also what `Full`
+    ///   degrades to when the desktop itself asks for reduced motion.
+    /// * `Off` — no animation at all; state is carried by colour, icon and text.
+    ///
+    /// Every state remains readable at `Off`: animation only ever reinforces
+    /// information that is already shown some other way.
+    ///
+    /// Declared in the order the Settings picker lists the levels.
+    pub(crate) enum MotionLevel default Full {
+        Full => "full",
+        Reduced => "reduced",
+        Off => "off",
+    }
 }
 
 impl MotionLevel {
-    /// All levels in the order they should appear in the Settings picker.
-    pub(crate) const ALL: [Self; 3] = [Self::Full, Self::Reduced, Self::Off];
-
-    /// Persisted config value.
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Full => "full",
-            Self::Reduced => "reduced",
-            Self::Off => "off",
-        }
-    }
-
     /// Whether looping animations are allowed to run at this level.
     pub(crate) const fn allows_looping(self) -> bool {
         matches!(self, Self::Full)
@@ -63,21 +53,6 @@ impl MotionLevel {
         }
     }
 }
-
-impl std::str::FromStr for MotionLevel {
-    /// Parsing never fails: unknown persisted values fall back to `Full`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "reduced" => Self::Reduced,
-            "off" => Self::Off,
-            _ => Self::Full,
-        })
-    }
-}
-
-string_enum_serde!(MotionLevel);
 
 #[cfg(test)]
 mod tests {

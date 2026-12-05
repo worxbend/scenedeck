@@ -1,79 +1,29 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 use crate::domain::revision::Generation;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::enum_variant_names)]
-pub(crate) enum MixerMode {
-    #[default]
-    ActiveScene,
-    SelectedScene,
-    PinnedScene,
-}
-
-impl MixerMode {
-    /// Every mode, in the order the Mixer page lists them.
-    pub(crate) const ALL: [Self; 3] = [Self::ActiveScene, Self::SelectedScene, Self::PinnedScene];
-
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::ActiveScene => "active",
-            Self::SelectedScene => "selected",
-            Self::PinnedScene => "pinned",
-        }
+string_enum! {
+    /// Which scene the Mixer page follows. Declared in the order the Mixer
+    /// page lists the modes.
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum MixerMode default ActiveScene {
+        ActiveScene => "active",
+        SelectedScene => "selected",
+        PinnedScene => "pinned",
     }
 }
 
-impl std::str::FromStr for MixerMode {
-    type Err = std::convert::Infallible;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Ok(match value {
-            "selected" => Self::SelectedScene,
-            "pinned" => Self::PinnedScene,
-            _ => Self::ActiveScene,
-        })
+string_enum! {
+    /// How the Mixer page groups inputs. Declared in the order the Mixer page
+    /// lists the groupings.
+    pub(crate) enum MixerGrouping default Scope {
+        Scope => "scope",
+        ScenePath => "scene_path",
+        None => "none",
     }
 }
-
-string_enum_serde!(MixerMode);
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MixerGrouping {
-    #[default]
-    Scope,
-    ScenePath,
-    None,
-}
-
-impl MixerGrouping {
-    /// Every grouping, in the order the Mixer page lists them.
-    pub(crate) const ALL: [Self; 3] = [Self::Scope, Self::ScenePath, Self::None];
-
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Scope => "scope",
-            Self::ScenePath => "scene_path",
-            Self::None => "none",
-        }
-    }
-}
-
-impl std::str::FromStr for MixerGrouping {
-    type Err = std::convert::Infallible;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Ok(match value {
-            "scene_path" => Self::ScenePath,
-            "none" => Self::None,
-            _ => Self::Scope,
-        })
-    }
-}
-
-string_enum_serde!(MixerGrouping);
 
 /// Which scene the Mixer page shows and how it groups inputs, kept in config.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,58 +1,30 @@
 //! The UI language preference.
 
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 
-/// UI language preference. `System` follows the desktop locale; every other
-/// variant pins the UI to a locale regardless of the desktop locale. Each
-/// pinned locale has its own shipped translation, except `EnGb`, which has
-/// no catalog of its own and reads the English one.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Language {
-    #[default]
-    System,
-    En,
-    EnGb,
-    De,
-    DeCh,
-    Es,
-    It,
-    Pl,
-    PtPt,
-    Uk,
+string_enum! {
+    /// UI language preference. `System` follows the desktop locale; every other
+    /// variant pins the UI to a locale regardless of the desktop locale. Each
+    /// pinned locale has its own shipped translation, except `EnGb`, which has
+    /// no catalog of its own and reads the English one.
+    ///
+    /// Declared in the order the Settings language picker lists them,
+    /// `System` first.
+    pub(crate) enum Language default System {
+        System => "system",
+        En => "en",
+        EnGb => "en-gb",
+        De => "de",
+        DeCh => "de-ch",
+        Es => "es",
+        It => "it",
+        Pl => "pl",
+        PtPt => "pt-pt",
+        Uk => "uk",
+    }
 }
 
 impl Language {
-    /// All selectable languages in the order they should appear in the
-    /// Settings language picker, `System` first.
-    pub(crate) const ALL: [Self; 10] = [
-        Self::System,
-        Self::En,
-        Self::EnGb,
-        Self::De,
-        Self::DeCh,
-        Self::Es,
-        Self::It,
-        Self::Pl,
-        Self::PtPt,
-        Self::Uk,
-    ];
-
-    /// Persisted config value.
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::System => "system",
-            Self::En => "en",
-            Self::EnGb => "en-gb",
-            Self::De => "de",
-            Self::DeCh => "de-ch",
-            Self::Es => "es",
-            Self::It => "it",
-            Self::Pl => "pl",
-            Self::PtPt => "pt-pt",
-            Self::Uk => "uk",
-        }
-    }
-
     /// Fluent/BCP-47 locale tag to request from the loader, or `None` for
     /// `System`, meaning "use the desktop locale".
     pub(crate) const fn locale_tag(self) -> Option<&'static str> {
@@ -70,28 +42,6 @@ impl Language {
         }
     }
 }
-
-impl std::str::FromStr for Language {
-    /// Parsing never fails: unknown persisted values fall back to `System`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "en" => Self::En,
-            "en-gb" => Self::EnGb,
-            "de" => Self::De,
-            "de-ch" => Self::DeCh,
-            "es" => Self::Es,
-            "it" => Self::It,
-            "pl" => Self::Pl,
-            "pt-pt" => Self::PtPt,
-            "uk" => Self::Uk,
-            _ => Self::System,
-        })
-    }
-}
-
-string_enum_serde!(Language);
 
 #[cfg(test)]
 mod tests {

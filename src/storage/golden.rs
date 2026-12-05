@@ -157,16 +157,8 @@ fn persisted_enum_variants_keep_their_spelling() {
     );
     assert_spellings(&mut spellings, "SceneHotkeyStyle", &SceneHotkeyStyle::ALL);
     assert_spellings(&mut spellings, "SceneRole", &SceneRole::ALL);
-    assert_spellings(
-        &mut spellings,
-        "ThemeMode",
-        &[ThemeMode::System, ThemeMode::Light, ThemeMode::Dark],
-    );
-    assert_spellings(
-        &mut spellings,
-        "UiDensity",
-        &[UiDensity::Compact, UiDensity::Comfortable],
-    );
+    assert_spellings(&mut spellings, "ThemeMode", &ThemeMode::ALL);
+    assert_spellings(&mut spellings, "UiDensity", &UiDensity::ALL);
 
     assert!(
         spellings.is_empty(),

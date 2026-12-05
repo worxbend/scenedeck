@@ -36,13 +36,13 @@ mod tests {
 
     #[test]
     fn every_string_enum_round_trips_through_its_own_spelling() {
-        for mode in [ThemeMode::System, ThemeMode::Light, ThemeMode::Dark] {
+        for mode in ThemeMode::ALL {
             assert_round_trips!(mode);
         }
         for language in Language::ALL {
             assert_round_trips!(language);
         }
-        for density in [UiDensity::Compact, UiDensity::Comfortable] {
+        for density in UiDensity::ALL {
             assert_round_trips!(density);
         }
         for motion in MotionLevel::ALL {
@@ -54,18 +54,10 @@ mod tests {
         for leader in LeaderKey::ALL {
             assert_round_trips!(leader);
         }
-        for mode in [
-            MixerMode::ActiveScene,
-            MixerMode::SelectedScene,
-            MixerMode::PinnedScene,
-        ] {
+        for mode in MixerMode::ALL {
             assert_round_trips!(mode);
         }
-        for grouping in [
-            MixerGrouping::Scope,
-            MixerGrouping::ScenePath,
-            MixerGrouping::None,
-        ] {
+        for grouping in MixerGrouping::ALL {
             assert_round_trips!(grouping);
         }
     }

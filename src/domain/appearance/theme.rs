@@ -1,40 +1,16 @@
 //! Color mode and the selected theme.
 
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ThemeMode {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl ThemeMode {
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::System => "system",
-            Self::Light => "light",
-            Self::Dark => "dark",
-        }
+string_enum! {
+    /// Whether the interface follows the desktop color scheme or pins one.
+    pub(crate) enum ThemeMode default System {
+        System => "system",
+        Light => "light",
+        Dark => "dark",
     }
 }
-
-impl std::str::FromStr for ThemeMode {
-    /// Parsing never fails: unknown persisted values fall back to `System`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "light" => Self::Light,
-            "dark" => Self::Dark,
-            _ => Self::System,
-        })
-    }
-}
-
-string_enum_serde!(ThemeMode);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ThemeId(pub(crate) String);

@@ -11,7 +11,7 @@
 //! [`KeyStroke`](crate::domain::kernel::keystroke::KeyStroke).
 
 use crate::domain::kernel::keystroke::{KeySymbol, Modifiers};
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -19,55 +19,30 @@ pub(crate) mod resolver;
 
 // ── Binding style ─────────────────────────────────────────────────────────────
 
-/// How a scene slot is reached from the keyboard.
-#[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum SceneHotkeyStyle {
-    /// Bare digit keys, with no modifier held.
-    Plain,
-    /// `Ctrl` + digit. The default: it cannot fire while typing.
-    #[default]
-    Ctrl,
-    /// `Alt` + digit.
-    Alt,
-    /// `Shift` + digit.
-    Shift,
-    /// `Super` + digit.
-    Super,
-    /// `Ctrl+Alt` + digit.
-    CtrlAlt,
-    /// `Ctrl+Shift` + digit.
-    CtrlShift,
-    /// A leader key pressed and released, then a digit (vim style).
-    Leader,
+string_enum! {
+    /// How a scene slot is reached from the keyboard. Declared in the order
+    /// the Settings picker lists the styles.
+    pub(crate) enum SceneHotkeyStyle default Ctrl {
+        /// Bare digit keys, with no modifier held.
+        Plain => "plain" | "none",
+        /// `Ctrl` + digit. The default: it cannot fire while typing.
+        Ctrl => "ctrl",
+        /// `Alt` + digit.
+        Alt => "alt",
+        /// `Shift` + digit.
+        Shift => "shift",
+        /// `Super` + digit.
+        Super => "super" | "logo",
+        /// `Ctrl+Alt` + digit.
+        CtrlAlt => "ctrl-alt",
+        /// `Ctrl+Shift` + digit.
+        CtrlShift => "ctrl-shift",
+        /// A leader key pressed and released, then a digit (vim style).
+        Leader => "leader",
+    }
 }
 
 impl SceneHotkeyStyle {
-    /// Stable display order used by the Settings picker.
-    pub(crate) const ALL: [Self; 8] = [
-        Self::Plain,
-        Self::Ctrl,
-        Self::Alt,
-        Self::Shift,
-        Self::Super,
-        Self::CtrlAlt,
-        Self::CtrlShift,
-        Self::Leader,
-    ];
-
-    /// Persisted config value.
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Plain => "plain",
-            Self::Ctrl => "ctrl",
-            Self::Alt => "alt",
-            Self::Shift => "shift",
-            Self::Super => "super",
-            Self::CtrlAlt => "ctrl-alt",
-            Self::CtrlShift => "ctrl-shift",
-            Self::Leader => "leader",
-        }
-    }
-
     /// Modifiers that must be held with the digit, or `None` for [`Self::Leader`],
     /// which is driven by [`resolver`] instead.
     pub(crate) const fn modifiers(self) -> Option<Modifiers> {
@@ -84,65 +59,26 @@ impl SceneHotkeyStyle {
     }
 }
 
-impl std::str::FromStr for SceneHotkeyStyle {
-    /// Parsing never fails: unknown persisted values fall back to `Ctrl`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "plain" | "none" => Self::Plain,
-            "alt" => Self::Alt,
-            "shift" => Self::Shift,
-            "super" | "logo" => Self::Super,
-            "ctrl-alt" => Self::CtrlAlt,
-            "ctrl-shift" => Self::CtrlShift,
-            "leader" => Self::Leader,
-            _ => Self::Ctrl,
-        })
-    }
-}
-
-string_enum_serde!(SceneHotkeyStyle);
-
 // ── Leader key ────────────────────────────────────────────────────────────────
 
-/// Key that starts a vim-style two-stroke scene shortcut.
-#[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum LeaderKey {
-    /// Space bar — the vim convention.
-    #[default]
-    Space,
-    /// `,`
-    Comma,
-    /// `;`
-    Semicolon,
-    /// `\`
-    Backslash,
-    /// `` ` ``
-    Grave,
+string_enum! {
+    /// Key that starts a vim-style two-stroke scene shortcut. Declared in the
+    /// order the Settings picker lists the keys.
+    pub(crate) enum LeaderKey default Space {
+        /// Space bar — the vim convention.
+        Space => "space",
+        /// `,`
+        Comma => "comma",
+        /// `;`
+        Semicolon => "semicolon",
+        /// `\`
+        Backslash => "backslash",
+        /// `` ` ``
+        Grave => "grave" | "backtick",
+    }
 }
 
 impl LeaderKey {
-    /// Stable display order used by the Settings picker.
-    pub(crate) const ALL: [Self; 5] = [
-        Self::Space,
-        Self::Comma,
-        Self::Semicolon,
-        Self::Backslash,
-        Self::Grave,
-    ];
-
-    /// Persisted config value.
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Space => "space",
-            Self::Comma => "comma",
-            Self::Semicolon => "semicolon",
-            Self::Backslash => "backslash",
-            Self::Grave => "grave",
-        }
-    }
-
     /// Key symbol this leader is pressed as.
     pub(crate) const fn symbol(self) -> KeySymbol {
         match self {
@@ -154,23 +90,6 @@ impl LeaderKey {
         }
     }
 }
-
-impl std::str::FromStr for LeaderKey {
-    /// Parsing never fails: unknown persisted values fall back to `Space`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "comma" => Self::Comma,
-            "semicolon" => Self::Semicolon,
-            "backslash" => Self::Backslash,
-            "grave" | "backtick" => Self::Grave,
-            _ => Self::Space,
-        })
-    }
-}
-
-string_enum_serde!(LeaderKey);
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 

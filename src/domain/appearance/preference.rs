@@ -2,39 +2,17 @@
 
 use super::motion::MotionLevel;
 use super::theme::{ThemeId, ThemeMode, DEFAULT_THEME_ID};
-use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum UiDensity {
-    Compact,
-    #[default]
-    Comfortable,
-}
-
-impl UiDensity {
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Compact => "compact",
-            Self::Comfortable => "comfortable",
-        }
+string_enum! {
+    /// How tightly rows and controls are packed.
+    pub(crate) enum UiDensity default Comfortable {
+        Compact => "compact",
+        Comfortable => "comfortable",
     }
 }
-
-impl std::str::FromStr for UiDensity {
-    /// Parsing never fails: unknown persisted values fall back to `Comfortable`.
-    type Err = std::convert::Infallible;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "compact" => Self::Compact,
-            _ => Self::Comfortable,
-        })
-    }
-}
-
-string_enum_serde!(UiDensity);
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct CustomCssPreference {

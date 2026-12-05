@@ -427,7 +427,10 @@ targets are never swept.
 
 Configuration should prefer domain types over raw strings where the value has a
 closed set of valid states. For example, `theme_mode` is stored as the same
-lowercase string on disk but is represented as `ThemeMode` in Rust.
+lowercase string on disk but is represented as `ThemeMode` in Rust. Declare such
+a type with `string_enum!` from `domain/kernel/string_enum.rs`: one table of
+variants and spellings generates `ALL`, `as_str`, `FromStr` and serde, so a
+spelling cannot be written that does not read back.
 
 `src/ui/` owns GTK widget construction, CSS loading, page layout, navigation,
 and action registration.

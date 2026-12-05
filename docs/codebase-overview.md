@@ -343,8 +343,10 @@ Application data types that do not depend on GTK or OBS crate types.
   collection) a command or read is bound to, with its readiness rules:
   `has_collection`, `is_bound` (both parts known), `matches` and
   `matches_collection`.
-- `kernel/string_enum.rs`: `string_enum_serde!`, the serde impls for a closed
-  set of states persisted as one lowercase word.
+- `kernel/string_enum.rs`: `string_enum!`, which declares a closed set of
+  states persisted as one word from a single variant and spelling table and
+  generates `ALL`, `as_str`, `Display`, `FromStr` and serde from it. The
+  `default` form reads an unknown word as the default variant.
 - `outputs.rs`: the Outputs context. `outputs/output.rs` holds stream and
   record status and the status a failed start or stop settles to; `outputs/output_result.rs` keeps command acknowledgements
   apart from observed output evidence; `outputs/per_output.rs` holds
