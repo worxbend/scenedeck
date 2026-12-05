@@ -143,7 +143,7 @@ fn request(
         return None;
     }
     let scope = state.workflow_scope();
-    if scope.collection.is_empty() {
+    if !scope.has_collection() {
         return None;
     }
     state.workspace.sequence.advance();

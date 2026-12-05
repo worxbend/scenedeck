@@ -32,7 +32,7 @@ impl PresetPlan {
     pub(crate) fn valid(&self, now: Instant) -> bool {
         let targets: Vec<&InputRef> = self.inputs.iter().map(|row| &row.desired.target).collect();
         NAME_POLICY.admit(&self.name).is_some()
-            && !self.scope.collection.is_empty()
+            && self.scope.has_collection()
             && self.is_fresh(now)
             && valid_targets(&targets)
             && self.inputs.iter().all(|row| {

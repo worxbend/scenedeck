@@ -133,6 +133,17 @@ fn wrong_collection_or_stale_workspace_never_checks_another_namespace() {
     }
 }
 #[test]
+fn a_plan_without_an_expected_collection_leaves_the_collection_check_unknown() {
+    let mut fixture = Fixture::new();
+    assert_eq!(fixture.plan.collection_expectation(), Some("Show"));
+    fixture.plan.expected_collection.clear();
+    assert_eq!(fixture.plan.collection_expectation(), None);
+    let report = fixture
+        .review()
+        .evaluate(&fixture.plan, fixture.snapshot(), fixture.start);
+    assert_eq!(report.collection, CheckStatus::Unknown);
+}
+#[test]
 fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
     let mut fixture = Fixture::new();
     let mut review = fixture.review();

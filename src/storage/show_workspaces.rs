@@ -25,6 +25,15 @@ pub(crate) struct WorkspaceKey {
     pub collection: String,
 }
 
+impl WorkspaceKey {
+    /// Every part names something: a stored key with an empty part is corrupt.
+    fn is_complete(&self) -> bool {
+        [self.connection.as_str(), &self.endpoint, &self.collection]
+            .iter()
+            .all(|part| !part.is_empty())
+    }
+}
+
 /// Capture this destination at edit admission, never at worker execution time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) enum RegistryTarget {
@@ -266,12 +275,10 @@ fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {
 fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
     let mut keys = std::collections::HashSet::new();
     if store.version != 1
-        || store.entries.iter().any(|entry| {
-            entry.key.connection.as_str().is_empty()
-                || entry.key.endpoint.is_empty()
-                || entry.key.collection.is_empty()
-                || !keys.insert(&entry.key)
-        })
+        || store
+            .entries
+            .iter()
+            .any(|entry| !entry.key.is_complete() || !keys.insert(&entry.key))
     {
         return Err(StorageError::Invalid(
             "unsupported or invalid show workspace store",

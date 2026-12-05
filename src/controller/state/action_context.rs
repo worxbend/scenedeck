@@ -13,7 +13,7 @@ impl AppState {
         let workspace = &self.workspace;
         ResolutionContext {
             session_ready: matches!(self.obs_status, ObsStatus::Connected { .. })
-                && !self.workflow_scope().collection.is_empty(),
+                && self.workflow_scope().has_collection(),
             registry_ready: self.show_registry.status == RegistryStatus::Ready,
             observation_current: workspace.can_control(now),
             studio_mode: workspace.scene_studio_mode(now),

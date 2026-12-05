@@ -101,11 +101,11 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext, owner: &Owner
     body.set_margin_top(8);
     body.set_margin_bottom(16);
     let expected = gtk4::Entry::builder()
-        .text(if original.expected_collection.is_empty() {
-            &observed_collection
-        } else {
-            &original.expected_collection
-        })
+        .text(
+            original
+                .collection_expectation()
+                .unwrap_or(&observed_collection),
+        )
         .build();
     expected.set_widget_name("preflight-expected");
     add_field(

@@ -62,7 +62,8 @@ _Avoid_: feature, permission.
 
 **Production scope**:
 The (endpoint, scene collection) pair that a command or read is bound to. A
-result from another scope is dropped.
+result from another scope is dropped. A scope is bound when both parts are
+known.
 Today: `ProductionScope { endpoint, collection }` in `domain::kernel::scope`,
 read through `AppState::workflow_scope()`. The serde field names `endpoint`
 and `collection` stay.

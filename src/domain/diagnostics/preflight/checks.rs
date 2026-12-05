@@ -23,12 +23,12 @@ pub(super) fn outcome(passed: bool) -> CheckStatus {
 /// Whether OBS has the planned scene collection open. Unknown until a
 /// connected, fresh snapshot names the active collection.
 pub(super) fn collection(plan: &PreflightPlan, data: &PreflightSnapshot<'_>) -> CheckStatus {
-    if !data.connected || !data.fresh || plan.expected_collection.is_empty() {
-        return CheckStatus::Unknown;
+    match (plan.collection_expectation(), data.collection) {
+        (Some(expected), Some(active)) if data.connected && data.fresh => {
+            outcome(active == expected)
+        }
+        _ => CheckStatus::Unknown,
     }
-    data.collection.map_or(CheckStatus::Unknown, |active| {
-        outcome(active == plan.expected_collection)
-    })
 }
 
 /// Each required scene, looked up only once the planned collection is open.

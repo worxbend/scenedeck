@@ -34,6 +34,11 @@ impl Default for PreflightPlan {
 }
 
 impl PreflightPlan {
+    /// The scene collection the plan expects; `None` when it names none.
+    pub(crate) fn collection_expectation(&self) -> Option<&str> {
+        Some(self.expected_collection.as_str()).filter(|name| !name.is_empty())
+    }
+
     /// Longest expected collection name the editor accepts, in characters.
     pub(super) const COLLECTION_MAX_CHARS: usize = 256;
     /// Most manual checklist items the editor accepts.

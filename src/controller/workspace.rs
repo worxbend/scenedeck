@@ -98,7 +98,7 @@ impl WorkspaceController {
     /// Sends `command` after the command its input audio setting is
     /// already writing; see [`audio_commands`].
     pub fn audio(&mut self, scope: ProductionScope, command: AudioCommand) {
-        if scope.collection.is_empty() {
+        if !scope.has_collection() {
             return;
         }
         let Some(client) = crate::infra::sync::lock_or_recover(self.slot.as_ref()).clone() else {

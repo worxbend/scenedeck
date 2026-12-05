@@ -90,7 +90,7 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
                 .contains(ObsCapability::GetSourceScreenshot),
         )
     };
-    if !enabled || !supported || scope.collection.is_empty() || scope.endpoint.is_empty() {
+    if !enabled || !supported || !scope.is_bound() {
         clear(handle, nav);
         return;
     }
@@ -197,7 +197,7 @@ pub(crate) fn apply(
         || !visible_window(&handle.root)
         || !matches!(state.obs_status, ObsStatus::Connected { .. })
         || request.epoch != state.workspace.epoch.get()
-        || request.scope != state.workflow_scope()
+        || !request.scope.matches(&state.workflow_scope())
         || cache.pending.as_ref().map(|(pending, _)| pending) != Some(&request)
     {
         return;

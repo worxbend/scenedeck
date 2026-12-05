@@ -315,11 +315,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
             let mut lines = vec![fl!(
                 LANGUAGE_LOADER,
                 "preflight-collection-result",
-                expected = if plan.expected_collection.is_empty() {
-                    &unknown
-                } else {
-                    &plan.expected_collection
-                },
+                expected = plan.collection_expectation().unwrap_or(&unknown),
                 actual = state
                     .scene_collections
                     .current

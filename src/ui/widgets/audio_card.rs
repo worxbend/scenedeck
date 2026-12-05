@@ -87,10 +87,7 @@ impl AudioTargetScope {
     }
 
     fn accepts(&self, epoch: u64, scope: &ProductionScope, connected: bool) -> bool {
-        connected
-            && !self.scope.collection.is_empty()
-            && self.epoch == epoch
-            && &self.scope == scope
+        connected && self.epoch == epoch && self.scope.matches_collection(scope)
     }
 
     fn is_current(&self, nav: &NavigationContext) -> bool {
