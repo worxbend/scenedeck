@@ -64,8 +64,8 @@ pub(crate) enum OperationKind {
     },
     Audio,
     AudioPreset {
-        epoch: u64,
-        run: u64,
+        epoch: Generation,
+        run: Generation,
         index: usize,
         property: crate::domain::audio::preset::PresetProperty,
         input: crate::domain::kernel::identity::ActionTarget,

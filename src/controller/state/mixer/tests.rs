@@ -82,7 +82,7 @@ fn mixer_refresh_aba_accepts_only_newest_a_in_either_completion_order() {
                 let old_a = state.loading("A".into());
                 let old_b = state.loading("B".into());
                 let new_a = state.loading("A".into());
-                assert!(old_a.id < old_b.id && old_b.id < new_a.id);
+                assert!(old_a.id.get() < old_b.id.get() && old_b.id.get() < new_a.id.get());
                 let stale = if old_succeeds {
                     MixerAudioRefreshTransition::StaleSuccess
                 } else {
@@ -161,8 +161,8 @@ fn mixer_refresh_invalidation_discards_loaded_error_and_pending_without_reusing_
     assert!(state.loaded.is_none() && state.error.is_none());
     assert_eq!(state.requested_scene(), None);
     let new = state.loading("B".into());
-    assert!(new.id > old.id);
-    assert!(new.scope_epoch > old.scope_epoch);
+    assert!(new.id.get() > old.id.get());
+    assert!(new.scope_epoch.get() > old.scope_epoch.get());
     assert!(state.success(old.clone(), Vec::new()).is_stale());
     assert!(state.failure(old, "old scope".into()).is_stale());
     assert_eq!(state.requested.as_ref(), Some(&new));
@@ -980,8 +980,8 @@ fn completed_mixer_cache_and_error_are_retired_before_same_name_scope_is_reused(
                 MixerVisibleAudioStatus::Missing
             ));
             seed_session_observations(&mut state);
-            let current = state.set_mixer_audio_loading("Common".into());
-            assert!(current.id > old.id && current.scope_epoch > old.scope_epoch);
+            let new = state.set_mixer_audio_loading("Common".into());
+            assert!(new.id.get() > old.id.get() && new.scope_epoch.get() > old.scope_epoch.get());
             assert!(state
                 .set_mixer_audio_success(old.clone(), vec![input("Late Mic")])
                 .is_stale());
@@ -993,7 +993,7 @@ fn completed_mixer_cache_and_error_are_retired_before_same_name_scope_is_reused(
                 MixerVisibleAudioStatus::Loading
             ));
             assert_eq!(
-                state.set_mixer_audio_success(current, vec![input("Current Mic")]),
+                state.set_mixer_audio_success(new, vec![input("Current Mic")]),
                 MixerAudioRefreshTransition::Success
             );
             assert_eq!(

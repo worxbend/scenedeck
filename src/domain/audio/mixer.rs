@@ -1,5 +1,6 @@
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::kernel::string_enum::string_enum_serde;
+use crate::domain::revision::Generation;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -101,8 +102,8 @@ pub(crate) struct MixerSession {
 /// the controller. Scene names cannot identify retries or session/collection ABA.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MixerAudioRequest {
-    pub(crate) id: u64,
-    pub(crate) scope_epoch: u64,
+    pub(crate) id: Generation,
+    pub(crate) scope_epoch: Generation,
     pub(crate) scene: SceneName,
 }
 

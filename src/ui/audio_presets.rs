@@ -19,6 +19,7 @@ use crate::{
         },
         connection::capabilities::ObsCapability,
         kernel::identity::ActionTarget,
+        revision::Generation,
         workspace::operator_input::resolve_input,
     },
     infra::i18n::LANGUAGE_LOADER,
@@ -481,8 +482,8 @@ impl Editor {
             return;
         };
         let plan = PresetPlan {
-            id: 0,
-            epoch: state.workspace.epoch.get(),
+            id: Generation::default(),
+            epoch: state.workspace.epoch,
             scope: state.workflow_scope().clone(),
             name,
             reviewed: Instant::now(),

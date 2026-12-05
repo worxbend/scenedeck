@@ -10,7 +10,7 @@ fn repeated_same_scene_requests_reject_old_success_and_failure_without_ending_lo
     let mut state = MixerAudioRefreshState::default();
     let first = state.loading("A".into());
     let latest = state.loading("A".into());
-    assert!(first.id < latest.id);
+    assert!(first.id.get() < latest.id.get());
     assert!(state.success(first.clone(), vec![input("Old")]).is_stale());
     assert!(state.failure(first, "old failure".into()).is_stale());
     assert_eq!(state.requested.as_ref(), Some(&latest));

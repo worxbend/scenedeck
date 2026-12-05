@@ -1,6 +1,7 @@
 use super::*;
 use crate::domain::kernel::identity::ActionTarget;
 use crate::domain::kernel::identity::ObsUuid;
+use crate::domain::test_support::revision::generation;
 use crate::obs::testing::scripted::ScriptedObs;
 use crate::obs::testing::wire::{self, Reply};
 use serde_json::{json, Value};
@@ -49,8 +50,8 @@ fn initial() -> Vec<(&'static str, Reply)> {
 }
 fn plan(client: &ObsClient) -> PresetPlan {
     PresetPlan {
-        id: 1,
-        epoch: 2,
+        id: generation(1),
+        epoch: generation(2),
         name: "Interview".into(),
         scope: ProductionScope {
             endpoint: client.endpoint().into(),
@@ -476,7 +477,8 @@ async fn a_preset_refused_by_a_retired_scope_is_rejected() {
 
     let event = crate::controller::test_support::events::recv_event(&rx).await;
     assert!(
-        matches!(event, AppEvent::PresetRejected { epoch: 2, run: 1 }),
+        matches!(event, AppEvent::PresetRejected { epoch, run }
+            if epoch == generation(2) && run == generation(1)),
         "expected the preset to be rejected, got {event:?}"
     );
     assert!(controller.preset_task.is_none());

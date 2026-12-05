@@ -2,7 +2,7 @@
 use super::*;
 use crate::{
     controller::lifecycle::OperationKind,
-    domain::{audio::preset::*, workspace::operator_input::resolve_input},
+    domain::{audio::preset::*, revision::Generation, workspace::operator_input::resolve_input},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -77,7 +77,7 @@ impl WorkspaceController {
     }
 
     /// No protocol work was admitted. GTK fences the result by run and epoch.
-    fn publish_preset_rejection(&self, epoch: u64, run: u64) {
+    fn publish_preset_rejection(&self, epoch: Generation, run: Generation) {
         self.tx
             .publish_refusal(&self.runtime, AppEvent::PresetRejected { epoch, run });
     }

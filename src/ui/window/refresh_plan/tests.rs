@@ -242,14 +242,20 @@ fn workspace_rows() -> Vec<Row> {
         row(AppEvent::WorkspaceAudioFailed("unavailable".into()), NONE),
         row(
             AppEvent::PresetProgress {
-                epoch: 1,
-                run: 1,
+                epoch: generation(1),
+                run: generation(1),
                 index: 0,
                 outcome: Default::default(),
             },
             NONE,
         ),
-        row(AppEvent::PresetRejected { epoch: 1, run: 1 }, NONE),
+        row(
+            AppEvent::PresetRejected {
+                epoch: generation(1),
+                run: generation(1),
+            },
+            NONE,
+        ),
         row(AppEvent::ReplaySaved("/tmp/replay.mkv".into()), NONE),
     ]
 }
@@ -378,8 +384,8 @@ fn connection_info() -> ConnectionInfo {
 
 fn mixer_request() -> MixerAudioRequest {
     MixerAudioRequest {
-        id: 1,
-        scope_epoch: 1,
+        id: generation(1),
+        scope_epoch: generation(1),
         scene: "Main".into(),
     }
 }

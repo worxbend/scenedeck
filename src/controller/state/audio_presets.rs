@@ -1,5 +1,5 @@
 use super::AppState;
-use crate::domain::{audio::preset::*, reporting::activity::ActivityOrigin};
+use crate::domain::{audio::preset::*, reporting::activity::ActivityOrigin, revision::Generation};
 use crate::fl;
 use crate::infra::clock::Now;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -8,7 +8,7 @@ use crate::presentation::audio::preset_outcome_description;
 impl AppState {
     pub(crate) fn start_preset(&mut self, mut plan: PresetPlan, now: Now) -> Option<PresetPlan> {
         if !plan.valid(now.instant)
-            || plan.epoch != self.workspace.epoch.get()
+            || plan.epoch != self.workspace.epoch
             || plan.scope != *self.workflow_scope()
             || !self.obs_status.is_connected()
             || self.preset_run.as_ref().is_some_and(PresetRun::active)
@@ -16,7 +16,7 @@ impl AppState {
             return None;
         }
         self.preset_serial.advance();
-        plan.id = self.preset_serial.get();
+        plan.id = self.preset_serial;
         self.preset_run = Some(PresetRun {
             outcomes: vec![PresetOutcome::default(); plan.inputs.len()],
             plan: plan.clone(),
@@ -31,14 +31,14 @@ impl AppState {
     }
     pub(crate) fn preset_progress(
         &mut self,
-        epoch: u64,
-        id: u64,
+        epoch: Generation,
+        id: Generation,
         index: usize,
         outcome: PresetOutcome,
         now: Now,
     ) {
         let Some(run) = self.preset_run.as_mut().filter(|run| {
-            run.plan.id == id && run.plan.epoch == epoch && epoch == self.workspace.epoch.get()
+            run.plan.id == id && run.plan.epoch == epoch && epoch == self.workspace.epoch
         }) else {
             return;
         };
@@ -65,7 +65,7 @@ impl AppState {
         *previous = outcome;
         self.workspace.log(origin, description, now.unix_ms);
     }
-    pub(crate) fn reject_preset(&mut self, epoch: u64, id: u64, now: Now) {
+    pub(crate) fn reject_preset(&mut self, epoch: Generation, id: Generation, now: Now) {
         let count = self.preset_run.as_ref().map_or(0, |run| run.outcomes.len());
         for index in 0..count {
             self.preset_progress(
@@ -177,8 +177,8 @@ mod tests {
             muted: false,
         };
         let plan = PresetPlan {
-            id: 0,
-            epoch: state.workspace.epoch.get(),
+            id: Generation::default(),
+            epoch: state.workspace.epoch,
             scope: ProductionScope {
                 endpoint: "fixture:4455".into(),
                 collection: "Show".into(),
@@ -254,7 +254,7 @@ mod tests {
         );
         state.scope.set_collection(Some("Show"));
         let mut next = plan.clone();
-        next.epoch = state.workspace.epoch.get();
+        next.epoch = state.workspace.epoch;
         let next = state.start_preset(next, Now::fixture(0)).unwrap();
         assert_ne!(next.id, plan.id);
         state.preset_terminal(&evidence);

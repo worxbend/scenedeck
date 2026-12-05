@@ -119,8 +119,8 @@ impl MixerAudioRefreshState {
     pub fn loading(&mut self, scene: SceneName) -> MixerAudioRequest {
         self.next_request_id.advance();
         let request = MixerAudioRequest {
-            id: self.next_request_id.get(),
-            scope_epoch: self.scope_epoch.get(),
+            id: self.next_request_id,
+            scope_epoch: self.scope_epoch,
             scene,
         };
         if self.error.as_ref().map(|err| &err.scene) == Some(&request.scene) {

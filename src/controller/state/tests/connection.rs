@@ -206,7 +206,7 @@ fn resetting_the_session_forgets_all_runtime_caches_for_every_retirement_status(
         assert!(state.obs_stats.is_none() && state.stream_health.is_none());
         assert!(state.stream_bitrate_kbps.is_none() && state.stats_history.is_empty());
         let new = state.set_mixer_audio_loading("B".into());
-        assert!(new.id > old.id && new.scope_epoch > old.scope_epoch);
+        assert!(new.id.get() > old.id.get() && new.scope_epoch.get() > old.scope_epoch.get());
         assert!(state
             .set_mixer_audio_success(old.clone(), vec![input("Old")])
             .is_stale());
@@ -268,7 +268,7 @@ fn collection_invalidation_clears_observations_but_preserves_session_state() {
     assert_eq!(state.stream_bitrate_kbps, before.stream_bitrate_kbps);
     assert_eq!(state.stats_history.len(), before.stats_history.len());
     let new = state.set_mixer_audio_loading("B".into());
-    assert!(new.id > old.id && new.scope_epoch > old.scope_epoch);
+    assert!(new.id.get() > old.id.get() && new.scope_epoch.get() > old.scope_epoch.get());
     assert!(state
         .set_mixer_audio_success(old, vec![input("Old collection")])
         .is_stale());

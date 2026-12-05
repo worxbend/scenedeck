@@ -2,6 +2,7 @@
 use super::*;
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::kernel::{observation::fresh_within, scope::ProductionScope};
+use crate::domain::revision::Generation;
 use std::time::{Duration, Instant};
 
 /// How long a reviewed plan may still dispatch changes to OBS.
@@ -15,8 +16,8 @@ pub(crate) struct PlannedInput {
 
 #[derive(Debug, Clone)]
 pub(crate) struct PresetPlan {
-    pub(crate) id: u64,
-    pub(crate) epoch: u64,
+    pub(crate) id: Generation,
+    pub(crate) epoch: Generation,
     pub(crate) scope: ProductionScope,
     pub(crate) name: String,
     pub(crate) reviewed: Instant,
@@ -103,8 +104,8 @@ mod tests {
 
     fn reviewed_at(reviewed: Instant) -> PresetPlan {
         PresetPlan {
-            id: 0,
-            epoch: 0,
+            id: Generation::default(),
+            epoch: Generation::default(),
             scope: ProductionScope::default(),
             name: String::new(),
             reviewed,

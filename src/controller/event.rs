@@ -127,14 +127,14 @@ pub enum AppEvent {
     WorkspaceScopeChanging,
     WorkspaceAudioFailed(String),
     PresetProgress {
-        epoch: u64,
-        run: u64,
+        epoch: Generation,
+        run: Generation,
         index: usize,
         outcome: crate::domain::audio::preset::PresetOutcome,
     },
     PresetRejected {
-        epoch: u64,
-        run: u64,
+        epoch: Generation,
+        run: Generation,
     },
     ReplaySaved(String),
     // Connection
