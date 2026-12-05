@@ -6,6 +6,7 @@ use crate::domain::{
         meter::{InputLevelSnapshot, InputLevels, MeterEvidence, METER_SAMPLE_MAX_AGE},
     },
     kernel::{identity::resolve, observation::fresh_within},
+    revision::Generation,
     workspace::operator_input::{resolve_input, InputIdentity},
 };
 use std::time::{Duration, Instant};
@@ -135,7 +136,7 @@ pub(crate) struct AudioAlerts {
     started: Option<Instant>,
     watches: Vec<Watch>,
     /// Meter sequence and time of the last evaluation.
-    evaluated: Option<(u64, Instant)>,
+    evaluated: Option<(Generation, Instant)>,
 }
 impl AudioAlerts {
     pub(crate) fn observe(
@@ -164,7 +165,7 @@ impl AudioAlerts {
     }
     /// The event-pump tick outpaces OBS meters, so a tick without a new
     /// reading only re-evaluates once enough time has passed to matter.
-    fn evaluated_recently(&self, sequence: u64, now: Instant) -> bool {
+    fn evaluated_recently(&self, sequence: Generation, now: Instant) -> bool {
         self.evaluated.is_some_and(|(seen, at)| {
             seen == sequence && now.saturating_duration_since(at) < REEVALUATE_AFTER
         })

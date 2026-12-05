@@ -26,6 +26,7 @@ use crate::domain::audio::meter::ballistics::{
     meter_fraction, InputMeterState, MeterChannelDisplay,
 };
 use crate::domain::audio::meter::{MeterZone, METER_CEILING_DB, METER_FLOOR_DB};
+use crate::domain::revision::Generation;
 use crate::infra::{i18n::LANGUAGE_LOADER, perf};
 use crate::presentation::audio::channel_label;
 use crate::ui::navigation::NavigationContext;
@@ -83,7 +84,7 @@ struct MeterWidgetState {
     meter: InputMeterState,
     /// Level snapshot generation already consumed, so a reading is never
     /// counted twice and a silent input is allowed to decay.
-    consumed_sequence: u64,
+    consumed_sequence: Generation,
     last_frame_us: Option<i64>,
     last_accessible_us: Option<i64>,
     /// Skips AT-SPI traffic when the once-a-second text is unchanged.
@@ -92,10 +93,10 @@ struct MeterWidgetState {
 }
 
 impl MeterWidgetState {
-    const fn new() -> Self {
+    fn new() -> Self {
         Self {
             meter: InputMeterState::new(),
-            consumed_sequence: 0,
+            consumed_sequence: Generation::default(),
             last_frame_us: None,
             last_accessible_us: None,
             last_description: None,

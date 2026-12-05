@@ -64,8 +64,9 @@ Both value objects live in `domain::revision`.
 
 Equality fences: the workspace epoch, sequence and render revision, operator
 inspection tokens, mixer audio request ids and scope epochs, the show-registry
-generation and revision, the audio preset serial, and the session report
-revision and run number.
+generation and revision, the audio preset serial, the session report
+revision and run number, the audio meter snapshot sequence, and the output
+alert event id.
 
 Ordering fences: the topology and active-audio revisions on `AppState`, and
 every revision held by `Observations` (stream and record status, Program echo,

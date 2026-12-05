@@ -6,6 +6,7 @@ use crate::domain::{
         output::{OutputKind, OutputRunState, OutputStatus},
         per_output::PerOutput,
     },
+    revision::Generation,
 };
 use std::{
     collections::BTreeMap,
@@ -56,15 +57,15 @@ pub(super) struct OutputAlerts {
     was_connected: bool,
     expected_disconnect: bool,
     watches: PerOutput<OutputWatch>,
-    next_event: u64,
+    next_event: Generation,
     events: BTreeMap<AlertKind, u64>,
 }
 
 impl OutputAlerts {
     fn latch(&mut self, kind: AlertKind) {
         if !self.events.contains_key(&kind) {
-            self.next_event = self.next_event.wrapping_add(1);
-            self.events.insert(kind, self.next_event);
+            self.next_event.advance();
+            self.events.insert(kind, self.next_event.get());
         }
     }
     pub(super) fn connection_requested(&mut self) {

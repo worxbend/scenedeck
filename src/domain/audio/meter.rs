@@ -9,6 +9,7 @@
 use std::time::Duration;
 
 use crate::domain::kernel::identity::InputName;
+use crate::domain::revision::Generation;
 
 pub(crate) mod ballistics;
 
@@ -143,7 +144,7 @@ impl MeterEvidence {
 pub(crate) struct InputLevelSnapshot {
     /// Receipt time from the OBS event reader, not the later GTK publication.
     pub(crate) observed_at: Option<std::time::Instant>,
-    sequence: u64,
+    sequence: Generation,
     levels: std::collections::HashMap<InputName, InputLevels>,
 }
 
@@ -151,7 +152,7 @@ impl InputLevelSnapshot {
     /// Replace the snapshot with a fresh set of readings.
     pub(crate) fn update_at(&mut self, levels: Vec<InputLevels>, observed_at: std::time::Instant) {
         self.observed_at = Some(observed_at);
-        self.sequence = self.sequence.wrapping_add(1);
+        self.sequence.advance();
         self.levels.clear();
         for mut entry in levels {
             if self.levels.contains_key(&entry.input) {
@@ -167,12 +168,12 @@ impl InputLevelSnapshot {
         if self.levels.is_empty() {
             return;
         }
-        self.sequence = self.sequence.wrapping_add(1);
+        self.sequence.advance();
         self.levels.clear();
     }
 
     /// Counter that changes on every update, including one that clears levels.
-    pub(crate) const fn sequence(&self) -> u64 {
+    pub(crate) const fn sequence(&self) -> Generation {
         self.sequence
     }
 
