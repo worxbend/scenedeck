@@ -135,7 +135,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
             .entries
             .back()
             .unwrap()
-            .ended_unix_ms
+            .ended_unix_ms()
             .is_none());
         let path = crate::storage::xdg::report_history_path();
         let backup = path.with_extension("backup");
@@ -151,7 +151,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
                 .entries
                 .back()
                 .unwrap()
-                .ended_unix_ms
+                .ended_unix_ms()
                 .is_none(),
             "failed exit resumes reporting"
         );
@@ -169,7 +169,7 @@ fn native_last_detached_report_close_supports_cancel_retry_and_informed_abandon(
         close_failure().unwrap().response("retry");
         iterate_until(|| !detached.is_visible());
         let saved = crate::storage::report_history::read(&path).unwrap();
-        assert!(saved.entries[0].ended_unix_ms.is_some());
+        assert!(saved.entries[0].ended_unix_ms().is_some());
         assert!(serde_json::to_string(&saved)
             .unwrap()
             .contains("after cancelled exit"));
@@ -250,7 +250,7 @@ fn final_stats_exit(quit: bool) {
             drop((stack, stats));
             window.close();
             assert!(ui::test_support::pump_until(Duration::from_secs(20), || !window.is_visible()));
-            assert!(state.borrow().reports.entries.back().unwrap().ended_unix_ms.is_none());
+            assert!(state.borrow().reports.entries.back().unwrap().ended_unix_ms().is_none());
             let weak_window = window.downgrade();
             drop(window);
             assert!(ui::test_support::pump_until(Duration::from_secs(3), || weak_window.upgrade().is_none()));
@@ -272,9 +272,9 @@ fn final_stats_exit(quit: bool) {
             app.connect_shutdown(move |_| {
                 let saved = crate::storage::report_history::read(&crate::storage::xdg::report_history_path()).unwrap();
                 assert_eq!(saved.entries.len(), 1);
-                assert!(saved.entries[0].ended_unix_ms.is_some());
-                assert_eq!(saved.entries[0].bookmark_ids, [1]);
-                assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
+                assert!(saved.entries[0].ended_unix_ms().is_some());
+                assert_eq!(saved.entries[0].bookmark_ids(), &[1]);
+                assert!(saved.entries[0].events().iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
                 assert!(app_weak.upgrade().is_some());
                 let _ = &tx;
                 completed.set(true);

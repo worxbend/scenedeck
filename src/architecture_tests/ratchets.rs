@@ -444,7 +444,7 @@ const PANIC_SITES: &[(&str, [usize; 2])] = &[
     ("controller/lifecycle.rs", [7, 5]),
     ("controller/output_controller.rs", [1, 0]),
     ("controller/refresh_controller.rs", [1, 0]),
-    ("controller/state/session_reports.rs", [6, 0]),
+    ("controller/state/session_reports.rs", [4, 0]),
     ("infra/sync.rs", [0, 1]),
     ("obs/operator_inputs.rs", [1, 0]),
     ("obs/sources.rs", [1, 0]),

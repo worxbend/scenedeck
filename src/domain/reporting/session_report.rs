@@ -219,49 +219,120 @@ impl ReportSample {
     }
 }
 
+/// The clocks and session number baked into a live report id.
+#[derive(Clone, Copy)]
+pub(crate) struct ReportIdNow {
+    pub(crate) started_unix_ms: u64,
+    pub(crate) session_id: u64,
+    pub(crate) now_unix_ms: u64,
+}
+
+/// The text that identifies one report on disk and in memory.
+///
+/// Live ids come only from [`ReportId::allocate`]. The stored field stays a
+/// string, so a report written before this type existed still loads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReportId(String);
+
+impl ReportId {
+    /// `{started}-{session}-{seq}-{pid}-{now}`, the text a live report has always used.
+    pub(crate) fn allocate(now: ReportIdNow, pid: u32, seq: u64) -> Self {
+        Self(format!(
+            "{}-{}-{}-{}-{}",
+            now.started_unix_ms, now.session_id, seq, pid, now.now_unix_ms
+        ))
+    }
+
+    /// Grows a trailing `x` while `taken` says this text is already in history.
+    pub(crate) fn disambiguate(mut self, taken: impl Fn(&str) -> bool) -> Self {
+        while taken(self.as_str()) {
+            self.0.push('x');
+        }
+        self
+    }
+
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<ReportId> for String {
+    fn from(id: ReportId) -> Self {
+        id.0
+    }
+}
+
+/// Where a live report starts, apart from the id history may already hold.
+pub(crate) struct ReportOrigin {
+    pub(crate) session_id: u64,
+    pub(crate) started_unix_ms: u64,
+    pub(crate) connection_id: String,
+    pub(crate) endpoint: String,
+    pub(crate) connection_name: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SessionReport {
-    pub(crate) version: u32,
-    pub(crate) id: String,
-    pub(crate) session_id: u64,
-    pub(crate) connection_id: String,
+    version: u32,
+    id: String,
+    session_id: u64,
+    connection_id: String,
     #[serde(default)]
-    pub(crate) connection_name: Option<String>,
-    pub(crate) endpoint: String,
-    pub(crate) started_unix_ms: u64,
-    pub(crate) ended_unix_ms: Option<u64>,
+    connection_name: Option<String>,
+    endpoint: String,
+    started_unix_ms: u64,
+    ended_unix_ms: Option<u64>,
     /// Loaded from a previous app run without a recorded session end.
     #[serde(default)]
-    pub(crate) interrupted: bool,
-    pub(crate) collection: Option<String>,
-    pub(crate) events: VecDeque<ReportRecord>,
-    pub(crate) omitted_events: u64,
-    pub(crate) activity_gaps: u64,
-    pub(crate) samples: VecDeque<ReportSample>,
-    pub(crate) samples_seen: u64,
-    pub(crate) omitted_samples: u64,
-    pub(crate) peak_cpu_percent: Option<f64>,
-    pub(crate) minimum_fps: Option<f64>,
+    interrupted: bool,
+    collection: Option<String>,
+    events: VecDeque<ReportRecord>,
+    omitted_events: u64,
+    activity_gaps: u64,
+    samples: VecDeque<ReportSample>,
+    samples_seen: u64,
+    omitted_samples: u64,
+    peak_cpu_percent: Option<f64>,
+    minimum_fps: Option<f64>,
     /// Resolve against the separately saved bookmark archive; deletion stays deletion.
-    pub(crate) bookmark_ids: Vec<u64>,
+    bookmark_ids: Vec<u64>,
 }
 
 impl SessionReport {
+    #[cfg(test)]
     pub(crate) fn new(
         session_id: u64,
         started_unix_ms: u64,
         connection_id: String,
         endpoint: String,
     ) -> Self {
+        Self::open(
+            ReportOrigin {
+                session_id,
+                started_unix_ms,
+                connection_id,
+                endpoint,
+                connection_name: None,
+            },
+            format!("{started_unix_ms}-{session_id}"),
+        )
+    }
+
+    /// Opens a live report under an id [`ReportId::allocate`] already made unique.
+    pub(crate) fn begin(origin: ReportOrigin, id: ReportId) -> Self {
+        Self::open(origin, id.into())
+    }
+
+    fn open(origin: ReportOrigin, id: String) -> Self {
         Self {
             version: 1,
-            id: format!("{started_unix_ms}-{session_id}"),
-            session_id,
-            connection_id,
-            connection_name: None,
-            endpoint,
-            started_unix_ms,
+            id,
+            session_id: origin.session_id,
+            connection_id: origin.connection_id,
+            connection_name: origin.connection_name,
+            endpoint: origin.endpoint,
+            started_unix_ms: origin.started_unix_ms,
             ended_unix_ms: None,
             interrupted: false,
             collection: None,
@@ -277,7 +348,122 @@ impl SessionReport {
         }
     }
 
-    pub(crate) fn push(&mut self, timestamp_unix_ms: u64, event: ReportEvent) {
+    pub(crate) fn version(&self) -> u32 {
+        self.version
+    }
+
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn session_id(&self) -> u64 {
+        self.session_id
+    }
+
+    pub(crate) fn connection_id(&self) -> &str {
+        &self.connection_id
+    }
+
+    pub(crate) fn connection_name(&self) -> Option<&str> {
+        self.connection_name.as_deref()
+    }
+
+    pub(crate) fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    pub(crate) fn started_unix_ms(&self) -> u64 {
+        self.started_unix_ms
+    }
+
+    pub(crate) fn ended_unix_ms(&self) -> Option<u64> {
+        self.ended_unix_ms
+    }
+
+    pub(crate) fn is_open(&self) -> bool {
+        self.ended_unix_ms.is_none()
+    }
+
+    pub(crate) fn interrupted(&self) -> bool {
+        self.interrupted
+    }
+
+    pub(crate) fn events(&self) -> &VecDeque<ReportRecord> {
+        &self.events
+    }
+
+    pub(crate) fn omitted_events(&self) -> u64 {
+        self.omitted_events
+    }
+
+    pub(crate) fn activity_gaps(&self) -> u64 {
+        self.activity_gaps
+    }
+
+    pub(crate) fn samples(&self) -> &VecDeque<ReportSample> {
+        &self.samples
+    }
+
+    pub(crate) fn samples_seen(&self) -> u64 {
+        self.samples_seen
+    }
+
+    pub(crate) fn omitted_samples(&self) -> u64 {
+        self.omitted_samples
+    }
+
+    pub(crate) fn peak_cpu_percent(&self) -> Option<f64> {
+        self.peak_cpu_percent
+    }
+
+    pub(crate) fn minimum_fps(&self) -> Option<f64> {
+        self.minimum_fps
+    }
+
+    pub(crate) fn bookmark_ids(&self) -> &[u64] {
+        &self.bookmark_ids
+    }
+
+    #[cfg(test)]
+    pub(crate) fn name_connection(&mut self, name: impl Into<String>) {
+        self.connection_name = Some(name.into());
+    }
+
+    /// The id an open report lends to the connection generation that started it.
+    ///
+    /// A finished report is not rebound. Terminal audit keeps the generation
+    /// captured when the session connected.
+    pub(crate) fn bind_generation(&self) -> Option<&str> {
+        self.is_open().then_some(self.id.as_str())
+    }
+
+    /// The collection later evidence is stamped with, before the scene event lands.
+    pub(crate) fn observe_collection(&mut self, collection: Option<String>) {
+        self.collection = collection;
+    }
+
+    pub(crate) fn add_activity_gap(&mut self, missed: u64) {
+        self.activity_gaps += missed;
+    }
+
+    /// Points the report at the bookmarks of this observation.
+    ///
+    /// Returns whether the stored session number or the id list changed.
+    pub(crate) fn sync_bookmarks(&mut self, session_id: u64, bookmark_ids: Vec<u64>) -> bool {
+        if self.session_id == session_id && self.bookmark_ids == bookmark_ids {
+            return false;
+        }
+        self.session_id = session_id;
+        self.bookmark_ids = bookmark_ids;
+        true
+    }
+
+    /// A previous run loaded this report without an end. The end time stays unknown.
+    pub(crate) fn mark_interrupted(&mut self) {
+        self.interrupted = true;
+    }
+
+    pub(crate) fn record(&mut self, timestamp_unix_ms: u64, event: ReportEvent) {
         if let ReportEvent::Scene { collection, .. } = &event {
             self.collection = collection.clone();
         }
@@ -290,6 +476,33 @@ impl SessionReport {
             collection: self.collection.clone(),
             event,
         });
+    }
+
+    /// Records why the observation ended, once. A second call leaves the report alone.
+    pub(crate) fn finish(&mut self, reason: ReportEndReason, at_unix_ms: u64) {
+        if self.ended_unix_ms.is_some() {
+            return;
+        }
+        self.record(at_unix_ms, ReportEvent::Ended { reason });
+        self.ended_unix_ms = Some(at_unix_ms);
+    }
+
+    /// Drops the end so the same report can take evidence again, and notes why.
+    pub(crate) fn reopen(&mut self, at_unix_ms: u64, note: ActivityRecord) {
+        self.ended_unix_ms = None;
+        self.record(at_unix_ms, ReportEvent::Activity(note));
+    }
+
+    /// States an end time the fixture's own `Ended` event already explains.
+    #[cfg(test)]
+    pub(crate) fn close_at(&mut self, at_unix_ms: u64) {
+        self.ended_unix_ms = Some(at_unix_ms);
+    }
+
+    /// States how many events the ring had already dropped, without replaying them.
+    #[cfg(test)]
+    pub(crate) fn disclose_omitted_events(&mut self, count: u64) {
+        self.omitted_events = count;
     }
 
     pub(crate) fn sample(&mut self, sample: ReportSample) {
@@ -470,7 +683,7 @@ mod tests {
     fn description_after_redacting(endpoint: &str, name: &str, description: &str) -> String {
         let mut report = SessionReport::new(1, 10, "profile-id".into(), endpoint.into());
         report.connection_name = Some(name.into());
-        report.push(
+        report.record(
             20,
             ReportEvent::Activity(ActivityRecord {
                 timestamp_unix_ms: 20,
@@ -573,7 +786,7 @@ mod tests {
     fn bounds_disclose_omissions_and_keep_aggregates_from_evicted_samples() {
         let mut report = SessionReport::new(1, 10, "show".into(), "obs:4455".into());
         for index in 0..EVENT_LIMIT + 3 {
-            report.push(
+            report.record(
                 index as u64,
                 ReportEvent::Scene {
                     collection: Some("Interview".into()),
@@ -617,5 +830,26 @@ mod tests {
         assert_eq!(sample.free_disk_mib, None);
         assert_eq!(sample.bitrate_kbps, None);
         assert_eq!(sample.stream_skipped_frames, None);
+    }
+
+    #[test]
+    fn report_id_text_is_started_session_sequence_pid_and_now() {
+        let now = ReportIdNow {
+            started_unix_ms: 1_000,
+            session_id: 3,
+            now_unix_ms: 1_500,
+        };
+        let render = |taken: fn(&str) -> bool| {
+            ReportId::allocate(now, 42, 7)
+                .disambiguate(taken)
+                .as_str()
+                .to_owned()
+        };
+        assert_eq!(render(|_| false), "1000-3-7-42-1500");
+        assert_eq!(
+            render(|text| text == "1000-3-7-42-1500"),
+            "1000-3-7-42-1500x"
+        );
+        assert_eq!(render(|text| !text.ends_with("xx")), "1000-3-7-42-1500xx");
     }
 }

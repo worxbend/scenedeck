@@ -20,8 +20,8 @@ pub(crate) const HOST_PATH: &str = "/home/alice/Videos/replay.mkv";
 /// text.
 pub(crate) fn identifying_document() -> ReportDocument {
     let mut report = SessionReport::new(1, 10, "profile-id".into(), ENDPOINT.into());
-    report.connection_name = Some(CONNECTION_NAME.into());
-    report.push(
+    report.name_connection(CONNECTION_NAME);
+    report.record(
         20,
         ReportEvent::Output(OutputResult {
             id: 1,
@@ -37,7 +37,7 @@ pub(crate) fn identifying_document() -> ReportDocument {
             detail: Some(format!("moving {HOST_PATH} failed")),
         }),
     );
-    report.push(
+    report.record(
         21,
         ReportEvent::Activity(ActivityRecord {
             timestamp_unix_ms: 21,
@@ -45,7 +45,7 @@ pub(crate) fn identifying_document() -> ReportDocument {
             description: format!("#1 endpoint={ENDPOINT} saved {HOST_PATH}"),
         }),
     );
-    report.push(
+    report.record(
         22,
         ReportEvent::Ended {
             reason: ReportEndReason::Other(format!(

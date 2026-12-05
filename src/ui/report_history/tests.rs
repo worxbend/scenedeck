@@ -131,8 +131,8 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
         assert_eq!(std::fs::read(&path).unwrap(), before);
         let mut restarted = crate::controller::test_support::state::app_state();
         restarted.load_report_history(Ok(read(&path).unwrap()));
-        assert!(restarted.report_list()[0].interrupted);
-        assert!(restarted.report_list()[0].ended_unix_ms.is_none());
+        assert!(restarted.report_list()[0].interrupted());
+        assert!(restarted.report_list()[0].is_open());
 
         enabled.set_active(true);
         click(&dialog, "history-apply");
@@ -150,7 +150,7 @@ fn native_history_opt_in_retention_reload_clear_failures_and_large_text() {
                 .unwrap()
                 .entries
                 .iter()
-                .map(|report| report.connection_id.as_str())
+                .map(|report| report.connection_id())
                 .collect::<Vec<_>>(),
             ["Second", "Third"]
         );
@@ -266,9 +266,9 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
         assert!(pump_until(Duration::from_secs(6), || drained.get()));
         let path = crate::storage::xdg::report_history_path();
         let saved = read(&path).unwrap();
-        assert!(saved.entries[0].ended_unix_ms.is_some());
-        assert_eq!(saved.entries[0].bookmark_ids, [1]);
-        assert!(saved.entries[0].events.iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
+        assert!(saved.entries[0].ended_unix_ms().is_some());
+        assert_eq!(saved.entries[0].bookmark_ids(), &[1]);
+        assert!(saved.entries[0].events().iter().any(|record| matches!(&record.event, crate::domain::reporting::session_report::ReportEvent::Output(result) if result.status == crate::domain::outputs::output_result::OutputResultStatus::Unconfirmed)));
         assert!(
             !serde_json::to_string(&saved)
                 .unwrap()
@@ -297,11 +297,11 @@ fn native_history_shutdown_chains_latest_snapshot_and_conflict_retry_preserves_o
         assert!(merged
             .entries
             .iter()
-            .any(|report| report.connection_id == "Another app"));
+            .any(|report| report.connection_id() == "Another app"));
         assert!(merged
             .entries
             .iter()
-            .any(|report| report.connection_id == "Second"));
+            .any(|report| report.connection_id() == "Second"));
         assert!(nav.state.borrow().report_history.save_error.is_none());
         assert!(FAILURES.with(|failures| failures.borrow().is_empty()));
     });

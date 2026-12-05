@@ -195,11 +195,11 @@ fn bookmark() -> Bookmark {
 
 fn every_column_document() -> ReportDocument {
     let mut report = SessionReport::new(7, STARTED_UNIX_MS, "show".into(), ENDPOINT.into());
-    report.connection_name = Some("Show PC".into());
-    report.ended_unix_ms = Some(STARTED_UNIX_MS + 9_000);
-    report.interrupted = true;
-    report.omitted_events = 2;
-    report.activity_gaps = 1;
+    report.name_connection("Show PC");
+    report.close_at(STARTED_UNIX_MS + 9_000);
+    report.mark_interrupted();
+    report.disclose_omitted_events(2);
+    report.add_activity_gap(1);
     let events = [
         scene_events(),
         activity_events(),
@@ -208,13 +208,13 @@ fn every_column_document() -> ReportDocument {
         end_events(),
     ];
     for (step, event) in (1..).zip(events.into_iter().flatten()) {
-        report.push(STARTED_UNIX_MS + 100 * step, event);
+        report.record(STARTED_UNIX_MS + 100 * step, event);
     }
     for sample in samples() {
         report.sample(sample);
     }
     let bookmark = bookmark();
-    report.bookmark_ids.push(bookmark.id);
+    report.sync_bookmarks(7, vec![bookmark.id]);
     ReportDocument {
         report,
         bookmarks: vec![bookmark],

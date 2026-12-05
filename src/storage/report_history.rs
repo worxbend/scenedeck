@@ -43,27 +43,27 @@ impl HistoryArchive {
             ));
         }
         for report in &self.entries {
-            if report.version != 1
-                || report.id.is_empty()
-                || report.id.len() > 256
+            if report.version() != 1
+                || report.id().is_empty()
+                || report.id().len() > 256
                 || !report
-                    .id
+                    .id()
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
-                || !ids.insert(&report.id)
-                || report.events.len() > EVENT_LIMIT
-                || report.samples.len() > SAMPLE_LIMIT
-                || report.bookmark_ids.len() > BOOKMARK_LIMIT
-                || report.bookmark_ids.contains(&0)
-                || report.bookmark_ids.iter().collect::<HashSet<_>>().len()
-                    != report.bookmark_ids.len()
+                || !ids.insert(report.id())
+                || report.events().len() > EVENT_LIMIT
+                || report.samples().len() > SAMPLE_LIMIT
+                || report.bookmark_ids().len() > BOOKMARK_LIMIT
+                || report.bookmark_ids().contains(&0)
+                || report.bookmark_ids().iter().collect::<HashSet<_>>().len()
+                    != report.bookmark_ids().len()
                 || report
-                    .omitted_samples
-                    .checked_add(report.samples.len() as u64)
-                    != Some(report.samples_seen)
-                || !valid_number(report.peak_cpu_percent)
-                || !valid_number(report.minimum_fps)
-                || report.samples.iter().any(|sample| {
+                    .omitted_samples()
+                    .checked_add(report.samples().len() as u64)
+                    != Some(report.samples_seen())
+                || !valid_number(report.peak_cpu_percent())
+                || !valid_number(report.minimum_fps())
+                || report.samples().iter().any(|sample| {
                     [
                         sample.cpu_percent,
                         sample.fps,
@@ -82,10 +82,14 @@ impl HistoryArchive {
     }
 
     pub fn upsert(&mut self, report: SessionReport) -> Result<(), StorageError> {
-        if let Some(existing) = self.entries.iter_mut().find(|entry| entry.id == report.id) {
-            if existing.started_unix_ms != report.started_unix_ms
-                || existing.connection_id != report.connection_id
-                || existing.endpoint != report.endpoint
+        if let Some(existing) = self
+            .entries
+            .iter_mut()
+            .find(|entry| entry.id() == report.id())
+        {
+            if existing.started_unix_ms() != report.started_unix_ms()
+                || existing.connection_id() != report.connection_id()
+                || existing.endpoint() != report.endpoint()
             {
                 return Err(StorageError::Invalid(
                     "Session identity collision; history was not replaced",
@@ -162,14 +166,19 @@ mod tests {
             archive
                 .entries
                 .iter()
-                .map(|entry| entry.session_id)
+                .map(|entry| entry.session_id())
                 .collect::<Vec<_>>(),
             [3, 4, 5]
         );
-        let mut changed = archive.entries[0].clone();
-        changed.endpoint = "replacement:4455".into();
+        let existing = &archive.entries[0];
+        let changed = SessionReport::new(
+            existing.session_id(),
+            existing.started_unix_ms(),
+            existing.connection_id().to_owned(),
+            "replacement:4455".into(),
+        );
         assert!(archive.upsert(changed).is_err());
-        assert_eq!(archive.entries[0].endpoint, "fixture:4455");
+        assert_eq!(archive.entries[0].endpoint(), "fixture:4455");
     }
 
     #[test]

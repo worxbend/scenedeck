@@ -208,7 +208,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
             2,
             "closed-shell reconciliation must still reject replaced-session publications"
         );
-        assert_eq!(weak_state.upgrade().unwrap().borrow().reports.entries.back().unwrap().samples_seen, 2, "reports collect accepted samples after shell closure and reject replaced-session measurements");
+        assert_eq!(weak_state.upgrade().unwrap().borrow().reports.entries.back().unwrap().samples_seen(), 2, "reports collect accepted samples after shell closure and reject replaced-session measurements");
         // Monitoring and its warning surface survive without a shell or an active Sources page.
         {
             let state = weak_state.upgrade().unwrap();
@@ -279,7 +279,7 @@ fn native_assembled_window_releases_shell_sources_while_stats_popout_survives() 
                 .entries
                 .back()
                 .unwrap()
-                .ended_unix_ms
+                .ended_unix_ms()
                 .is_some(),
             "disconnect finalizes the report with only detached Stats open"
         );

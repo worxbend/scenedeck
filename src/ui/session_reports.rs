@@ -40,7 +40,7 @@ thread_local! {
 fn resolve_exports(path: &Path, report_id: &str) {
     EXPORT_FAILURES.with(|failures| {
         failures.borrow_mut().retain(|failure| {
-            let exported = failure.path == path && failure.document.report.id == report_id;
+            let exported = failure.path == path && failure.document.report.id() == report_id;
             if exported {
                 background_io::resolve_failure(failure.evidence);
             }
@@ -69,7 +69,7 @@ pub(super) fn retry_failed_exports() {
             background_io::SerialLane::ReportExports,
             move || {
                 let result = crate::storage::report_export::write(&path, &document, format);
-                (result, path, document.report.id)
+                (result, path, document.report.id().to_owned())
             },
             |(result, path, report_id)| match result {
                 Ok(()) => resolve_exports(&path, &report_id),
@@ -248,31 +248,28 @@ fn summary(document: &ReportDocument) -> String {
     fl!(
         LANGUAGE_LOADER,
         "reports-summary",
-        start = date(report.started_unix_ms),
+        start = date(report.started_unix_ms()),
         end = report
-            .ended_unix_ms
+            .ended_unix_ms()
             .map(date)
-            .unwrap_or_else(|| if report.interrupted {
+            .unwrap_or_else(|| if report.interrupted() {
                 fl!(LANGUAGE_LOADER, "reports-interrupted")
             } else {
                 fl!(LANGUAGE_LOADER, "reports-current")
             }),
-        connection = report
-            .connection_name
-            .as_deref()
-            .unwrap_or(&report.connection_id),
-        endpoint = report.endpoint.as_str(),
-        events = report.events.len().to_string(),
-        omitted = report.omitted_events.to_string(),
-        gaps = report.activity_gaps.to_string(),
-        samples = report.samples_seen.to_string(),
-        kept = report.samples.len().to_string(),
+        connection = report.connection_name().unwrap_or(report.connection_id()),
+        endpoint = report.endpoint(),
+        events = report.events().len().to_string(),
+        omitted = report.omitted_events().to_string(),
+        gaps = report.activity_gaps().to_string(),
+        samples = report.samples_seen().to_string(),
+        kept = report.samples().len().to_string(),
         cpu = report
-            .peak_cpu_percent
+            .peak_cpu_percent()
             .map(|value| format!("{value:.1}%"))
             .unwrap_or_else(unknown),
         fps = report
-            .minimum_fps
+            .minimum_fps()
             .map(|value| format!("{value:.1}"))
             .unwrap_or_else(unknown),
         bookmarks = document.bookmarks.len().to_string()
@@ -282,7 +279,7 @@ fn summary(document: &ReportDocument) -> String {
 fn body(document: &ReportDocument) -> String {
     let unknown = || fl!(LANGUAGE_LOADER, "media-time-unavailable");
     let mut lines = vec![fl!(LANGUAGE_LOADER, "reports-view-limit")];
-    for record in document.report.events.iter().rev().take(150) {
+    for record in document.report.events().iter().rev().take(150) {
         lines.push(format!(
             "{} · {}\n{}",
             date(record.timestamp_unix_ms),
@@ -418,7 +415,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
             let index = selected
                 .borrow()
                 .as_ref()
-                .and_then(|id| entries.iter().position(|report| &report.id == id))
+                .and_then(|id| entries.iter().position(|report| report.id() == id))
                 .unwrap_or_else(|| entries.len().saturating_sub(1));
             let index =
                 (index as i32 + step).clamp(0, entries.len().saturating_sub(1) as i32) as usize;
@@ -431,7 +428,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
             json.set_sensitive(document.is_some());
             csv.set_sensitive(document.is_some());
             if let Some(document) = &document {
-                *selected.borrow_mut() = Some(document.report.id.clone());
+                *selected.borrow_mut() = Some(document.report.id().to_owned());
                 title.set_text(&summary(document));
                 text.set_text(&body(document));
             } else {
@@ -501,7 +498,7 @@ fn export(
         .build();
     dialog.set_initial_name(Some(&format!(
         "scenedeck-session-{}.{}",
-        document.report.id,
+        document.report.id(),
         format.extension()
     )));
     let status = status.clone();
@@ -556,7 +553,7 @@ fn export_to_path(
             busy.set(false);
             match result {
                 Ok(()) => {
-                    resolve_exports(&path, &document.report.id);
+                    resolve_exports(&path, document.report.id());
                     status.set_text(&fl!(LANGUAGE_LOADER, "reports-exported", path = display));
                 }
                 Err(error) => {
@@ -708,9 +705,9 @@ mod tests {
             assert!(EXPORT_FAILURES.with(|failures| failures.borrow().is_empty()));
             let saved: ReportDocument =
                 serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-            assert_eq!(saved.report.connection_id, "First");
+            assert_eq!(saved.report.connection_id(), "First");
             assert_eq!(saved.bookmarks[0].name, "Topic one");
-            assert!(saved.report.ended_unix_ms.is_some());
+            assert!(saved.report.ended_unix_ms().is_some());
             assert!(
                 events.try_iter().next().is_none(),
                 "reports must not issue OBS commands"
@@ -792,7 +789,7 @@ mod tests {
             }));
             let saved: ReportDocument =
                 serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-            assert_eq!(saved.report.connection_id, "Retried");
+            assert_eq!(saved.report.connection_id(), "Retried");
         });
     }
 }

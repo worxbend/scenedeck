@@ -87,20 +87,20 @@ fn csv(document: &ReportDocument) -> io::Result<String> {
     );
     let report = &document.report;
     let metadata = serde_json::json!({
-        "version": report.version, "id": report.id, "session_id": report.session_id,
-        "connection_id": report.connection_id, "endpoint": report.endpoint,
-        "connection_name": report.connection_name, "interrupted": report.interrupted,
-        "started_unix_ms": report.started_unix_ms, "ended_unix_ms": report.ended_unix_ms,
-        "omitted_events": report.omitted_events, "activity_gaps": report.activity_gaps,
-        "samples_seen": report.samples_seen, "omitted_samples": report.omitted_samples,
-        "peak_cpu_percent": report.peak_cpu_percent, "minimum_fps": report.minimum_fps,
+        "version": report.version(), "id": report.id(), "session_id": report.session_id(),
+        "connection_id": report.connection_id(), "endpoint": report.endpoint(),
+        "connection_name": report.connection_name(), "interrupted": report.interrupted(),
+        "started_unix_ms": report.started_unix_ms(), "ended_unix_ms": report.ended_unix_ms(),
+        "omitted_events": report.omitted_events(), "activity_gaps": report.activity_gaps(),
+        "samples_seen": report.samples_seen(), "omitted_samples": report.omitted_samples(),
+        "peak_cpu_percent": report.peak_cpu_percent(), "minimum_fps": report.minimum_fps(),
     });
     let mut values = vec![String::new(); 14];
     values[0] = "session".into();
-    values[1] = report.started_unix_ms.to_string();
+    values[1] = report.started_unix_ms().to_string();
     values[13] = json(&metadata)?;
     row(&mut output, &values);
-    for record in &report.events {
+    for record in report.events() {
         let mut values = vec![String::new(); 14];
         values[0] = "event".into();
         values[1] = record.timestamp_unix_ms.to_string();
@@ -145,7 +145,7 @@ fn csv(document: &ReportDocument) -> io::Result<String> {
         }
         row(&mut output, &values);
     }
-    for sample in &report.samples {
+    for sample in report.samples() {
         row(
             &mut output,
             &[
@@ -214,11 +214,11 @@ mod tests {
             path: None,
             detail: None,
         };
-        report.push(20, ReportEvent::Output(result.clone()));
+        report.record(20, ReportEvent::Output(result.clone()));
         result.id = 2;
         result.status = OutputResultStatus::Observed;
         result.path = Some("/obs/clip,\"one\".mkv".into());
-        report.push(30, ReportEvent::Output(result));
+        report.record(30, ReportEvent::Output(result));
         let document = ReportDocument {
             report,
             bookmarks: Vec::new(),
@@ -230,7 +230,7 @@ mod tests {
         write(&target, &document, Format::Json).unwrap();
         let decoded: ReportDocument =
             serde_json::from_slice(&std::fs::read(&target).unwrap()).unwrap();
-        assert_eq!(decoded.report.events, document.report.events);
+        assert_eq!(decoded.report.events(), document.report.events());
         write(&target, &document, Format::Csv).unwrap();
         let text = std::fs::read_to_string(&target).unwrap();
         assert!(text.contains("\"acknowledged\",\"replay_save\",\"\","));

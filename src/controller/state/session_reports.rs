@@ -4,8 +4,12 @@ use super::AppState;
 use crate::domain::{
     connection::status::ObsStatus,
     outputs::{output::OutputKind, output_result::OutputResult},
-    reporting::session_report::{
-        HealthAlertKind, HealthPhase, ReportEndReason, ReportEvent, ReportSample, SessionReport,
+    reporting::{
+        activity::{ActivityOrigin, ActivityRecord},
+        session_report::{
+            HealthAlertKind, HealthPhase, ReportEndReason, ReportEvent, ReportId, ReportIdNow,
+            ReportOrigin, ReportSample, SessionReport,
+        },
     },
     revision::Generation,
 };
@@ -44,21 +48,22 @@ pub(crate) struct ReportsState {
 
 impl ReportsState {
     fn current(&mut self) -> Option<&mut SessionReport> {
-        self.entries
-            .back_mut()
-            .filter(|entry| entry.ended_unix_ms.is_none())
+        self.entries.back_mut().filter(|entry| entry.is_open())
     }
 
     pub fn bind_generation(&mut self, generation: u64) {
-        if let Some(report) = self.current() {
-            let id = report.id.clone();
-            self.generations.insert(generation, id);
-        }
+        let Some(id) = self
+            .current()
+            .and_then(|report| report.bind_generation().map(str::to_owned))
+        else {
+            return;
+        };
+        self.generations.insert(generation, id);
     }
 
     fn push(&mut self, timestamp: u64, event: ReportEvent) {
         if let Some(report) = self.current() {
-            report.push(timestamp, event);
+            report.record(timestamp, event);
             self.revision.advance();
         }
     }
@@ -88,17 +93,11 @@ impl AppState {
         {
             let mut result = result.clone();
             result.mark_unconfirmed(now.unix_ms);
-            report.push(now.unix_ms, ReportEvent::Output(result));
+            report.record(now.unix_ms, ReportEvent::Output(result));
         }
-        report.push(
-            now.unix_ms,
-            ReportEvent::Ended {
-                reason: ReportEndReason::ExitRequested,
-            },
-        );
-        report.ended_unix_ms = Some(now.unix_ms);
+        report.finish(ReportEndReason::ExitRequested, now.unix_ms);
         let marker = ReportExit {
-            id: report.id.clone(),
+            id: report.id().to_owned(),
             at: now.unix_ms,
         };
         self.reports.revision.advance();
@@ -111,29 +110,27 @@ impl AppState {
         if !self.obs_status.is_connected() {
             return;
         }
-        let Some(report) = self
-            .reports
-            .entries
-            .back_mut()
-            .filter(|report| report.id == marker.id && report.ended_unix_ms == Some(marker.at))
+        let Some(report) =
+            self.reports.entries.back_mut().filter(|report| {
+                report.id() == marker.id && report.ended_unix_ms() == Some(marker.at)
+            })
         else {
             return;
         };
         if self
             .bookmarks
             .session_context()
-            .is_none_or(|(_, start, _)| start != report.started_unix_ms)
+            .is_none_or(|session| session.epoch() != report.started_unix_ms())
         {
             return;
         }
-        report.ended_unix_ms = None;
-        report.push(
+        report.reopen(
             now.unix_ms,
-            ReportEvent::Activity(crate::domain::reporting::activity::ActivityRecord {
+            ActivityRecord {
                 timestamp_unix_ms: now.unix_ms,
-                origin: crate::domain::reporting::activity::ActivityOrigin::Connection,
+                origin: ActivityOrigin::Connection,
                 description: reason.into(),
-            }),
+            },
         );
         self.reports.revision.advance();
         self.collect_report(now);
@@ -142,53 +139,59 @@ impl AppState {
     }
 
     pub(super) fn begin_report(&mut self, now: Now) {
-        let (Some((session_id, timestamp, _)), Some(connection_id), Some(endpoint)) = (
-            self.bookmarks.session_context(),
-            self.connected_connection_id.clone(),
-            self.scope.connected_endpoint().map(String::from),
-        ) else {
+        let Some(session) = self.bookmarks.session_context() else {
             return;
         };
+        let Some(connection_id) = self.connected_connection_id.clone() else {
+            return;
+        };
+        let Some(endpoint) = self.scope.connected_endpoint().map(str::to_owned) else {
+            return;
+        };
+        let connection_name = self
+            .config
+            .connection_profiles()
+            .into_iter()
+            .find(|profile| profile.id.as_str() == connection_id.as_str())
+            .map(|profile| profile.name);
+        self.reports.next_run.advance();
+        let seq = self.reports.next_run.get();
+        let id = ReportId::allocate(
+            ReportIdNow {
+                started_unix_ms: session.epoch(),
+                session_id: session.persisted_number(),
+                now_unix_ms: now.unix_ms,
+            },
+            std::process::id(),
+            seq,
+        )
+        .disambiguate(|candidate| {
+            self.report_history
+                .archive
+                .entries
+                .iter()
+                .any(|old| old.id() == candidate)
+        });
+        let report_id = id.as_str().to_owned();
+        let report = SessionReport::begin(
+            ReportOrigin {
+                session_id: session.persisted_number(),
+                started_unix_ms: session.epoch(),
+                connection_id: connection_id.into(),
+                endpoint,
+                connection_name,
+            },
+            id,
+        );
+        if self.config.session_history.enabled {
+            self.report_history.eligible.insert(report_id.clone());
+            self.report_history.owned.insert(report_id);
+        }
         let reports = &mut self.reports;
         while reports.entries.len() >= MEMORY_LIMIT {
             reports.entries.pop_front();
         }
-        reports.entries.push_back(SessionReport::new(
-            session_id,
-            timestamp,
-            connection_id.into(),
-            endpoint,
-        ));
-        reports.next_run.advance();
-        reports
-            .entries
-            .back_mut()
-            .unwrap()
-            .id
-            .push_str(&format!("-{}", reports.next_run.get()));
-        let report = reports.entries.back_mut().unwrap();
-        report
-            .id
-            .push_str(&format!("-{}-{}", std::process::id(), now.unix_ms));
-        while self
-            .report_history
-            .archive
-            .entries
-            .iter()
-            .any(|old| old.id == report.id)
-        {
-            report.id.push('x');
-        }
-        report.connection_name = self
-            .config
-            .connection_profiles()
-            .into_iter()
-            .find(|profile| profile.id.as_str() == report.connection_id)
-            .map(|profile| profile.name);
-        if self.config.session_history.enabled {
-            self.report_history.eligible.insert(report.id.clone());
-            self.report_history.owned.insert(report.id.clone());
-        }
+        reports.entries.push_back(report);
         reports.activity_after = self.workspace.activity.received();
         reports.output_baseline = self
             .workspace
@@ -203,21 +206,20 @@ impl AppState {
         reports.health.clear();
         reports.revision.advance();
         reports.generations.retain(|_, id| {
-            reports.entries.iter().any(|report| &report.id == id)
+            reports.entries.iter().any(|report| report.id() == id)
                 || self
                     .report_history
                     .archive
                     .entries
                     .iter()
-                    .any(|report| &report.id == id)
+                    .any(|report| report.id() == id)
         });
     }
 
     pub(crate) fn finish_report(&mut self, reason: ReportEndReason, now: Now) {
         self.collect_report(now);
         if let Some(report) = self.reports.current() {
-            report.push(now.unix_ms, ReportEvent::Ended { reason });
-            report.ended_unix_ms = Some(now.unix_ms);
+            report.finish(reason, now.unix_ms);
             self.reports.revision.advance();
             self.stage_report_history();
             self.report_history.urgent = true;
@@ -238,7 +240,7 @@ impl AppState {
         let Some(id) = reports.generations.get(&generation) else {
             return;
         };
-        let report = reports.entries.iter_mut().find(|report| &report.id == id);
+        let report = reports.entries.iter_mut().find(|report| report.id() == id);
         let report = if let Some(report) = report {
             report
         } else {
@@ -247,7 +249,7 @@ impl AppState {
                 .archive
                 .entries
                 .iter_mut()
-                .find(|report| &report.id == id)
+                .find(|report| report.id() == id)
             else {
                 return;
             };
@@ -256,7 +258,7 @@ impl AppState {
             report
         };
         if let Some(record) = self.workspace.activity.entries.back() {
-            report.push(
+            report.record(
                 record.timestamp_unix_ms,
                 ReportEvent::Activity(record.clone()),
             );
@@ -274,11 +276,12 @@ impl AppState {
         if reports.current().is_none() {
             return;
         }
-        reports.current().unwrap().collection = self.scope.current_collection().map(String::from);
+        let collection = self.scope.current_collection().map(String::from);
+        reports.current().unwrap().observe_collection(collection);
         if let Some((first, _)) = self.workspace.activity.numbered().next() {
             let missed = first.saturating_sub(reports.activity_after.saturating_add(1));
             if missed > 0 {
-                reports.current().unwrap().activity_gaps += missed;
+                reports.current().unwrap().add_activity_gap(missed);
                 reports.revision.advance();
             }
         }
@@ -375,22 +378,21 @@ impl AppState {
         reports.health = alerts;
         // A failed bookmark archive load may be retried during this connection.
         // Its session number can then become available without changing the clock.
-        if let Some((session_id, started, _)) = self.bookmarks.session_context() {
+        if let Some(session) = self.bookmarks.session_context() {
             let report = reports.current().unwrap();
-            if started == report.started_unix_ms {
+            if session.epoch() == report.started_unix_ms() {
                 let ids: Vec<_> = self
                     .bookmarks
                     .archive
                     .entries
                     .iter()
                     .filter(|note| {
-                        note.session_id == session_id && note.session_started_unix_ms == started
+                        note.session_id == session.persisted_number()
+                            && note.session_started_unix_ms == session.epoch()
                     })
                     .map(|note| note.id)
                     .collect();
-                if report.session_id != session_id || report.bookmark_ids != ids {
-                    report.session_id = session_id;
-                    report.bookmark_ids = ids;
+                if report.sync_bookmarks(session.persisted_number(), ids) {
                     reports.revision.advance();
                 }
             }

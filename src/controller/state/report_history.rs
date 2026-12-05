@@ -66,15 +66,15 @@ impl AppState {
         };
         let mut merged = loaded.clone();
         for report in &mut merged.entries {
-            if report.ended_unix_ms.is_none() {
-                report.interrupted = true;
+            if report.is_open() {
+                report.mark_interrupted();
             }
         }
         for report in history
             .archive
             .entries
             .iter()
-            .filter(|report| history.owned.contains(&report.id))
+            .filter(|report| history.owned.contains(report.id()))
         {
             if let Err(error) = merged.upsert(report.clone()) {
                 history.load_error = Some(error.to_string());
@@ -111,7 +111,7 @@ impl AppState {
             .reports
             .entries
             .iter()
-            .filter(|report| history.eligible.contains(&report.id))
+            .filter(|report| history.eligible.contains(report.id()))
         {
             if let Err(error) = next.upsert(report.clone()) {
                 history.save_error = Some(error.to_string());
@@ -129,20 +129,20 @@ impl AppState {
                 .archive
                 .entries
                 .iter()
-                .any(|report| &report.id == id)
-                || self.reports.entries.iter().any(|report| &report.id == id)
+                .any(|report| report.id() == id)
+                || self.reports.entries.iter().any(|report| report.id() == id)
         });
         history.eligible.retain(|id| {
             history
                 .archive
                 .entries
                 .iter()
-                .any(|report| &report.id == id)
+                .any(|report| report.id() == id)
                 || self
                     .reports
                     .entries
                     .iter()
-                    .any(|report| &report.id == id && report.ended_unix_ms.is_none())
+                    .any(|report| report.id() == id && report.is_open())
         });
     }
 
@@ -156,10 +156,10 @@ impl AppState {
                 .reports
                 .entries
                 .back()
-                .filter(|report| report.ended_unix_ms.is_none())
+                .filter(|report| report.is_open())
             {
-                self.report_history.eligible.insert(report.id.clone());
-                self.report_history.owned.insert(report.id.clone());
+                self.report_history.eligible.insert(report.id().to_owned());
+                self.report_history.owned.insert(report.id().to_owned());
             }
             self.report_history.collected_revision = None;
             self.stage_report_history();
@@ -195,7 +195,7 @@ impl AppState {
                     .reports
                     .entries
                     .iter()
-                    .any(|recent| old.id == recent.id)
+                    .any(|recent| old.id() == recent.id())
             })
             .chain(self.reports.entries.iter())
             .collect()
@@ -263,7 +263,7 @@ mod tests {
         state.configure_report_history(true, 2);
         assert_eq!(state.report_history.archive.entries.len(), 1);
         assert_eq!(
-            state.report_history.archive.entries[0].connection_id,
+            state.report_history.archive.entries[0].connection_id(),
             "current"
         );
         let captured = state.report_history.archive.clone();
@@ -283,13 +283,13 @@ mod tests {
         state.configure_report_history(true, 1);
         assert_eq!(state.report_history.archive.entries.len(), 1);
         assert_eq!(
-            state.report_history.archive.entries[0].connection_id,
+            state.report_history.archive.entries[0].connection_id(),
             "next"
         );
         state.reports.revision.advance();
         state.stage_report_history();
         assert_eq!(
-            state.report_history.archive.entries[0].connection_id,
+            state.report_history.archive.entries[0].connection_id(),
             "next"
         );
     }
@@ -303,8 +303,8 @@ mod tests {
         let disk = old.report_history.archive.clone();
         let mut new = app_state();
         new.load_report_history(Ok(disk.clone()));
-        assert!(new.report_history.archive.entries[0].interrupted);
-        assert_eq!(new.report_history.archive.entries[0].ended_unix_ms, None);
+        assert!(new.report_history.archive.entries[0].interrupted());
+        assert_eq!(new.report_history.archive.entries[0].ended_unix_ms(), None);
         assert_eq!(*new.report_history.stored, disk);
         new.configure_report_history(true, 3);
         connect(&mut new, "new");
@@ -316,8 +316,8 @@ mod tests {
         assert!(new.report_history.load_error.is_none());
         assert_eq!(new.report_history.archive.entries.len(), 2);
         assert_ne!(
-            new.report_history.archive.entries[0].id,
-            new.report_history.archive.entries[1].id
+            new.report_history.archive.entries[0].id(),
+            new.report_history.archive.entries[1].id()
         );
     }
 
@@ -344,7 +344,7 @@ mod tests {
         state.stage_report_history();
         assert_eq!(state.report_history.archive.entries.len(), 1);
         assert_eq!(
-            state.report_history.archive.entries[0].connection_id,
+            state.report_history.archive.entries[0].connection_id(),
             "future"
         );
     }

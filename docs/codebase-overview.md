@@ -361,8 +361,10 @@ Application data types that do not depend on GTK or OBS crate types.
   inspected source scopes.
 - `reporting.rs`: the Reporting context. `reporting/activity.rs` holds the
   bounded `ActivityLog`; `reporting/bookmark.rs` operator notes and their
-  recording time; `reporting/session_report.rs` bounded session reports and
-  their redacted export copies; `reporting/redaction.rs` the `Scrubber` that
+  recording time; `reporting/observation_session.rs` the live interval a
+  report and its bookmarks share; `reporting/session_report.rs` bounded
+  session reports, their ids and their redacted export copies;
+  `reporting/redaction.rs` the `Scrubber` that
   writes `[redacted]` over identifiers quoted in free text, anywhere or as
   whole tokens only; and `reporting/stats.rs` the bounded `StatsHistory`
   ring buffer of recent statistics polls backing the Stats page charts.

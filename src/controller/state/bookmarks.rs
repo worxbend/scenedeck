@@ -3,18 +3,20 @@
 use super::AppState;
 use crate::domain::{
     outputs::output::OutputRunState,
-    reporting::bookmark::{
-        Bookmark, RecordingTime, BOOKMARK_LIMIT, NAME_POLICY, RECORDING_SAMPLE_MAX_AGE,
+    reporting::{
+        bookmark::{
+            Bookmark, RecordingTime, BOOKMARK_LIMIT, NAME_POLICY, RECORDING_SAMPLE_MAX_AGE,
+        },
+        observation_session::ObservationSession,
     },
 };
 use crate::infra::clock::Now;
 use crate::storage::bookmarks::BookmarkArchive;
-use std::time::Instant;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct BookmarksState {
     pub archive: BookmarkArchive,
-    session: Option<(u64, u64, Instant)>,
+    session: Option<ObservationSession>,
     pub load_error: Option<String>,
     pub loading: bool,
     pub revision: u64,
@@ -32,21 +34,21 @@ pub(crate) enum BookmarkError {
 }
 
 impl BookmarksState {
-    pub fn session_context(&self) -> Option<(u64, u64, Instant)> {
+    pub fn session_context(&self) -> Option<ObservationSession> {
         self.session
     }
 
     pub fn begin_session(&mut self, now: Now) {
-        let Now { instant, unix_ms } = now;
-        self.session = Some((0, unix_ms, instant));
-        if self.load_error.is_some() {
-            return;
+        let mut session = ObservationSession::open(now);
+        if self.load_error.is_none() {
+            if let Some(next) = self.archive.next_session.checked_add(1) {
+                if let Some(numbered) = session.numbered(self.archive.next_session) {
+                    session = numbered;
+                }
+                self.archive.next_session = next;
+            }
         }
-        let Some(next) = self.archive.next_session.checked_add(1) else {
-            return;
-        };
-        self.session = Some((self.archive.next_session, unix_ms, instant));
-        self.archive.next_session = next;
+        self.session = Some(session);
     }
 
     pub fn end_session(&mut self) {
@@ -86,10 +88,7 @@ impl AppState {
                 self.bookmarks.archive = archive;
                 self.bookmarks.load_error = None;
                 if self.obs_status.is_connected() {
-                    let session = self
-                        .bookmarks
-                        .session
-                        .map(|(_, unix_ms, instant)| Now { instant, unix_ms });
+                    let session = self.bookmarks.session.map(ObservationSession::started);
                     self.bookmarks.begin_session(session.unwrap_or(now));
                 }
             }
@@ -102,10 +101,12 @@ impl AppState {
         let Some(name) = NAME_POLICY.admit(name) else {
             return Err(BookmarkError::InvalidName);
         };
-        let Some((session_id, session_started_unix_ms, start)) = self.bookmarks.session else {
+        let Some(session) = self.bookmarks.session else {
             return Err(BookmarkError::Unavailable);
         };
-        if session_id == 0 || !self.obs_status.is_connected() || self.bookmarks.load_error.is_some()
+        if session.generation().is_none()
+            || !self.obs_status.is_connected()
+            || self.bookmarks.load_error.is_some()
         {
             return Err(BookmarkError::Unavailable);
         }
@@ -150,10 +151,10 @@ impl AppState {
             id,
             name: name.to_owned(),
             created_unix_ms: unix_ms,
-            session_id,
-            session_started_unix_ms,
+            session_id: session.persisted_number(),
+            session_started_unix_ms: session.epoch(),
             session_elapsed_ms: instant
-                .saturating_duration_since(start)
+                .saturating_duration_since(session.started_at())
                 .as_millis()
                 .min(u64::MAX as u128) as u64,
             connection_id: connection_id.as_str().to_owned(),
@@ -175,7 +176,7 @@ mod tests {
         controller::event::AppEvent,
         domain::outputs::output::{OutputKind, OutputStatus},
     };
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     fn connected(start: Now) -> AppState {
         let mut state = crate::controller::test_support::state::app_state();
