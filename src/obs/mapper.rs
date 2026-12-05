@@ -15,7 +15,7 @@ use crate::domain::connection::endpoint::EndpointKey;
 use crate::domain::connection::id::ConnectionId;
 use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
-use crate::domain::kernel::identity::InputName;
+use crate::domain::kernel::identity::{InputName, ObsUuid};
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
 use crate::domain::workspace::source::MediaState;
@@ -57,7 +57,7 @@ pub(super) fn map_scenes(resp: Scenes) -> SceneInventory {
         .iter()
         .rev()
         .map(|s| Scene {
-            uuid: (!s.id.uuid.is_nil()).then(|| s.id.uuid.to_string()),
+            uuid: ObsUuid::parse(s.id.uuid.to_string()),
             id: s.id.name.as_str().into(),
         })
         .collect();
@@ -222,7 +222,7 @@ pub(super) fn map_event(event: Event) -> ObsEvent {
             old_name,
             new_name,
         } => ObsEvent::SceneRenamed {
-            uuid: (!uuid.is_nil()).then(|| uuid.to_string()),
+            uuid: ObsUuid::parse(uuid.to_string()),
             old: old_name.into(),
             new: new_name.into(),
         },

@@ -318,10 +318,7 @@ fn execute_operator(nav: &NavigationContext, action: &OperatorAction) -> bool {
     let resolved = nav.read(|state| action.resolve(&state.resolution_context(Instant::now())));
     match resolved {
         Some(ResolvedAction::Control(control)) => {
-            let uuid = action
-                .target()
-                .and_then(|target| target.uuid.clone())
-                .map(String::from);
+            let uuid = action.target().and_then(|target| target.uuid.clone());
             crate::ui::workspace::act_identified(nav, control, uuid);
         }
         Some(ResolvedAction::OpenSource(input)) => {

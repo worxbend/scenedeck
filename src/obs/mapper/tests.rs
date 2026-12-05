@@ -1,4 +1,5 @@
 use crate::domain::connection::capabilities::ObsCapability;
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::test_support::endpoint;
 
 #[test]
@@ -72,7 +73,7 @@ fn scene_rename_event_keeps_both_names_for_curation_migration() {
     assert_eq!(
         super::map_event(event),
         crate::obs::event::ObsEvent::SceneRenamed {
-            uuid: Some("00000000-0000-0000-0000-000000000001".into()),
+            uuid: ObsUuid::parse("00000000-0000-0000-0000-000000000001"),
             old: "Camera".into(),
             new: "Guest".into()
         }

@@ -195,7 +195,7 @@ fn native_retained_identity_is_literal_and_removable_without_changing_replacemen
         let inventory = |uuid: &str| SceneInventory {
             scenes: vec![Scene {
                 id: name.into(),
-                uuid: Some(uuid.into()),
+                uuid: crate::domain::kernel::identity::ObsUuid::parse(uuid),
             }],
             ..Default::default()
         };

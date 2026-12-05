@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use super::map_event;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::obs::event::ObsEvent;
 
@@ -186,7 +187,7 @@ fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
             "SceneNameChanged",
             json!({"sceneUuid":UUID,"oldSceneName":"Camera","sceneName":"Guest"}),
             ObsEvent::SceneRenamed {
-                uuid: Some(UUID.into()),
+                uuid: ObsUuid::parse(UUID),
                 old: "Camera".into(),
                 new: "Guest".into(),
             },

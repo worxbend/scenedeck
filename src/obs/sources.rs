@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::{SceneItem, SourceType};
 
-use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::workspace::source::{InventoryReadWarning, SourceItem};
 use crate::infra::error::AppError;
@@ -134,11 +134,13 @@ impl ObsClient {
         (items, warnings.finish())
     }
 
-    async fn input_identities(&self, warnings: &mut ScanWarnings) -> HashMap<String, String> {
+    async fn input_identities(&self, warnings: &mut ScanWarnings) -> HashMap<String, ObsUuid> {
         match self.request(self.inner.inputs().list(None)).await {
             Ok(inputs) => inputs
                 .into_iter()
-                .map(|input| (input.id.name, input.id.uuid.to_string()))
+                .filter_map(|input| {
+                    Some((input.id.name, ObsUuid::parse(input.id.uuid.to_string())?))
+                })
                 .collect(),
             Err(error) => {
                 warnings.push(InventoryReadWarning::IdentityLookup {
@@ -152,7 +154,7 @@ impl ObsClient {
     async fn scan_source_paths(
         &self,
         scene: &str,
-        identities: &HashMap<String, String>,
+        identities: &HashMap<String, ObsUuid>,
         budget: &mut ScanBudget,
         warnings: &mut ScanWarnings,
     ) -> Vec<SourceItem> {
@@ -216,10 +218,7 @@ impl ObsClient {
                     owner: owner.clone(),
                     item_id: item.id,
                     input: item.source_name.clone(),
-                    input_uuid: identities
-                        .get(&item.source_name)
-                        .cloned()
-                        .unwrap_or_default(),
+                    input_uuid: identities.get(&item.source_name).cloned(),
                     kind: item.input_kind,
                     path: path.clone(),
                     enabled,

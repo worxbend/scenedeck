@@ -133,6 +133,7 @@ impl SceneRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::kernel::identity::ObsUuid;
     use crate::domain::program::{role::SceneRole, scene::Scene};
 
     fn inventory(scenes: &[(&str, &str)]) -> SceneInventory {
@@ -141,7 +142,7 @@ mod tests {
                 .iter()
                 .map(|(name, uuid)| Scene {
                     id: (*name).into(),
-                    uuid: Some((*uuid).into()),
+                    uuid: ObsUuid::parse(*uuid),
                 })
                 .collect(),
             ..Default::default()

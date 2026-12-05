@@ -22,7 +22,7 @@ impl Show {
         Self {
             scenes: vec![Scene {
                 id: CAMERA.into(),
-                uuid: Some("scene-1".into()),
+                uuid: ObsUuid::parse("scene-1"),
             }],
             snapshot: ControlSnapshot {
                 studio: StudioState {
@@ -34,7 +34,7 @@ impl Show {
                     owner: CAMERA.into(),
                     item_id: 1,
                     input: "Microphone".into(),
-                    input_uuid: "input-1".into(),
+                    input_uuid: ObsUuid::parse("input-1"),
                     kind: None,
                     path: vec![],
                     enabled: true,
@@ -159,7 +159,7 @@ fn scene_resolution_retains_identity_and_requires_role_freshness_and_capability(
     assert_eq!(scene().resolve(&context), activate("Renamed", true));
 
     let mut replaced = Show::new();
-    replaced.scenes[0].uuid = Some("replacement".into());
+    replaced.scenes[0].uuid = ObsUuid::parse("replacement");
     assert_eq!(scene().resolve(&replaced.context()), None);
     let mut duplicated = Show::new();
     duplicated.scenes.push(duplicated.scenes[0].clone());

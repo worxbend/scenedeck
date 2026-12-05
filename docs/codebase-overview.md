@@ -310,6 +310,9 @@ Application data types that do not depend on GTK or OBS crate types.
   that.
 - `kernel/identity.rs`: OBS object identity. `ObsUuid` is an OBS uuid that is
   never empty and never nil; a stored one that is either fails to parse.
+  `ObsUuid::parse` is the only place that rule lives: the OBS adapter passes
+  every uuid OBS reports through it, so scenes, scene items, renamed-scene
+  events and explicit action requests carry an `ObsUuid`, never text.
   `ObsRef<N>` is a name plus an optional `ObsUuid`, and `matches` never falls
   back from a known uuid to a reused name. `resolve` returns a `Resolution`
   (`Unique`, `Missing` or `Ambiguous`) over any `ObsIdentified` items, and

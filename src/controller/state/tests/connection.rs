@@ -11,6 +11,7 @@ use crate::domain::appearance::theme::ThemeMode;
 use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::test_support::meter::input_levels_from_mul;
@@ -57,7 +58,7 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
             owner: "A".into(),
             item_id: 1,
             input: "Mic".into(),
-            input_uuid: "fixture".into(),
+            input_uuid: ObsUuid::parse("fixture"),
             kind: Some("audio".into()),
             path: vec!["A".into()],
             enabled: true,

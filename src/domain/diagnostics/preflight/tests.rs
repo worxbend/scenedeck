@@ -38,7 +38,7 @@ impl Fixture {
             },
             scenes: vec![Scene {
                 id: "Camera".into(),
-                uuid: Some("scene-id".into()),
+                uuid: ObsUuid::parse("scene-id"),
             }],
             inputs: vec![InputIdentity {
                 target: mic,
@@ -169,7 +169,7 @@ fn identities_survive_rename_but_not_name_reuse_or_ambiguity() {
     fixture.scenes.truncate(1);
     fixture.inputs.truncate(1);
     fixture.scenes[0].id = "Camera".into();
-    fixture.scenes[0].uuid = Some("replacement".into());
+    fixture.scenes[0].uuid = ObsUuid::parse("replacement");
     fixture.inputs[0].target.name = "Mic".into();
     fixture.inputs[0].target.uuid = ObsUuid::parse("replacement");
     let report = review.evaluate(&fixture.plan, fixture.snapshot(), fixture.start);

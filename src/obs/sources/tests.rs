@@ -44,7 +44,10 @@ async fn recursive_inventory_keeps_disabled_group_owner_and_input_identity() {
     assert_eq!(items[1].path, ["Program", "Group"]);
     assert!(items[1].enabled);
     assert!(!items[1].ancestor_enabled);
-    assert_eq!(items[1].input_uuid, "00000000-0000-0000-0000-000000000001");
+    assert_eq!(
+        items[1].input_uuid.as_deref(),
+        Some("00000000-0000-0000-0000-000000000001")
+    );
     assert_eq!(server.finish().await.len(), 6);
 }
 

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use crate::controller::event::AppEvent;
 use crate::domain::connection::status::ObsStatus;
+use crate::domain::kernel::identity::ObsUuid;
 use crate::infra::clock::Now;
 use crate::ui::window::apply_event;
 
@@ -22,7 +23,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
         let inventory = |name: &str, uuid: &str| SceneInventory {
             scenes: vec![Scene {
                 id: name.into(),
-                uuid: Some(uuid.into()),
+                uuid: ObsUuid::parse(uuid),
             }],
             ..Default::default()
         };

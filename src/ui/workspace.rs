@@ -7,7 +7,7 @@ use crate::domain::connection::status::ObsStatus;
 use crate::domain::{
     audio::command::AudioCommand,
     control::ControlAction,
-    kernel::identity::{InputName, SceneName},
+    kernel::identity::{InputName, ObsUuid, SceneName},
     outputs::command::OutputCommand,
     program::command::ProgramCommand,
     reporting::activity::ActivityOrigin,
@@ -298,7 +298,11 @@ pub fn save_text(nav: &NavigationContext, input: InputName, text: String, expect
     );
 }
 
-pub fn act_identified(nav: &NavigationContext, action: ControlAction, target_uuid: Option<String>) {
+pub fn act_identified(
+    nav: &NavigationContext,
+    action: ControlAction,
+    target_uuid: Option<ObsUuid>,
+) {
     act_expected(nav, action, None, target_uuid);
 }
 
@@ -306,7 +310,7 @@ fn act_expected(
     nav: &NavigationContext,
     action: ControlAction,
     expected_text: Option<String>,
-    target_uuid: Option<String>,
+    target_uuid: Option<ObsUuid>,
 ) {
     if !nav.is_current() {
         return;

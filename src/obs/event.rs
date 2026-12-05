@@ -6,7 +6,7 @@
 use futures_util::StreamExt;
 
 use crate::domain::audio::meter::InputLevels;
-use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::outputs::output::OutputStatus;
 use crate::obs::mapper;
 
@@ -146,7 +146,7 @@ pub(crate) enum ObsEvent {
     /// OBS scene inventory changed.
     SceneListChanged,
     SceneRenamed {
-        uuid: Option<String>,
+        uuid: Option<ObsUuid>,
         old: SceneName,
         new: SceneName,
     },

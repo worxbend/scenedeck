@@ -18,7 +18,7 @@ pub(crate) fn connected() -> AppState {
     state.scope.set_collection(Some("Show"));
     state.scene_inventory.scenes.push(Scene {
         id: "Camera <b>One</b>".into(),
-        uuid: Some("scene-1".into()),
+        uuid: ObsUuid::parse("scene-1"),
     });
     state.registry.scenes.insert(
         "Camera <b>One</b>".into(),
@@ -39,7 +39,7 @@ pub(crate) fn connected() -> AppState {
             owner: "Camera <b>One</b>".into(),
             item_id: 1,
             input: "Microphone".into(),
-            input_uuid: "input-1".into(),
+            input_uuid: ObsUuid::parse("input-1"),
             kind: None,
             path: vec![],
             enabled: true,

@@ -2,7 +2,7 @@
 //! controller observed in OBS to answer them.
 
 use crate::domain::audio::input::AudioInput;
-use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::workspace::operator_input::{InputIdentity, InputObservation, InputRead};
@@ -15,7 +15,7 @@ use std::time::Instant;
 pub(crate) struct WorkspaceRequest {
     pub(crate) operator_reads: Vec<InputRead>,
     /// Stable target for explicit actions; never fall back to its cached name.
-    pub(crate) target_uuid: Option<String>,
+    pub(crate) target_uuid: Option<ObsUuid>,
     pub(crate) epoch: u64,
     pub(crate) sequence: u64,
     pub(crate) scope: ProductionScope,

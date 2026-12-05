@@ -2,7 +2,7 @@ use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::meter::InputLevels;
 use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
-use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::program::scene::SceneInventory;
@@ -141,7 +141,7 @@ pub enum AppEvent {
     // Scenes
     SceneInventoryUpdated(SceneInventory),
     SceneRenamed {
-        uuid: Option<String>,
+        uuid: Option<ObsUuid>,
         old: SceneName,
         new: SceneName,
     },

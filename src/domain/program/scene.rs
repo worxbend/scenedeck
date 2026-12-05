@@ -1,6 +1,6 @@
 //! Scene inventory state normalized from OBS.
 
-use crate::domain::kernel::identity::{ObsIdentified, SceneName};
+use crate::domain::kernel::identity::{ObsIdentified, ObsUuid, SceneName};
 
 /// OBS scene identity. The id is the user-visible name OBS reports
 /// (`sceneName`); OBS has no separate display name for scenes.
@@ -8,8 +8,8 @@ use crate::domain::kernel::identity::{ObsIdentified, SceneName};
 pub(crate) struct Scene {
     /// Current OBS scene name.
     pub(crate) id: SceneName,
-    /// Persistent OBS identity, when the server supplies a non-nil UUID.
-    pub(crate) uuid: Option<String>,
+    /// Persistent OBS identity, when the server reports one.
+    pub(crate) uuid: Option<ObsUuid>,
 }
 
 impl ObsIdentified for Scene {
