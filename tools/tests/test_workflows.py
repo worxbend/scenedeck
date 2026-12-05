@@ -121,6 +121,17 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(step["env"], {"SCENEDECK_REQUIRE_NATIVE_FLATPAK": "1"})
         self.assertNotIn("continue-on-error", step)
 
+    def test_docs_check_runs_for_docs_only_changes_too(self):
+        # ci.yml skips docs-only changes, so docs.yml covers exactly the paths ci.yml ignores.
+        command = "/usr/bin/python3 tools/check-docs.py"
+        ci_runs = [step.get("run") for step in workflow("ci.yml")["jobs"]["tools"]["steps"]]
+        self.assertIn(command, ci_runs)
+        docs = workflow("docs.yml")
+        for event in ["pull_request", "push"]:
+            self.assertEqual(docs["on"][event]["paths"], DOCS_ONLY, event)
+        self.assertEqual(docs["on"]["push"]["branches"], ["main"])
+        self.assertEqual([step.get("run") for step in docs["jobs"]["paths"]["steps"]][-1], command)
+
     def test_dependency_scanners_cannot_be_skipped(self):
         ci = workflow("ci.yml")
         dependencies = ci["jobs"]["dependencies"]

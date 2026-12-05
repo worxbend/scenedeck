@@ -52,6 +52,7 @@ cargo test --workspace --all-features --locked --lib infra::i18n::tests::every_s
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo clippy --workspace --all-targets --locked -- -D warnings   # default (shipped) features
 cargo build --locked
+python3 tools/check-docs.py
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked --document-private-items
 cargo audit &&
   cargo deny --locked --all-features check --deny unmatched-skip advisories bans licenses sources
@@ -144,10 +145,21 @@ is set, as the CI `tools` job does, which makes them fail instead. For the
 static site, run `npm ci --ignore-scripts` in `site/tools/`, then `npm test`,
 `npm run check`, and `npm audit`.
 
+`python3 tools/check-docs.py` reads every tracked Markdown file and fails when
+inline code names a `src/`, `docs/` or `tools/` path that does not exist, so a
+rename or delete must update the docs that name the old path. A path resolves
+from the repository root or from the doc's own directory; fenced blocks,
+unquoted prose and placeholders such as `tools/<script>.py` are not checked,
+and a glob passes when it matches something. Its `PLANNED` set holds paths an
+accepted decision names before the code exists; an entry fails once its path
+appears. The CI `tools` job runs it after the fixtures, and `docs.yml` runs it
+for the docs-only changes that `ci.yml` skips.
+
 In GitHub Actions, `ci.yml` runs once for each pull request and main push.
-Changes that touch only `docs/**` or `README.md` skip it. The Snap workflow
-builds untagged commits without repeating that gate; the release and Snap runs
-for a version tag call `ci.yml` before they publish. Every `run:` step uses
+Changes that touch only `docs/**` or `README.md` skip it; `docs.yml` runs the
+docs check for those. The Snap workflow builds untagged commits without
+repeating that gate; the release and Snap runs for a version tag call `ci.yml`
+before they publish. Every `run:` step uses
 `bash --noprofile --norc -euo pipefail`, so an unset variable or a failed
 command inside a pipeline fails the step.
 

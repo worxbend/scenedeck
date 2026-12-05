@@ -16,7 +16,7 @@ resources/              GResource manifest and built-in theme CSS
 site/                   the static product site and its tests
 snap/                   the Snap recipe
 src/                    application source
-tools/                  native test runner, release verifiers and their tests
+tools/                  native test runner, docs check, release verifiers and their tests
 ```
 
 ## Source Map

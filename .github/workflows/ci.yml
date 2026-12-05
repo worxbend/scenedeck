@@ -154,6 +154,10 @@ jobs:
           SCENEDECK_REQUIRE_NATIVE_FLATPAK: '1'
         run: /usr/bin/python3 -m unittest discover -s tools/tests -p 'test_*.py' -v
 
+      # A rename or delete that leaves a doc naming the old path fails here.
+      - name: Check that the docs name only paths in the tree
+        run: /usr/bin/python3 tools/check-docs.py
+
   rust:
     name: Rust validation (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}

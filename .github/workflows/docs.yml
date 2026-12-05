@@ -1,0 +1,34 @@
+name: docs
+
+on:
+  # ci.yml skips docs-only changes; this runs the docs check for them.
+  pull_request:
+    paths: ['docs/**', 'README.md']
+  push:
+    branches: [main]
+    paths: ['docs/**', 'README.md']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  paths:
+    name: Docs name only paths in the tree
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the docs name only paths in the tree
+        run: /usr/bin/python3 tools/check-docs.py
