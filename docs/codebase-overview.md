@@ -288,9 +288,9 @@ Application data types that do not depend on GTK or OBS crate types.
   catalogue of scene and audio-source icons, as the stable keys persisted in
   the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
   name.
-- `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` is
-  the Doctor diagnostic model and `diagnostics/doctor.rs` the Doctor rules,
-  which return unlocalized findings in a stable order;
+- `diagnostics.rs`: the Diagnostics context. `diagnostics/diagnostic.rs` holds
+  Doctor finding kinds and severity, and `diagnostics/doctor.rs` the Doctor
+  rules, which return unlocalized findings in a stable order;
   `diagnostics/observation.rs` holds `ObsStats` and `StreamHealth`, the OBS
   performance statistics and stream health the session poll reads, the poll's
   cadence `STATS_POLL_INTERVAL`, `STATS_SAMPLE_MAX_AGE` (five polls, the
@@ -534,7 +534,8 @@ import it. Callers import the `LocalizedLabel` trait (in `mod.rs`) to call
   `MixerMode` and its Mixer page description, meter channel names,
   `PresetPhase`, and the audio preset outcome line the controller logs.
 - `curation.rs`: Show curation labels: the icon picker names.
-- `diagnostics.rs`: `DiagnosticSeverity` group titles and the plural-aware
+- `diagnostics.rs`: the Doctor row (`Diagnostic`: scene, message, suggestion
+  and row title), `DiagnosticSeverity` group titles, and the plural-aware
   Doctor count labels.
 - `hotkey.rs`: `SceneHotkeyStyle` and `LeaderKey` labels, the scene card's
   shortcut badge and shortcut label, and the Live scene-grid hint.

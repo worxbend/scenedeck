@@ -3,9 +3,10 @@
 use crate::fl;
 
 use crate::domain::diagnostics::diagnostic::{
-    Diagnostic, DiagnosticSeverity, DoctorFinding, DoctorFindingKind, EdgeRule,
+    DiagnosticSeverity, DoctorFinding, DoctorFindingKind, EdgeRule,
 };
 use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::presentation::diagnostics::Diagnostic;
 use crate::presentation::LocalizedLabel;
 
 /// Symbolic icon name for rows carrying `severity`.

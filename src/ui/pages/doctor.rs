@@ -13,10 +13,11 @@ use gtk4::{Box as GtkBox, Image};
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, TopologyStatus};
 use crate::domain::connection::status::ObsStatus;
-use crate::domain::diagnostics::diagnostic::{Diagnostic, DiagnosticSeverity};
+use crate::domain::diagnostics::diagnostic::{DiagnosticSeverity, DoctorFinding};
 use crate::domain::diagnostics::doctor;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::presentation::{diagnostics::diagnostic_count_label, LocalizedLabel};
+use crate::presentation::diagnostics::{diagnostic_count_label, Diagnostic};
+use crate::presentation::LocalizedLabel;
 use crate::ui::markup;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::diagnostics::{format_finding, severity_css_class, severity_icon_name};
@@ -139,11 +140,9 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     }
 
     let registry_snapshot = nav.state.borrow().registry.snapshot();
-    let diagnostics: Vec<Diagnostic> = doctor::evaluate(&inventory, &registry_snapshot, &graph)
-        .into_iter()
-        .map(format_finding)
-        .collect();
-    summary_row.set_subtitle(&diagnostic_summary(&diagnostics));
+    let findings = doctor::evaluate(&inventory, &registry_snapshot, &graph);
+    summary_row.set_subtitle(&diagnostic_summary(&findings));
+    let diagnostics: Vec<Diagnostic> = findings.into_iter().map(format_finding).collect();
 
     // ── All clear ─────────────────────────────────────────────────────────────
     if diagnostics.is_empty() {
@@ -200,14 +199,14 @@ fn begin_topology_refresh(state: &mut AppState) -> Option<AppCommand> {
     Some(AppCommand::RefreshData)
 }
 
-fn diagnostic_summary(diagnostics: &[Diagnostic]) -> String {
-    if diagnostics.is_empty() {
+fn diagnostic_summary(findings: &[DoctorFinding]) -> String {
+    if findings.is_empty() {
         return no_diagnostics_summary();
     }
 
     DiagnosticSeverity::DISPLAY_ORDER
         .iter()
-        .map(|&severity| diagnostic_count_label(severity, severity.count_in(diagnostics)))
+        .map(|&severity| diagnostic_count_label(severity, severity.count_in(findings)))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -215,6 +214,8 @@ fn diagnostic_summary(diagnostics: &[Diagnostic]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::diagnostics::diagnostic::DoctorFindingKind;
+    use crate::domain::kernel::identity::SceneRef;
     use crate::domain::program::{graph::SceneGraph, role::SceneRole, scene::Scene};
     use crate::infra::clock::Now;
 
@@ -360,25 +361,27 @@ mod tests {
 
     #[test]
     fn diagnostic_summary_counts_findings_by_display_order() {
-        let diagnostics = vec![
-            diagnostic(DiagnosticSeverity::Warning),
-            diagnostic(DiagnosticSeverity::Error),
-            diagnostic(DiagnosticSeverity::Info),
-            diagnostic(DiagnosticSeverity::Warning),
+        let findings = vec![
+            finding(DiagnosticSeverity::Warning),
+            finding(DiagnosticSeverity::Error),
+            finding(DiagnosticSeverity::Info),
+            finding(DiagnosticSeverity::Warning),
         ];
 
         assert_eq!(
-            diagnostic_summary(&diagnostics),
+            diagnostic_summary(&findings),
             "1 error, 2 warnings, 1 info item"
         );
     }
 
-    fn diagnostic(severity: DiagnosticSeverity) -> Diagnostic {
-        Diagnostic {
+    fn finding(severity: DiagnosticSeverity) -> DoctorFinding {
+        DoctorFinding {
             severity,
-            scene: None,
-            message: String::new(),
-            suggestion: None,
+            scene: SceneRef {
+                name: String::new(),
+                uuid: None,
+            },
+            kind: DoctorFindingKind::NoRole,
         }
     }
 }

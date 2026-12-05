@@ -104,7 +104,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "ui/operator_picker.rs::ActionPicker::refresh_with_selection",
         105,
     ),
-    ("ui/pages/doctor.rs::populate", 120),
+    ("ui/pages/doctor.rs::populate", 118),
     ("ui/pages/graph.rs::populate", 116),
     ("ui/pages/inventory.rs::build_scene_options", 142),
     ("ui/pages/inventory.rs::build_scene_row", 98),

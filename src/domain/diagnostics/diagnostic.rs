@@ -18,9 +18,12 @@ impl DiagnosticSeverity {
     /// Display order for summaries and grouped diagnostic rows.
     pub(crate) const DISPLAY_ORDER: [Self; 3] = [Self::Error, Self::Warning, Self::Info];
 
-    /// Count diagnostics with this severity.
-    pub(crate) fn count_in(self, diagnostics: &[Diagnostic]) -> usize {
-        diagnostics.iter().filter(|d| d.severity == self).count()
+    /// Count findings with this severity.
+    pub(crate) fn count_in(self, findings: &[DoctorFinding]) -> usize {
+        findings
+            .iter()
+            .filter(|finding| finding.severity == self)
+            .count()
     }
 }
 
@@ -80,29 +83,6 @@ pub(crate) enum DoctorFindingKind {
     Cycle { nested: NestedScene },
 }
 
-/// A single architecture or configuration finding shown in the Doctor page.
-#[derive(Debug, Clone)]
-pub(crate) struct Diagnostic {
-    /// Importance and grouping for the finding.
-    pub(crate) severity: DiagnosticSeverity,
-    /// Scene name this diagnostic refers to, if any.
-    pub(crate) scene: Option<String>,
-    /// Short user-facing description of the problem.
-    pub(crate) message: String,
-    /// Short human-readable fix suggestion.
-    pub(crate) suggestion: Option<String>,
-}
-
-impl Diagnostic {
-    /// User-facing row title combining scene context and message.
-    pub(crate) fn title(&self) -> String {
-        self.scene
-            .as_deref()
-            .map(|scene| format!("{scene}: {}", self.message))
-            .unwrap_or_else(|| self.message.clone())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,47 +101,25 @@ mod tests {
 
     #[test]
     fn count_in_filters_by_severity() {
-        let diagnostics = vec![
-            diagnostic(DiagnosticSeverity::Error),
-            diagnostic(DiagnosticSeverity::Warning),
-            diagnostic(DiagnosticSeverity::Warning),
+        let findings = vec![
+            finding(DiagnosticSeverity::Error),
+            finding(DiagnosticSeverity::Warning),
+            finding(DiagnosticSeverity::Warning),
         ];
 
-        assert_eq!(DiagnosticSeverity::Error.count_in(&diagnostics), 1);
-        assert_eq!(DiagnosticSeverity::Warning.count_in(&diagnostics), 2);
-        assert_eq!(DiagnosticSeverity::Info.count_in(&diagnostics), 0);
+        assert_eq!(DiagnosticSeverity::Error.count_in(&findings), 1);
+        assert_eq!(DiagnosticSeverity::Warning.count_in(&findings), 2);
+        assert_eq!(DiagnosticSeverity::Info.count_in(&findings), 0);
     }
 
-    #[test]
-    fn diagnostic_title_includes_scene_context_when_present() {
-        let diagnostic = Diagnostic {
-            severity: DiagnosticSeverity::Warning,
-            scene: Some("Main".to_string()),
-            message: "depends on Raw".to_string(),
-            suggestion: None,
-        };
-
-        assert_eq!(diagnostic.title(), "Main: depends on Raw");
-    }
-
-    #[test]
-    fn diagnostic_title_uses_message_for_global_findings() {
-        let diagnostic = Diagnostic {
-            severity: DiagnosticSeverity::Info,
-            scene: None,
-            message: "No scene role assigned".to_string(),
-            suggestion: None,
-        };
-
-        assert_eq!(diagnostic.title(), "No scene role assigned");
-    }
-
-    fn diagnostic(severity: DiagnosticSeverity) -> Diagnostic {
-        Diagnostic {
+    fn finding(severity: DiagnosticSeverity) -> DoctorFinding {
+        DoctorFinding {
             severity,
-            scene: None,
-            message: String::new(),
-            suggestion: None,
+            scene: SceneRef {
+                name: String::new(),
+                uuid: None,
+            },
+            kind: DoctorFindingKind::NoRole,
         }
     }
 }
