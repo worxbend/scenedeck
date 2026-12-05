@@ -295,7 +295,7 @@ impl SessionRunner for ObsSessionRunner {
             };
             let connected = tokio::time::timeout(
                 REQUEST_BUDGET,
-                ObsClient::connect(&endpoint, password.as_ref()),
+                ObsClient::connect(&endpoint, config.connection_id, password.as_ref()),
             )
             .await;
             let (client, events) = match connected {
@@ -314,7 +314,6 @@ impl SessionRunner for ObsSessionRunner {
                     return;
                 }
             };
-            let client = client.with_connection_id(config.connection_id);
             if !scope.install(client.clone()) {
                 return;
             }

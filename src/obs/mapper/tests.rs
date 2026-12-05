@@ -1,4 +1,5 @@
 use crate::domain::connection::capabilities::ObsCapability;
+use crate::domain::test_support::endpoint;
 
 #[test]
 fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
@@ -9,8 +10,21 @@ fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
 }
 
 #[test]
+fn version_is_bound_to_the_connection_and_endpoint_that_asked() {
+    let version = serde_json::from_value(crate::obs::testing::wire::version(&["png"])).unwrap();
+
+    let info = super::map_version(&version, endpoint::loopback(4455).key(), "studio-b".into());
+
+    assert_eq!(info.connection_id, "studio-b".into());
+    assert_eq!(info.endpoint, "127.0.0.1:4455");
+    assert_eq!(info.obs_version, "31.0.0");
+    assert_eq!(info.websocket_version, "5.5.0");
+    assert_eq!(info.supported_image_formats, ["png"]);
+}
+
+#[test]
 fn version_carries_the_advertised_requests_as_capabilities() {
-    let wire = serde_json::from_value(serde_json::json!({
+    let version = serde_json::from_value(serde_json::json!({
         "obsStudioVersion": "32.0.0",
         "obsWebSocketVersion": "5.6.0",
         "rpcVersion": 1,
@@ -20,7 +34,7 @@ fn version_carries_the_advertised_requests_as_capabilities() {
         "platformDescription": "Ubuntu 24.04"
     }))
     .unwrap();
-    let info = super::map_version(&wire);
+    let info = super::map_version(&version, endpoint::loopback(4455).key(), "studio-b".into());
     assert_eq!(
         info.capabilities,
         [ObsCapability::SetInputMute, ObsCapability::StartStream]

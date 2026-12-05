@@ -9,9 +9,9 @@ use tokio_websockets::{CloseCode, Message};
 use super::collect_bounded_ordered;
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
-use crate::obs::testing::connect_loopback;
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::{self, Reply};
+use crate::obs::testing::{self, connect_loopback};
 
 /// Hello, then close the socket with an OBS close code once Identify arrives.
 async fn close_handshake(listener: tokio::net::TcpListener, code: u16, reason: &str) {
@@ -161,6 +161,18 @@ async fn bounded_collection_reports_the_first_error_in_input_order() {
     .unwrap_err();
 
     assert_eq!(error, "first");
+}
+
+#[tokio::test]
+async fn version_names_the_connection_and_endpoint_the_client_was_opened_for() {
+    let (client, server) = mock_client(vec![("GetVersion", wire::version(&["png"]))]).await;
+
+    let info = client.get_version().await.unwrap();
+
+    assert_eq!(info.connection_id, testing::loopback_connection());
+    assert_eq!(info.endpoint, client.endpoint());
+    assert!(info.endpoint.starts_with("127.0.0.1:"), "{}", info.endpoint);
+    assert_eq!(server.finish().await.len(), 2);
 }
 
 #[tokio::test]

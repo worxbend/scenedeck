@@ -302,9 +302,11 @@ checks both. The same file keeps file writes inside `src/storage/` and file
 content reads inside `storage::small_file`, which refuses symlinks and special
 files and caps the bytes read.
 Password retrieval takes the selected immutable `ConnectionId` from the same
-configuration snapshot used for its endpoint. The live client carries that ID
-into connection observations, so later Settings selections cannot change the
-identity of an already connected session.
+configuration snapshot used for its endpoint. `ObsClient::connect` takes that
+ID with the endpoint, and `obs::mapper::map_version` builds the session's
+`ConnectionInfo` from both in one step, so no placeholder identity exists and
+later Settings selections cannot change the identity of an already connected
+session.
 `domain::connection::endpoint::ObsEndpoint` is the only place that spells an
 endpoint as `host:port`: `ObsClient::connect` takes one, and its `key()` is the
 endpoint identity in show workspace keys, the legacy registry owner and

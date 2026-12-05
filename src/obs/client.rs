@@ -65,7 +65,8 @@ pub struct ObsClient {
 }
 
 impl ObsClient {
-    /// Connect to OBS, returning the client and an owned event stream.
+    /// Connect to OBS for the saved connection `connection_id`, returning the
+    /// client and an owned event stream.
     ///
     /// The subscription adds `INPUT_VOLUME_METERS` to the usual set. That is a
     /// high-volume event — OBS pushes every active input's levels about twenty
@@ -73,6 +74,7 @@ impl ObsClient {
     /// so it has to be asked for at connect time.
     pub async fn connect(
         endpoint: &ObsEndpoint,
+        connection_id: ConnectionId,
         password: Option<&ObsPassword>,
     ) -> Result<(Self, ObsEventStream), AppError> {
         let client = tokio::time::timeout(
@@ -101,7 +103,7 @@ impl ObsClient {
                 requests: Arc::new(super::requests::RequestGate::default()),
                 images: Arc::new(super::requests::RequestGate::optional_image()),
                 endpoint: endpoint.key(),
-                connection_id: ConnectionId::legacy_default(),
+                connection_id,
                 observation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             },
             // Wrapped here so the raw `obws` stream never leaves this module.
@@ -180,21 +182,10 @@ impl ObsClient {
         self.endpoint.as_str()
     }
 
-    /// Bind connection metadata before publishing or cloning the live session.
-    pub(crate) fn with_connection_id(mut self, connection_id: ConnectionId) -> Self {
-        self.connection_id = connection_id;
-        self
-    }
-
     pub async fn get_version(&self) -> Result<ConnectionInfo, AppError> {
         self.request(self.inner.general().version())
             .await
-            .map(|v| {
-                let mut info = mapper::map_version(&v);
-                info.endpoint = self.endpoint.clone().into();
-                info.connection_id = self.connection_id.clone();
-                info
-            })
+            .map(|v| mapper::map_version(&v, self.endpoint.clone(), self.connection_id.clone()))
             .map_err(AppError::request)
     }
 

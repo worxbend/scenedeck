@@ -11,6 +11,7 @@ use obws::responses::streaming::StreamStatus;
 
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+use crate::domain::connection::endpoint::EndpointKey;
 use crate::domain::connection::id::ConnectionId;
 use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
@@ -27,11 +28,16 @@ mod event_tests;
 #[cfg(test)]
 mod tests;
 
-/// Convert OBS version metadata into domain connection info.
-pub(super) fn map_version(v: &Version) -> ConnectionInfo {
+/// Convert OBS version metadata into the connection info of the session
+/// that asked `endpoint` for it on behalf of `connection_id`.
+pub(super) fn map_version(
+    v: &Version,
+    endpoint: EndpointKey,
+    connection_id: ConnectionId,
+) -> ConnectionInfo {
     ConnectionInfo {
-        connection_id: ConnectionId::legacy_default(),
-        endpoint: String::new(),
+        connection_id,
+        endpoint: endpoint.into(),
         obs_version: v.obs_studio_version.to_string(),
         websocket_version: v.obs_web_socket_version.to_string(),
         capabilities: capabilities::map_capabilities(&v.available_requests),
