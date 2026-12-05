@@ -14,7 +14,7 @@ use crate::{
     domain::connection::{
         credential::{CredentialStore, ObsPassword},
         endpoint::{EndpointError, ObsEndpoint, ObsHost},
-        id::ConnectionId,
+        id::{check_profile_name, ConnectionId},
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
     storage::{
@@ -221,7 +221,13 @@ impl Editor {
         persist_config_with(
             &self.nav,
             move |config| {
-                config.save_connection(profile);
+                // typed_connection already refused a blank name and an
+                // endpoint that is not one. What is left is a hand-edited
+                // empty identity the editor cannot repair, so the config
+                // stays as it was.
+                if let Err(error) = config.save_connection(profile) {
+                    tracing::warn!(?error, "the connection editor kept the saved profile");
+                }
             },
             move |result, config| {
                 if !editor.current(generation, &id) {
@@ -277,6 +283,31 @@ impl Editor {
                 }
             },
         );
+    }
+
+    /// Saves a new numbered connection on the default endpoint and selects
+    /// it. Its identity is a random UUID, so it never shares a password.
+    fn add_connection(self: &Rc<Self>) {
+        // A random UUID always has text, so parse never refuses it.
+        let Ok(id) = ConnectionId::parse(glib::uuid_string_random().as_str()) else {
+            return;
+        };
+        let number = self.nav.state.borrow().config.connection_profiles().len() + 1;
+        let profile = SavedConnection {
+            id: id.clone(),
+            name: fl!(
+                LANGUAGE_LOADER,
+                "settings-connection-new-name",
+                number = number
+            ),
+            obs: ObsConfig::default(),
+        };
+        let selected = id.clone();
+        self.change_selection(id, move |config| {
+            if config.save_connection(profile).is_ok() {
+                config.select_connection(&selected);
+            }
+        });
     }
 
     /// The controller reads the keyring itself when it connects. The Secret
@@ -436,24 +467,7 @@ pub(super) fn build(
     });
     add.connect_clicked({
         let editor = editor.clone();
-        move |_| {
-            let id = ConnectionId::from(glib::uuid_string_random().to_string());
-            let number = editor.nav.state.borrow().config.connection_profiles().len() + 1;
-            let profile = SavedConnection {
-                id: id.clone(),
-                name: fl!(
-                    LANGUAGE_LOADER,
-                    "settings-connection-new-name",
-                    number = number
-                ),
-                obs: ObsConfig::default(),
-            };
-            let selected = id.clone();
-            editor.change_selection(id, move |config| {
-                config.save_connection(profile);
-                config.select_connection(&selected);
-            });
-        }
+        move |_| editor.add_connection()
     });
     connect.connect_clicked(move |_| editor.connect());
     (group, status)
@@ -462,9 +476,7 @@ pub(super) fn build(
 /// The trimmed name and endpoint the editor fields hold, or a message naming
 /// the first field at fault, in the order the fields appear.
 fn typed_connection(name: &str, host: &str, port: &str) -> Result<(String, ObsEndpoint), String> {
-    if name.is_empty() {
-        return Err(fl!(LANGUAGE_LOADER, "settings-connection-name-empty"));
-    }
+    check_profile_name(name).map_err(|_| fl!(LANGUAGE_LOADER, "settings-connection-name-empty"))?;
     let endpoint = ObsEndpoint::parse(host, port).map_err(endpoint_error_message)?;
     Ok((name.to_owned(), endpoint))
 }
@@ -596,6 +608,10 @@ mod tests {
         None
     }
 
+    fn named_as<T: IsA<gtk4::Widget>>(widget: &gtk4::Widget, name: &str) -> T {
+        named(widget, name).unwrap().downcast().unwrap()
+    }
+
     fn flush() {
         let done = Rc::new(RefCell::new(None));
         crate::ui::background_io::flush_pending(Duration::from_secs(10), {
@@ -659,14 +675,16 @@ mod tests {
                 ControllerDependencies::new(observed.clone(), observed.clone()),
             )));
             let mut config = AppConfig::default();
-            config.save_connection(SavedConnection {
-                id: "event".into(),
-                name: "Event".into(),
-                obs: ObsConfig {
-                    host: "event.local".into(),
-                    port: 4456,
-                },
-            });
+            config
+                .save_connection(SavedConnection {
+                    id: "event".into(),
+                    name: "Event".into(),
+                    obs: ObsConfig {
+                        host: "event.local".into(),
+                        port: 4456,
+                    },
+                })
+                .unwrap();
             config.select_connection(&"event".into());
             let state = Rc::new(RefCell::new(AppState::new(
                 config,
@@ -676,10 +694,8 @@ mod tests {
             let stack = gtk4::Stack::new();
             let nav = NavigationContext::new(state, stack, controller);
             let (group, _status) = build(&nav, Arc::new(FakeSecrets::default()));
-            let connect = named(&group.clone().upcast(), "settings-connection-connect")
-                .unwrap()
-                .downcast::<gtk4::Button>()
-                .unwrap();
+            let connect =
+                named_as::<gtk4::Button>(&group.clone().upcast(), "settings-connection-connect");
             connect.emit_clicked();
             assert!(
                 observed.0.lock().unwrap().is_none(),
@@ -744,14 +760,8 @@ mod tests {
             let nav = NavigationContext::new(state, gtk4::Stack::new(), controller);
             let (group, status) = build(&nav, credentials.clone());
             let root = group.upcast::<gtk4::Widget>();
-            let password = named(&root, "settings-obs-password")
-                .unwrap()
-                .downcast::<PasswordEntryRow>()
-                .unwrap();
-            let connect = named(&root, "settings-connection-connect")
-                .unwrap()
-                .downcast::<gtk4::Button>()
-                .unwrap();
+            let password = named_as::<PasswordEntryRow>(&root, "settings-obs-password");
+            let connect = named_as::<gtk4::Button>(&root, "settings-connection-connect");
             flush();
             // From here every read is the controller's, and failing it stops
             // the session before it opens a socket.
@@ -794,10 +804,7 @@ mod tests {
             let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
             let (group, _status) = build(&nav, Arc::new(FakeSecrets::default()));
             let root = group.upcast::<gtk4::Widget>();
-            let host = named(&root, "settings-obs-host")
-                .unwrap()
-                .downcast::<EntryRow>()
-                .unwrap();
+            let host = named_as::<EntryRow>(&root, "settings-obs-host");
             let warning = named(&root, "settings-connection-unencrypted-remote").unwrap();
             flush();
             assert!(!warning.is_visible(), "the default 127.0.0.1 is loopback");
@@ -820,18 +827,10 @@ mod tests {
             host.emit_by_name::<()>("apply", &[]);
             flush();
             assert!(warning.is_visible());
-            named(&root, "settings-connection-add")
-                .unwrap()
-                .downcast::<gtk4::Button>()
-                .unwrap()
-                .emit_clicked();
+            named_as::<gtk4::Button>(&root, "settings-connection-add").emit_clicked();
             flush();
             assert!(!warning.is_visible(), "a new connection starts on loopback");
-            named(&root, "settings-connection-picker")
-                .unwrap()
-                .downcast::<ComboRow>()
-                .unwrap()
-                .set_selected(0);
+            named_as::<ComboRow>(&root, "settings-connection-picker").set_selected(0);
             flush();
             assert!(warning.is_visible(), "reselecting the remote connection");
         });
@@ -852,7 +851,8 @@ mod tests {
                         host: "event.local".into(),
                         port: 4456,
                     },
-                });
+                })
+                .unwrap();
             let secrets = Arc::new(FakeSecrets::default());
             *secrets.passwords.lock().unwrap() = HashMap::from([
                 ("default".into(), "original-secret".into()),
@@ -860,22 +860,10 @@ mod tests {
             ]);
             let (group, _status) = build(&nav, secrets.clone());
             let root = group.clone().upcast::<gtk4::Widget>();
-            let picker = named(&root, "settings-connection-picker")
-                .unwrap()
-                .downcast::<ComboRow>()
-                .unwrap();
-            let password = named(&root, "settings-obs-password")
-                .unwrap()
-                .downcast::<PasswordEntryRow>()
-                .unwrap();
-            let host = named(&root, "settings-obs-host")
-                .unwrap()
-                .downcast::<EntryRow>()
-                .unwrap();
-            let name = named(&root, "settings-connection-name")
-                .unwrap()
-                .downcast::<EntryRow>()
-                .unwrap();
+            let picker = named_as::<ComboRow>(&root, "settings-connection-picker");
+            let password = named_as::<PasswordEntryRow>(&root, "settings-obs-password");
+            let host = named_as::<EntryRow>(&root, "settings-obs-host");
+            let name = named_as::<EntryRow>(&root, "settings-connection-name");
             assert!(
                 !group.is_sensitive(),
                 "the editor waits for its own keyring read"
@@ -902,11 +890,7 @@ mod tests {
             picker.set_selected(0);
             flush();
             assert_eq!(password.text(), "updated-original");
-            named(&root, "settings-connection-add")
-                .unwrap()
-                .downcast::<gtk4::Button>()
-                .unwrap()
-                .emit_clicked();
+            named_as::<gtk4::Button>(&root, "settings-connection-add").emit_clicked();
             flush();
             let new_id = nav.state.borrow().config.connection_id.clone();
             assert!(!new_id.is_legacy_default());

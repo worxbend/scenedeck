@@ -1,4 +1,6 @@
+use super::connections::SaveOutcome;
 use super::*;
+use crate::domain::connection::id::ProfileError;
 use crate::domain::outputs::{output::OutputKind, policy::OutputAction};
 
 mod startup;
@@ -8,7 +10,7 @@ fn partial_legacy_config_cannot_rebind_registry_by_editing_its_endpoint() {
     let (mut config, _) = load_from_temp_file(r#"{"obs":{"host":"original.local","port":4456}}"#);
     let mut profile = config.connection_profiles()[0].clone();
     profile.obs.host = "replacement.local".into();
-    assert!(config.save_connection(profile));
+    assert_eq!(config.save_connection(profile), Ok(SaveOutcome::Changed));
     assert_eq!(config.obs.host, "replacement.local");
     assert_eq!(
         config.legacy_registry_endpoint.as_deref(),
@@ -34,13 +36,21 @@ fn a_stored_host_that_is_not_an_endpoint_records_no_legacy_endpoint() {
 #[test]
 fn saving_a_connection_refuses_an_endpoint_that_is_not_one() {
     let mut config = AppConfig::default();
-    for (host, port) in [("obs/ws", 4455), (" ", 4455), ("studio.local", 0)] {
+    for (host, port, error) in [
+        ("obs/ws", 4455, EndpointError::InvalidHost),
+        (" ", 4455, EndpointError::InvalidHost),
+        ("studio.local", 0, EndpointError::InvalidPort),
+    ] {
         let mut profile = config.connection_profiles()[0].clone();
         profile.obs = ObsConfig {
             host: host.into(),
             port,
         };
-        assert!(!config.save_connection(profile), "{host:?}:{port}");
+        assert_eq!(
+            config.save_connection(profile),
+            Err(ProfileError::InvalidEndpoint(error)),
+            "{host:?}:{port}"
+        );
     }
     assert_eq!(config.obs, ObsConfig::default());
 }
@@ -121,7 +131,7 @@ fn workspace_migration_remembers_original_endpoint_before_settings_change() {
     );
     let mut profile = config.connection_profiles()[0].clone();
     profile.obs.host = "other.local".into();
-    assert!(config.save_connection(profile));
+    assert_eq!(config.save_connection(profile), Ok(SaveOutcome::Changed));
     assert!(!apply_migrations(&mut config));
     assert_eq!(
         config.legacy_registry_endpoint.as_deref(),

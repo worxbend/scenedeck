@@ -3,7 +3,14 @@
 use serde::{Deserialize, Serialize};
 
 use super::{AppConfig, ObsConfig};
-use crate::domain::connection::id::ConnectionId;
+use crate::domain::connection::id::{check_profile, check_profiles, ConnectionId, ProfileError};
+
+/// Whether saving a connection changed the configuration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SaveOutcome {
+    Changed,
+    Unchanged,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SavedConnection {
@@ -58,13 +65,17 @@ impl AppConfig {
     }
 
     /// Persist a new connection or edit its label/endpoint without changing ID.
-    pub(crate) fn save_connection(&mut self, profile: SavedConnection) -> bool {
-        if profile.id.as_str().is_empty()
-            || profile.name.trim().is_empty()
-            || profile.obs.endpoint().is_err()
-        {
-            return false;
-        }
+    /// Refuses a profile that breaks the profile rule or whose endpoint is
+    /// not one, and leaves the configuration as it was.
+    pub(crate) fn save_connection(
+        &mut self,
+        profile: SavedConnection,
+    ) -> Result<SaveOutcome, ProfileError> {
+        check_profile(&profile.id, &profile.name)?;
+        profile
+            .obs
+            .endpoint()
+            .map_err(ProfileError::InvalidEndpoint)?;
         let normalized = self.normalize_connections();
         if profile.id == self.connection_id {
             self.obs = profile.obs.clone();
@@ -75,13 +86,17 @@ impl AppConfig {
             .find(|entry| entry.id == profile.id)
         {
             if *existing == profile {
-                return normalized;
+                return Ok(if normalized {
+                    SaveOutcome::Changed
+                } else {
+                    SaveOutcome::Unchanged
+                });
             }
             *existing = profile;
         } else {
             self.connections.push(profile);
         }
-        true
+        Ok(SaveOutcome::Changed)
     }
 
     pub(crate) fn select_connection(&mut self, id: &ConnectionId) -> bool {
@@ -108,14 +123,18 @@ where
     D: serde::Deserializer<'de>,
 {
     let profiles = Vec::<SavedConnection>::deserialize(deserializer)?;
-    let mut ids = std::collections::HashSet::new();
-    if profiles.iter().any(|profile| {
-        profile.id.as_str().is_empty() || profile.name.trim().is_empty() || !ids.insert(&profile.id)
-    }) {
-        return Err(serde::de::Error::custom(
+    // One message names every way the list can fail, so the specific
+    // ProfileError adds nothing a reader of the load error could act on.
+    check_profiles(
+        profiles
+            .iter()
+            .map(|profile| (&profile.id, profile.name.as_str())),
+    )
+    .map_err(|_| {
+        serde::de::Error::custom(
             "saved connection IDs and names must be nonempty; IDs must be unique",
-        ));
-    }
+        )
+    })?;
     Ok(profiles)
 }
 
@@ -141,13 +160,16 @@ mod tests {
                 port: 4455,
             },
         };
-        assert!(config.save_connection(guest));
+        assert_eq!(config.save_connection(guest), Ok(SaveOutcome::Changed));
         assert!(config.select_connection(&"guest-id".into()));
         assert_eq!(config.obs.host, "event.local");
-        assert!(config.save_connection(SavedConnection {
-            name: "Streaming PC".into(),
-            ..original.clone()
-        }));
+        assert_eq!(
+            config.save_connection(SavedConnection {
+                name: "Streaming PC".into(),
+                ..original.clone()
+            }),
+            Ok(SaveOutcome::Changed)
+        );
         assert_eq!(config.connection_id.as_str(), "guest-id");
         assert!(config.select_connection(&original.id));
         assert_eq!(config.obs, original.obs);
@@ -157,6 +179,40 @@ mod tests {
             serde_json::from_str(&serde_json::to_string(&config).unwrap()).unwrap();
         assert!(restored.connection_id.is_legacy_default());
         assert_eq!(restored.connection_profiles(), config.connection_profiles());
+    }
+
+    #[test]
+    fn saving_reports_an_unchanged_profile_and_refuses_a_blank_identity_or_name() {
+        let mut config = AppConfig::default();
+        let original = config.connection_profiles()[0].clone();
+        assert_eq!(
+            config.save_connection(original.clone()),
+            Ok(SaveOutcome::Changed),
+            "the first save materializes the presented profile"
+        );
+        assert_eq!(
+            config.save_connection(original.clone()),
+            Ok(SaveOutcome::Unchanged)
+        );
+        for (profile, error) in [
+            (
+                SavedConnection {
+                    id: "".into(),
+                    ..original.clone()
+                },
+                ProfileError::EmptyId,
+            ),
+            (
+                SavedConnection {
+                    name: " ".into(),
+                    ..original.clone()
+                },
+                ProfileError::BlankName,
+            ),
+        ] {
+            assert_eq!(config.save_connection(profile), Err(error));
+        }
+        assert_eq!(config.connection_profiles(), [original]);
     }
 
     #[test]

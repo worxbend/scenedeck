@@ -255,8 +255,12 @@ Application data types that do not depend on GTK or OBS crate types.
   The Settings connection editor warns for any host it cannot prove local.
 - `connection/id.rs`: `ConnectionId`, a saved connection's immutable
   identity, which keys its credential, its show workspaces and the live
-  session. `legacy_default()` and `is_legacy_default()` name the migrated
-  setup.
+  session. `ConnectionId::parse` mints new ones and refuses blank text;
+  `legacy_default()` and `is_legacy_default()` name the migrated setup. The
+  connection profile rule lives here too: `check_profile`, `check_profiles`
+  and `check_profile_name` refuse an empty id, a blank name or a shared id
+  (`ProfileError`), for both a saved list read from `config.json` and a
+  profile about to be saved.
 - `connection/obs_lists.rs`: `ObsNamedList`, a named OBS list such as
   profiles or scene collections, with the current item.
 - `connection/server_info.rs`: `ConnectionInfo`, what a connected OBS

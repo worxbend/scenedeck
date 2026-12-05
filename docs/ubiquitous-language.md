@@ -49,7 +49,9 @@ Service.
 Code: `SavedConnection`, identified by `ConnectionId`
 (`domain::connection::id`). `ConnectionId::legacy_default()` is the setup
 migrated from before saved connections; only it keeps the original keyring
-username and may adopt the legacy registry. Session reports, bookmarks and
+username and may adopt the legacy registry. Every saved profile has a
+non-empty id and a name with text, and no two share an id
+(`check_profiles`, `ProfileError`). Session reports, bookmarks and
 preflight plans still record the id as a `String`.
 _Avoid_: account, server.
 
