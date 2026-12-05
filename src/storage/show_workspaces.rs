@@ -308,16 +308,16 @@ mod tests {
             favorites_only: true,
         };
         registry.save_deck("Show", registry.scene_filter.clone());
-        registry
-            .action_bindings
-            .push(crate::domain::workspace::action_shortcut::ActionBinding {
+        registry.action_bindings.insert_stored(
+            crate::domain::workspace::action_shortcut::ActionBinding {
                 shortcut: crate::domain::workspace::action_shortcut::ActionShortcut {
                     key: "F8".into(),
                     modifiers: crate::domain::kernel::keystroke::Modifiers::NONE,
                 },
                 action: crate::domain::workspace::operator_action::OperatorAction::SaveReplay,
                 enabled: true,
-            });
+            },
+        );
         registry
             .quick_actions
             .push(crate::domain::workspace::operator_action::OperatorPin {

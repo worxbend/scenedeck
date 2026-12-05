@@ -64,8 +64,15 @@ pub struct SceneRegistry {
     )]
     pub(crate) decks: std::collections::BTreeMap<String, SceneFilter>,
     /// Explicit actions keep their bindings when scene cards are reordered.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) action_bindings: Vec<crate::domain::workspace::action_shortcut::ActionBinding>,
+    ///
+    /// The JSON array is the stored DTO. [`ActionBindings`](crate::domain::workspace::action_shortcut::ActionBindings)
+    /// loads every saved shortcut, including one its constructor would refuse,
+    /// and leaves that shortcut inactive until the operator replaces it.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::domain::workspace::action_shortcut::ActionBindings::is_empty"
+    )]
+    pub(crate) action_bindings: crate::domain::workspace::action_shortcut::ActionBindings,
     /// Ordered Live controls, independent of scene order and keyboard bindings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) quick_actions: Vec<crate::domain::workspace::operator_action::OperatorPin>,

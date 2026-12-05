@@ -18,15 +18,25 @@ fn binding(key: &str) -> ActionBinding {
 fn only_unique_enabled_nonconflicting_bindings_can_match() {
     let mut state = action_catalog::tests::connected();
     let original = binding("F8");
-    state.registry.action_bindings.push(original.clone());
+    state
+        .registry
+        .action_bindings
+        .insert_stored(original.clone());
     assert_eq!(matching(&state, &original.shortcut), Some(original.clone()));
-    state.registry.action_bindings.push(original.clone());
+    state
+        .registry
+        .action_bindings
+        .insert_stored(original.clone());
     assert!(matching(&state, &original.shortcut).is_none());
     assert_eq!(
-        conflict(&state, &original.shortcut, Some(&original)),
+        state.registry.action_bindings.conflict_excluding(
+            &original.shortcut,
+            Some(&original),
+            &state.config.hotkeys
+        ),
         Some(ShortcutConflict::Duplicate)
     );
-    state.registry.action_bindings.pop();
+    assert!(state.registry.action_bindings.remove(&original));
     state.registry.action_bindings[0].enabled = false;
     assert!(matching(&state, &original.shortcut).is_none());
     state.registry.action_bindings = vec![ActionBinding {
@@ -35,7 +45,8 @@ fn only_unique_enabled_nonconflicting_bindings_can_match() {
             modifiers: Modifiers::CTRL,
         },
         ..original
-    }];
+    }]
+    .into();
     assert!(matching(&state, &state.registry.action_bindings[0].shortcut).is_none());
 }
 
@@ -130,7 +141,7 @@ fn native_binding_editor_records_conflicts_persists_and_rejects_retired_scopes()
             Duration::from_secs(2),
             || target
                 .read()
-                .is_ok_and(|r| r.action_bindings == [saved.clone()])
+                .is_ok_and(|r| r.action_bindings.as_slice() == [saved.clone()])
         ));
         let weak = third.downgrade();
         drop((first, second, third));
@@ -150,7 +161,7 @@ fn native_binding_manager_edit_remove_and_large_text_layout() {
             .borrow_mut()
             .registry
             .action_bindings
-            .push(binding("F8"));
+            .insert_stored(binding("F8"));
         gtk4::Settings::default()
             .unwrap()
             .set_gtk_font_name(Some("Sans 22"));
@@ -195,7 +206,7 @@ fn native_binding_manager_edit_remove_and_large_text_layout() {
             .borrow_mut()
             .registry
             .action_bindings
-            .push(binding("F10"));
+            .insert_stored(binding("F10"));
         stale_remove.emit_clicked();
         assert_eq!(
             nav.state.borrow().registry.action_bindings[0].shortcut.key,
@@ -227,7 +238,7 @@ fn native_custom_keys_work_across_pages_suppress_typing_and_repeats() {
             .borrow_mut()
             .registry
             .action_bindings
-            .push(ActionBinding {
+            .insert_stored(ActionBinding {
                 action: scene,
                 ..binding("F8")
             });

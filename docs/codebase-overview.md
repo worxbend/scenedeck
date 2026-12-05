@@ -406,8 +406,10 @@ Application data types that do not depend on GTK or OBS crate types.
   `WorkspaceObservation` carries what it saw, and `ThumbnailRequest` asks for
   one scene still. `workspace/operator_action.rs` holds operator actions,
   `workspace/operator_input.rs` observed operator inputs, and
-  `workspace/action_shortcut.rs` action key bindings and
-  `RESERVED_APP_SHORTCUTS`, the `AppShortcut`s no binding may take.
+  `workspace/action_shortcut.rs` action key bindings, the `ActionBindings`
+  aggregate (one enabled binding per stroke; a stored shortcut still loads
+  when a new one would be refused), and `RESERVED_APP_SHORTCUTS`, the
+  `AppShortcut`s no binding may take.
   `workspace/source.rs` holds the source inventory (`ControlSnapshot`,
   `SourceItem` and its `SceneItemId`, `SourceDetail`, `SourceFilter` and
   its `FilterName`, media status, `InventoryReadWarning`) and

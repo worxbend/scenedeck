@@ -434,7 +434,10 @@ mod tests {
                 modifiers: Modifiers::NONE,
             },
         };
-        state.registry.action_bindings.push(binding.clone());
+        state
+            .registry
+            .action_bindings
+            .insert_stored(binding.clone());
         let original = specs(&state)[0].id.clone();
         state.registry.action_bindings[0].shortcut.key = "F9".into();
         let OperatorAction::OpenSource { target } = &mut state.registry.action_bindings[0].action
@@ -450,7 +453,7 @@ mod tests {
         assert_ne!(specs(&state)[0].id, original);
         state.registry.action_bindings[0].enabled = false;
         assert!(specs(&state).is_empty());
-        state.registry.action_bindings = vec![binding.clone(), binding];
+        state.registry.action_bindings = vec![binding.clone(), binding].into();
         assert!(
             specs(&state).is_empty(),
             "conflicted keys are never registered"

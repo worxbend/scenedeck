@@ -349,7 +349,8 @@ fn native_global_shortcuts_dispatch_once_revoke_and_retire_with_workspace() {
                 key: "F8".into(),
                 modifiers: Modifiers::NONE,
             },
-        }];
+        }]
+        .into();
         let parent = adw::ApplicationWindow::builder().build();
         let body = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         body.append(&stack);

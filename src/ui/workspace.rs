@@ -439,7 +439,7 @@ mod tests {
             name: "Clip".into(),
             uuid: ObsUuid::parse("clip-1"),
         };
-        state.registry.action_bindings.push(ActionBinding {
+        state.registry.action_bindings.insert_stored(ActionBinding {
             action: OperatorAction::SetFilterEnabled {
                 target: target.clone(),
                 filter: "Crop".into(),

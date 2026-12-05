@@ -138,7 +138,7 @@ fn explicit_bindings_round_trip_locally_but_import_disabled_with_identity_intact
         },
     };
     let mut registry = SceneRegistry::default();
-    registry.action_bindings.push(ActionBinding {
+    registry.action_bindings.insert_stored(ActionBinding {
         shortcut: ActionShortcut {
             key: "F8".into(),
             modifiers: Modifiers::NONE,

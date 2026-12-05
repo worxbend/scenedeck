@@ -24,6 +24,15 @@ pub(super) fn chord(
     code: u32,
     state: gdk::ModifierType,
 ) -> Option<ActionShortcut> {
+    captured_chord(widget, key, code, state).and_then(Result::ok)
+}
+
+fn captured_chord(
+    widget: &impl IsA<gtk4::Widget>,
+    key: gdk::Key,
+    code: u32,
+    state: gdk::ModifierType,
+) -> Option<Result<ActionShortcut, ShortcutConflict>> {
     if state.intersects(gdk::ModifierType::HYPER_MASK | gdk::ModifierType::META_MASK) {
         return None;
     }
@@ -52,15 +61,15 @@ pub(super) fn chord(
                 })
         })
         .or_else(|| key.name().map(|name| name.to_string()))?;
-    Some(ActionShortcut {
+    Some(ActionShortcut::new(
         key,
-        modifiers: Modifiers {
+        Modifiers {
             ctrl: state.contains(gdk::ModifierType::CONTROL_MASK),
             alt: state.contains(gdk::ModifierType::ALT_MASK),
             shift: state.contains(gdk::ModifierType::SHIFT_MASK),
             logo: state.contains(gdk::ModifierType::SUPER_MASK),
         },
-    })
+    ))
 }
 
 fn label(shortcut: &ActionShortcut) -> String {
@@ -95,41 +104,43 @@ fn label(shortcut: &ActionShortcut) -> String {
     text
 }
 
-fn conflict(
-    state: &AppState,
-    shortcut: &ActionShortcut,
-    original: Option<&ActionBinding>,
-) -> Option<ShortcutConflict> {
-    let mut skipped = false;
-    shortcut.conflict(
+/// Conflicting bindings stay inactive; the existing application/slot keys win.
+pub(super) fn matching(state: &AppState, shortcut: &ActionShortcut) -> Option<ActionBinding> {
+    state
+        .registry
+        .action_bindings
+        .matching(shortcut, &state.config.hotkeys)
+        .cloned()
+}
+
+fn binding_conflict(state: &AppState, binding: &ActionBinding) -> Option<ShortcutConflict> {
+    state.registry.action_bindings.conflict_excluding(
+        &binding.shortcut,
+        Some(binding),
         &state.config.hotkeys,
-        state
-            .registry
-            .action_bindings
-            .iter()
-            .filter(|binding| {
-                if !skipped && Some(*binding) == original {
-                    skipped = true;
-                    return false;
-                }
-                binding.enabled
-            })
-            .map(|binding| binding.shortcut.clone()),
     )
 }
 
-/// Conflicting bindings stay inactive; the existing application/slot keys win.
-pub(super) fn matching(state: &AppState, shortcut: &ActionShortcut) -> Option<ActionBinding> {
-    let mut matches = state
-        .registry
-        .action_bindings
-        .iter()
-        .filter(|binding| binding.enabled && binding.shortcut == *shortcut);
-    let binding = matches.next()?;
-    if matches.next().is_some() || conflict(state, shortcut, Some(binding)).is_some() {
-        return None;
+fn recorded(original: Option<&ActionBinding>) -> Option<Result<ActionShortcut, ShortcutConflict>> {
+    original.map(|binding| {
+        ActionShortcut::new(binding.shortcut.key.clone(), binding.shortcut.modifiers)
+    })
+}
+
+fn recorded_conflict(
+    state: &AppState,
+    recorded: &Option<Result<ActionShortcut, ShortcutConflict>>,
+    original: Option<&ActionBinding>,
+) -> Option<ShortcutConflict> {
+    match recorded {
+        Some(Err(error)) => Some(*error),
+        Some(Ok(shortcut)) => state.registry.action_bindings.conflict_excluding(
+            shortcut,
+            original,
+            &state.config.hotkeys,
+        ),
+        None => None,
     }
-    Some(binding.clone())
 }
 
 fn conflict_text(conflict: ShortcutConflict) -> String {
@@ -241,7 +252,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                             binding.clone(),
                             entry.label,
                             entry.available,
-                            conflict(&state, &binding.shortcut, Some(binding)),
+                            binding_conflict(&state, binding),
                         )
                     })
                     .collect()
@@ -283,25 +294,25 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                         let expected = binding.clone();
                         move |toggle| {
                             let value = toggle.is_active();
-                            if value && conflict_for_enable(&nav, &expected) {
-                                toggle.set_active(false);
-                                return;
-                            }
+                            let slots = nav.state.borrow().config.hotkeys;
+                            let mut refused = false;
                             persist_registry(&nav, "action shortcuts", |registry| {
-                                if let Some(binding) = registry
+                                match registry
                                     .action_bindings
-                                    .iter_mut()
-                                    .find(|binding| **binding == expected)
+                                    .set_enabled(&expected, value, &slots)
                                 {
-                                    if binding.enabled == value {
-                                        return false;
+                                    Ok(changed) => changed,
+                                    // The row already names the conflict. Snapping the
+                                    // switch off leaves the stored stroke inactive.
+                                    Err(_) => {
+                                        refused = true;
+                                        false
                                     }
-                                    binding.enabled = value;
-                                    true
-                                } else {
-                                    false
                                 }
                             });
+                            if refused {
+                                toggle.set_active(false);
+                            }
                         }
                     });
                     crate::ui::insert_compact_flow_child(&buttons, &enabled);
@@ -330,16 +341,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                         let expected = binding.clone();
                         move |_| {
                             persist_registry(&nav, "action shortcuts", |registry| {
-                                if let Some(index) = registry
-                                    .action_bindings
-                                    .iter()
-                                    .position(|binding| *binding == expected)
-                                {
-                                    registry.action_bindings.remove(index);
-                                    true
-                                } else {
-                                    false
-                                }
+                                registry.action_bindings.remove(&expected)
                             });
                         }
                     });
@@ -377,10 +379,6 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
     });
 }
 
-fn conflict_for_enable(nav: &NavigationContext, binding: &ActionBinding) -> bool {
-    conflict(&nav.state.borrow(), &binding.shortcut, Some(binding)).is_some()
-}
-
 fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<ActionBinding>) {
     let nav = nav.registry_scoped();
     let dialog = adw::MessageDialog::builder()
@@ -411,7 +409,7 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
     content.append(&status);
     dialog.set_extra_child(Some(&content));
     let recording = Rc::new(Cell::new(false));
-    let captured = Rc::new(RefCell::new(original.as_ref().map(|b| b.shortcut.clone())));
+    let captured = Rc::new(RefCell::new(recorded(original.as_ref())));
     let refresh: Rc<dyn Fn()> = Rc::new({
         let dialog = dialog.downgrade();
         let status = status.downgrade();
@@ -429,16 +427,19 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
             };
             picker.refresh();
             let current = nav.registry_is_current();
-            let error = captured
-                .borrow()
-                .as_ref()
-                .and_then(|key| conflict(&nav.state.borrow(), key, original.as_ref()));
+            let error =
+                recorded_conflict(&nav.state.borrow(), &captured.borrow(), original.as_ref());
             let text = if !current {
                 fl!(LANGUAGE_LOADER, "palette-scope-changed")
             } else if let Some(error) = error {
                 conflict_text(error)
             } else {
-                captured.borrow().as_ref().map(label).unwrap_or_default()
+                captured
+                    .borrow()
+                    .as_ref()
+                    .and_then(|shortcut| shortcut.as_ref().ok())
+                    .map(label)
+                    .unwrap_or_default()
             };
             status.set_label(&text);
             record.set_label(&if recording.get() {
@@ -450,7 +451,7 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
                 "save",
                 current
                     && !recording.get()
-                    && captured.borrow().is_some()
+                    && matches!(captured.borrow().as_ref(), Some(Ok(_)))
                     && error.is_none()
                     && picker.selected().is_some(),
             );
@@ -499,7 +500,7 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
                 return glib::Propagation::Stop;
             }
             if let Some(dialog) = dialog.upgrade() {
-                *captured.borrow_mut() = chord(&dialog, key, code, modifiers);
+                *captured.borrow_mut() = captured_chord(&dialog, key, code, modifiers);
             }
             recording.set(false);
             refresh();
@@ -516,12 +517,9 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
             if response != "save" || recording.get() || !nav.registry_is_current() {
                 return;
             }
-            let Some(shortcut) = captured.borrow().clone() else {
+            let Some(Ok(shortcut)) = captured.borrow().clone() else {
                 return;
             };
-            if conflict(&nav.state.borrow(), &shortcut, original.as_ref()).is_some() {
-                return;
-            }
             let Some(action) = picker.selected() else {
                 return;
             };
@@ -530,20 +528,14 @@ fn editor(parent: &gtk4::Window, nav: &NavigationContext, original: Option<Actio
                 action: action.clone(),
                 enabled: original.as_ref().is_none_or(|binding| binding.enabled),
             };
+            let slots = nav.state.borrow().config.hotkeys;
             persist_registry(&nav, "action shortcuts", |registry| {
-                if let Some(original) = &original {
-                    let Some(index) = registry
-                        .action_bindings
-                        .iter()
-                        .position(|binding| binding == original)
-                    else {
-                        return false;
-                    };
-                    registry.action_bindings[index] = binding;
-                } else {
-                    registry.action_bindings.push(binding);
-                }
-                true
+                // Save stays disabled while a conflict shows. A late response
+                // must leave the list unchanged, so the error is not written.
+                registry
+                    .action_bindings
+                    .set(binding.clone(), original.as_ref(), &slots)
+                    .unwrap_or(false)
             });
         }
     });
