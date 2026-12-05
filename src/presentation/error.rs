@@ -8,7 +8,7 @@ use crate::fl;
 
 use super::LocalizedLabel;
 use crate::domain::workspace::source::SourceReadWarning;
-use crate::infra::error::{AppError, ObsRequestError, ObsRetirement};
+use crate::infra::error::{AppError, ObsErrorKind, ObsRequestError, ObsRetirement};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// The sentence an operator reads for `error`.
@@ -79,9 +79,13 @@ fn catalog_sentence(error: &ObsRequestError) -> Option<String> {
             subject = subject,
             detail = detail.as_str()
         ),
-        ObsRequestError::GATE_TIMEOUT => fl!(LANGUAGE_LOADER, "obs-error-gate-timeout"),
-        ObsRequestError::STALE => fl!(LANGUAGE_LOADER, "obs-error-stale"),
-        ObsRequestError::CONNECTION_RETIRED => {
+        ObsRequestError::GATE_TIMEOUT if error.kind == ObsErrorKind::Timeout => {
+            fl!(LANGUAGE_LOADER, "obs-error-gate-timeout")
+        }
+        ObsRequestError::STALE if error.kind == ObsErrorKind::Refused => {
+            fl!(LANGUAGE_LOADER, "obs-error-stale")
+        }
+        ObsRequestError::CONNECTION_RETIRED if error.kind == ObsErrorKind::Disconnected => {
             fl!(LANGUAGE_LOADER, "obs-error-connection-retired")
         }
         _ => return None,
@@ -134,7 +138,6 @@ impl LocalizedLabel for SourceReadWarning {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::error::ObsErrorKind;
 
     #[test]
     fn a_cancelled_thumbnail_uses_the_catalog_sentence() {
@@ -195,6 +198,20 @@ mod tests {
         ));
         let text = user_message(&error);
         assert!(text.contains("protocol text"), "{text}");
+        assert!(!text.contains("was not retried"), "{text}");
+    }
+
+    #[test]
+    fn a_gate_id_with_the_wrong_kind_keeps_the_cause() {
+        let error = AppError::Obs(ObsRequestError::new(
+            "GetSceneList",
+            ObsErrorKind::Protocol,
+            ObsRequestError::GATE_TIMEOUT,
+            None,
+            Some(std::sync::Arc::new(std::io::Error::other("socket closed"))),
+        ));
+        let text = user_message(&error);
+        assert!(text.contains("socket closed"), "{text}");
         assert!(!text.contains("was not retried"), "{text}");
     }
 }
