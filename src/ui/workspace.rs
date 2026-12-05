@@ -477,7 +477,8 @@ mod tests {
                 },
                 enabled: false,
             },
-        ];
+        ]
+        .into();
         state.workspace.inspect_operator_input(target);
         let reads = super::operator_reads(&state);
         assert_eq!(reads.len(), 1);

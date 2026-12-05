@@ -74,8 +74,16 @@ pub struct SceneRegistry {
     )]
     pub(crate) action_bindings: crate::domain::workspace::action_shortcut::ActionBindings,
     /// Ordered Live controls, independent of scene order and keyboard bindings.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) quick_actions: Vec<crate::domain::workspace::operator_action::OperatorPin>,
+    ///
+    /// The JSON array is the stored list.
+    /// [`QuickActionPins`](crate::domain::workspace::operator_action::QuickActionPins)
+    /// decides order and which pins are enabled. A saved pin still loads as
+    /// it was written.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::domain::workspace::operator_action::QuickActionPins::is_empty"
+    )]
+    pub(crate) quick_actions: crate::domain::workspace::operator_action::QuickActionPins,
     /// Audio expectations are opt-in and scoped to this production's inputs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) audio_alerts: Vec<crate::domain::diagnostics::health::audio_rule::AudioRule>,
@@ -668,9 +676,7 @@ pub fn read_registry_yaml_from_path(path: &Path) -> io::Result<SceneRegistry> {
     // Keep stable identities as evidence, but never activate imported key
     // bindings automatically in another production. Users review/rebind them.
     registry.action_bindings.disable_all();
-    for pin in &mut registry.quick_actions {
-        pin.enabled = false;
-    }
+    registry.quick_actions.disable_all();
     for rule in &mut registry.audio_alerts {
         rule.enabled = false;
     }

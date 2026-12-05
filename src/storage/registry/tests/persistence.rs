@@ -235,7 +235,8 @@ fn live_pins_keep_order_and_identity_locally_but_import_disabled() {
                 action: OperatorAction::SaveReplay,
                 enabled: false,
             },
-        ],
+        ]
+        .into(),
         ..Default::default()
     };
     let encoded = serde_json::to_string(&registry).unwrap();

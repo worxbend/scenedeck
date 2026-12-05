@@ -6,8 +6,9 @@ use super::{
     persist::persist_registry,
 };
 use crate::controller::state::AppState;
+use crate::domain::workspace::operator_action::{OperatorPin, QuickActionPins};
 use crate::fl;
-use crate::{domain::workspace::operator_action::OperatorPin, infra::i18n::LANGUAGE_LOADER};
+use crate::infra::i18n::LANGUAGE_LOADER;
 use adw::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, MenuButton, Orientation};
 use std::{
@@ -221,7 +222,7 @@ fn pin_unchanged(
 fn card(
     nav: &NavigationContext,
     index: usize,
-    pins: &[OperatorPin],
+    pins: &QuickActionPins,
     entry: Entry,
     notice: &Label,
     focus: Rc<Cell<Option<usize>>>,
@@ -240,7 +241,7 @@ fn card(
     let displayed = Rc::new(RefCell::new((entry, None)));
     button.connect_clicked({
         let nav = nav.clone();
-        let expected = pins.to_vec();
+        let expected = (*pins).clone();
         let displayed = displayed.clone();
         let notice = notice.downgrade();
         move |_| {
@@ -262,6 +263,72 @@ fn card(
             super::workspace::refresh(&nav);
         }
     });
+    let menu = pin_menu(nav, index, pins, &focus);
+    Card {
+        button,
+        menu,
+        label,
+        state,
+        displayed,
+    }
+}
+
+/// One command in a pin's manage menu. The suffix is the widget name tests click.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PinMenuItem {
+    Edit,
+    MoveUp,
+    MoveDown,
+    Remove,
+}
+
+impl PinMenuItem {
+    const ALL: [Self; 4] = [Self::Edit, Self::MoveUp, Self::MoveDown, Self::Remove];
+
+    fn widget_suffix(self) -> &'static str {
+        match self {
+            Self::Edit => "edit",
+            Self::MoveUp => "up",
+            Self::MoveDown => "down",
+            Self::Remove => "remove",
+        }
+    }
+
+    fn label(self) -> String {
+        match self {
+            Self::Edit => fl!(LANGUAGE_LOADER, "quick-edit"),
+            Self::MoveUp => fl!(LANGUAGE_LOADER, "quick-up"),
+            Self::MoveDown => fl!(LANGUAGE_LOADER, "quick-down"),
+            Self::Remove => fl!(LANGUAGE_LOADER, "quick-remove"),
+        }
+    }
+
+    /// Whether this command can change the pin at `index` in a list of `len`.
+    fn enabled(self, index: usize, len: usize) -> bool {
+        match self {
+            Self::MoveUp => index > 0,
+            Self::MoveDown => index + 1 < len,
+            Self::Edit | Self::Remove => true,
+        }
+    }
+
+    /// Reorders or removes. Edit belongs to the picker, so it does not apply.
+    fn apply(self, pins: &mut QuickActionPins, index: usize) -> Option<usize> {
+        match self {
+            Self::Edit => None,
+            Self::MoveUp => pins.move_up(index),
+            Self::MoveDown => pins.move_down(index),
+            Self::Remove => pins.remove(index),
+        }
+    }
+}
+
+fn pin_menu(
+    nav: &NavigationContext,
+    index: usize,
+    pins: &QuickActionPins,
+    focus: &Rc<Cell<Option<usize>>>,
+) -> MenuButton {
     let menu = MenuButton::builder()
         .icon_name("view-more-symbolic")
         .valign(gtk4::Align::Start)
@@ -272,112 +339,95 @@ fn card(
     menu.update_property(&[gtk4::accessible::Property::Label(&caption)]);
     let popover = gtk4::Popover::new();
     let controls = GtkBox::new(Orientation::Vertical, 6);
-    let enabled = gtk4::CheckButton::with_label(&fl!(LANGUAGE_LOADER, "binding-enabled"));
-    enabled.set_widget_name(&format!("quick-enabled-{index}"));
-    enabled.set_active(pins[index].enabled);
-    enabled.connect_toggled({
-        let nav = nav.clone();
-        let expected = pins.to_vec();
-        move |toggle| {
-            let value = toggle.is_active();
-            persist_registry(&nav, "quick actions", |registry| {
-                if registry.quick_actions != expected
-                    || registry.quick_actions[index].enabled == value
-                {
-                    return false;
-                }
-                registry.quick_actions[index].enabled = value;
-                true
-            });
-        }
-    });
-    controls.append(&enabled);
-    for (key, name, operation) in [
-        ("quick-edit", "edit", 0),
-        ("quick-up", "up", -1),
-        ("quick-down", "down", 1),
-        ("quick-remove", "remove", 2),
-    ] {
-        let title = match key {
-            "quick-edit" => fl!(LANGUAGE_LOADER, "quick-edit"),
-            "quick-up" => fl!(LANGUAGE_LOADER, "quick-up"),
-            "quick-down" => fl!(LANGUAGE_LOADER, "quick-down"),
-            _ => fl!(LANGUAGE_LOADER, "quick-remove"),
-        };
-        let control = Button::new();
-        control.set_child(Some(&text(&title)));
-        control.set_widget_name(&format!("quick-{name}-{index}"));
-        control.set_sensitive(
-            !(operation == -1 && index == 0 || operation == 1 && index + 1 == pins.len()),
-        );
-        control.connect_clicked({
-            let nav = nav.clone();
-            let expected = pins.to_vec();
-            let popover = popover.downgrade();
-            let focus = focus.clone();
-            move |button| {
-                if !nav.registry_is_current()
-                    || nav.state.borrow().registry.quick_actions != expected
-                {
-                    return;
-                }
-                let parent = button.root().and_downcast::<gtk4::Window>();
-                if let Some(popover) = popover.upgrade() {
-                    popover.popdown();
-                }
-                if operation == 0 {
-                    if let Some(parent) = parent {
-                        picker(&parent, &nav, Some((index, expected.clone())));
-                    }
-                    return;
-                }
-                let destination = if operation == -1 {
-                    index.checked_sub(1)
-                } else {
-                    Some(index + 1)
-                };
-                let changed = persist_registry(&nav, "quick actions", |registry| {
-                    if registry.quick_actions != expected {
-                        return false;
-                    }
-                    if operation == 2 {
-                        registry.quick_actions.remove(index);
-                        return true;
-                    }
-                    let Some(destination) =
-                        destination.filter(|destination| *destination < expected.len())
-                    else {
-                        return false;
-                    };
-                    registry.quick_actions.swap(index, destination);
-                    true
-                });
-                if changed {
-                    focus.set(Some(if operation == 2 {
-                        index.min(expected.len().saturating_sub(2))
-                    } else {
-                        destination.unwrap()
-                    }));
-                }
-            }
-        });
-        controls.append(&control);
+    controls.append(&enabled_toggle(nav, index, pins));
+    let expected = (*pins).clone();
+    for item in PinMenuItem::ALL {
+        controls.append(&menu_button(
+            nav,
+            index,
+            &expected,
+            item,
+            &popover,
+            focus.clone(),
+        ));
     }
     popover.set_child(Some(&controls));
     menu.set_popover(Some(&popover));
-    Card {
-        button,
-        menu,
-        label,
-        state,
-        displayed,
-    }
+    menu
+}
+
+fn enabled_toggle(
+    nav: &NavigationContext,
+    index: usize,
+    pins: &QuickActionPins,
+) -> gtk4::CheckButton {
+    let enabled = gtk4::CheckButton::with_label(&fl!(LANGUAGE_LOADER, "binding-enabled"));
+    enabled.set_widget_name(&format!("quick-enabled-{index}"));
+    enabled.set_active(pins[index].enabled);
+    let expected = (*pins).clone();
+    enabled.connect_toggled({
+        let nav = nav.clone();
+        move |toggle| {
+            let value = toggle.is_active();
+            persist_registry(&nav, "quick actions", |registry| {
+                registry.quick_actions == expected
+                    && registry.quick_actions.set_enabled(index, value)
+            });
+        }
+    });
+    enabled
+}
+
+fn menu_button(
+    nav: &NavigationContext,
+    index: usize,
+    expected: &QuickActionPins,
+    item: PinMenuItem,
+    popover: &gtk4::Popover,
+    focus: Rc<Cell<Option<usize>>>,
+) -> Button {
+    let control = Button::new();
+    control.set_child(Some(&text(&item.label())));
+    control.set_widget_name(&format!("quick-{}-{index}", item.widget_suffix()));
+    control.set_sensitive(item.enabled(index, expected.len()));
+    let expected = expected.clone();
+    control.connect_clicked({
+        let nav = nav.clone();
+        let popover = popover.downgrade();
+        move |button| {
+            if !nav.registry_is_current() || nav.state.borrow().registry.quick_actions != expected {
+                return;
+            }
+            let parent = button.root().and_downcast::<gtk4::Window>();
+            if let Some(popover) = popover.upgrade() {
+                popover.popdown();
+            }
+            if item == PinMenuItem::Edit {
+                if let Some(parent) = parent {
+                    picker(&parent, &nav, Some((index, expected.clone())));
+                }
+                return;
+            }
+            let landed = Cell::new(None);
+            let changed = persist_registry(&nav, "quick actions", |registry| {
+                if registry.quick_actions != expected {
+                    return false;
+                }
+                landed.set(item.apply(&mut registry.quick_actions, index));
+                landed.get().is_some()
+            });
+            if changed {
+                focus.set(landed.get());
+            }
+        }
+    });
+    control
 }
 
 fn picker(
     parent: &gtk4::Window,
     nav: &NavigationContext,
-    original: Option<(usize, Vec<OperatorPin>)>,
+    original: Option<(usize, QuickActionPins)>,
 ) {
     let nav = nav.scoped().registry_scoped();
     let dialog = adw::MessageDialog::builder()
@@ -432,16 +482,13 @@ fn picker(
             };
             persist_registry(&nav, "quick actions", |registry| {
                 if let Some((index, expected)) = &original {
-                    if registry.quick_actions != *expected {
-                        return false;
-                    }
-                    registry.quick_actions[*index].action = action;
-                } else {
-                    registry.quick_actions.push(OperatorPin {
-                        action,
-                        enabled: true,
-                    });
+                    return registry.quick_actions == *expected
+                        && registry.quick_actions.replace(*index, action);
                 }
+                registry.quick_actions.push(OperatorPin {
+                    action,
+                    enabled: true,
+                });
                 true
             });
         }
@@ -458,6 +505,17 @@ fn picker(
             glib::ControlFlow::Continue
         }
     });
+}
+
+#[cfg(test)]
+use crate::domain::workspace::operator_action::OperatorAction;
+
+#[cfg(test)]
+fn enabled_pin(action: OperatorAction) -> QuickActionPins {
+    QuickActionPins::from(vec![OperatorPin {
+        action,
+        enabled: true,
+    }])
 }
 
 #[cfg(test)]
@@ -628,7 +686,7 @@ mod tests {
         crate::ui::native_test!(|| {
             let (nav, _stack, _runtime, _events) = navigation();
             *nav.state.borrow_mut() = action_catalog::tests::connected();
-            nav.state.borrow_mut().registry.quick_actions = vec![
+            nav.state.borrow_mut().registry.quick_actions = QuickActionPins::from(vec![
                 OperatorPin {
                     action: mute(),
                     enabled: true,
@@ -637,7 +695,7 @@ mod tests {
                     action: OperatorAction::SaveReplay,
                     enabled: false,
                 },
-            ];
+            ]);
             gtk4::Settings::default()
                 .unwrap()
                 .set_gtk_font_name(Some("Sans 22"));
@@ -670,7 +728,7 @@ mod tests {
             pump(Duration::from_millis(30));
             assert_eq!(
                 nav.state.borrow().registry.quick_actions,
-                vec![original[1].clone(), original[0].clone()]
+                QuickActionPins::from(vec![original[1].clone(), original[0].clone()])
             );
             let menu = find(&root, "quick-menu-1");
             let focused = gtk4::prelude::GtkWindowExt::focus(&window).unwrap();
@@ -733,15 +791,13 @@ mod tests {
         crate::ui::native_test!(|| {
             let (nav, _stack, _runtime, _events) = navigation();
             *nav.state.borrow_mut() = action_catalog::tests::connected();
-            nav.state.borrow_mut().registry.quick_actions = vec![OperatorPin {
-                action: OperatorAction::ToggleMuted {
+            nav.state.borrow_mut().registry.quick_actions =
+                enabled_pin(OperatorAction::ToggleMuted {
                     target: ActionTarget {
                         name: "Microphone".into(),
                         uuid: ObsUuid::parse("input-1"),
                     },
-                },
-                enabled: true,
-            }];
+                });
             let (root, refresh) = build(nav.clone());
             let window = adw::Window::new();
             window.set_content(Some(&root));

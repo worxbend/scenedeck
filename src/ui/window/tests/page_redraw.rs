@@ -71,7 +71,8 @@ fn native_audio_events_and_background_reads_do_not_blink_pages() {
                             target,
                         },
                     enabled: true,
-                }];
+                }]
+                .into();
             state
                 .capabilities
                 .extend([crate::domain::connection::capabilities::ObsCapability::SetInputMute]);
