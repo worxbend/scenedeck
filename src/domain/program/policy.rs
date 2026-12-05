@@ -42,7 +42,7 @@ impl GraphDependencyPolicy {
     /// These mirror the Doctor findings users already expect: Primary scenes
     /// should not depend on Debug or Raw scenes, Modules should not depend on
     /// Primary scenes, and Raw scenes should stay leaf nodes.
-    pub(crate) fn scene_architecture_defaults() -> Self {
+    fn scene_architecture_defaults() -> Self {
         Self {
             primary_can_depend_on: vec![
                 SceneRole::Primary,

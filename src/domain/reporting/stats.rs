@@ -16,7 +16,7 @@ pub(crate) const STATS_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Number of samples kept for the Stats page charts. At the one-second poll
 /// cadence this is two minutes of history.
-pub(crate) const STATS_HISTORY_CAPACITY: usize = 120;
+const STATS_HISTORY_CAPACITY: usize = 120;
 
 /// One point in the recent statistics history.
 ///

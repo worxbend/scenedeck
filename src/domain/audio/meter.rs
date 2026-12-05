@@ -15,11 +15,11 @@ pub(crate) const METER_FLOOR_DB: f64 = -60.0;
 /// Loudest level the meter shows; OBS clamps input levels at unity.
 pub(crate) const METER_CEILING_DB: f64 = 0.0;
 /// Level at which the meter leaves the green zone.
-pub(crate) const METER_WARNING_DB: f64 = -20.0;
+const METER_WARNING_DB: f64 = -20.0;
 /// Level at which the meter enters the red zone.
-pub(crate) const METER_ERROR_DB: f64 = -9.0;
+const METER_ERROR_DB: f64 = -9.0;
 /// Post-fader peak at or below which an input counts as silent.
-pub(crate) const SIGNAL_FLOOR_DB: f64 = -50.0;
+const SIGNAL_FLOOR_DB: f64 = -50.0;
 
 /// Which of the meter's three zones a level falls in.
 ///

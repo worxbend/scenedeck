@@ -44,7 +44,7 @@ impl SceneRegistrySnapshot {
     }
 
     /// Metadata for a scene id, if it has a registry entry.
-    pub(crate) fn scene_metadata(&self, scene: &str) -> Option<&SceneMetadata> {
+    fn scene_metadata(&self, scene: &str) -> Option<&SceneMetadata> {
         self.scenes.get(scene)
     }
 

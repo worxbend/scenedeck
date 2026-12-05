@@ -17,16 +17,16 @@ use crate::domain::audio::meter::{ChannelLevel, InputLevels, METER_CEILING_DB, M
 ///
 /// Matches the "Fast" audio meter decay rate in OBS's audio settings, which is
 /// what a fresh OBS install uses.
-pub(crate) const PEAK_DECAY_DB_PER_SECOND: f64 = 23.53;
+const PEAK_DECAY_DB_PER_SECOND: f64 = 23.53;
 
 /// How long the peak-hold marker stays put before it drops to the live peak.
-pub(crate) const PEAK_HOLD: Duration = Duration::from_secs(20);
+const PEAK_HOLD: Duration = Duration::from_secs(20);
 
 /// How long a channel keeps its last reading before it is treated as silent.
 ///
 /// OBS stops sending updates for an input that goes inactive; without this the
 /// bar would freeze wherever it happened to be.
-pub(crate) const LEVEL_STALE_AFTER: Duration = Duration::from_millis(500);
+const LEVEL_STALE_AFTER: Duration = Duration::from_millis(500);
 
 /// Ready-to-draw values for one channel.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -53,7 +53,7 @@ impl MeterChannelDisplay {
 
 /// Peak, hold, and loudness state for one channel.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct MeterChannelState {
+struct MeterChannelState {
     peak_db: Option<f64>,
     magnitude_db: Option<f64>,
     input_peak_db: Option<f64>,
@@ -183,7 +183,7 @@ impl InputMeterState {
 
     /// Whether every channel is empty, so the widget can skip a redraw.
     #[cfg(test)]
-    pub(crate) fn is_idle(&self) -> bool {
+    fn is_idle(&self) -> bool {
         self.channels
             .iter()
             .all(|channel| channel.display() == MeterChannelDisplay::EMPTY)

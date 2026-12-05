@@ -59,7 +59,7 @@ impl AudioBalance {
     pub(crate) const MIN: f32 = 0.0;
     pub(crate) const MAX: f32 = 1.0;
     /// OBS's default balance; a NaN control reading falls back to it.
-    pub(crate) const CENTER: f32 = 0.5;
+    const CENTER: f32 = 0.5;
 
     /// The nearest valid balance, for a control already bounded to this range.
     pub(crate) fn clamped(balance: f32) -> Self {
@@ -90,7 +90,7 @@ impl From<AudioBalance> for f32 {
 }
 
 /// OBS mixes every input into this many audio tracks.
-pub(crate) const AUDIO_TRACK_COUNT: usize = 6;
+const AUDIO_TRACK_COUNT: usize = 6;
 
 /// Which audio tracks an input feeds, in OBS track order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

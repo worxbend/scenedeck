@@ -47,7 +47,7 @@ impl SceneHotkeyResolver {
     }
 
     /// Whether a leader is armed and has not yet timed out.
-    pub(crate) fn is_armed(&self, config: &SceneHotkeyConfig, now: Instant) -> bool {
+    fn is_armed(&self, config: &SceneHotkeyConfig, now: Instant) -> bool {
         self.armed_at
             .is_some_and(|armed_at| now.duration_since(armed_at) <= config.leader_timeout())
     }

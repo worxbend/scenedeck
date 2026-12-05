@@ -8,7 +8,7 @@ use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::studio::StudioState;
 
 /// How long an observed control value may steer a toggle or a scene action.
-pub(crate) const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
+const CONTROL_FRESHNESS: Duration = Duration::from_secs(30);
 
 /// Whether a value observed at `observed_at` may still steer a control at
 /// `now`. Ages compare in whole seconds, so up to 30.999 s still counts as
