@@ -8,7 +8,6 @@ mod sustained;
 use crate::domain::{
     diagnostics::observation::{ObsStats, StreamHealth},
     outputs::output::{OutputKind, OutputStatus},
-    reporting::session_report::{HealthAlertKind, HealthPhase},
 };
 use audio_alerts::AudioAlerts;
 use output_alerts::OutputAlerts;
@@ -44,37 +43,11 @@ impl AlertKind {
     }
 }
 
-impl From<AlertKind> for HealthAlertKind {
-    fn from(kind: AlertKind) -> Self {
-        match kind {
-            AlertKind::ConnectionLost => Self::ConnectionLost,
-            AlertKind::StreamStopped => Self::StreamStopped,
-            AlertKind::RecordStopped => Self::RecordStopped,
-            AlertKind::NetworkDrops => Self::NetworkDrops,
-            AlertKind::RenderOverload => Self::RenderOverload,
-            AlertKind::EncoderOverload => Self::EncoderOverload,
-            AlertKind::LowDisk => Self::LowDisk,
-            AlertKind::AudioSilence(_) => Self::AudioSilence,
-            AlertKind::AudioClipping(_) => Self::AudioClipping,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AlertPhase {
     Active,
     Recovering,
     Unobserved,
-}
-
-impl From<AlertPhase> for HealthPhase {
-    fn from(phase: AlertPhase) -> Self {
-        match phase {
-            AlertPhase::Active => Self::Active,
-            AlertPhase::Recovering => Self::Recovering,
-            AlertPhase::Unobserved => Self::Unobserved,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

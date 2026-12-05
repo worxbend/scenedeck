@@ -5,7 +5,10 @@ use super::{
     bookmark::Bookmark,
     redaction::{Matching, Scrubber, REDACTED},
 };
-use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
+use crate::domain::diagnostics::{
+    health::{AlertKind, AlertPhase},
+    observation::{ObsStats, StreamHealth},
+};
 use crate::domain::outputs::{output::OutputKind, output_result::OutputResult};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -78,6 +81,22 @@ pub(crate) enum HealthAlertKind {
     StreamStopped,
 }
 
+impl From<AlertKind> for HealthAlertKind {
+    fn from(kind: AlertKind) -> Self {
+        match kind {
+            AlertKind::ConnectionLost => Self::ConnectionLost,
+            AlertKind::StreamStopped => Self::StreamStopped,
+            AlertKind::RecordStopped => Self::RecordStopped,
+            AlertKind::NetworkDrops => Self::NetworkDrops,
+            AlertKind::RenderOverload => Self::RenderOverload,
+            AlertKind::EncoderOverload => Self::EncoderOverload,
+            AlertKind::LowDisk => Self::LowDisk,
+            AlertKind::AudioSilence(_) => Self::AudioSilence,
+            AlertKind::AudioClipping(_) => Self::AudioClipping,
+        }
+    }
+}
+
 /// The phase a recorded health alert was observed in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -85,6 +104,16 @@ pub(crate) enum HealthPhase {
     Active,
     Recovering,
     Unobserved,
+}
+
+impl From<AlertPhase> for HealthPhase {
+    fn from(phase: AlertPhase) -> Self {
+        match phase {
+            AlertPhase::Active => Self::Active,
+            AlertPhase::Recovering => Self::Recovering,
+            AlertPhase::Unobserved => Self::Unobserved,
+        }
+    }
 }
 
 /// Why a report's observation session ended. Stored as a stable code and

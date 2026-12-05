@@ -107,12 +107,11 @@ The domain imports below come from the `crate::domain::` paths under
 | `workspace` | `kernel`, `program`, `outputs`, `audio` | `workspace/request.rs` carries `OutputStatus` |
 | `control` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `connection` | `ControlAction` wraps each context's command; `control/resolution.rs` resolves operator actions into `ControlAction` |
 | `curation` | `kernel`, `program` | |
-| `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation`, `reporting` | Health alerts convert their kinds to the report kinds in `reporting` |
-| `reporting` | `kernel`, `outputs`, `diagnostics` | Session reports and the statistics history carry `ObsStats` and `StreamHealth` |
+| `diagnostics` | `kernel`, `program`, `outputs`, `audio`, `workspace`, `curation` | |
+| `reporting` | `kernel`, `outputs`, `diagnostics` | Session reports and the statistics history carry `ObsStats` and `StreamHealth`; `session_report.rs` converts health alert kinds and phases into the kinds a report records |
 | `appearance` | `kernel` | |
 
-Only `diagnostics` and `reporting` import each other, through the alert-kind
-conversions in `diagnostics/health.rs`.
+No pair imports each other.
 
 ### Target relationships
 
