@@ -665,9 +665,7 @@ pub fn read_registry_yaml_from_path(path: &Path) -> io::Result<SceneRegistry> {
     }
     // Keep stable identities as evidence, but never activate imported key
     // bindings automatically in another production. Users review/rebind them.
-    for binding in &mut registry.action_bindings {
-        binding.enabled = false;
-    }
+    registry.action_bindings.disable_all();
     for pin in &mut registry.quick_actions {
         pin.enabled = false;
     }

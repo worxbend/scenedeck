@@ -32,6 +32,7 @@ pub(crate) struct ActionBinding {
 #[serde(transparent)]
 pub(crate) struct ActionBindings(Vec<ActionBinding>);
 
+#[cfg(test)]
 impl From<Vec<ActionBinding>> for ActionBindings {
     fn from(bindings: Vec<ActionBinding>) -> Self {
         Self(bindings)
@@ -161,6 +162,16 @@ impl ActionShortcut {
 impl ActionBindings {
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    /// Turns every binding off and leaves its stroke in place.
+    ///
+    /// An imported show keeps the strokes as evidence. They must not activate
+    /// in this workspace until someone reviews them.
+    pub(crate) fn disable_all(&mut self) {
+        for binding in &mut self.0 {
+            binding.enabled = false;
+        }
     }
 
     /// Appends a binding from a file or a fixture without checking it.
@@ -303,27 +314,12 @@ impl std::ops::Deref for ActionBindings {
     }
 }
 
-impl std::ops::DerefMut for ActionBindings {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
 impl<'a> IntoIterator for &'a ActionBindings {
     type Item = &'a ActionBinding;
     type IntoIter = std::slice::Iter<'a, ActionBinding>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
-    }
-}
-
-impl<'a> IntoIterator for &'a mut ActionBindings {
-    type Item = &'a mut ActionBinding;
-    type IntoIter = std::slice::IterMut<'a, ActionBinding>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.iter_mut()
     }
 }
 
@@ -528,5 +524,16 @@ mod tests {
         assert!(loaded
             .matching(&loaded[0].shortcut, &SceneHotkeyConfig::default())
             .is_none());
+    }
+
+    #[test]
+    fn disable_all_keeps_strokes_and_turns_them_off() {
+        let on = replay(f_key("F8"), true);
+        let off = replay(f_key("F9"), false);
+        let mut bindings = ActionBindings::from(vec![on.clone(), off]);
+        bindings.disable_all();
+        assert!(bindings.iter().all(|binding| !binding.enabled));
+        assert_eq!(bindings[0].shortcut, on.shortcut);
+        assert_eq!(bindings[0].action, on.action);
     }
 }

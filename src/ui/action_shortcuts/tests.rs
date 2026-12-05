@@ -37,7 +37,13 @@ fn only_unique_enabled_nonconflicting_bindings_can_match() {
         Some(ShortcutConflict::Duplicate)
     );
     assert!(state.registry.action_bindings.remove(&original));
-    state.registry.action_bindings[0].enabled = false;
+    assert_eq!(
+        state
+            .registry
+            .action_bindings
+            .set_enabled(&original, false, &state.config.hotkeys),
+        Ok(true)
+    );
     assert!(matching(&state, &original.shortcut).is_none());
     state.registry.action_bindings = vec![ActionBinding {
         shortcut: ActionShortcut {
@@ -285,7 +291,21 @@ fn native_custom_keys_work_across_pages_suppress_typing_and_repeats() {
         assert_eq!(nav.state.borrow().workspace.sequence.get(), sequence);
         button.grab_focus();
         release();
-        nav.state.borrow_mut().registry.action_bindings[0].enabled = false;
+        let (stored, slots) = {
+            let state = nav.state.borrow();
+            (
+                state.registry.action_bindings[0].clone(),
+                state.config.hotkeys,
+            )
+        };
+        assert_eq!(
+            nav.state
+                .borrow_mut()
+                .registry
+                .action_bindings
+                .set_enabled(&stored, false, &slots),
+            Ok(true)
+        );
         assert!(!press());
         let lower = chord(
             &window,

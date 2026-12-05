@@ -439,19 +439,26 @@ mod tests {
             .action_bindings
             .insert_stored(binding.clone());
         let original = specs(&state)[0].id.clone();
-        state.registry.action_bindings[0].shortcut.key = "F9".into();
-        let OperatorAction::OpenSource { target } = &mut state.registry.action_bindings[0].action
-        else {
-            unreachable!()
+        let mut renamed = binding.clone();
+        renamed.shortcut.key = "F9".into();
+        let OperatorAction::OpenSource { target } = &mut renamed.action else {
+            unreachable!();
         };
         target.name = "Renamed microphone".into();
+        state.registry.action_bindings.clear();
+        state
+            .registry
+            .action_bindings
+            .insert_stored(renamed.clone());
         assert_eq!(specs(&state)[0].id, original);
         state.connected_connection_id = Some("Other computer".into());
         assert_ne!(specs(&state)[0].id, original);
         state.connected_connection_id = None;
         state.scope.set_collection(Some("Other show"));
         assert_ne!(specs(&state)[0].id, original);
-        state.registry.action_bindings[0].enabled = false;
+        renamed.enabled = false;
+        state.registry.action_bindings.clear();
+        state.registry.action_bindings.insert_stored(renamed);
         assert!(specs(&state).is_empty());
         state.registry.action_bindings = vec![binding.clone(), binding].into();
         assert!(
