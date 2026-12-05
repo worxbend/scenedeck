@@ -10,7 +10,7 @@ use crate::controller::state::{
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::connection::capabilities::ObsCapability;
-use crate::domain::connection::obs_lists::ObsNamedList;
+use crate::domain::connection::obs_lists::{CollectionList, ProfileList};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
@@ -126,11 +126,11 @@ pub(in crate::controller::state) fn seed_session_observations(state: &mut AppSta
     state.scope.connect("fixture:4455".into());
     state.capabilities = [ObsCapability::StartStream].into_iter().collect();
     state.supported_image_formats = vec!["png".into()];
-    state.profiles = ObsNamedList {
+    state.profiles = ProfileList {
         items: vec!["Profile".into()],
         current: Some("Profile".into()),
     };
-    state.scope.observe_collections(ObsNamedList {
+    state.scope.observe_collections(CollectionList {
         items: vec!["Collection".into()],
         current: Some("Collection".into()),
     });

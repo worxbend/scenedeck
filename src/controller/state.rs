@@ -5,7 +5,7 @@ use crate::controller::event::OutputCommandFailureRecovery;
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::{InputLevelSnapshot, InputLevels};
 use crate::domain::audio::{input::AudioInput, mixer::MixerPreference};
-use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
+use crate::domain::connection::{obs_lists::ProfileList, server_info::ConnectionInfo};
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::outputs::command::{GlobalToggle, OutputCommand};
@@ -338,7 +338,7 @@ pub struct AppState {
     pub scene_graph: SceneGraph,
     pub topology_status: TopologyStatus,
     topology_revision: Revision,
-    pub profiles: ObsNamedList,
+    pub profiles: ProfileList,
     pub stream_status: OutputStatus,
     pub record_status: OutputStatus,
     pub last_stream_command_error: Option<String>,
@@ -402,7 +402,7 @@ impl AppState {
             scene_graph: SceneGraph::default(),
             topology_status: TopologyStatus::Missing,
             topology_revision: Revision::default(),
-            profiles: ObsNamedList::default(),
+            profiles: ProfileList::default(),
             stream_status: OutputStatus::default(),
             record_status: OutputStatus::default(),
             last_stream_command_error: None,
@@ -688,7 +688,7 @@ impl AppState {
         self.supported_image_formats.clear();
         self.scope.disconnect();
         self.connected_connection_id = None;
-        self.profiles = ObsNamedList::default();
+        self.profiles = ProfileList::default();
         self.set_obs_status(status);
         self.set_stream_status(OutputStatus::default());
         self.set_record_status(OutputStatus::default());

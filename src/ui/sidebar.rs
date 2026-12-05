@@ -1,6 +1,7 @@
 //! Sidebar and OBS selector chrome for the main window.
 
 use std::cell::Cell;
+use std::ops::Deref;
 use std::rc::Rc;
 
 use crate::fl;
@@ -12,7 +13,7 @@ use gtk4::{
 use crate::app_info::{APP_ID, APP_NAME};
 use crate::controller::command::AppCommand;
 use crate::controller::state::{AppState, Page};
-use crate::domain::connection::obs_lists::ObsNamedList;
+use crate::domain::connection::obs_lists::{CollectionList, ObsNamedList, ProfileList};
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::outputs::output::OutputStatus;
 use crate::domain::outputs::policy::disconnect_stops_outputs;
@@ -118,19 +119,19 @@ impl HeaderSelectors {
         );
     }
 
-    pub(super) fn update_profiles(&self, profiles: &ObsNamedList) {
+    pub(super) fn update_profiles(&self, profiles: &ProfileList) {
         self.profiles.update(profiles);
         self.update_context();
     }
 
-    pub(super) fn update_scene_collections(&self, collections: &ObsNamedList) {
+    pub(super) fn update_scene_collections(&self, collections: &CollectionList) {
         self.scene_collections.update(collections);
         self.update_context();
     }
 
     pub(super) fn clear(&self) {
-        self.profiles.update(&ObsNamedList::default());
-        self.scene_collections.update(&ObsNamedList::default());
+        self.profiles.update(&ProfileList::default());
+        self.scene_collections.update(&CollectionList::default());
         self.update_context();
     }
 }
@@ -211,7 +212,11 @@ impl NamedSelector {
     ///
     /// The guard prevents model updates originating in OBS from echoing back
     /// as user selection commands.
-    fn connect_selection(&self, nav: &NavigationContext, to_command: fn(String) -> AppCommand) {
+    fn connect_selection<N: From<String> + 'static>(
+        &self,
+        nav: &NavigationContext,
+        to_command: fn(N) -> AppCommand,
+    ) {
         let nav = nav.clone();
         let model = self.model.clone();
         let updating = self.updating.clone();
@@ -220,20 +225,21 @@ impl NamedSelector {
                 return;
             }
             if let Some(name) = model.string(dropdown.selected()) {
-                nav.dispatch(to_command(name.to_string()));
+                nav.dispatch(to_command(N::from(name.to_string())));
             }
         });
     }
 
-    fn update(&self, list: &ObsNamedList) {
+    fn update<N: PartialEq + Deref<Target = str>>(&self, list: &ObsNamedList<N>) {
         self.updating.set(true);
 
-        let same_items = self.model.n_items() as usize == list.items.len()
-            && list.items.iter().enumerate().all(|(index, item)| {
-                self.model.string(index as u32).as_deref() == Some(item.as_str())
-            });
+        let same_items =
+            self.model.n_items() as usize == list.items.len()
+                && list.items.iter().enumerate().all(|(index, item)| {
+                    self.model.string(index as u32).as_deref() == Some(&**item)
+                });
         if !same_items {
-            let additions: Vec<&str> = list.items.iter().map(String::as_str).collect();
+            let additions: Vec<&str> = list.items.iter().map(Deref::deref).collect();
             self.model.splice(0, self.model.n_items(), &additions);
         }
 

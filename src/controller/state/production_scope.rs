@@ -2,7 +2,8 @@
 //! facts it is derived from.
 
 use super::AppState;
-use crate::domain::{connection::obs_lists::ObsNamedList, kernel::scope::ProductionScope};
+use crate::domain::connection::obs_lists::{CollectionList, CollectionName};
+use crate::domain::kernel::scope::ProductionScope;
 use crate::storage::config::AppConfig;
 
 /// The connected endpoint, the saved endpoint and the scene collections, with
@@ -18,7 +19,7 @@ pub(crate) struct ProductionScopeState {
     /// The saved endpoint's key, which names the scope while disconnected.
     saved_endpoint: Option<String>,
     /// The scene collections OBS reported, and its current one.
-    collections: ObsNamedList,
+    collections: CollectionList,
     current: ProductionScope,
 }
 
@@ -42,7 +43,7 @@ impl ProductionScopeState {
         self.connected_endpoint.as_deref()
     }
 
-    pub(crate) const fn collections(&self) -> &ObsNamedList {
+    pub(crate) const fn collections(&self) -> &CollectionList {
         &self.collections
     }
 
@@ -58,19 +59,19 @@ impl ProductionScopeState {
     /// Forget the session's endpoint and every collection it reported.
     pub(crate) fn disconnect(&mut self) {
         self.connected_endpoint = None;
-        self.collections = ObsNamedList::default();
+        self.collections = CollectionList::default();
         self.rebind();
     }
 
     /// OBS reported its scene collections and its current one.
-    pub(crate) fn observe_collections(&mut self, collections: ObsNamedList) {
+    pub(crate) fn observe_collections(&mut self, collections: CollectionList) {
         self.collections = collections;
         self.rebind();
     }
 
     /// Replace only the current scene collection; `None` forgets it.
     pub(crate) fn set_collection(&mut self, collection: Option<&str>) {
-        self.collections.current = collection.map(String::from);
+        self.collections.current = collection.map(CollectionName::from);
         self.rebind();
     }
 
@@ -85,7 +86,7 @@ impl ProductionScopeState {
                 .or(self.saved_endpoint.as_ref())
                 .cloned()
                 .unwrap_or_default(),
-            collection: self.collections.current.clone().unwrap_or_default(),
+            collection: self.current_collection().unwrap_or_default().to_owned(),
         };
     }
 }
@@ -140,7 +141,7 @@ mod tests {
     fn the_scope_follows_the_reported_collections_and_disconnect_forgets_them() {
         let mut state = ProductionScopeState::new(None);
         state.connect("live:4455".into());
-        state.observe_collections(ObsNamedList {
+        state.observe_collections(CollectionList {
             items: vec!["Show".into(), "Rehearsal".into()],
             current: Some("Rehearsal".into()),
         });

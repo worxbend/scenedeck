@@ -26,6 +26,7 @@ use crate::controller::session_controller::SessionController;
 use crate::domain::audio::command::AudioCommand;
 use crate::domain::audio::mixer::MixerAudioRequest;
 use crate::domain::connection::credential::CredentialStore;
+use crate::domain::connection::obs_lists::{CollectionName, ProfileName};
 use crate::domain::control::ControlAction;
 use crate::domain::program::command::ProgramCommand;
 use crate::infra::error::AppError;
@@ -249,7 +250,7 @@ impl AppController {
         });
     }
 
-    fn select_profile(&self, name: String) {
+    fn select_profile(&self, name: ProfileName) {
         let admission = self.spawn_with_client(|c, tx| async move {
             let result = c.set_current_profile(&name).await;
             publish_profiles_after(result, &c, &tx).await;
@@ -257,7 +258,7 @@ impl AppController {
         self.publish_refused(admission, FailedOperation::Profile);
     }
 
-    fn select_scene_collection(&mut self, name: String) {
+    fn select_scene_collection(&mut self, name: CollectionName) {
         self.thumbnails.cancel();
         self.workspace.cancel_preset();
         self.workspace.cancel();

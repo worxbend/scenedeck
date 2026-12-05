@@ -401,8 +401,11 @@ async fn profile_and_scene_collection_switches_send_the_chosen_name() {
     ])
     .await;
 
-    client.set_current_profile("Show").await.unwrap();
-    client.set_current_scene_collection("Main").await.unwrap();
+    client.set_current_profile(&"Show".into()).await.unwrap();
+    client
+        .set_current_scene_collection(&"Main".into())
+        .await
+        .unwrap();
 
     let requests = server.finish().await;
     assert_eq!(*request_data(&requests[1]), json!({"profileName":"Show"}));

@@ -55,6 +55,17 @@ non-empty id and a name with text, and no two share an id
 preflight plans still record the id as a `String`.
 _Avoid_: account, server.
 
+**OBS profile / scene collection**:
+The OBS profile holds output and encoder settings; the scene collection holds
+the scenes and sources. The operator picks either from the lists OBS reports,
+and OBS keeps each name unique. An OBS profile is not a connection profile.
+Code: `ProfileName`, `CollectionName`, `ProfileList` and `CollectionList` in
+`domain::connection::obs_lists`; `AppCommand::SetCurrentProfile` and
+`AppCommand::SetCurrentSceneCollection` carry the chosen name. The production
+scope still holds the collection as a `String`.
+_Avoid_: profile (bare) where a connection profile could be meant; collection
+(bare) in prose.
+
 **Capability**:
 An OBS request that the connected server says it supports.
 Today: `ObsCapability` names one request a control checks, and

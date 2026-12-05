@@ -45,7 +45,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
             apply_event(
                 &nav,
                 AppEvent::SceneCollectionsUpdated(
-                    crate::domain::connection::obs_lists::ObsNamedList {
+                    crate::domain::connection::obs_lists::CollectionList {
                         current: Some(name.into()),
                         items: vec![name.into()],
                     },

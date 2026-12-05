@@ -261,8 +261,9 @@ Application data types that do not depend on GTK or OBS crate types.
   and `check_profile_name` refuse an empty id, a blank name or a shared id
   (`ProfileError`), for both a saved list read from `config.json` and a
   profile about to be saved.
-- `connection/obs_lists.rs`: `ObsNamedList`, a named OBS list such as
-  profiles or scene collections, with the current item.
+- `connection/obs_lists.rs`: `ProfileName` and `CollectionName`, and
+  `ObsNamedList<N>`, a list of OBS names with the current one:
+  `ProfileList` for OBS profiles, `CollectionList` for scene collections.
 - `connection/server_info.rs`: `ConnectionInfo`, what a connected OBS
   reported about itself, bound to the session that asked.
 - `connection/status.rs`: `ObsStatus`, the OBS connection status of the

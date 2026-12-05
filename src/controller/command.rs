@@ -1,19 +1,24 @@
+use crate::domain::audio::{mixer::MixerAudioRequest, preset::PresetPlan};
+use crate::domain::connection::obs_lists::{CollectionName, ProfileName};
+use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::scope::ProductionScope;
 use crate::domain::outputs::output::OutputKind;
+use crate::domain::workspace::request::{ThumbnailRequest, WorkspaceRequest};
 
 #[derive(Debug, Clone)]
 pub enum AppCommand {
-    CaptureThumbnail(crate::domain::workspace::request::ThumbnailRequest),
+    CaptureThumbnail(ThumbnailRequest),
     CancelThumbnails,
     /// New workspace work is scoped and never replayed after reconnecting.
-    ReadWorkspace(crate::domain::workspace::request::WorkspaceRequest),
+    ReadWorkspace(WorkspaceRequest),
     WorkspaceAction {
-        request: crate::domain::workspace::request::WorkspaceRequest,
-        action: crate::domain::control::ControlAction,
+        request: WorkspaceRequest,
+        action: ControlAction,
         expected_text: Option<String>,
     },
     CancelWorkspace,
-    RefreshWorkspaceMedia(crate::domain::workspace::request::WorkspaceRequest),
+    RefreshWorkspaceMedia(WorkspaceRequest),
     // Connection lifecycle
     Connect,
     Disconnect,
@@ -22,23 +27,23 @@ pub enum AppCommand {
 
     // Scene control
     SwitchPrimaryScene(SceneName),
-    SetCurrentProfile(String),
-    SetCurrentSceneCollection(String),
+    SetCurrentProfile(ProfileName),
+    SetCurrentSceneCollection(CollectionName),
 
     // Audio
-    ApplyAudioPreset(crate::domain::audio::preset::PresetPlan),
+    ApplyAudioPreset(PresetPlan),
     CancelAudioPreset,
     SetInputMute {
-        scope: crate::domain::kernel::scope::ProductionScope,
+        scope: ProductionScope,
         input: InputName,
         muted: bool,
     },
     SetInputVolume {
-        scope: crate::domain::kernel::scope::ProductionScope,
+        scope: ProductionScope,
         input: InputName,
         volume_mul: f64,
     },
-    RefreshMixerSceneAudio(crate::domain::audio::mixer::MixerAudioRequest),
+    RefreshMixerSceneAudio(MixerAudioRequest),
 
     // Outputs
     SetOutput {

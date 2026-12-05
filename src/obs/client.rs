@@ -15,7 +15,10 @@ use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::connection::endpoint::{EndpointKey, ObsEndpoint};
 use crate::domain::connection::id::ConnectionId;
-use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
+use crate::domain::connection::obs_lists::{
+    CollectionList, CollectionName, ProfileList, ProfileName,
+};
+use crate::domain::connection::server_info::ConnectionInfo;
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::outputs::{command::OutputCommand, output::OutputStatus};
@@ -202,34 +205,31 @@ impl ObsClient {
             .await
     }
 
-    pub async fn get_profiles(&self) -> Result<ObsNamedList, AppError> {
+    pub async fn get_profiles(&self) -> Result<ProfileList, AppError> {
         self.request(self.inner.profiles().list())
             .await
-            .map(|profiles| ObsNamedList {
-                items: profiles.profiles,
-                current: Some(profiles.current),
-            })
+            .map(|reply| ProfileList::reported(reply.profiles, reply.current))
             .map_err(AppError::request)
     }
 
-    pub async fn set_current_profile(&self, name: &str) -> Result<(), AppError> {
-        self.request(self.inner.profiles().set_current(name))
+    pub async fn set_current_profile(&self, name: &ProfileName) -> Result<(), AppError> {
+        self.request(self.inner.profiles().set_current(name.as_str()))
             .await
             .map_err(AppError::request)
     }
 
-    pub async fn get_scene_collections(&self) -> Result<ObsNamedList, AppError> {
+    pub async fn get_scene_collections(&self) -> Result<CollectionList, AppError> {
         self.request(self.inner.scene_collections().list())
             .await
-            .map(|collections| ObsNamedList {
-                items: collections.collections,
-                current: Some(collections.current),
-            })
+            .map(|reply| CollectionList::reported(reply.collections, reply.current))
             .map_err(AppError::request)
     }
 
-    pub async fn set_current_scene_collection(&self, name: &str) -> Result<(), AppError> {
-        self.request(self.inner.scene_collections().set_current(name))
+    pub async fn set_current_scene_collection(
+        &self,
+        name: &CollectionName,
+    ) -> Result<(), AppError> {
+        self.request(self.inner.scene_collections().set_current(name.as_str()))
             .await
             .map_err(AppError::request)
     }

@@ -1,6 +1,9 @@
 use crate::domain::audio::input::AudioInput;
 use crate::domain::audio::meter::InputLevels;
-use crate::domain::connection::{obs_lists::ObsNamedList, server_info::ConnectionInfo};
+use crate::domain::connection::{
+    obs_lists::{CollectionList, ProfileList},
+    server_info::ConnectionInfo,
+};
 use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
@@ -146,8 +149,8 @@ pub enum AppEvent {
         new: SceneName,
     },
     CurrentSceneChanged(SceneName),
-    ProfilesUpdated(ObsNamedList),
-    SceneCollectionsUpdated(ObsNamedList),
+    ProfilesUpdated(ProfileList),
+    SceneCollectionsUpdated(CollectionList),
 
     /// The revision is issued before reads, or when a transport echo arrives.
     /// Graph invalidation/completion share scan ownership here; reconcile before

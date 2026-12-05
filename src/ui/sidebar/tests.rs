@@ -6,10 +6,7 @@ use crate::domain::outputs::output::OutputRunState;
 fn native_selector_readbacks_retain_model_rows() {
     crate::ui::native_test!(|| {
         let selector = NamedSelector::build("Fixture", "Fixture");
-        let list = ObsNamedList {
-            items: vec!["First".into(), "Other".into()],
-            current: Some("First".into()),
-        };
+        let list = ProfileList::reported(vec!["First".into(), "Other".into()], "First".into());
         selector.update(&list);
         let first = selector.model.item(0).unwrap();
         let changes = Rc::new(Cell::new(0));
@@ -32,19 +29,16 @@ fn native_selector_readbacks_retain_model_rows() {
         );
         assert_eq!(selector.model.item(0).unwrap(), first);
         assert_eq!(changes.get(), 0);
-        selector.update(&ObsNamedList {
+        selector.update(&ProfileList {
             current: Some("Other".into()),
             ..list
         });
         assert_eq!(selector.dropdown.selected(), 1);
         assert_eq!(changes.get(), 0);
-        selector.update(&ObsNamedList {
-            items: vec!["New".into()],
-            current: Some("New".into()),
-        });
+        selector.update(&ProfileList::reported(vec!["New".into()], "New".into()));
         assert_eq!(changes.get(), 1);
         assert_eq!(selector.model.string(0).as_deref(), Some("New"));
-        selector.update(&ObsNamedList::default());
+        selector.update(&ProfileList::default());
         assert_eq!(changes.get(), 2);
         assert!(!selector.root.is_visible());
     });
@@ -63,12 +57,9 @@ fn native_obs_setup_popover_follows_the_selected_palette() {
 
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let selectors = HeaderSelectors::build(&nav);
-        let names = ObsNamedList {
-            items: vec!["Untitled".into(), "Other".into()],
-            current: Some("Untitled".into()),
-        };
-        selectors.update_profiles(&names);
-        selectors.update_scene_collections(&names);
+        let names = vec!["Untitled".to_owned(), "Other".to_owned()];
+        selectors.update_profiles(&ProfileList::reported(names.clone(), "Untitled".into()));
+        selectors.update_scene_collections(&CollectionList::reported(names, "Untitled".into()));
         let header = adw::HeaderBar::new();
         selectors.pack_into(&header);
         let root = GtkBox::new(Orientation::Vertical, 0);
