@@ -509,8 +509,8 @@ minimum content width is what tells those containers when to drop a column.
 The Mixer page lives in `src/ui/pages/mixer.rs`, with its scene dropdown in
 `src/ui/pages/mixer/scene_row.rs`. Its mode, scene selection and
 grouping are stored in `AppState::mixer` as a `MixerPreference`, the part saved
-to config; the search text and fader locks last one session in
-`AppState::mixer_session` (`MixerSession`).
+to config. Search text and fader locks last one session in
+`AppState::mixer_session` (`MixerSession` in `controller/state/mixer.rs`).
 Which scene Selected and Pinned modes read, including the fallback when the
 chosen scene is unset, is `MixerPreference::refresh_target`.
 Active mode uses the active-scene audio snapshot that also feeds Live. Selected

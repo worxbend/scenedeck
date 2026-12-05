@@ -230,8 +230,10 @@ Application data types that do not depend on GTK or OBS crate types.
   OBS gain echoes are our own sends. `audio/mixer.rs`: Mixer
   modes, the persisted `MixerPreference` (mode, scene selection, grouping,
   and `refresh_target`, which scene a selected or pinned refresh reads),
-  the session-only `MixerSession` (search text, fader locks), and `MixerAudioRequest`, the fenced per-scene audio read that
-  `AppState` issues and the controller echoes back. `audio/preset.rs`: bounded
+  and `MixerAudioRequest`, the fenced per-scene audio read that
+  `AppState` issues and the controller echoes back. Search text and fader
+  locks are `MixerSession` in `controller/state/mixer.rs`: one app session,
+  never saved, and not part of the audio model. `audio/preset.rs`: bounded
   named input snapshots; `AudioPreset::try_new` is the only way to build one.
   `audio/preset/library.rs`: `PresetLibrary` admits a preset name (exact, at
   most 80 characters) and the 64-preset cap on save, rename, delete and load.

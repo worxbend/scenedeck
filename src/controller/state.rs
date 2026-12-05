@@ -38,7 +38,7 @@ pub(crate) use bookmarks::{BookmarkError, BookmarksState};
 pub(crate) use mixer::{
     MixerAudioError, MixerAudioRefreshState, MixerAudioRefreshTransition,
     MixerInspectionRenderSourceKind, MixerInspectionSnapshot, MixerInspectionStatus,
-    MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerVisibleAudioStatus,
+    MixerSceneRefreshTarget, MixerSceneRefreshTargetReason, MixerSession, MixerVisibleAudioStatus,
     MixerVisibleRenderSource,
 };
 pub(crate) use page::Page;
@@ -360,7 +360,7 @@ pub struct AppState {
     pub audio_levels: InputLevelSnapshot,
     pub mixer_audio_refresh: MixerAudioRefreshState,
     pub mixer: MixerPreference,
-    pub mixer_session: crate::domain::audio::mixer::MixerSession,
+    pub mixer_session: MixerSession,
     /// Config and registry load notices, shown once on the Settings page.
     pub startup_notices: Vec<String>,
     /// Latest OBS `GetStats` snapshot for the status bar. `None` until the

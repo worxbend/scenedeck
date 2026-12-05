@@ -1,8 +1,7 @@
-use crate::domain::kernel::identity::{InputName, SceneName};
+use crate::domain::kernel::identity::SceneName;
 use crate::domain::kernel::string_enum::string_enum;
 use crate::domain::revision::Generation;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 string_enum! {
     /// Which scene the Mixer page follows. Declared in the order the Mixer
@@ -98,16 +97,6 @@ fn scene_target(
     reason: MixerSceneRefreshTargetReason,
 ) -> Option<MixerSceneRefreshTarget<'_>> {
     scene.map(|scene| MixerSceneRefreshTarget { scene, reason })
-}
-
-/// Mixer page state that lasts one app session and is never saved.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct MixerSession {
-    pub(crate) search: String,
-    /// Inputs whose faders are locked against local edits. A lock is a
-    /// safeguard against accidental drags during a show, not a preference to
-    /// carry into the next one.
-    pub(crate) locked_inputs: BTreeSet<InputName>,
 }
 
 /// Issued on the state-owning thread before dispatch, then echoed unchanged by

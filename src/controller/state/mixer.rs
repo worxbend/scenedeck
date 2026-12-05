@@ -1,6 +1,8 @@
 //! Mixer audio view model: per-scene audio snapshots, request fencing and
 //! the inspection/render decisions the Mixer page reads.
 
+use std::collections::BTreeSet;
+
 use super::{ActiveAudioStatus, AppState, Page};
 #[cfg(test)]
 use crate::domain::audio::gain::{Decibels, LinearGain};
@@ -9,8 +11,18 @@ use crate::domain::audio::mixer::{MixerAudioRequest, MixerMode};
 pub(crate) use crate::domain::audio::mixer::{
     MixerSceneRefreshTarget, MixerSceneRefreshTargetReason,
 };
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::revision::Generation;
+
+/// Mixer page state that lasts one app session and is never saved.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct MixerSession {
+    pub(crate) search: String,
+    /// Inputs whose faders are locked against local edits. A lock is a
+    /// safeguard against accidental drags during a show, not a preference to
+    /// carry into the next one.
+    pub(crate) locked_inputs: BTreeSet<InputName>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MixerAudioError {
