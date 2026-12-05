@@ -333,14 +333,11 @@ impl ObsClient {
             snapshot.studio.transitions = transitions
                 .transitions
                 .into_iter()
-                .map(|t| t.id.name)
+                .map(|t| t.id.name.into())
                 .collect();
         }
         if let Ok(transition) = self.request(self.inner.transitions().current()).await {
-            snapshot.studio.transition = Some(transition.id.name);
-            snapshot.studio.transition_duration_ms =
-                transition.duration.map(|d| d.whole_milliseconds() as i64);
-            snapshot.studio.transition_fixed = transition.fixed;
+            snapshot.studio.transition = Some(mapper::map_current_transition(transition));
         }
         snapshot.replay_active = self.request(self.inner.replay_buffer().status()).await.ok();
         snapshot.last_replay_path = self

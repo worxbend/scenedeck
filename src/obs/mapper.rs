@@ -8,6 +8,7 @@ use obws::responses::media_inputs::MediaState as ObsMediaState;
 use obws::responses::recording::RecordStatus;
 use obws::responses::scenes::Scenes;
 use obws::responses::streaming::StreamStatus;
+use obws::responses::transitions::CurrentSceneTransition;
 
 use crate::domain::audio::gain::LinearGain;
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
@@ -18,6 +19,7 @@ use crate::domain::diagnostics::observation::{ObsStats, StreamHealth};
 use crate::domain::kernel::identity::{InputName, ObsUuid};
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::program::scene::{Scene, SceneInventory};
+use crate::domain::program::studio::{CurrentTransition, TransitionDuration};
 use crate::domain::workspace::source::MediaState;
 use crate::obs::event::ObsEvent;
 
@@ -66,6 +68,21 @@ pub(super) fn map_scenes(resp: Scenes) -> SceneInventory {
         scenes,
         current_id,
         previous_id: None,
+    }
+}
+
+/// Convert the `GetCurrentSceneTransition` response. A fixed transition has
+/// no duration to edit, and a duration outside the range SceneDeck can set
+/// reads as the nearest one it can.
+pub(super) fn map_current_transition(transition: CurrentSceneTransition) -> CurrentTransition {
+    let duration = transition
+        .duration
+        .filter(|_| !transition.fixed)
+        .and_then(|duration| i64::try_from(duration.whole_milliseconds()).ok())
+        .map(TransitionDuration::clamped);
+    CurrentTransition {
+        name: transition.id.name.into(),
+        duration,
     }
 }
 

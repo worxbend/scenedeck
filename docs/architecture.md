@@ -570,7 +570,8 @@ their contexts. Scene items and source details live in
 (`domain::audio::settings`) and `domain::audio::gain::VolumeDb`
 hold the ranges OBS accepts, so a `ControlAction` cannot carry an
 out-of-range value and the OBS adapter only translates it. Spin buttons take
-their bounds from the same constants. `domain::kernel::scope` holds the shared production scope and
+their bounds from the same constants. An observed transition duration outside
+the range reads as the nearest value SceneDeck can set. `domain::kernel::scope` holds the shared production scope and
 `domain::reporting::activity` the bounded session activity; retired expectations, baselines and cues are gone. Existing
 `workflows.json` files are preserved without routine reads/writes.
 `domain::outputs::output_result` keeps command acknowledgements distinct from observed

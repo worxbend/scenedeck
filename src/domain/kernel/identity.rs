@@ -2,8 +2,6 @@
 //! finding the object a stored reference means.
 
 use serde::{Deserialize, Serialize};
-use std::borrow::Borrow;
-use std::fmt;
 use std::ops::Deref;
 
 /// OBS reports the nil UUID for an object whose identity it does not know.
@@ -11,12 +9,22 @@ const NIL_UUID: &str = "00000000-0000-0000-0000-000000000000";
 
 /// Declares the name OBS addresses one kind of object by. The type keeps a
 /// scene name from standing in for an input name, while it reads, compares,
-/// hashes and serializes exactly as the plain string OBS sends.
+/// hashes and serializes exactly as the plain string OBS sends. A bounded
+/// context declares its own names with it, so its paths are absolute.
 macro_rules! obs_name {
     ($(#[$doc:meta])* $name:ident) => {
         $(#[$doc])*
         #[derive(
-            Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+            Debug,
+            Clone,
+            Default,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            Hash,
+            ::serde::Serialize,
+            ::serde::Deserialize,
         )]
         #[serde(transparent)]
         pub(crate) struct $name(String);
@@ -45,7 +53,7 @@ macro_rules! obs_name {
             }
         }
 
-        impl Deref for $name {
+        impl ::std::ops::Deref for $name {
             type Target = str;
 
             fn deref(&self) -> &str {
@@ -54,7 +62,7 @@ macro_rules! obs_name {
         }
 
         /// Lets maps keyed by this name be queried with a `&str`.
-        impl Borrow<str> for $name {
+        impl ::std::borrow::Borrow<str> for $name {
             fn borrow(&self) -> &str {
                 &self.0
             }
@@ -78,13 +86,14 @@ macro_rules! obs_name {
             }
         }
 
-        impl fmt::Display for $name {
-            fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        impl ::std::fmt::Display for $name {
+            fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                 formatter.write_str(&self.0)
             }
         }
     };
 }
+pub(crate) use obs_name;
 
 obs_name!(
     /// The name of an OBS scene, `sceneName` in the protocol. OBS keeps it

@@ -8,7 +8,7 @@ use crate::{
         program::{
             role::SceneRole,
             scene::Scene,
-            studio::{StudioMode, StudioState},
+            studio::{CurrentTransition, StudioMode, StudioState, TransitionDuration},
         },
         test_support::audio::observed_input,
         workspace::source::ControlSnapshot,
@@ -116,8 +116,10 @@ fn native_compact_large_text_outputs_and_hidden_pages_fit() {
             studio: StudioState {
                 mode: StudioMode::On { preview: None },
                 transitions: vec!["Cut".into(), "Fade".into()],
-                transition: Some("Fade".into()),
-                transition_duration_ms: Some(350),
+                transition: Some(CurrentTransition {
+                    name: "Fade".into(),
+                    duration: Some(TransitionDuration::clamped(350)),
+                }),
                 ..Default::default()
             },
             replay_active: Some(false),

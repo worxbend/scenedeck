@@ -383,3 +383,28 @@ fn record_status_mapping_reports_active_and_inactive() {
         None
     );
 }
+
+#[test]
+fn current_transition_offers_a_duration_only_when_it_is_adjustable() {
+    let transition = |fixed: bool, duration: Option<i64>| {
+        let current = serde_json::from_value(serde_json::json!({
+            "transitionName": "Fade",
+            "transitionUuid": "00000000-0000-0000-0000-000000000001",
+            "transitionKind": "fade_transition",
+            "transitionFixed": fixed,
+            "transitionDuration": duration,
+            "transitionConfigurable": true,
+            "transitionSettings": null,
+        }))
+        .unwrap();
+        super::map_current_transition(current)
+    };
+    let duration_ms = |fixed, duration| transition(fixed, duration).duration.map(i64::from);
+
+    assert_eq!(transition(false, Some(300)).name, "Fade");
+    assert_eq!(duration_ms(false, Some(300)), Some(300));
+    assert_eq!(duration_ms(true, Some(300)), None);
+    assert_eq!(duration_ms(false, None), None);
+    assert_eq!(duration_ms(false, Some(0)), Some(50));
+    assert_eq!(duration_ms(false, Some(60_000)), Some(20_000));
+}

@@ -1,15 +1,29 @@
 //! Studio Mode, Program and Preview, and the scene transition OBS runs.
 
-use crate::domain::kernel::identity::SceneName;
+use crate::domain::kernel::identity::{obs_name, SceneName};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct StudioState {
     pub(crate) mode: StudioMode,
     pub(crate) program: Option<SceneName>,
-    pub(crate) transitions: Vec<String>,
-    pub(crate) transition: Option<String>,
-    pub(crate) transition_duration_ms: Option<i64>,
-    pub(crate) transition_fixed: bool,
+    pub(crate) transitions: Vec<TransitionName>,
+    /// `None` when OBS did not report the current transition.
+    pub(crate) transition: Option<CurrentTransition>,
+}
+
+obs_name!(
+    /// The name of an OBS scene transition, `transitionName` in the
+    /// protocol. OBS keeps it unique, and the user can rename it.
+    TransitionName
+);
+
+/// The scene transition OBS runs now.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct CurrentTransition {
+    pub(crate) name: TransitionName,
+    /// `None` when the transition fixes its own duration, or OBS reports
+    /// none, so there is no duration to edit.
+    pub(crate) duration: Option<TransitionDuration>,
 }
 
 /// Whether OBS runs Studio Mode. Only Studio Mode has a Preview, so a Preview
@@ -74,7 +88,8 @@ impl TransitionDuration {
     pub(crate) const MIN_MS: i64 = 50;
     pub(crate) const MAX_MS: i64 = 20_000;
 
-    /// The nearest valid duration, for a control already bounded to this range.
+    /// The nearest valid duration, for a control already bounded to this
+    /// range or an observed duration outside it.
     pub(crate) fn clamped(ms: i64) -> Self {
         Self(ms.clamp(Self::MIN_MS, Self::MAX_MS))
     }

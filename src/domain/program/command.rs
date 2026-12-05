@@ -2,7 +2,7 @@
 //! and transitions.
 
 use crate::domain::kernel::identity::SceneName;
-use crate::domain::program::studio::TransitionDuration;
+use crate::domain::program::studio::{TransitionDuration, TransitionName};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ProgramCommand {
@@ -14,6 +14,6 @@ pub(crate) enum ProgramCommand {
     SetStudioMode(bool),
     SetProgram(SceneName),
     Take,
-    SetTransition(String),
+    SetTransition(TransitionName),
     SetTransitionDuration(TransitionDuration),
 }

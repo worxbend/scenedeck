@@ -5,7 +5,10 @@ use crate::{
     domain::{
         connection::capabilities::ObsCapability,
         outputs::command::GlobalToggle,
-        program::{command::ProgramCommand, studio::TransitionDuration},
+        program::{
+            command::ProgramCommand,
+            studio::{CurrentTransition, TransitionDuration, TransitionName},
+        },
     },
     infra::i18n::LANGUAGE_LOADER,
     ui::{navigation::NavigationContext, workspace},
@@ -159,7 +162,7 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             {
                 workspace::act(
                     &nav,
-                    ProgramCommand::SetTransition(item.string().to_string()).into(),
+                    ProgramCommand::SetTransition(item.string().as_str().into()).into(),
                 );
             }
         }
@@ -197,7 +200,12 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
         root.set_visible(studio.is_some_and(|s| s.mode.is_on()));
         if let Some(studio) = studio {
             syncing.set(true);
-            let values: Vec<_> = studio.transitions.iter().map(String::as_str).collect();
+            let current = studio.transition.as_ref();
+            let values: Vec<_> = studio
+                .transitions
+                .iter()
+                .map(TransitionName::as_str)
+                .collect();
             let old = transitions
                 .model()
                 .and_then(|m| m.downcast::<gtk4::StringList>().ok());
@@ -206,7 +214,7 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
                     .filter_map(|i| m.string(i))
                     .map(|s| s.to_string())
                     .collect::<Vec<_>>()
-                    != studio.transitions
+                    != values
             }) {
                 transitions.set_model(Some(&gtk4::StringList::new(&values)));
             }
@@ -214,17 +222,10 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
                 studio
                     .transitions
                     .iter()
-                    .position(|name| Some(name) == studio.transition.as_ref())
+                    .position(|name| Some(name) == current.map(|current| &current.name))
                     .map_or(gtk4::INVALID_LIST_POSITION, |i| i as u32),
             );
-            if !duration.has_focus() {
-                if let Some(ms) = studio.transition_duration_ms {
-                    duration.set_value(ms as f64);
-                }
-            }
-            duration
-                .set_visible(!studio.transition_fixed && studio.transition_duration_ms.is_some());
-            units.set_visible(duration.is_visible());
+            sync_duration(&duration, &units, current);
             let supports = |capability| state.capabilities.contains(capability);
             transitions
                 .set_sensitive(ready(&nav) && supports(ObsCapability::SetCurrentSceneTransition));
@@ -237,6 +238,19 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
         glib::ControlFlow::Continue
     });
     root
+}
+
+/// Shows the current transition's duration only while it has one to edit,
+/// and never overwrites a value the operator is typing.
+fn sync_duration(spin: &SpinButton, units: &Label, current: Option<&CurrentTransition>) {
+    let duration_ms = current.and_then(|current| current.duration).map(i64::from);
+    if !spin.has_focus() {
+        if let Some(ms) = duration_ms {
+            spin.set_value(ms as f64);
+        }
+    }
+    spin.set_visible(duration_ms.is_some());
+    units.set_visible(spin.is_visible());
 }
 
 #[cfg(test)]
