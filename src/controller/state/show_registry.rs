@@ -107,7 +107,7 @@ impl super::AppState {
     }
 
     pub(crate) fn accepts_registry_load(&self, generation: u64, target: &RegistryTarget) -> bool {
-        self.show_registry.generation.get() == generation
+        self.show_registry.generation.is_current(generation)
             && &self.show_registry.target == target
             && self.show_registry.status == RegistryStatus::Loading
     }

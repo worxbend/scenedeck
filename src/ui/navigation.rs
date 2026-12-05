@@ -179,7 +179,7 @@ impl NavigationContext {
                 .as_ref()
                 .is_none_or(|(target, generation)| {
                     target == &state.show_registry.target
-                        && *generation == state.show_registry.generation.get()
+                        && state.show_registry.generation.is_current(*generation)
                 })
     }
 

@@ -19,6 +19,11 @@ impl Generation {
     pub(crate) const fn get(self) -> u64 {
         self.0
     }
+
+    /// Whether a token issued as a plain number still names this generation.
+    pub(crate) const fn is_current(self, token: u64) -> bool {
+        self.0 == token
+    }
 }
 
 /// An ordering fence: a result applies only when it is not older than the
@@ -49,6 +54,16 @@ mod tests {
         let mut generation = Generation::default();
         generation.advance();
         assert_eq!(generation.get(), 1);
+    }
+
+    #[test]
+    fn only_the_latest_token_is_current() {
+        let mut generation = Generation::default();
+        let issued = generation.get();
+        assert!(generation.is_current(issued));
+        generation.advance();
+        assert!(!generation.is_current(issued));
+        assert!(generation.is_current(generation.get()));
     }
 
     #[test]

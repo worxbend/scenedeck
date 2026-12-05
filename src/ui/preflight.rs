@@ -243,7 +243,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
             let mut run = run.borrow_mut();
             if run
                 .as_ref()
-                .is_none_or(|run| run.epoch != state.workspace.epoch.get() || run.plan != plan)
+                .is_none_or(|run| !state.workspace.epoch.is_current(run.epoch) || run.plan != plan)
             {
                 let review = Rc::new(RefCell::new(PreflightReview::new(&plan, now)));
                 super::clear_children(&manual);
@@ -259,7 +259,7 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
                     let nav = nav.clone();
                     check.connect_toggled(move |check| {
                         let state = nav.state.borrow();
-                        if state.workspace.epoch.get() != epoch
+                        if !state.workspace.epoch.is_current(epoch)
                             || !owner.as_ref().is_some_and(|owner| {
                                 owner.matches(&state) && owner.plan(&state) == expected
                             })
