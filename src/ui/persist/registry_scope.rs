@@ -6,7 +6,7 @@ use std::rc::Rc;
 use super::{
     after_registry_import, begin_registry_import, reconcile_registry, registry_edit_allowed,
 };
-use crate::storage::show_workspaces::{RegistryTarget, WorkspaceKey, MAX_WORKSPACES};
+use crate::storage::show_workspaces::{CurationTarget, WorkspaceKey, MAX_WORKSPACES};
 use crate::ui::background_io::SerialLane;
 use crate::ui::navigation::NavigationContext;
 
@@ -51,7 +51,7 @@ pub(crate) fn select_registry_scope(
                 .legacy_registry_endpoint
                 .clone()
                 .or_else(|| state.config.obs.endpoint_key().map(String::from));
-            let legacy = matches!(&target, RegistryTarget::Workspace { key, .. }
+            let legacy = matches!(&target, CurationTarget::ShowWorkspace { key, .. }
                 if key.connection.is_legacy_default()
                     && original_endpoint.as_ref() == Some(&key.endpoint))
             .then(crate::storage::xdg::registry_path);
@@ -70,7 +70,7 @@ pub(crate) fn select_registry_scope(
             move |result| {
                 let result = result.map(|loaded| {
                     announce_eviction(toast.as_ref(), &loaded.evicted);
-                    loaded.registry
+                    loaded.curation
                 });
                 if nav.is_current() {
                     nav.state

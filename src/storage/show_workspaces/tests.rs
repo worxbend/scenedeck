@@ -13,7 +13,7 @@ fn decks_and_current_filters_remain_separate_after_reloading_workspaces() {
     use crate::storage::registry::SceneFilter;
     let (dir, first) = fixture();
     let shows = ShowWorkspaceStore::new();
-    let mut registry = first.load_or_create(None, &shows, NOW).unwrap().registry;
+    let mut registry = first.load_or_create(None, &shows, NOW).unwrap().curation;
     registry.scene_filter = SceneFilter {
         query: "podcast".into(),
         favorites_only: true,
@@ -47,12 +47,12 @@ fn decks_and_current_filters_remain_separate_after_reloading_workspaces() {
             clipping: false,
         });
     first.write(&registry, &shows, NOW).unwrap();
-    let RegistryTarget::Workspace { path, mut key } = first.clone() else {
+    let CurationTarget::ShowWorkspace { path, mut key } = first.clone() else {
         unreachable!()
     };
     key.connection = "another OBS".into();
-    let second = RegistryTarget::Workspace { path, key };
-    let mut other = second.load_or_create(None, &shows, NOW).unwrap().registry;
+    let second = CurationTarget::ShowWorkspace { path, key };
+    let mut other = second.load_or_create(None, &shows, NOW).unwrap().curation;
     assert!(other.decks.is_empty());
     assert!(other.action_bindings.is_empty());
     assert!(other.quick_actions.is_empty());
@@ -65,7 +65,7 @@ fn decks_and_current_filters_remain_separate_after_reloading_workspaces() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-fn fixture() -> (PathBuf, RegistryTarget) {
+fn fixture() -> (PathBuf, CurationTarget) {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let dir = std::env::temp_dir().join(format!(
         "scenedeck-workspaces-{}-{}",
@@ -73,12 +73,12 @@ fn fixture() -> (PathBuf, RegistryTarget) {
         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    let mut target = RegistryTarget::workspace(WorkspaceKey {
+    let mut target = CurationTarget::workspace(WorkspaceKey {
         connection: "default".into(),
         endpoint: "obs:4455".into(),
         collection: "Podcast".into(),
     });
-    if let RegistryTarget::Workspace { path, .. } = &mut target {
+    if let CurationTarget::ShowWorkspace { path, .. } = &mut target {
         *path = dir.join("shows.json");
     }
     (dir, target)
@@ -91,8 +91,8 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
     let legacy = dir.join("registry.json");
     let mut registry = SceneRegistry::default();
     registry.set_scene_icon("Camera", Some("podcast"));
-    let mut source = RegistryTarget::legacy();
-    if let RegistryTarget::File(path) = &mut source {
+    let mut source = CurationTarget::legacy();
+    if let CurationTarget::LegacyRegistry(path) = &mut source {
         *path = legacy.clone();
     }
     source.write(&registry, &shows, NOW).unwrap();
@@ -100,19 +100,19 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
         podcast
             .load_or_create(Some(&legacy), &shows, NOW)
             .unwrap()
-            .registry
+            .curation
             .scene_icon("Camera"),
         Some("podcast")
     );
-    let RegistryTarget::Workspace { path, mut key } = podcast.clone() else {
+    let CurationTarget::ShowWorkspace { path, mut key } = podcast.clone() else {
         unreachable!()
     };
     key.collection = "Gaming".into();
-    let gaming = RegistryTarget::Workspace { path, key };
+    let gaming = CurationTarget::ShowWorkspace { path, key };
     assert!(gaming
         .load_or_create(Some(&legacy), &shows, NOW)
         .unwrap()
-        .registry
+        .curation
         .scenes
         .is_empty());
     registry.set_scene_icon("Camera", Some("gaming"));
@@ -132,7 +132,7 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
         podcast
             .load_or_create(Some(&legacy), &shows, NOW)
             .unwrap()
-            .registry
+            .curation
             .scene_icon("Camera"),
         Some("podcast")
     );
@@ -186,8 +186,8 @@ fn workspace_store_transactions_are_busy_while_another_process_holds_its_lock() 
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-fn workspace(path: &Path, collection: &str) -> RegistryTarget {
-    RegistryTarget::Workspace {
+fn workspace(path: &Path, collection: &str) -> CurationTarget {
+    CurationTarget::ShowWorkspace {
         path: path.to_path_buf(),
         key: WorkspaceKey {
             connection: "default".into(),
@@ -197,8 +197,8 @@ fn workspace(path: &Path, collection: &str) -> RegistryTarget {
     }
 }
 
-fn key_of(target: &RegistryTarget) -> WorkspaceKey {
-    let RegistryTarget::Workspace { key, .. } = target else {
+fn key_of(target: &CurationTarget) -> WorkspaceKey {
+    let CurationTarget::ShowWorkspace { key, .. } = target else {
         unreachable!()
     };
     key.clone()
@@ -209,7 +209,7 @@ fn full_store(path: &Path, stamp: impl Fn(u64) -> u64) -> WorkspaceStore {
     let entries = (0..MAX_WORKSPACES as u64)
         .map(|n| StoredWorkspace {
             key: key_of(&workspace(path, &format!("Show {n}"))),
-            registry: SceneRegistry::default(),
+            curation: SceneRegistry::default(),
             last_used_unix_ms: stamp(n),
         })
         .collect();
@@ -343,7 +343,7 @@ fn store_at_its_byte_limit_loads_and_one_byte_more_is_refused() {
     let mut store = WorkspaceStore::default();
     store.entries.push(StoredWorkspace {
         key: key_of(&target),
-        registry: SceneRegistry::default(),
+        curation: SceneRegistry::default(),
         last_used_unix_ms: 1,
     });
     let mut raw = serde_json::to_vec(&store).unwrap();

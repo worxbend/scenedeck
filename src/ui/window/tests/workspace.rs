@@ -15,12 +15,12 @@ fn native_workspace_switch_isolates_edits_and_imports() {
     crate::ui::native_test!(|| {
         use crate::controller::state::RegistryStatus;
         use crate::storage::registry::{write_registry_yaml_to_path, SceneRegistry};
-        use crate::storage::show_workspaces::RegistryTarget;
+        use crate::storage::show_workspaces::CurationTarget;
         use crate::ui::persist::{import_registry, persist_registry};
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let mut legacy = SceneRegistry::default();
         legacy.set_scene_icon("Camera", Some("legacy"));
-        RegistryTarget::legacy()
+        CurationTarget::legacy()
             .write(
                 &legacy,
                 &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
@@ -120,7 +120,7 @@ fn native_workspace_switch_isolates_edits_and_imports() {
         flush();
         assert_eq!(gaming.read().unwrap().scene_icon("Camera"), Some("gaming"));
         assert_eq!(
-            RegistryTarget::legacy()
+            CurationTarget::legacy()
                 .read()
                 .unwrap()
                 .scene_icon("Camera"),

@@ -5,14 +5,14 @@ use crate::{
         audio::gain::LinearGain, kernel::identity::ObsUuid, test_support::audio::observed_input,
         workspace::operator_input::InputIdentity,
     },
-    storage::show_workspaces::RegistryTarget,
+    storage::show_workspaces::CurationTarget,
     ui::{
         preflight::tests::{connected, find, window},
         test_support::{navigation, pump, pump_until},
     },
 };
 
-fn setup(nav: &NavigationContext) -> RegistryTarget {
+fn setup(nav: &NavigationContext) -> CurationTarget {
     connected(nav);
     let (target, shows) = {
         let state = nav.state.borrow();
@@ -193,7 +193,7 @@ fn native_presets_recover_failed_saves_and_retire_on_workspace_or_external_edits
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = navigation();
         let target = setup(&nav);
-        let RegistryTarget::Workspace { path, .. } = &target else {
+        let CurationTarget::ShowWorkspace { path, .. } = &target else {
             unreachable!()
         };
         let original = std::fs::read(path).unwrap();

@@ -6,7 +6,7 @@ use crate::domain::revision::Generation;
 use crate::storage::{
     error::StorageError,
     registry::SceneRegistry,
-    show_workspaces::{RegistryTarget, ShowWorkspaceStore, WorkspaceKey},
+    show_workspaces::{CurationTarget, ShowWorkspaceStore, WorkspaceKey},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,11 +21,11 @@ pub(crate) enum RegistryStatus {
 
 #[derive(Debug, Clone)]
 pub(crate) struct ShowRegistryState {
-    pub target: RegistryTarget,
+    pub target: CurationTarget,
     pub generation: Generation,
     pub revision: Generation,
     pub status: RegistryStatus,
-    cache: HashMap<RegistryTarget, SceneRegistry>,
+    cache: HashMap<CurationTarget, SceneRegistry>,
     /// Reads not yet written. Clones share it, so a later save on this state
     /// still protects a workspace this state opened.
     show_store: ShowWorkspaceStore,
@@ -34,7 +34,7 @@ pub(crate) struct ShowRegistryState {
 impl Default for ShowRegistryState {
     fn default() -> Self {
         Self {
-            target: RegistryTarget::legacy(),
+            target: CurationTarget::legacy(),
             generation: Generation::default(),
             revision: Generation::default(),
             status: RegistryStatus::Ready,
@@ -65,7 +65,7 @@ impl super::AppState {
         self.show_registry.status = RegistryStatus::Unavailable;
     }
 
-    pub(crate) fn desired_registry_target(&self) -> Option<RegistryTarget> {
+    pub(crate) fn desired_registry_target(&self) -> Option<CurationTarget> {
         if !self.obs_status.is_connected() {
             return None;
         }
@@ -73,7 +73,7 @@ impl super::AppState {
             .scope
             .current_collection()
             .filter(|name| !name.is_empty())?;
-        Some(RegistryTarget::workspace(WorkspaceKey {
+        Some(CurationTarget::workspace(WorkspaceKey {
             connection: self
                 .connected_connection_id
                 .clone()
@@ -84,7 +84,7 @@ impl super::AppState {
     }
 
     /// Returns a generation ticket only when disk loading is necessary.
-    pub(crate) fn select_registry(&mut self, target: RegistryTarget) -> Option<u64> {
+    pub(crate) fn select_registry(&mut self, target: CurationTarget) -> Option<u64> {
         if self.show_registry.target == target
             && matches!(
                 self.show_registry.status,
@@ -118,7 +118,7 @@ impl super::AppState {
         ))
     }
 
-    pub(crate) fn accepts_registry_load(&self, generation: u64, target: &RegistryTarget) -> bool {
+    pub(crate) fn accepts_registry_load(&self, generation: u64, target: &CurationTarget) -> bool {
         self.show_registry.generation.is_current(generation)
             && &self.show_registry.target == target
             && self.show_registry.status == RegistryStatus::Loading
@@ -126,7 +126,7 @@ impl super::AppState {
 
     pub(crate) fn publish_registry_import(
         &mut self,
-        target: RegistryTarget,
+        target: CurationTarget,
         registry: SceneRegistry,
     ) {
         // The exclusive import gate has refused edits since admission. If the
@@ -144,7 +144,7 @@ impl super::AppState {
     pub(crate) fn finish_registry_load(
         &mut self,
         generation: u64,
-        target: &RegistryTarget,
+        target: &CurationTarget,
         result: Result<SceneRegistry, StorageError>,
     ) {
         if !self.accepts_registry_load(generation, target) {
@@ -160,7 +160,7 @@ impl super::AppState {
     }
 
     /// Record that the registry lane rejected this load because its queue was full.
-    pub(crate) fn mark_registry_queue_full(&mut self, generation: u64, target: &RegistryTarget) {
+    pub(crate) fn mark_registry_queue_full(&mut self, generation: u64, target: &CurationTarget) {
         if self.accepts_registry_load(generation, target) {
             self.show_registry.status = RegistryStatus::QueueFull;
         }
@@ -174,8 +174,8 @@ mod tests {
     #[test]
     fn late_load_is_rejected_and_unsaved_workspace_intent_survives_switching() {
         let mut state = crate::controller::test_support::state::app_state();
-        let a = RegistryTarget::File("a.json".into());
-        let b = RegistryTarget::File("b.json".into());
+        let a = CurationTarget::LegacyRegistry("a.json".into());
+        let b = CurationTarget::LegacyRegistry("b.json".into());
         let first = state.select_registry(a.clone()).unwrap();
         let second = state.select_registry(b.clone()).unwrap();
         state.finish_registry_load(first, &a, Ok(SceneRegistry::default()));
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn a_full_queue_is_recorded_only_for_the_load_in_progress() {
         let mut state = crate::controller::test_support::state::app_state();
-        let target = RegistryTarget::File("full.json".into());
+        let target = CurationTarget::LegacyRegistry("full.json".into());
         let generation = state.select_registry(target.clone()).unwrap();
         state.mark_registry_queue_full(generation.wrapping_sub(1), &target);
         assert_eq!(state.show_registry.status, RegistryStatus::Loading);

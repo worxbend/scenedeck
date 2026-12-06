@@ -18,7 +18,7 @@ use crate::controller::state::AppState;
 use crate::storage::config::write_config;
 use crate::storage::error::{StorageError, StoreFile};
 use crate::storage::registry::SceneRegistry;
-use crate::storage::show_workspaces::{RegistryTarget, ShowWorkspaceStore};
+use crate::storage::show_workspaces::{CurationTarget, ShowWorkspaceStore};
 use crate::ui::background_io::SerialLane;
 use crate::ui::navigation::NavigationContext;
 
@@ -31,7 +31,7 @@ pub(crate) use registry_scope::select_registry_scope;
 type RegistryWrite = std::sync::Arc<dyn Fn() -> Result<(), StorageError> + Send + Sync>;
 
 struct RegistryOperation {
-    target: RegistryTarget,
+    target: CurationTarget,
     write: RegistryWrite,
     succeeded: bool,
 }
@@ -90,7 +90,7 @@ fn confirm_registry_through(writes: &mut RegistryWrites, revision: u64) {
 fn confirm_registry_target_through(
     writes: &mut RegistryWrites,
     revision: u64,
-    target: &RegistryTarget,
+    target: &CurationTarget,
 ) {
     writes
         .operations
@@ -139,7 +139,7 @@ fn registry_write_finished(revision: u64, covers_snapshot: bool, result: Result<
 fn submit_registry_write_to(
     what: &'static str,
     covers_snapshot: bool,
-    target: RegistryTarget,
+    target: CurationTarget,
     write: RegistryWrite,
 ) {
     let revision = REGISTRY_WRITES.with(|writes| {
@@ -371,7 +371,7 @@ pub(crate) fn import_registry(
 
 fn import_registry_to_target(
     source: std::path::PathBuf,
-    target: RegistryTarget,
+    target: CurationTarget,
     shows: ShowWorkspaceStore,
     publish: impl FnOnce(SceneRegistry) + 'static,
     complete: impl FnOnce(Result<(), StorageError>) + 'static,

@@ -17,7 +17,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
     crate::ui::native_test!(|| {
         use crate::domain::program::scene::{Scene, SceneInventory};
         use crate::storage::registry::{write_registry_yaml_to_path, SceneRegistry};
-        use crate::storage::show_workspaces::RegistryTarget;
+        use crate::storage::show_workspaces::CurationTarget;
         use crate::ui::persist::{import_registry, persist_registry};
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let inventory = |name: &str, uuid: &str| SceneInventory {
@@ -42,7 +42,7 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
         let mut stored = SceneRegistry::default();
         stored.set_scene_icon("Camera", Some("original"));
         stored.reconcile_scenes(&inventory("Camera", "original uuid"));
-        RegistryTarget::legacy()
+        CurationTarget::legacy()
             .write(
                 &stored,
                 &crate::storage::show_workspaces::ShowWorkspaceStore::new(),

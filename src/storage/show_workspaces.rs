@@ -6,7 +6,7 @@ mod store;
 mod target;
 
 pub(crate) use store::{ShowWorkspaceStore, MAX_WORKSPACES};
-pub(crate) use target::{RegistryTarget, WorkspaceKey};
+pub(crate) use target::{CurationTarget, WorkspaceKey};
 
 #[cfg(test)]
 mod tests;

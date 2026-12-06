@@ -36,7 +36,7 @@ pub(crate) struct NavigationContext {
     /// just left.
     sidebar: Rc<RefCell<Option<Sidebar>>>,
     binding: Option<NavigationBinding>,
-    registry_binding: Option<(crate::storage::show_workspaces::RegistryTarget, u64)>,
+    registry_binding: Option<(crate::storage::show_workspaces::CurationTarget, u64)>,
 }
 
 #[derive(Clone)]

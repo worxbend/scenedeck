@@ -216,7 +216,7 @@ _Avoid_: pin state, requested state.
 **Show workspace**:
 The persisted curation for one (connection profile, endpoint, scene
 collection) key, stored in `show-workspaces.json`.
-Today: `RegistryTarget::Workspace`, `StoredWorkspace`, `WorkspaceKey`.
+Today: `CurationTarget::ShowWorkspace`, `StoredWorkspace`, `WorkspaceKey`.
 Target: `ShowWorkspace`, `ShowWorkspaceId`, `WorkspaceKey` in the domain
 *(planned)*.
 _Avoid_: workspace (bare), registry.
@@ -233,8 +233,8 @@ _Avoid_: registry, scene registry.
 
 **Legacy registry**:
 The pre-workspace `registry.json`, read once and adopted into show workspaces.
-Today: `RegistryTarget::File`, `registry.json`.
-Target: `LegacyRegistry` in code *(planned)*. The file name stays.
+Today: `CurationTarget::LegacyRegistry`. The file name stays `registry.json`.
+Target: the file name stays.
 _Avoid_: registry (bare).
 
 **Workspace selection**:

@@ -6,7 +6,7 @@ use std::path::Path;
 use super::scratch_file;
 use crate::storage::error::StorageError;
 use crate::storage::registry::*;
-use crate::storage::show_workspaces::{RegistryTarget, ShowWorkspaceStore};
+use crate::storage::show_workspaces::{CurationTarget, ShowWorkspaceStore};
 
 /// Apply `change` to the registry file the way a field save does: read it,
 /// edit it, and write it back only when `change` reports a change.
@@ -14,7 +14,7 @@ fn edit_registry_file(
     path: &Path,
     change: impl FnOnce(&mut SceneRegistry) -> bool,
 ) -> Result<bool, StorageError> {
-    let target = RegistryTarget::File(path.to_path_buf());
+    let target = CurationTarget::LegacyRegistry(path.to_path_buf());
     let mut registry = target.read()?;
     let changed = change(&mut registry);
     if changed {

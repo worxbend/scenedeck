@@ -27,18 +27,18 @@ impl WorkspaceKey {
 
 /// Capture this destination at edit admission, never at worker execution time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) enum RegistryTarget {
-    File(PathBuf),
-    Workspace { path: PathBuf, key: WorkspaceKey },
+pub(crate) enum CurationTarget {
+    LegacyRegistry(PathBuf),
+    ShowWorkspace { path: PathBuf, key: WorkspaceKey },
 }
 
-impl RegistryTarget {
+impl CurationTarget {
     pub(crate) fn legacy() -> Self {
-        Self::File(crate::storage::xdg::registry_path())
+        Self::LegacyRegistry(crate::storage::xdg::registry_path())
     }
 
     pub(crate) fn workspace(key: WorkspaceKey) -> Self {
-        Self::Workspace {
+        Self::ShowWorkspace {
             path: crate::storage::xdg::show_workspaces_path(),
             key,
         }
@@ -46,21 +46,21 @@ impl RegistryTarget {
 
     pub(crate) fn read(&self) -> Result<SceneRegistry, StorageError> {
         match self {
-            Self::File(path) => Ok(read_registry_from_path(path)?),
-            Self::Workspace { path, key } => store::read_workspace(path, key),
+            Self::LegacyRegistry(path) => Ok(read_registry_from_path(path)?),
+            Self::ShowWorkspace { path, key } => store::read_workspace(path, key),
         }
     }
 
     pub(crate) fn write(
         &self,
-        registry: &SceneRegistry,
+        curation: &SceneRegistry,
         shows: &store::ShowWorkspaceStore,
         now: u64,
     ) -> Result<(), StorageError> {
         match self {
-            Self::File(path) => write_registry_to_path(path, registry),
-            Self::Workspace { path, key } => {
-                store::replace_workspace(path, key, registry, shows, now)
+            Self::LegacyRegistry(path) => write_registry_to_path(path, curation),
+            Self::ShowWorkspace { path, key } => {
+                store::replace_workspace(path, key, curation, shows, now)
             }
         }
     }
@@ -77,25 +77,25 @@ impl RegistryTarget {
         shows: &store::ShowWorkspaceStore,
         now: u64,
     ) -> Result<LoadedWorkspace, StorageError> {
-        let Self::Workspace { path, key } = self else {
+        let Self::ShowWorkspace { path, key } = self else {
             return self.read().map(LoadedWorkspace::kept);
         };
         store::load_or_create(path, key, legacy, shows, now)
     }
 }
 
-/// The selected workspace's registry, and any workspaces its creation dropped.
+/// The selected workspace's curation, and any workspaces its creation dropped.
 #[derive(Debug)]
 pub(crate) struct LoadedWorkspace {
-    pub registry: SceneRegistry,
+    pub curation: SceneRegistry,
     /// Dropped to stay within [`super::MAX_WORKSPACES`], least recently used first.
     pub evicted: Vec<WorkspaceKey>,
 }
 
 impl LoadedWorkspace {
-    pub(super) fn kept(registry: SceneRegistry) -> Self {
+    pub(super) fn kept(curation: SceneRegistry) -> Self {
         Self {
-            registry,
+            curation,
             evicted: Vec::new(),
         }
     }

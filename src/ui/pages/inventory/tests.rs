@@ -1406,6 +1406,7 @@ fn native_inventory_save_status_reports_a_failed_write_until_retry_succeeds() {
     crate::ui::native_test!(|| {
         use crate::fl;
         use crate::infra::i18n::LANGUAGE_LOADER;
+        use crate::storage::show_workspaces::CurationTarget;
         use crate::ui::persist::{registry_save_status, RegistrySaveStatus};
         use crate::ui::test_support::{pump, pump_until};
         use adw::prelude::*;
@@ -1418,9 +1419,8 @@ fn native_inventory_save_status_reports_a_failed_write_until_retry_succeeds() {
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         edit_state(&nav, |state| {
             state.scene_inventory.scenes = scenes(&["Main"]);
-            state.show_registry.target = crate::storage::show_workspaces::RegistryTarget::File(
-                blocker.join("registry.json"),
-            );
+            state.show_registry.target =
+                CurationTarget::LegacyRegistry(blocker.join("registry.json"));
         });
         let (page, _refresh) = super::build(nav.clone());
         let status = find(&page, "inventory-registry-save-status").unwrap();

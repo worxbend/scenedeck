@@ -46,7 +46,9 @@ impl ShowWorkspaceStore {
 #[derive(Serialize, Deserialize)]
 pub(super) struct StoredWorkspace {
     pub(super) key: WorkspaceKey,
-    pub(super) registry: SceneRegistry,
+    /// On disk the key stays `registry`: existing files and the golden fixture use it.
+    #[serde(rename = "registry")]
+    pub(super) curation: SceneRegistry,
     /// Zero for entries written before use was tracked: oldest first.
     #[serde(default)]
     pub(super) last_used_unix_ms: u64,
@@ -112,7 +114,7 @@ pub(super) fn read_workspace(
         .entries
         .into_iter()
         .find(|entry| &entry.key == key)
-        .map(|entry| entry.registry)
+        .map(|entry| entry.curation)
         .ok_or_else(StorageError::missing_show_workspace)
 }
 
@@ -126,7 +128,7 @@ fn read_hit(
 ) -> Option<SceneRegistry> {
     let entry = saved.entries.iter().find(|entry| &entry.key == key)?;
     shows.remember_read(path, key, now);
-    Some(entry.registry.clone())
+    Some(entry.curation.clone())
 }
 
 pub(super) fn load_or_create(
@@ -154,13 +156,16 @@ pub(super) fn load_or_create(
     };
     saved.entries.push(StoredWorkspace {
         key: key.clone(),
-        registry: registry.clone(),
+        curation: registry.clone(),
         last_used_unix_ms: now,
     });
     let evicted = commit(path, shows, saved, |saved| {
         saved.evict_least_recently_used(key)
     })?;
-    Ok(LoadedWorkspace { registry, evicted })
+    Ok(LoadedWorkspace {
+        curation: registry,
+        evicted,
+    })
 }
 
 /// Write `saved` with the read hits recorded on `shows` since its last write.
@@ -182,7 +187,7 @@ fn commit<T>(
 pub(super) fn replace_workspace(
     path: &Path,
     key: &WorkspaceKey,
-    registry: &SceneRegistry,
+    curation: &SceneRegistry,
     shows: &ShowWorkspaceStore,
     now: u64,
 ) -> Result<(), StorageError> {
@@ -200,7 +205,7 @@ pub(super) fn replace_workspace(
                 .iter_mut()
                 .find(|entry| &entry.key == key)
                 .ok_or_else(StorageError::missing_show_workspace)?;
-            entry.registry = registry.clone();
+            entry.curation = curation.clone();
             entry.last_used_unix_ms = now;
             applied = shows.pending_reads(path);
             saved.mark_used(&applied);

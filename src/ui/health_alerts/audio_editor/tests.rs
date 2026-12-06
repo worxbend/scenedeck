@@ -1,12 +1,12 @@
 use super::*;
 use crate::domain::kernel::identity::ObsUuid;
-use crate::storage::show_workspaces::RegistryTarget;
+use crate::storage::show_workspaces::CurationTarget;
 use crate::ui::{
     preflight::tests::{connected, find, window},
     test_support::{navigation, pump, pump_until},
 };
 
-fn setup(nav: &NavigationContext) -> RegistryTarget {
+fn setup(nav: &NavigationContext) -> CurationTarget {
     connected(nav);
     let (target, shows) = {
         let state = nav.state.borrow();
@@ -132,7 +132,7 @@ fn native_audio_rule_save_failure_remains_visible_and_retryable() {
     crate::ui::native_test!(|| {
         let (nav, _stack, _runtime, _events) = navigation();
         let target = setup(&nav);
-        let RegistryTarget::Workspace { path, .. } = &target else {
+        let CurationTarget::ShowWorkspace { path, .. } = &target else {
             unreachable!()
         };
         let original = std::fs::read(path).unwrap();

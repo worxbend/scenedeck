@@ -2,7 +2,7 @@ use super::*;
 use std::{cell::RefCell, time::Duration};
 
 fn submit_registry_write(what: &'static str, covers_snapshot: bool, write: RegistryWrite) {
-    submit_registry_write_to(what, covers_snapshot, RegistryTarget::legacy(), write);
+    submit_registry_write_to(what, covers_snapshot, CurationTarget::legacy(), write);
 }
 
 fn import_registry_to_path(
@@ -13,7 +13,7 @@ fn import_registry_to_path(
 ) -> bool {
     import_registry_to_target(
         source,
-        RegistryTarget::File(target),
+        CurationTarget::LegacyRegistry(target),
         crate::storage::show_workspaces::ShowWorkspaceStore::new(),
         publish,
         complete,
@@ -30,8 +30,8 @@ fn successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent(
     let dir =
         std::env::temp_dir().join(format!("scenedeck-workspace-retry-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let a = RegistryTarget::File(dir.join("a.json"));
-    let b = RegistryTarget::File(dir.join("b.json"));
+    let a = CurationTarget::LegacyRegistry(dir.join("a.json"));
+    let b = CurationTarget::LegacyRegistry(dir.join("b.json"));
     let fail = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
     let mut registry = SceneRegistry::default();
     registry.set_scene_icon("Camera", Some("A"));
@@ -215,7 +215,7 @@ fn failed_registry_snapshot_is_retryable_without_rolling_back_newer_edits() {
 /// when it runs, the way `persist_registry_field` writes one.
 fn legacy_camera_icon_write(icon: &'static str) -> RegistryWrite {
     std::sync::Arc::new(move || {
-        let target = RegistryTarget::legacy();
+        let target = CurationTarget::legacy();
         let mut registry = target.read()?;
         if registry.set_scene_icon("Camera", Some(icon)) {
             target.write(
@@ -346,7 +346,7 @@ fn import_supersedes_failed_intent_without_replaying_it_over_imported_data() {
     submit_registry_write_to(
         "old snapshot",
         true,
-        RegistryTarget::File(target.clone()),
+        CurationTarget::LegacyRegistry(target.clone()),
         std::sync::Arc::new({
             let target = target.clone();
             let first_fails = first_fails.clone();
