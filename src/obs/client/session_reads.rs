@@ -34,7 +34,8 @@ impl super::ObsClient {
     }
 
     pub(crate) async fn set_current_profile(&self, name: &ProfileName) -> Result<(), AppError> {
-        self.request(self.inner.profiles().set_current(name.as_str()))
+        // Joins the write turn. This layer has no scope predicate.
+        self.mutation(&|| true, self.inner.profiles().set_current(name.as_str()))
             .await
             .map_err(|error| from_gate("SetCurrentProfile", error))
     }
@@ -50,8 +51,12 @@ impl super::ObsClient {
         &self,
         name: &CollectionName,
     ) -> Result<(), AppError> {
-        self.request(self.inner.scene_collections().set_current(name.as_str()))
-            .await
-            .map_err(|error| from_gate("SetCurrentSceneCollection", error))
+        // Same write turn as a profile switch.
+        self.mutation(
+            &|| true,
+            self.inner.scene_collections().set_current(name.as_str()),
+        )
+        .await
+        .map_err(|error| from_gate("SetCurrentSceneCollection", error))
     }
 }

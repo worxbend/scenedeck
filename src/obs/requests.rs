@@ -3,6 +3,8 @@
 //! obws retains an unanswered registration when its request future is dropped.
 //! Retire admission on cancellation/timeout instead of reusing that socket and
 //! accumulating abandoned registrations. Retirement never retries a mutation.
+//! Writes take one extra turn: a later write waits until the earlier one has
+//! a reply, so it cannot pass that write on the socket. Reads do not.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -13,6 +15,8 @@ use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 use crate::infra::perf::{self, Counter};
 
 pub(super) const MAX_CONCURRENT_REQUESTS: usize = 8;
+/// Writes share one turn. A later write waits for the earlier reply.
+const MAX_CONCURRENT_WRITES: usize = 1;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub(super) use crate::infra::error::ObsRetirement as RetirementReason;
@@ -40,6 +44,8 @@ pub(super) enum GateError {
 
 pub(super) struct RequestGate {
     slots: Arc<Semaphore>,
+    /// One in-flight write. Held until that write has a reply.
+    writes: Arc<Semaphore>,
     capacity: usize,
     drained: watch::Sender<u64>,
     shutdown_claimed: std::sync::atomic::AtomicBool,
@@ -47,6 +53,10 @@ pub(super) struct RequestGate {
     /// `None` while admission is open. The reason is this value, so a reader
     /// cannot observe a reason for a connection that is still open.
     retired: watch::Sender<Option<RetirementReason>>,
+    /// Writes parked on [`Self::writes`]. Tests use this to prove a later
+    /// write has not touched the socket. Production never reads it.
+    #[cfg(test)]
+    write_waiters: std::sync::atomic::AtomicUsize,
 }
 
 impl Default for RequestGate {
@@ -96,12 +106,21 @@ impl RequestGate {
         let (retired, _) = watch::channel(None);
         Self {
             slots: Arc::new(Semaphore::new(capacity)),
+            writes: Arc::new(Semaphore::new(MAX_CONCURRENT_WRITES)),
             capacity,
             drained: watch::channel(0).0,
             shutdown_claimed: std::sync::atomic::AtomicBool::new(false),
             timeout,
             retired,
+            #[cfg(test)]
+            write_waiters: std::sync::atomic::AtomicUsize::new(0),
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn waiting_writes(&self) -> usize {
+        self.write_waiters
+            .load(std::sync::atomic::Ordering::Acquire)
     }
 
     pub(super) fn retire(&self) {
@@ -141,6 +160,43 @@ impl RequestGate {
         request: impl Future<Output = obws::error::Result<T>>,
     ) -> Result<T, GateError> {
         self.run_if_valid(request, &|| true).await
+    }
+
+    /// Run `request` only after every earlier write has a reply.
+    ///
+    /// The turn is held until this call returns, including when `valid`
+    /// skips the send. A dropped wait releases the turn and does not poll
+    /// `request`.
+    pub(super) async fn run_mutation<T>(
+        &self,
+        request: impl Future<Output = obws::error::Result<T>>,
+        valid: &(impl Fn() -> bool + Sync),
+    ) -> Result<T, GateError> {
+        let _turn = self.acquire_write_turn().await?;
+        self.run_if_valid(request, valid).await
+    }
+
+    async fn acquire_write_turn(&self) -> Result<OwnedSemaphorePermit, GateError> {
+        let mut retirement = self.retired.subscribe();
+        if retirement.borrow().is_some() {
+            return Err(GateError::Retired);
+        }
+        #[cfg(test)]
+        let _waiting = {
+            // Count the waiter before parking so a test can see the turn is
+            // taken. Dropping the wait, including cancellation, clears it.
+            WriteWaiter::enter(&self.write_waiters)
+        };
+        let permit = tokio::select! {
+            biased;
+            _ = retirement.changed() => return Err(GateError::Retired),
+            permit = Arc::clone(&self.writes).acquire_owned() => permit,
+        };
+        #[cfg(test)]
+        drop(_waiting);
+        // This gate never closes the write lane. A closed semaphore means
+        // the lane can no longer admit a write.
+        permit.map_err(|_| GateError::Retired)
     }
 
     pub(super) async fn run_if_valid<T>(
@@ -208,6 +264,27 @@ enum Admission<T> {
     Answered(obws::error::Result<T>),
     Stale,
     Closed,
+}
+
+/// A write parked in [`RequestGate::acquire_write_turn`].
+#[cfg(test)]
+struct WriteWaiter<'a> {
+    left: &'a std::sync::atomic::AtomicUsize,
+}
+
+#[cfg(test)]
+impl<'a> WriteWaiter<'a> {
+    fn enter(left: &'a std::sync::atomic::AtomicUsize) -> Self {
+        left.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        Self { left }
+    }
+}
+
+#[cfg(test)]
+impl Drop for WriteWaiter<'_> {
+    fn drop(&mut self) {
+        self.left.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
 }
 
 struct RequestLease<'a> {

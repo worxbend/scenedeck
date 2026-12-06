@@ -1,14 +1,19 @@
 use super::MAX_CONCURRENT_REQUESTS;
+use crate::domain::audio::gain::VolumeDb;
 use crate::domain::{audio::command::AudioCommand, control::ControlAction};
+use crate::infra::error::AppError;
+use crate::obs::client::ObsClient;
 use crate::obs::testing::client_ext::ObsClientTestExt;
+use crate::obs::testing::connect_loopback;
 use crate::obs::testing::scripted::{mock_client, unresponsive_client, ScriptedObs};
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
-use crate::obs::testing::wire::Reply;
+use crate::obs::testing::wire::{self, Reply};
 use serde_json::json;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tokio::sync::oneshot;
+use std::time::Duration;
+use tokio::sync::{mpsc, oneshot};
 
 #[tokio::test]
 async fn cancelled_requests_retire_admission_and_bound_unanswered_wire_work() {
@@ -326,6 +331,213 @@ fn retirement_watch_carries_the_reason() {
     );
     gate.retire();
     assert_eq!(gate.retirement_reason(), *seen.borrow());
+}
+
+#[tokio::test]
+async fn profile_and_collection_switches_follow_a_pending_volume_write() {
+    let mut obs = HeldObs::connect().await;
+
+    switch_follows_volume(&mut obs, 0, "SetCurrentProfile", |client| async move {
+        client.set_current_profile(&"Show".into()).await
+    })
+    .await;
+    switch_follows_volume(
+        &mut obs,
+        2,
+        "SetCurrentSceneCollection",
+        |client| async move { client.set_current_scene_collection(&"Main".into()).await },
+    )
+    .await;
+
+    assert_eq!(
+        obs.finish().await,
+        [
+            "SetInputVolume",
+            "SetCurrentProfile",
+            "SetInputVolume",
+            "SetCurrentSceneCollection",
+        ]
+    );
+}
+
+/// A switch issued while a volume write is unanswered must be the next frame
+/// after that write, not a frame that passes it.
+async fn switch_follows_volume<F, Fut>(
+    obs: &mut HeldObs,
+    already: usize,
+    request_type: &'static str,
+    switch_with: F,
+) where
+    F: FnOnce(ObsClient) -> Fut,
+    Fut: Future<Output = Result<(), AppError>>,
+{
+    obs.hold().await;
+    let client = obs.client.clone();
+    let volume = tokio::spawn(async move { client.execute_control(&volume_write()).await });
+    assert_eq!(obs.next_seen().await, "SetInputVolume");
+    assert_eq!(obs.count().await, already + 1);
+
+    let switch = switch_with(obs.client.clone());
+    tokio::pin!(switch);
+    let mut parked = false;
+    for _ in 0..8 {
+        assert!(
+            futures_util::poll!(&mut switch).is_pending(),
+            "{request_type} finished before the volume write"
+        );
+        if obs.client.waiting_writes() == 1 {
+            parked = true;
+            break;
+        }
+        tokio::task::yield_now().await;
+    }
+    assert!(
+        parked,
+        "{request_type} was not held behind the pending volume write"
+    );
+    assert_eq!(
+        obs.count().await,
+        already + 1,
+        "{request_type} reached OBS while a volume write was still unanswered"
+    );
+
+    obs.release().await;
+    switch.await.unwrap();
+    volume.await.unwrap().unwrap();
+    assert_eq!(obs.next_seen().await, request_type);
+}
+
+fn volume_write() -> ControlAction {
+    ControlAction::Audio(AudioCommand::Volume {
+        input: "Mic".into(),
+        db: VolumeDb::clamped(0.0),
+    })
+}
+
+/// Loopback OBS that holds setter replies until the test releases them.
+struct HeldObs {
+    client: ObsClient,
+    seen: mpsc::UnboundedReceiver<String>,
+    controls: mpsc::UnboundedSender<HoldControl>,
+    server: tokio::task::JoinHandle<Vec<String>>,
+}
+
+enum HoldControl {
+    Hold(oneshot::Sender<()>),
+    Release(oneshot::Sender<()>),
+    Count(oneshot::Sender<usize>),
+}
+
+impl HeldObs {
+    async fn connect() -> Self {
+        let (listener, port) = wire::listen().await;
+        let (seen_tx, seen) = mpsc::unbounded_channel();
+        let (controls_tx, controls) = mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            let mut socket = wire::accept(listener).await;
+            let version = wire::read_json(&mut socket).await;
+            wire::send_json(
+                &mut socket,
+                &wire::response(&version, &Reply::Ok(wire::version(&[]))),
+            )
+            .await;
+            serve_held(socket, seen_tx, controls).await
+        });
+        let (client, _events) = connect_loopback(port).await.unwrap();
+        Self {
+            client,
+            seen,
+            controls: controls_tx,
+            server,
+        }
+    }
+
+    async fn hold(&self) {
+        self.ask(HoldControl::Hold).await;
+    }
+
+    async fn release(&self) {
+        self.ask(HoldControl::Release).await;
+    }
+
+    async fn count(&self) -> usize {
+        let (done, applied) = oneshot::channel();
+        self.controls.send(HoldControl::Count(done)).unwrap();
+        applied.await.unwrap()
+    }
+
+    async fn next_seen(&mut self) -> String {
+        tokio::time::timeout(Duration::from_secs(2), self.seen.recv())
+            .await
+            .unwrap()
+            .unwrap()
+    }
+
+    async fn finish(self) -> Vec<String> {
+        drop(self.client);
+        drop(self.controls);
+        tokio::time::timeout(Duration::from_secs(2), self.server)
+            .await
+            .unwrap()
+            .unwrap()
+    }
+
+    async fn ask(&self, control: fn(oneshot::Sender<()>) -> HoldControl) {
+        let (done, applied) = oneshot::channel();
+        self.controls.send(control(done)).unwrap();
+        applied.await.unwrap();
+    }
+}
+
+async fn serve_held(
+    mut socket: wire::MockSocket,
+    seen: mpsc::UnboundedSender<String>,
+    mut controls: mpsc::UnboundedReceiver<HoldControl>,
+) -> Vec<String> {
+    let mut order = Vec::new();
+    let mut held = Vec::new();
+    let mut holding = false;
+    loop {
+        tokio::select! {
+            biased;
+            request = wire::next_request(&mut socket) => {
+                let Some(request) = request else { break };
+                let name = request["d"]["requestType"].as_str().unwrap_or("").to_owned();
+                order.push(name.clone());
+                // The test may stop watching; keep the socket moving.
+                let _ = seen.send(name);
+                let response = wire::response(&request, &Reply::Ok(json!({})));
+                if holding {
+                    held.push(response);
+                } else {
+                    wire::send_json(&mut socket, &response).await;
+                }
+            }
+            control = controls.recv() => {
+                let Some(control) = control else { break };
+                match control {
+                    HoldControl::Hold(done) => {
+                        holding = true;
+                        tell(done, ());
+                    }
+                    HoldControl::Release(done) => {
+                        holding = false;
+                        for response in held.drain(..) {
+                            wire::send_json(&mut socket, &response).await;
+                        }
+                        tell(done, ());
+                    }
+                    HoldControl::Count(done) => tell(done, order.len()),
+                }
+            }
+        }
+    }
+    order
+}
+
+/// The test may have timed out and dropped the oneshot.
+fn tell<T>(done: oneshot::Sender<T>, value: T) {
+    let _ = done.send(value);
 }
 
 #[test]

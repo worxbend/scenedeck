@@ -129,12 +129,19 @@ impl ObsClient {
         self.requests.run(request).await
     }
 
+    /// A write. It waits until every earlier write on this socket has a
+    /// reply, then checks `valid` immediately before the first poll.
     pub(super) async fn mutation<T>(
         &self,
         valid: &(impl Fn() -> bool + Sync),
         request: impl Future<Output = obws::error::Result<T>>,
     ) -> Result<T, super::requests::GateError> {
-        self.requests.run_if_valid(request, valid).await
+        self.requests.run_mutation(request, valid).await
+    }
+
+    #[cfg(test)]
+    pub(super) fn waiting_writes(&self) -> usize {
+        self.requests.waiting_writes()
     }
 
     pub(crate) fn next_observation(&self) -> u64 {
