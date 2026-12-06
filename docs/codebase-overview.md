@@ -621,6 +621,10 @@ Persistence and local machine integration.
 - `bookmarks.rs`, `report_history.rs`, `report_export.rs`: the bookmark file,
   the optional session history (with conflict detection before each write),
   and explicit report exports.
+- `store.rs`: the shared lock, read, verify, encode, cap and replace used by
+  config, the legacy registry, bookmarks, session history and a show-workspace
+  save. A show-workspace create that may write nothing still locks in
+  `show_workspaces` and replaces through the same cap check.
 - `lock.rs`: the inter-process store lock. Every store write holds it on a
   sibling `<stem>.lock` and fails at once as Busy when another process holds
   it.

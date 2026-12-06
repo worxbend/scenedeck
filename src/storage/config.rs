@@ -561,31 +561,44 @@ pub fn write_config_to_path(path: &Path, config: &AppConfig) -> Result<(), Stora
             schema_version::refuse_newer(path, config.version, CURRENT_VERSION),
         ));
     }
-    let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::Config)?;
-    ensure_replaceable(path)?;
-    // Materialize profiles at the ordered write boundary. Reconnecting must not
-    // discover an empty list and trigger a migration write outside the UI lane.
-    let mut persisted = config.clone();
-    persisted.normalize_connections();
-    let raw = serde_json::to_string_pretty(&persisted).for_file(StoreFile::Config)?;
-    crate::storage::small_file::check_size(
-        raw.len() as u64,
-        crate::storage::small_file::CONFIG_LIMIT,
+    crate::storage::store::transact(
+        crate::storage::store::Transaction {
+            path,
+            file: StoreFile::Config,
+            limit: crate::storage::small_file::CONFIG_LIMIT,
+        },
+        |read| ensure_replaceable(path, read),
+        |_| {
+            // Materialize profiles at the ordered write boundary. Reconnecting
+            // must not discover an empty list and trigger a migration write
+            // outside the UI lane.
+            let mut persisted = config.clone();
+            persisted.normalize_connections();
+            Ok(persisted)
+        },
+        |persisted| {
+            serde_json::to_string_pretty(persisted)
+                .for_file(StoreFile::Config)
+                .map(String::into_bytes)
+        },
+        |bytes| {
+            crate::storage::store::fits(
+                StoreFile::Config,
+                crate::storage::small_file::CONFIG_LIMIT,
+                bytes,
+            )
+        },
     )
-    .for_file(StoreFile::Config)?;
-    // Whole-file replacement: an interrupted write leaves the old file, never
-    // a half-written one that no longer parses.
-    crate::storage::atomic::write(path, raw.as_bytes()).for_file(StoreFile::Config)
 }
 
-/// Fail unless the file at `path` is absent or a config this build can
-/// rewrite without loss.
+/// Fail unless `read` is a missing file or a config this build can rewrite
+/// without loss.
 ///
-/// If preserving an invalid startup file failed (or reading was refused), a
-/// defaults-based save must not silently destroy the original either.
-fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
-    match crate::storage::small_file::read_to_string(path, crate::storage::small_file::CONFIG_LIMIT)
-    {
+/// `read` is the open already done under the store lock. A second open could
+/// approve a file that changed between the two reads. If preserving an invalid
+/// startup file failed, a defaults-based save must not destroy it either.
+fn ensure_replaceable(path: &Path, read: io::Result<String>) -> Result<(), StorageError> {
+    match read {
         Ok(raw) => {
             if let Some(version) = schema_version::newer_version(&raw, CURRENT_VERSION) {
                 return Err(StorageError::io(

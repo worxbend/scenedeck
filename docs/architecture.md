@@ -449,7 +449,13 @@ failure evidence and retry. The data file cannot carry the lock, because
 `storage::atomic::write` renames a new inode over it. Taking the lock also
 removes that store's own `<file>.new-<pid>-<n>` temporaries older than an
 hour, which a killed writer left behind. Exports take no lock, so their
-targets are never swept.
+targets are never swept. Config, the legacy registry, bookmarks, session
+history and a show-workspace save share that sequence in
+`storage::store::transact`: lock, read, verify, encode, byte cap, then
+replace. A bookmark write that would exceed its cap is still reported as
+`BookmarkTooLarge`, not the shared byte-limit error. `load_or_create` keeps
+its own lock, because a workspace that is already stored writes nothing, and
+taking the lock twice in this process is a refusal.
 
 Configuration should prefer domain types over raw strings where the value has a
 closed set of valid states. For example, `theme_mode` is stored as the same

@@ -607,31 +607,52 @@ fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, StorageError>
 /// [`StorageError::is_busy`] while another process holds the store lock, and
 /// refused while the file on disk does not parse.
 pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> Result<(), StorageError> {
-    let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::ShowCuration)?;
-    ensure_replaceable(path)?;
-    let file = RegistryFile {
-        version: REGISTRY_FILE_VERSION,
-        registry,
-    };
-    let raw = serde_json::to_string_pretty(&file).for_file(StoreFile::ShowCuration)?;
-    crate::storage::small_file::check_size(
-        raw.len() as u64,
-        crate::storage::small_file::REGISTRY_LIMIT,
+    crate::storage::store::transact(
+        crate::storage::store::Transaction {
+            path,
+            file: StoreFile::ShowCuration,
+            limit: crate::storage::small_file::REGISTRY_LIMIT,
+        },
+        |read| ensure_replaceable(path, read),
+        Ok,
+        |_| {
+            let file = RegistryFile {
+                version: REGISTRY_FILE_VERSION,
+                registry,
+            };
+            // Whole-file replacement: an interrupted write leaves the old
+            // file, never a half-written one that no longer parses.
+            serde_json::to_string_pretty(&file)
+                .for_file(StoreFile::ShowCuration)
+                .map(String::into_bytes)
+        },
+        |bytes| {
+            crate::storage::store::fits(
+                StoreFile::ShowCuration,
+                crate::storage::small_file::REGISTRY_LIMIT,
+                bytes,
+            )
+        },
     )
-    .for_file(StoreFile::ShowCuration)?;
-    // Whole-file replacement: an interrupted write leaves the old file, never
-    // a half-written one that no longer parses.
-    crate::storage::atomic::write(path, raw.as_bytes()).for_file(StoreFile::ShowCuration)
 }
 
-/// Fail unless the file at `path` is absent or a registry this build can
-/// rewrite without loss.
+/// Fail unless `read` is a missing file or a registry this build can rewrite
+/// without loss.
 ///
-/// Every JSON write, including imports and whole-cache snapshots, refuses to
-/// destroy an unreadable original. Missing files still initialize normally.
-fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
-    let Some(raw) = read_registry_text(path)? else {
-        return Ok(());
+/// `read` is the open already done under the store lock. A second open could
+/// approve a file that changed between the two reads. Every JSON write,
+/// including imports and whole-cache snapshots, refuses to destroy an
+/// unreadable original. Missing files still initialize normally.
+fn ensure_replaceable(path: &Path, read: io::Result<String>) -> Result<(), StorageError> {
+    let raw = match read {
+        Ok(raw) => raw,
+        Err(source) if source.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(source) => {
+            return Err(StorageError::show_curation(ShowCurationLoadError::Read {
+                path: path.to_path_buf(),
+                source,
+            }));
+        }
     };
     if let Some(version) = schema_version::newer_version(&raw, REGISTRY_FILE_VERSION) {
         return Err(StorageError::io(

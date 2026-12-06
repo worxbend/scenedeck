@@ -52,8 +52,8 @@ impl BookmarkArchive {
     }
 }
 
-pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {
-    let raw = match super::small_file::read_to_string(path, FILE_LIMIT) {
+fn decode(read: io::Result<String>) -> Result<BookmarkArchive, StorageError> {
+    let raw = match read {
         Ok(raw) => raw,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(BookmarkArchive::default())
@@ -65,19 +65,39 @@ pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {
     Ok(archive)
 }
 
-pub(crate) fn write(path: &Path, archive: &BookmarkArchive) -> Result<(), StorageError> {
-    archive.validate()?;
-    let _lock = super::lock::lock_store(path).for_file(StoreFile::Bookmarks)?;
-    // Refuse a corrupt or newer-format file even if it changed after startup.
-    read(path)?;
-    let raw = serde_json::to_vec_pretty(archive).for_file(StoreFile::Bookmarks)?;
-    if raw.len() > FILE_LIMIT {
-        return Err(StorageError::rejected(
+pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {
+    decode(super::small_file::read_to_string(path, FILE_LIMIT))
+}
+
+/// An encoded archive that exceeds [`FILE_LIMIT`].
+///
+/// The read uses the shared byte-limit error. A write that would pass that
+/// read and still be too big keeps this sentence.
+fn bookmark_too_large(bytes: &[u8]) -> Result<(), StorageError> {
+    if bytes.len() > FILE_LIMIT {
+        Err(StorageError::rejected(
             StoreFile::Bookmarks,
             StoreRule::BookmarkTooLarge,
-        ));
+        ))
+    } else {
+        Ok(())
     }
-    super::atomic::write(path, &raw).for_file(StoreFile::Bookmarks)
+}
+
+pub(crate) fn write(path: &Path, archive: &BookmarkArchive) -> Result<(), StorageError> {
+    archive.validate()?;
+    // Refuse a corrupt or newer-format file even if it changed after startup.
+    super::store::transact(
+        super::store::Transaction {
+            path,
+            file: StoreFile::Bookmarks,
+            limit: FILE_LIMIT,
+        },
+        decode,
+        |_| Ok(()),
+        |_| serde_json::to_vec_pretty(archive).for_file(StoreFile::Bookmarks),
+        bookmark_too_large,
+    )
 }
 
 #[cfg(test)]

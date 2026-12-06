@@ -115,8 +115,8 @@ impl HistoryArchive {
     }
 }
 
-pub(crate) fn read(path: &Path) -> Result<HistoryArchive, StorageError> {
-    let text = match super::small_file::read_to_string(path, FILE_LIMIT) {
+fn decode(read: io::Result<String>) -> Result<HistoryArchive, StorageError> {
+    let text = match read {
         Ok(text) => text,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(HistoryArchive::default())
@@ -129,21 +129,34 @@ pub(crate) fn read(path: &Path) -> Result<HistoryArchive, StorageError> {
     Ok(archive)
 }
 
+pub(crate) fn read(path: &Path) -> Result<HistoryArchive, StorageError> {
+    decode(super::small_file::read_to_string(path, FILE_LIMIT))
+}
+
 pub(crate) fn write(
     path: &Path,
     expected: &HistoryArchive,
     replacement: &HistoryArchive,
 ) -> Result<(), StorageError> {
     replacement.validate()?;
-    // Cooperative writers serialize the read/compare/replace transaction.
-    let _lock = super::lock::lock_store(path).for_file(StoreFile::SessionHistory)?;
-    if &read(path)? != expected {
-        return Err(StorageError::conflict(StoreFile::SessionHistory));
-    }
-    let bytes = serde_json::to_vec(replacement).for_file(StoreFile::SessionHistory)?;
-    super::small_file::check_size(bytes.len() as u64, FILE_LIMIT)
-        .for_file(StoreFile::SessionHistory)?;
-    super::atomic::write(path, &bytes).for_file(StoreFile::SessionHistory)
+    // Cooperative writers compare the locked read with the archive they
+    // observed, and leave the file alone when another writer landed first.
+    super::store::transact(
+        super::store::Transaction {
+            path,
+            file: StoreFile::SessionHistory,
+            limit: FILE_LIMIT,
+        },
+        decode,
+        |current| {
+            if &current != expected {
+                return Err(StorageError::conflict(StoreFile::SessionHistory));
+            }
+            Ok(())
+        },
+        |_| serde_json::to_vec(replacement).for_file(StoreFile::SessionHistory),
+        |bytes| super::store::fits(StoreFile::SessionHistory, FILE_LIMIT, bytes),
+    )
 }
 
 #[cfg(test)]

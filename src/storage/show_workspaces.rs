@@ -65,18 +65,7 @@ impl RegistryTarget {
     pub(crate) fn write(&self, registry: &SceneRegistry) -> Result<(), StorageError> {
         match self {
             Self::File(path) => write_registry_to_path(path, registry),
-            Self::Workspace { path, key } => {
-                let _lock = super::lock::lock_store(path).for_file(StoreFile::ShowWorkspaces)?;
-                let mut store = read_store(path)?;
-                let entry = store
-                    .entries
-                    .iter_mut()
-                    .find(|entry| &entry.key == key)
-                    .ok_or_else(StorageError::missing_show_workspace)?;
-                entry.registry = registry.clone();
-                entry.last_used_unix_ms = now_unix_ms();
-                commit(path, store, |_| ())
-            }
+            Self::Workspace { path, key } => replace_workspace(path, key, registry),
         }
     }
 
@@ -226,6 +215,18 @@ fn remember_read(read: RecentRead) {
     reads.push(read);
 }
 
+fn pending_reads(path: &Path) -> Vec<RecentRead> {
+    lock_or_recover(&RECENT_READS)
+        .iter()
+        .filter(|read| read.path == path)
+        .cloned()
+        .collect()
+}
+
+fn forget_reads(applied: &[RecentRead]) {
+    lock_or_recover(&RECENT_READS).retain(|read| !applied.contains(read));
+}
+
 /// Write `store` with the read hits recorded since its last write. `edit`
 /// runs after those hits apply, so eviction sees every recent read.
 fn commit<T>(
@@ -233,15 +234,11 @@ fn commit<T>(
     mut store: WorkspaceStore,
     edit: impl FnOnce(&mut WorkspaceStore) -> T,
 ) -> Result<T, StorageError> {
-    let reads: Vec<RecentRead> = lock_or_recover(&RECENT_READS)
-        .iter()
-        .filter(|read| read.path == path)
-        .cloned()
-        .collect();
+    let reads = pending_reads(path);
     store.mark_used(&reads);
     let outcome = edit(&mut store);
     write_store(path, &store)?;
-    lock_or_recover(&RECENT_READS).retain(|read| !reads.contains(read));
+    forget_reads(&reads);
     Ok(outcome)
 }
 
@@ -255,18 +252,24 @@ fn now_unix_ms() -> u64 {
         })
 }
 
-fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {
-    let raw =
-        match super::small_file::read_to_string(path, super::small_file::WORKSPACE_STORE_LIMIT) {
-            Ok(raw) => raw,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(WorkspaceStore::default())
-            }
-            Err(error) => return Err(StorageError::io(StoreFile::ShowWorkspaces, error)),
-        };
+fn decode_store(read: io::Result<String>) -> Result<WorkspaceStore, StorageError> {
+    let raw = match read {
+        Ok(raw) => raw,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(WorkspaceStore::default())
+        }
+        Err(error) => return Err(StorageError::io(StoreFile::ShowWorkspaces, error)),
+    };
     let store: WorkspaceStore = serde_json::from_str(&raw).for_file(StoreFile::ShowWorkspaces)?;
     validate(&store)?;
     Ok(store)
+}
+
+fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {
+    decode_store(super::small_file::read_to_string(
+        path,
+        super::small_file::WORKSPACE_STORE_LIMIT,
+    ))
 }
 
 fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
@@ -285,12 +288,56 @@ fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
     Ok(())
 }
 
-fn write_store(path: &Path, store: &WorkspaceStore) -> Result<(), StorageError> {
+fn replace_workspace(
+    path: &Path,
+    key: &WorkspaceKey,
+    registry: &SceneRegistry,
+) -> Result<(), StorageError> {
+    let mut applied = Vec::new();
+    super::store::transact(
+        super::store::Transaction {
+            path,
+            file: StoreFile::ShowWorkspaces,
+            limit: super::small_file::WORKSPACE_STORE_LIMIT,
+        },
+        decode_store,
+        |mut store| {
+            let entry = store
+                .entries
+                .iter_mut()
+                .find(|entry| &entry.key == key)
+                .ok_or_else(StorageError::missing_show_workspace)?;
+            entry.registry = registry.clone();
+            entry.last_used_unix_ms = now_unix_ms();
+            applied = pending_reads(path);
+            store.mark_used(&applied);
+            Ok(store)
+        },
+        encode_store,
+        workspace_cap,
+    )?;
+    forget_reads(&applied);
+    Ok(())
+}
+
+fn encode_store(store: &WorkspaceStore) -> Result<Vec<u8>, StorageError> {
     validate(store)?;
-    let raw = serde_json::to_vec_pretty(store).for_file(StoreFile::ShowWorkspaces)?;
-    super::small_file::check_size(raw.len() as u64, super::small_file::WORKSPACE_STORE_LIMIT)
-        .for_file(StoreFile::ShowWorkspaces)?;
-    super::atomic::write(path, &raw).for_file(StoreFile::ShowWorkspaces)
+    serde_json::to_vec_pretty(store).for_file(StoreFile::ShowWorkspaces)
+}
+
+fn workspace_cap(bytes: &[u8]) -> Result<(), StorageError> {
+    super::store::fits(
+        StoreFile::ShowWorkspaces,
+        super::small_file::WORKSPACE_STORE_LIMIT,
+        bytes,
+    )
+}
+
+fn write_store(path: &Path, store: &WorkspaceStore) -> Result<(), StorageError> {
+    let raw = encode_store(store)?;
+    // No lock: `load_or_create` already holds it, and a second lock in this
+    // process is Busy.
+    super::store::replace(path, StoreFile::ShowWorkspaces, &raw, workspace_cap)
 }
 
 #[cfg(test)]

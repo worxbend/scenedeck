@@ -12,6 +12,7 @@ pub(crate) mod schema_version;
 pub(crate) mod secret;
 pub(crate) mod show_workspaces;
 pub(crate) mod small_file;
+pub(crate) mod store;
 pub(crate) mod xdg;
 
 #[cfg(test)]
