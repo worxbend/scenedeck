@@ -8,8 +8,8 @@ enforces it. Inside the adapter:
   request admission. Session reads, snapshots, screenshots, source detail,
   stats, output status and `ControlAction` writes live in sibling modules
   under `client/`.
-- `bounded.rs` runs independent reads eight at a time without reordering
-  them.
+- `bounded.rs` runs independent reads together without reordering them.
+  Item reads use eight at a time. A graph scan uses four.
 - `connect.rs` maps a failed handshake to `AppError::Auth` (close code 4009)
   or `AppError::Connection`.
 - `requests.rs` admits every ordinary request: at most eight in flight, a
@@ -84,7 +84,8 @@ SceneDeck currently reads:
 
 Scene-item enabled-state, audio-state and operator input property reads run
 eight at a time (`collect_bounded_ordered` in `bounded.rs`), and results keep
-OBS input order. The graph scan reads one scene or group at a time. Optional
+OBS input order. A graph scan lists four scenes or groups at a time, one
+nesting level at a time, in that same order. Optional
 thumbnail transactions use one additional single-flight lane on the same socket;
 its unanswered request does not consume an ordinary slot or inherit the ordinary
 ten-second response deadline. Explicit workspace stills retain that deadline.

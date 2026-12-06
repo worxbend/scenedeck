@@ -490,7 +490,8 @@ OBS WebSocket integration.
   preset step: the exact linear gain or the mute, addressed by UUID when
   OBS reported one.
 - `bounded.rs`: `collect_bounded_ordered`, which runs independent reads
-  eight at a time and keeps input order.
+  together and keeps input order. Callers pass eight for item reads and
+  four for a graph scan.
 - `client.rs`: `ObsClient`, the cheaply cloned session handle around
   `obws::Client`: connect, disconnect and request admission. Context
   methods live beside it: `client/session_reads.rs`, `client/snapshot.rs`,

@@ -1,7 +1,9 @@
+use std::time::Duration;
+
 use super::*;
 use crate::domain::test_support::workspace::scene_item_id;
-use crate::obs::testing::scripted::{mock_client, ScriptedObs};
-use crate::obs::testing::wire::{scene, scene_item, Reply};
+use crate::obs::testing::scripted::{mock_client, unresponsive_client, ScriptedObs};
+use crate::obs::testing::wire::{self, scene, scene_item, MockSocket, Reply};
 use serde_json::json;
 
 #[test]
@@ -144,28 +146,23 @@ async fn source_budget_counts_failed_visibility_before_nested_cycle_scan() {
 
 #[tokio::test]
 async fn graph_flattens_groups_including_disabled_and_repeated_membership() {
-    let group = json!({"sceneItemId":1,"sceneItemIndex":0,"sourceName":"Group","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":true});
-    let nested = json!({"sceneItemId":2,"sceneItemIndex":0,"sourceName":"Debug","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":false});
-    let group_cycle = json!({"sceneItemId":3,"sceneItemIndex":0,"sourceName":"Group","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":true});
-    let (client, server) = mock_client(vec![
-        (
-            "GetSceneItemList",
-            json!({"sceneItems":[group.clone(),group]}),
-        ),
-        (
-            "GetGroupSceneItemList",
-            json!({"sceneItems":[nested.clone(),nested,group_cycle]}),
-        ),
-        ("GetSceneItemList", json!({"sceneItems":[]})),
-    ])
-    .await;
+    let (listener, port) = wire::listen().await;
+    let server = tokio::spawn(async move {
+        let mut socket = wire::accept(listener).await;
+        serve_flattened_program(&mut socket).await
+    });
+    let (client, events) = crate::obs::testing::connect_loopback(port).await.unwrap();
     let graph = client
         .get_scene_graph(&["Program".into(), "Debug".into()])
         .await
         .unwrap();
     assert_eq!(graph.children("Program"), &["Debug"]);
     assert!(graph.edges().all(|(parent, _)| parent.as_str() != "Group"));
-    assert_eq!(server.finish().await.len(), 4); // no visibility reads: topology includes disabled groups
+    drop(events);
+    drop(client);
+    // Both roots and one group list. No visibility read: disabled groups still
+    // count, and a repeated group is not listed twice.
+    assert_eq!(server.await.unwrap().len(), 3);
 }
 
 #[tokio::test]
@@ -227,4 +224,144 @@ async fn a_negative_scene_item_id_is_reported_without_a_visibility_read() {
         .map(|r| r["d"]["requestData"]["sceneItemId"].clone())
         .collect();
     assert_eq!(visibility_reads, [json!(2)]);
+}
+
+#[tokio::test]
+async fn scene_graph_keeps_group_child_order_when_later_groups_reply_first() {
+    let (listener, port) = wire::listen().await;
+    let server = tokio::spawn(async move {
+        let mut socket = wire::accept(listener).await;
+        serve_groups_replied_last_first(&mut socket).await;
+    });
+    let (client, _events) = crate::obs::testing::connect_loopback(port).await.unwrap();
+
+    let graph = tokio::time::timeout(
+        Duration::from_secs(2),
+        client.get_scene_graph(&["Program".into()]),
+    )
+    .await
+    .expect("graph scan timed out")
+    .unwrap();
+
+    assert_eq!(graph.children("Program"), &["S1", "S2", "S3"]);
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn scene_graph_lists_at_most_four_containers_at_once() {
+    let (client, mut seen, server) = unresponsive_client().await;
+    let names: Vec<SceneName> = (0..8).map(|index| format!("Scene{index}").into()).collect();
+    let scan = tokio::spawn(async move {
+        let _ = client.get_scene_graph(&names).await;
+    });
+
+    let mut listed = 0usize;
+    let saw_cap = tokio::time::timeout(Duration::from_secs(2), async {
+        while listed < 4 {
+            let request = seen.recv().await.expect("mock closed before four lists");
+            if request["d"]["requestType"] == "GetSceneItemList" {
+                listed += 1;
+            }
+        }
+    })
+    .await;
+    assert!(saw_cap.is_ok(), "saw only {listed} in-flight scene lists");
+
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let mut extra = 0usize;
+    while let Ok(request) = seen.try_recv() {
+        if request["d"]["requestType"] == "GetSceneItemList" {
+            extra += 1;
+        }
+    }
+    assert_eq!(
+        extra, 0,
+        "graph scan listed more than four containers at once"
+    );
+
+    scan.abort();
+    let _ = scan.await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), server).await;
+}
+
+/// Answers the root list, then the three group lists in reverse arrival order.
+async fn serve_groups_replied_last_first(socket: &mut MockSocket) {
+    answer_version(socket).await;
+    let root = wire::read_json(socket).await;
+    let groups = json!({"sceneItems": [
+        scene_container(1, "G1", true),
+        scene_container(2, "G2", true),
+        scene_container(3, "G3", true)
+    ]});
+    wire::send_json(socket, &wire::response(&root, &Reply::Ok(groups))).await;
+
+    let mut pending = Vec::new();
+    while pending.len() < 3 {
+        pending.push(
+            tokio::time::timeout(Duration::from_secs(2), wire::next_request(socket))
+                .await
+                .expect("group lists were not in flight together")
+                .expect("client closed before the group lists"),
+        );
+    }
+    for request in pending.into_iter().rev() {
+        let name = wire::request_data(&request)["sceneName"]
+            .as_str()
+            .expect("group list names its scene");
+        let child = match name {
+            "G1" => "S1",
+            "G2" => "S2",
+            "G3" => "S3",
+            other => panic!("unexpected group {other}"),
+        };
+        let items = json!({"sceneItems": [scene_container(1, child, false)]});
+        wire::send_json(socket, &wire::response(&request, &Reply::Ok(items))).await;
+    }
+}
+
+async fn answer_version(socket: &mut MockSocket) {
+    let version = wire::read_json(socket).await;
+    wire::send_json(
+        socket,
+        &wire::response(&version, &Reply::Ok(wire::version(&["png"]))),
+    )
+    .await;
+}
+
+/// Program nests one group twice; that group nests Debug twice and itself.
+/// Debug, as its own root, is empty. Replies follow the scene name, so the
+/// two root lists may be in flight together.
+async fn serve_flattened_program(socket: &mut MockSocket) -> Vec<serde_json::Value> {
+    answer_version(socket).await;
+    let mut requests = Vec::new();
+    while let Some(request) = wire::next_request(socket).await {
+        let kind = request["d"]["requestType"].as_str().unwrap();
+        let name = wire::request_data(&request)["sceneName"].as_str().unwrap();
+        let items = match (kind, name) {
+            ("GetSceneItemList", "Program") => json!({"sceneItems":[
+                scene_container(1, "Group", true),
+                scene_container(1, "Group", true)
+            ]}),
+            ("GetGroupSceneItemList", "Group") => json!({"sceneItems":[
+                scene_container(2, "Debug", false),
+                scene_container(2, "Debug", false),
+                scene_container(3, "Group", true)
+            ]}),
+            ("GetSceneItemList", "Debug") => json!({"sceneItems":[]}),
+            _ => panic!("unexpected {kind} for {name}"),
+        };
+        wire::send_json(socket, &wire::response(&request, &Reply::Ok(items))).await;
+        requests.push(request);
+    }
+    requests
+}
+
+fn scene_container(id: i64, name: &str, group: bool) -> serde_json::Value {
+    json!({
+        "sceneItemId": id,
+        "sceneItemIndex": 0,
+        "sourceName": name,
+        "sourceType": "OBS_SOURCE_TYPE_SCENE",
+        "isGroup": group,
+    })
 }

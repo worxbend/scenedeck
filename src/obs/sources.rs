@@ -19,6 +19,9 @@ pub(super) const MAX_INSPECTED_ITEMS: usize = 4096;
 const MAX_ROOT_SCENES: usize = 64;
 const MAX_PATH_DEPTH: usize = 32;
 const MAX_WARNING_SAMPLES: usize = 32;
+/// Scene and group lists one graph scan runs together. Four leaves room on
+/// the eight-slot request gate for other reads on the same socket.
+const SCENE_GRAPH_LIST_CONCURRENCY: usize = 4;
 
 /// Work is charged before a request/inspection, including failed observations.
 pub(super) struct ScanBudget {
@@ -99,37 +102,50 @@ impl ObsClient {
     /// Structural scene edges include disabled groups, flattened into the owning
     /// scene. Groups are containers, not scene-role endpoints. Any failed or
     /// over-budget read fails the graph rather than publishing a partial graph.
+    ///
+    /// Sibling containers are listed four at a time, one nesting level at a
+    /// time. Children stay in OBS item order, so a reply that arrives early
+    /// cannot move ahead of an earlier container.
     pub async fn get_scene_graph(&self, scene_names: &[SceneName]) -> Result<SceneGraph, AppError> {
-        let mut edges = Vec::new();
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
-        for scene in scene_names {
-            let mut groups = HashSet::new();
-            let mut children = Vec::new();
-            let mut seen_children = HashSet::new();
-            let mut pending = vec![(scene.to_string(), false)];
-            while let Some((owner, group)) = pending.pop() {
-                if !groups.insert((owner.clone(), group)) {
-                    continue;
-                }
-                budget.container()?;
-                let items = self.list_container(&owner, group).await?;
-                budget.inspect(items.len())?;
-                for item in items {
-                    if item.source_type != SourceType::Scene {
-                        continue;
-                    }
-                    if item.is_group.unwrap_or(false) {
-                        pending.push((item.source_name, true));
-                    } else if seen_children.insert(item.source_name.clone()) {
-                        children.push(item.source_name.into());
-                    }
-                }
-            }
-            if !children.is_empty() {
-                edges.push((scene.clone(), children));
-            }
+        let mut roots: Vec<RootEdges> = scene_names.iter().cloned().map(RootEdges::new).collect();
+        let mut wave = root_wave(&roots);
+        while !wave.is_empty() {
+            let listed = self.list_graph_wave(&mut budget, &wave).await?;
+            wave = next_group_wave(&mut roots, &wave, listed, &mut budget)?;
         }
-        Ok(SceneGraph::from_edges(edges))
+        Ok(SceneGraph::from_edges(
+            roots
+                .into_iter()
+                .filter(|root| !root.children.is_empty())
+                .map(|root| (root.scene, root.children)),
+        ))
+    }
+
+    async fn list_graph_wave(
+        &self,
+        budget: &mut ScanBudget,
+        wave: &[ListedContainer],
+    ) -> Result<Vec<Vec<SceneItem>>, AppError> {
+        for _ in wave {
+            budget.container()?;
+        }
+        // Own each container inside its future. A future that borrows the
+        // wave item is not one type, so the scan cannot be spawned.
+        let client = self.clone();
+        collect_bounded_ordered(
+            wave.iter().cloned(),
+            SCENE_GRAPH_LIST_CONCURRENCY,
+            move |container| {
+                let client = client.clone();
+                async move {
+                    client
+                        .list_container(&container.owner, container.group)
+                        .await
+                }
+            },
+        )
+        .await
     }
 
     pub(super) async fn scan_source_items(
@@ -296,6 +312,87 @@ impl ObsClient {
         }
         Ok((result, warnings.finish()))
     }
+}
+
+/// One scene's flattened children. `groups` are containers already queued.
+struct RootEdges {
+    scene: SceneName,
+    groups: HashSet<String>,
+    children: Vec<SceneName>,
+    seen_children: HashSet<String>,
+}
+
+impl RootEdges {
+    fn new(scene: SceneName) -> Self {
+        Self {
+            scene,
+            groups: HashSet::new(),
+            children: Vec::new(),
+            seen_children: HashSet::new(),
+        }
+    }
+}
+
+/// One scene or group whose item list belongs to `root`.
+#[derive(Clone)]
+struct ListedContainer {
+    root: usize,
+    owner: String,
+    group: bool,
+}
+
+fn root_wave(roots: &[RootEdges]) -> Vec<ListedContainer> {
+    roots
+        .iter()
+        .enumerate()
+        .map(|(root, edges)| ListedContainer {
+            root,
+            owner: edges.scene.to_string(),
+            group: false,
+        })
+        .collect()
+}
+
+/// Record this wave in input order and return the next level of groups.
+fn next_group_wave(
+    roots: &mut [RootEdges],
+    wave: &[ListedContainer],
+    listed: Vec<Vec<SceneItem>>,
+    budget: &mut ScanBudget,
+) -> Result<Vec<ListedContainer>, AppError> {
+    let mut nested = Vec::new();
+    for (container, items) in wave.iter().zip(listed) {
+        budget.inspect(items.len())?;
+        nested.extend(nested_groups(roots, container, items));
+    }
+    Ok(nested)
+}
+
+fn nested_groups(
+    roots: &mut [RootEdges],
+    container: &ListedContainer,
+    items: Vec<SceneItem>,
+) -> Vec<ListedContainer> {
+    let root_index = container.root;
+    let root = &mut roots[root_index];
+    let mut nested = Vec::new();
+    for item in items {
+        if item.source_type != SourceType::Scene {
+            continue;
+        }
+        if item.is_group == Some(true) {
+            if root.groups.insert(item.source_name.clone()) {
+                nested.push(ListedContainer {
+                    root: root_index,
+                    owner: item.source_name,
+                    group: true,
+                });
+            }
+        } else if root.seen_children.insert(item.source_name.clone()) {
+            root.children.push(item.source_name.into());
+        }
+    }
+    nested
 }
 
 #[cfg(test)]

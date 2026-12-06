@@ -192,8 +192,9 @@ run on Tokio's blocking pool rather than the GTK thread. After connection:
 Independent per-item and per-input reads (scene-item enabled state, audio state
 and operator input properties) run eight at a time while preserving OBS list
 order. This avoids serial request chains on large collections without flooding
-OBS or making error ordering nondeterministic. The graph scan still reads one
-scene or group at a time.
+OBS or making error ordering nondeterministic. A graph scan lists four scenes
+or groups at a time, one nesting level at a time, and keeps each scene's
+children in OBS item order.
 
 The session task also owns a one-second statistics poll, raced against the OBS
 event loop with `tokio::select!`. obs-websocket has no push event for `GetStats`
