@@ -1,30 +1,12 @@
 //! The persisted appearance preference: theme, density, motion and custom CSS.
 
+pub(crate) use super::custom_css::CustomCssPreference;
+pub(crate) use super::density::UiDensity;
+
 use super::motion::MotionLevel;
 use super::theme::{ThemeId, ThemeMode};
-use crate::domain::kernel::string_enum::string_enum;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-
-string_enum! {
-    /// How tightly rows and controls are packed.
-    pub(crate) enum UiDensity default Comfortable {
-        Compact => "compact",
-        Comfortable => "comfortable",
-    }
-}
-
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct CustomCssPreference {
-    #[serde(default)]
-    pub(crate) enabled: bool,
-    #[serde(default)]
-    pub(crate) light_path: Option<PathBuf>,
-    #[serde(default)]
-    pub(crate) dark_path: Option<PathBuf>,
-    #[serde(default, rename = "path", skip_serializing)]
-    legacy_path: Option<PathBuf>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ThemePreference {
@@ -114,13 +96,6 @@ fn default_selected_theme() -> Option<ThemeId> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn unknown_ui_density_falls_back_to_comfortable() {
-        let density: UiDensity = serde_json::from_str("\"future-density\"").unwrap();
-
-        assert_eq!(density, UiDensity::Comfortable);
-    }
 
     #[test]
     fn theme_preference_uses_default_theme() {

@@ -215,8 +215,10 @@ Application data types that do not depend on GTK or OBS crate types.
 
 - `appearance.rs`: the Appearance context. `appearance/theme.rs` holds
   `ThemeMode` and `ThemeId`, `appearance/language.rs` the UI `Language`,
-  `appearance/motion.rs` the `MotionLevel`, and `appearance/preference.rs`
-  `UiDensity`, `CustomCssPreference` and the persisted `ThemePreference`.
+  `appearance/motion.rs` the `MotionLevel`, `appearance/density.rs` the
+  `UiDensity`, `appearance/custom_css.rs` the `CustomCssPreference`, and
+  `appearance/preference.rs` the persisted `ThemePreference`. `preference`
+  re-exports density and custom CSS, so those paths still resolve.
 - `audio.rs`: the Audio context. `audio/input.rs` holds OBS audio input
   identity and volume state. `audio/gain.rs`: `LinearGain` and `Decibels`, the
   two scales OBS reports a level in, with the one gain-to-decibel formula;
