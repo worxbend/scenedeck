@@ -119,7 +119,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/pages/stats.rs::open_popout", 85),
     ("ui/preflight.rs::show", 234),
     ("ui/preflight/editor.rs::show", 328),
-    ("ui/previews.rs::tick", 87),
     ("ui/quick_actions.rs::build", 155),
     ("ui/quick_actions.rs::picker", 82),
     ("ui/report_history.rs::save", 103),

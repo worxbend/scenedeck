@@ -626,9 +626,11 @@ worker drains it, rejecting additional image work on that connection. This
 bounds `obws`'s retained pending requests. A replacement connection can retire
 the old worker without resetting the active controls socket. The adapter
 returns validated PNG bytes; the UI does not decode the data URI.
-`ui::previews` selects visible Live cards, rate-limits requests, bounds its
-texture cache and applies images in place. Session epoch, endpoint/collection scope, generation and scene identity
-prevent obsolete captures from being attached to current cards. Disabling the
+`ui::previews::scheduler` chooses the next card from the visible set and the
+clock it is given, with no GTK types. `ui::previews` reads the widgets,
+bounds the texture cache and builds a texture from the PNG bytes. Session
+epoch, endpoint/collection scope, generation and scene identity prevent
+obsolete captures from being attached to current cards. Disabling the
 preference, leaving visible Live or disconnecting suppresses thumbnail delivery
 and follow-up requests. Cancellation is checked after delayed canvas settings
 before sending a screenshot. An already sent request drains silently.

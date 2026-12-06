@@ -1,6 +1,6 @@
 //! Native scheduler invariants with synthetic state and no OBS connection.
 #[cfg(test)]
-use super::*;
+use super::{scheduler::INTERVAL, *};
 use crate::{
     controller::{app_controller::AppController, state::AppState},
     domain::{
@@ -14,6 +14,7 @@ use crate::{
     },
     storage::{config::AppConfig, registry::SceneRegistry},
 };
+use std::time::Duration;
 use std::{cell::RefCell, sync::mpsc};
 
 fn pump(duration: Duration) {
@@ -112,14 +113,29 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
     pump(Duration::from_millis(200));
 
     tick(&handle, &nav);
-    let first = handle.previews.borrow().pending.as_ref().unwrap().0.clone();
+    let first = handle
+        .previews
+        .borrow()
+        .scheduler
+        .pending
+        .as_ref()
+        .unwrap()
+        .0
+        .clone();
     assert_eq!(
         first.scene, "Scene 00",
         "Program is prioritized in the initial visible set"
     );
     tick(&handle, &nav);
     assert_eq!(
-        handle.previews.borrow().pending.as_ref().unwrap().0,
+        handle
+            .previews
+            .borrow()
+            .scheduler
+            .pending
+            .as_ref()
+            .unwrap()
+            .0,
         first,
         "only one capture may be in flight"
     );
@@ -127,7 +143,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
     assert!(handle.scene_cards.borrow()[0].picture.paintable().is_some());
     tick(&handle, &nav);
     assert!(
-        handle.previews.borrow().pending.is_none(),
+        handle.previews.borrow().scheduler.pending.is_none(),
         "the aggregate rate limit survives a quick reply"
     );
 
@@ -135,9 +151,17 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
     let adjustment = handle.scene_scroll.vadjustment();
     adjustment.set_value(adjustment.upper() - adjustment.page_size());
     pump(Duration::from_millis(100));
-    handle.previews.borrow_mut().last_request = Some(Instant::now() - INTERVAL);
+    handle.previews.borrow_mut().scheduler.last_request = Some(Instant::now() - INTERVAL);
     tick(&handle, &nav);
-    let bottom = handle.previews.borrow().pending.as_ref().unwrap().0.clone();
+    let bottom = handle
+        .previews
+        .borrow()
+        .scheduler
+        .pending
+        .as_ref()
+        .unwrap()
+        .0
+        .clone();
     let cards = handle.scene_cards.borrow();
     let requested = cards
         .iter()
@@ -150,7 +174,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
 
     state.borrow_mut().config.live.scene_previews = false;
     tick(&handle, &nav);
-    assert!(handle.previews.borrow().pending.is_none());
+    assert!(handle.previews.borrow().scheduler.pending.is_none());
     assert!(handle.previews.borrow().images.is_empty());
     apply(&handle, &nav, bottom, Ok(image()));
     assert!(
@@ -165,16 +189,32 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
 
     state.borrow_mut().config.live.scene_previews = true;
     tick(&handle, &nav);
-    let hidden = handle.previews.borrow().pending.as_ref().unwrap().0.clone();
+    let hidden = handle
+        .previews
+        .borrow()
+        .scheduler
+        .pending
+        .as_ref()
+        .unwrap()
+        .0
+        .clone();
     window.set_visible(false);
     tick(&handle, &nav);
     apply(&handle, &nav, hidden, Ok(image()));
-    assert!(handle.previews.borrow().pending.is_none());
+    assert!(handle.previews.borrow().scheduler.pending.is_none());
     assert!(handle.previews.borrow().images.is_empty());
     window.present();
     pump(Duration::from_millis(100));
     tick(&handle, &nav);
-    let disconnected = handle.previews.borrow().pending.as_ref().unwrap().0.clone();
+    let disconnected = handle
+        .previews
+        .borrow()
+        .scheduler
+        .pending
+        .as_ref()
+        .unwrap()
+        .0
+        .clone();
     state.borrow_mut().obs_status = ObsStatus::Disconnected;
     tick(&handle, &nav);
     apply(&handle, &nav, disconnected, Ok(image()));
@@ -196,7 +236,7 @@ fn native_preview_scheduler_bounds_scope_and_visibility() {
         {
             let mut cache = handle.previews.borrow_mut();
             cache.scope = Some((epoch, scope.clone()));
-            cache.pending = Some((request.clone(), Instant::now()));
+            cache.scheduler.pending = Some((request.clone(), Instant::now()));
         }
         apply(&handle, &nav, request, Ok(image()));
     }

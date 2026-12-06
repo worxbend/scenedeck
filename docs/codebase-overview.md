@@ -710,8 +710,9 @@ GTK and libadwaita UI.
   ordered saves), `session_reports.rs` (report review and exports, refreshed
   only when asked) and `report_history.rs` (optional session history
   checkpoints and retry).
-- `previews.rs`: the visible-only scene still scheduler and its bounded
-  texture cache.
+- `previews.rs`: the visible-only scene still cache and the widget adapter.
+  `previews/scheduler.rs` decides which card is due and does not name GTK.
+  `previews/scheduler_tests.rs` (tests only) is the native scheduler fixture.
 - `global_shortcuts.rs`: the window-scoped desktop portal shortcut session;
   `global_shortcuts/portal.rs` is the GIO D-Bus adapter.
 - `theme.rs`: built-in theme families and user CSS loading.

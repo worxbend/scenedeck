@@ -127,7 +127,7 @@ and the [user guide](user-guide.md) for the complete show workflow.
 | --- | --- |
 | OBS requests, source traversal and native screenshots | `src/obs/client/`, `src/obs/commands/`, `src/obs/mapper/`, `src/obs/event.rs` |
 | Scoped reads/actions and observations | `src/controller/workspace.rs`, `src/controller/state.rs` |
-| Independent card capture and texture cache | `src/controller/thumbnails.rs`, `src/ui/previews.rs` |
+| Independent card capture and texture cache | `src/controller/thumbnails.rs`, `src/ui/previews.rs`, `src/ui/previews/scheduler.rs` |
 | Scene wall, source details and outputs | `src/ui/pages/live.rs`, `src/ui/widgets/operating_panel.rs`, `src/ui/widgets/transport_bar.rs` |
 | Studio state and transition controls | `src/ui/widgets/studio_controls.rs` |
 | Output evidence | `src/domain/outputs/output_result.rs`, `src/ui/widgets/output_results_tray.rs` |

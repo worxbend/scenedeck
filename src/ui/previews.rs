@@ -1,4 +1,8 @@
-//! Visible-only scene still scheduler and bounded GTK texture cache.
+//! Visible-only scene stills: widget adapter and bounded GTK texture cache.
+//!
+//! Which card is due lives in [`scheduler`], which has no GTK types.
+mod scheduler;
+
 use crate::{
     controller::command::AppCommand,
     domain::{
@@ -8,33 +12,29 @@ use crate::{
         revision::Generation,
         workspace::request::ThumbnailRequest,
     },
-    ui::{navigation::NavigationContext, pages::live::LivePageHandle},
+    ui::{
+        navigation::NavigationContext, pages::live::LivePageHandle,
+        widgets::scene_card::SceneCardHandle,
+    },
 };
 use gtk4::{gdk, prelude::*};
-use std::{
-    cell::Cell,
-    collections::{HashMap, HashSet},
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use scheduler::{CapturePriority, DueScene};
+use std::{cell::Cell, collections::HashMap, rc::Rc, time::Instant};
+
 const MAX_IMAGES: usize = 24;
-const INTERVAL: Duration = Duration::from_millis(500);
-const REFRESH: Duration = Duration::from_secs(3);
+
 #[derive(Default)]
 pub(crate) struct PreviewState {
     scope: Option<(Generation, ProductionScope)>,
     generation: Generation,
-    pending: Option<(ThumbnailRequest, Instant)>,
-    last_request: Option<Instant>,
+    scheduler: scheduler::PreviewScheduler,
     images: HashMap<SceneName, (gdk::Texture, Instant)>,
-    attempts: HashMap<SceneName, Instant>,
-    failures: HashSet<SceneName>,
 }
 
 pub(crate) fn install(handle: Rc<LivePageHandle>, nav: NavigationContext) {
     let weak = Rc::downgrade(&handle);
     let last_setting = Cell::new(None::<bool>);
-    glib::timeout_add_local(Duration::from_millis(100), move || {
+    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
         let Some(handle) = weak.upgrade() else {
             return glib::ControlFlow::Break;
         };
@@ -50,22 +50,21 @@ pub(crate) fn install(handle: Rc<LivePageHandle>, nav: NavigationContext) {
         glib::ControlFlow::Continue
     });
 }
+
 pub(crate) fn clear(handle: &LivePageHandle, nav: &NavigationContext) {
     let mut cache = handle.previews.borrow_mut();
-    if cache.scope.is_some() || cache.pending.is_some() || !cache.images.is_empty() {
+    if cache.scope.is_some() || cache.scheduler.pending.is_some() || !cache.images.is_empty() {
         cache.generation.advance();
         cache.scope = None;
-        cache.pending = None;
+        cache.scheduler.clear();
         cache.images.clear();
-        cache.attempts.clear();
-        cache.failures.clear();
-        cache.last_request = None;
         nav.dispatch(AppCommand::CancelThumbnails);
         for card in handle.scene_cards.borrow().iter() {
             card.picture.set_paintable(gdk::Paintable::NONE);
         }
     }
 }
+
 fn visible_window(root: &gtk4::Stack) -> bool {
     root.is_mapped()
         && root
@@ -77,20 +76,8 @@ fn visible_window(root: &gtk4::Stack) -> bool {
 }
 
 fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
-    let (enabled, scope, epoch, supported) = {
-        let state = nav.state.borrow();
-        (
-            state.config.live.scene_previews
-                && visible_window(&handle.root)
-                && handle.root.visible_child_name().as_deref() == Some("live")
-                && matches!(state.obs_status, ObsStatus::Connected { .. }),
-            state.workflow_scope().clone(),
-            state.workspace.epoch,
-            state
-                .capabilities
-                .contains(ObsCapability::GetSourceScreenshot),
-        )
-    };
+    let now = Instant::now();
+    let (enabled, scope, epoch, supported) = admission(handle, nav);
     if !enabled || !supported || !scope.is_bound() {
         clear(handle, nav);
         return;
@@ -100,75 +87,84 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
         handle.previews.borrow_mut().scope = Some((epoch, scope.clone()));
     }
     let mut cache = handle.previews.borrow_mut();
-    if cache
-        .pending
-        .as_ref()
-        .is_some_and(|(_, at)| at.elapsed() < Duration::from_secs(3))
-    {
+    if cache.scheduler.in_flight(now) {
         return;
     }
-    if let Some((request, _)) = cache.pending.take() {
-        cache.failures.insert(request.scene);
+    if cache.scheduler.take_expired(now) {
         nav.dispatch(AppCommand::CancelThumbnails);
     }
-    if cache.last_request.is_some_and(|at| at.elapsed() < INTERVAL) {
+    if cache.scheduler.cooling_down(now) {
         return;
     }
     let cards = handle.scene_cards.borrow();
     cache
-        .attempts
-        .retain(|scene, _| cards.iter().any(|card| &card.scene_id == scene));
+        .scheduler
+        .retain(|scene| scene_is_listed(&cards, scene));
     cache
         .images
-        .retain(|scene, _| cards.iter().any(|card| &card.scene_id == scene));
-    cache
-        .failures
-        .retain(|scene| cards.iter().any(|card| &card.scene_id == scene));
-    let visible: Vec<_> = cards
-        .iter()
-        .filter(|card| {
-            card.root
-                .compute_bounds(&handle.scene_scroll)
-                .is_some_and(|r| {
-                    r.y() + r.height() > 0.0 && r.y() < (handle.scene_scroll.height() as f32)
-                })
-        })
-        .collect();
-    // Oldest first is fair; Program/Preview win equal-age initial requests.
-    let next = visible
-        .into_iter()
-        .filter(|card| {
-            cache.attempts.get(&card.scene_id).is_none_or(|at| {
-                at.elapsed() >= retry_interval(cache.failures.contains(&card.scene_id))
-            })
-        })
-        .min_by_key(|card| {
-            (
-                cache.attempts.get(&card.scene_id).copied(),
-                !(card.root.has_css_class("scene-card-active")
-                    || card.root.has_css_class("scene-card-preview")),
-            )
-        });
-    if let Some(card) = next {
-        let request = ThumbnailRequest {
-            epoch,
-            generation: cache.generation,
-            scope,
-            scene: card.scene_id.clone(),
-        };
-        let now = Instant::now();
-        cache.attempts.insert(card.scene_id.clone(), now);
-        cache.last_request = Some(now);
-        cache.pending = Some((request.clone(), now));
-        nav.dispatch(AppCommand::CaptureThumbnail(request));
-    }
+        .retain(|scene, _| scene_is_listed(&cards, scene));
+    let visible = due_scenes(&cards, &handle.scene_scroll);
+    let Some(scene) = cache.scheduler.next(&visible, now).cloned() else {
+        return;
+    };
+    let request = ThumbnailRequest {
+        epoch,
+        generation: cache.generation,
+        scope,
+        scene,
+    };
+    cache.scheduler.begin(request.clone(), now);
+    nav.dispatch(AppCommand::CaptureThumbnail(request));
 }
 
-fn retry_interval(failed: bool) -> Duration {
-    if failed {
-        Duration::from_secs(15)
+fn admission(
+    handle: &LivePageHandle,
+    nav: &NavigationContext,
+) -> (bool, ProductionScope, Generation, bool) {
+    let state = nav.state.borrow();
+    (
+        state.config.live.scene_previews
+            && visible_window(&handle.root)
+            && handle.root.visible_child_name().as_deref() == Some("live")
+            && matches!(state.obs_status, ObsStatus::Connected { .. }),
+        state.workflow_scope().clone(),
+        state.workspace.epoch,
+        state
+            .capabilities
+            .contains(ObsCapability::GetSourceScreenshot),
+    )
+}
+
+fn scene_is_listed(cards: &[SceneCardHandle], scene: &SceneName) -> bool {
+    cards.iter().any(|card| &card.scene_id == scene)
+}
+
+fn due_scenes<'a>(
+    cards: &'a [SceneCardHandle],
+    scroll: &gtk4::ScrolledWindow,
+) -> Vec<DueScene<'a>> {
+    cards
+        .iter()
+        .filter(|card| card_in_view(card, scroll))
+        .map(|card| DueScene {
+            scene: &card.scene_id,
+            rank: capture_rank(card),
+        })
+        .collect()
+}
+
+fn card_in_view(card: &SceneCardHandle, scroll: &gtk4::ScrolledWindow) -> bool {
+    card.root.compute_bounds(scroll).is_some_and(|bounds| {
+        bounds.y() + bounds.height() > 0.0 && bounds.y() < (scroll.height() as f32)
+    })
+}
+
+fn capture_rank(card: &SceneCardHandle) -> CapturePriority {
+    if card.root.has_css_class("scene-card-active") || card.root.has_css_class("scene-card-preview")
+    {
+        CapturePriority::Program
     } else {
-        REFRESH
+        CapturePriority::Other
     }
 }
 
@@ -185,16 +181,16 @@ pub(crate) fn apply(
         || !matches!(state.obs_status, ObsStatus::Connected { .. })
         || request.epoch != state.workspace.epoch
         || !request.scope.matches(state.workflow_scope())
-        || cache.pending.as_ref().map(|(pending, _)| pending) != Some(&request)
+        || !cache.scheduler.is_pending(&request)
     {
         return;
     }
-    cache.pending = None;
+    cache.scheduler.clear_pending();
     let Some(card_index) = handle
         .scene_cards
         .borrow()
         .iter()
-        .position(|c| c.scene_id == request.scene)
+        .position(|card| card.scene_id == request.scene)
     else {
         return;
     };
@@ -202,7 +198,7 @@ pub(crate) fn apply(
         .ok()
         .and_then(|bytes| gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok());
     if let Some(texture) = texture {
-        cache.failures.remove(&request.scene);
+        cache.scheduler.note_loaded(&request.scene);
         if !cache.images.contains_key(&request.scene) && cache.images.len() >= MAX_IMAGES {
             if let Some(oldest) = cache
                 .images
@@ -215,7 +211,7 @@ pub(crate) fn apply(
                     .scene_cards
                     .borrow()
                     .iter()
-                    .filter(|c| c.scene_id == oldest)
+                    .filter(|card| card.scene_id == oldest)
                 {
                     card.picture.set_paintable(gdk::Paintable::NONE);
                 }
@@ -229,7 +225,7 @@ pub(crate) fn apply(
             .insert(request.scene, (texture, Instant::now()));
     } else {
         // A failed still does not invalidate OBS command freshness.
-        cache.failures.insert(request.scene.clone());
+        cache.scheduler.note_failed(&request.scene);
         cache.images.remove(&request.scene);
         handle.scene_cards.borrow()[card_index]
             .picture
@@ -252,15 +248,6 @@ pub(crate) fn restore(handle: &LivePageHandle, nav: &NavigationContext) {
         if let Some((texture, _)) = cache.images.get(&card.scene_id) {
             card.picture.set_paintable(Some(texture));
         }
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn image_errors_back_off_without_slowing_healthy_cards() {
-        assert_eq!(retry_interval(false), Duration::from_secs(3));
-        assert_eq!(retry_interval(true), Duration::from_secs(15));
     }
 }
 
