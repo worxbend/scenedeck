@@ -4,6 +4,7 @@
 //! Scene curation lives in `show-workspaces.json` (see `storage::show_workspaces`).
 //! OBS passwords live in the Secret Service (see `storage::secret`).
 
+mod appearance_dto;
 mod connections;
 mod load;
 mod migrate;

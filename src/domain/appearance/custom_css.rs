@@ -12,6 +12,4 @@ pub(crate) struct CustomCssPreference {
     pub(crate) light_path: Option<PathBuf>,
     #[serde(default)]
     pub(crate) dark_path: Option<PathBuf>,
-    #[serde(default, rename = "path", skip_serializing)]
-    pub(in crate::domain::appearance) legacy_path: Option<PathBuf>,
 }

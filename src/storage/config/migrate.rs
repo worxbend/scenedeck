@@ -9,18 +9,18 @@ use super::AppConfig;
 ///
 /// Each step is bound to its own local and the results are combined
 /// afterwards, rather than being chained with `||`. `||` stops evaluating at
-/// the first `true`, so chaining lets a step that fired suppress every step
-/// after it — which is exactly what happened here: `migrate` returns `true`
-/// for any config older than `CURRENT_VERSION`, and every config still
-/// carrying the legacy `custom_css.path` key is older than that, so the custom
-/// stylesheet migration never ran. The rewrite that followed then dropped the
-/// key for good, because `legacy_path` is `skip_serializing`.
+/// the first `true`, so a version bump used to skip the stylesheet step and
+/// the rewrite then dropped the legacy `path` key.
+///
+/// The fold happens in the appearance DTO while deserializing. The flag is
+/// true only when that fold filled a missing light or dark path. Taking it
+/// means a second pass does not ask for another rewrite.
 ///
 /// Only configs at or below `CURRENT_VERSION` reach this: a newer one is
 /// read by `load_newer_config`, which never migrates.
 pub(in crate::storage::config) fn apply_migrations(config: &mut AppConfig) -> bool {
     let version_changed = migrate(config);
-    let custom_css_changed = config.appearance.migrate_legacy_custom_css_path();
+    let custom_css_changed = std::mem::take(&mut config.legacy_custom_css_filled);
     let connections_changed = config.normalize_connections();
     version_changed || custom_css_changed || connections_changed
 }

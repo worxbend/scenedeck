@@ -4,6 +4,7 @@ use std::num::NonZeroU16;
 
 use serde::{Deserialize, Serialize};
 
+use super::appearance_dto::ThemePreferenceDto;
 use super::connections::{deserialize_connections, SavedConnection};
 use crate::domain::appearance::{
     language::Language, preference::ThemePreference, theme::ThemeMode,
@@ -16,6 +17,7 @@ use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(from = "AppConfigWire")]
 pub struct AppConfig {
     #[serde(default)]
     pub(crate) session_history: crate::domain::reporting::session_report::HistoryPolicy,
@@ -53,6 +55,10 @@ pub struct AppConfig {
     pub onboarding: OnboardingConfig,
     #[serde(default, rename = "theme_mode", skip_serializing)]
     pub(crate) legacy_theme_mode: Option<ThemeMode>,
+    /// True when deserializing filled a missing custom-CSS path from `path`.
+    /// [`super::migrate::apply_migrations`] takes it so that rewrite runs once.
+    #[serde(skip)]
+    pub(crate) legacy_custom_css_filled: bool,
 }
 
 impl Default for AppConfig {
@@ -73,6 +79,71 @@ impl Default for AppConfig {
             hotkeys: SceneHotkeyConfig::default(),
             onboarding: OnboardingConfig::default(),
             legacy_theme_mode: None,
+            legacy_custom_css_filled: false,
+        }
+    }
+}
+
+/// Deserialize shape of [`AppConfig`].
+///
+/// Appearance is a DTO so the legacy custom-CSS `path` can fold into the
+/// domain value and report whether that fold filled a path. Every other
+/// field matches `AppConfig`. A new stored field has to be added here too:
+/// `From` fails the build when `AppConfig` grows.
+#[derive(Deserialize)]
+struct AppConfigWire {
+    #[serde(default)]
+    session_history: crate::domain::reporting::session_report::HistoryPolicy,
+    #[serde(default = "default_version")]
+    version: u32,
+    #[serde(default)]
+    obs: ObsConfig,
+    #[serde(default = "ConnectionId::legacy_default")]
+    connection_id: ConnectionId,
+    #[serde(default, deserialize_with = "deserialize_connections")]
+    connections: Vec<SavedConnection>,
+    #[serde(default)]
+    preflight_plans: Vec<crate::domain::diagnostics::preflight::SavedPreflight>,
+    #[serde(default)]
+    legacy_registry_endpoint: Option<String>,
+    #[serde(default)]
+    live: LiveConfig,
+    #[serde(default)]
+    outputs: OutputConfig,
+    #[serde(default)]
+    appearance: ThemePreferenceDto,
+    #[serde(default)]
+    language: Language,
+    #[serde(default)]
+    mixer: MixerPreference,
+    #[serde(default)]
+    hotkeys: SceneHotkeyConfig,
+    #[serde(default)]
+    onboarding: OnboardingConfig,
+    #[serde(default, rename = "theme_mode")]
+    legacy_theme_mode: Option<ThemeMode>,
+}
+
+impl From<AppConfigWire> for AppConfig {
+    fn from(wire: AppConfigWire) -> Self {
+        let (appearance, legacy_custom_css_filled) = wire.appearance.into_preference();
+        Self {
+            session_history: wire.session_history,
+            version: wire.version,
+            obs: wire.obs,
+            connection_id: wire.connection_id,
+            connections: wire.connections,
+            preflight_plans: wire.preflight_plans,
+            legacy_registry_endpoint: wire.legacy_registry_endpoint,
+            live: wire.live,
+            outputs: wire.outputs,
+            appearance,
+            language: wire.language,
+            mixer: wire.mixer,
+            hotkeys: wire.hotkeys,
+            onboarding: wire.onboarding,
+            legacy_theme_mode: wire.legacy_theme_mode,
+            legacy_custom_css_filled,
         }
     }
 }

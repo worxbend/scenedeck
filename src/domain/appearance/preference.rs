@@ -52,40 +52,14 @@ impl ThemePreference {
             .light_path
             .as_ref()
             .or(self.custom_css.dark_path.as_ref())
-            .or(self.custom_css.legacy_path.as_ref())
     }
 
     pub(crate) fn custom_css_path_for_mode(&self, mode: ThemeMode) -> Option<&PathBuf> {
         match mode {
-            ThemeMode::Light => self
-                .custom_css
-                .light_path
-                .as_ref()
-                .or(self.custom_css.legacy_path.as_ref()),
-            ThemeMode::Dark => self
-                .custom_css
-                .dark_path
-                .as_ref()
-                .or(self.custom_css.legacy_path.as_ref()),
+            ThemeMode::Light => self.custom_css.light_path.as_ref(),
+            ThemeMode::Dark => self.custom_css.dark_path.as_ref(),
             ThemeMode::System => self.custom_css_path(),
         }
-    }
-
-    pub(crate) fn migrate_legacy_custom_css_path(&mut self) -> bool {
-        let Some(path) = self.custom_css.legacy_path.take() else {
-            return false;
-        };
-
-        let mut changed = false;
-        if self.custom_css.light_path.is_none() {
-            self.custom_css.light_path = Some(path.clone());
-            changed = true;
-        }
-        if self.custom_css.dark_path.is_none() {
-            self.custom_css.dark_path = Some(path);
-            changed = true;
-        }
-        changed
     }
 }
 
@@ -113,28 +87,5 @@ mod tests {
 
         let null_theme: ThemePreference = serde_json::from_str(r#"{"theme":null}"#).unwrap();
         assert_eq!(null_theme.selected_theme_id(), ThemeId::DEFAULT);
-    }
-
-    #[test]
-    fn legacy_custom_css_path_migrates_to_light_and_dark_paths() {
-        let mut preference: ThemePreference = serde_json::from_str(
-            r#"{
-              "custom_css": {
-                "enabled": true,
-                "path": "/tmp/scenedeck.css"
-              }
-            }"#,
-        )
-        .unwrap();
-
-        assert!(preference.migrate_legacy_custom_css_path());
-        assert_eq!(
-            preference.custom_css.light_path.as_deref(),
-            Some(std::path::Path::new("/tmp/scenedeck.css"))
-        );
-        assert_eq!(
-            preference.custom_css.dark_path.as_deref(),
-            Some(std::path::Path::new("/tmp/scenedeck.css"))
-        );
     }
 }

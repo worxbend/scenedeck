@@ -613,8 +613,10 @@ Persistence and local machine integration.
 - `config.rs`: JSON config load, save, defaults, and migrations.
   `config/model.rs` holds the stored values, `config/load.rs` the read and
   the startup repair, `config/migrate.rs` the version steps, and
-  `config/save.rs` the locked replace. `config/connections.rs` holds saved
-  endpoints and `config/preflight.rs` the readiness plans.
+  `config/save.rs` the locked replace. `config/appearance_dto.rs` holds the
+  on-disk appearance value, including the legacy custom CSS path.
+  `config/connections.rs` holds saved endpoints and `config/preflight.rs`
+  the readiness plans.
   `config/tests/` (tests only) holds its tests: `startup.rs` (the startup
   read and the repairs only startup performs) and `mod.rs` (everything else).
 - `atomic.rs`: crash-safe whole-file replacement through a unique sibling
