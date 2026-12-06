@@ -395,13 +395,17 @@ its `io::ErrorKind`) and `infra::error::CredentialError` in
 password. `storage::error` only names the store, which `infra` cannot.
 Show-curation load failures are `ShowCurationLoadError`, not a second
 registry error. The scene registry storage type
-`storage::registry::SceneRegistry` is the serde representation for JSON/YAML
-(`storage/registry/dto.rs`; file IO is `registry/file.rs` and stored role keys
-become a graph policy in `registry/rules.rs`) and also the in-memory show
-curation: `AppState`, `ui::persist` and the Live
-page hold and mutate it directly. Doctor and the graph page read the domain
-`SceneRegistrySnapshot` that `SceneRegistry::snapshot()` builds. Splitting the
-storage DTO from a domain curation aggregate is planned
+`storage::registry::SceneRegistry` (`SceneRegistryDto`) is the serde
+representation for JSON/YAML (`storage/registry/dto.rs`; file IO is
+`registry/file.rs`). `AppState`, `ui::persist` and the Live page still hold
+and mutate that DTO, and the file writer still serializes it, so a registry
+file stays byte-identical. `ShowCuration` in `domain/curation/show_curation.rs`
+is the domain aggregate. `storage/registry/convert.rs` turns the DTO into that
+aggregate and back for scene entries, order, role-key rules, retained scenes,
+views and input icons. Bindings, pins, audio alerts and presets stay on the
+DTO. Stored role keys become a graph policy on `ShowCuration`;
+`RuleConfig::policy` delegates there. Doctor and the graph page read the
+domain `SceneRegistrySnapshot` that `SceneRegistry::snapshot()` builds
 ([ADR 0001](adr/0001-bounded-contexts.md)).
 
 A YAML import is a file the user picked from anywhere, so

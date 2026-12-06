@@ -108,7 +108,7 @@ obs_name!(
 );
 
 /// A UUID that OBS assigned to an object. Never empty and never nil.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub(crate) struct ObsUuid(String);
 
@@ -143,7 +143,7 @@ impl Deref for ObsUuid {
 }
 
 /// A reference to an OBS object: its name, plus its UUID when OBS reported one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(crate) struct ObsRef<N> {
     pub(crate) name: N,
     pub(crate) uuid: Option<ObsUuid>,

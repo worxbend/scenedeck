@@ -294,9 +294,10 @@ Application data types that do not depend on GTK or OBS crate types.
   `OperatorAction::observe` (`ObservedActionState`, what its target is doing
   now).
 - `curation.rs`: the Show curation context. `curation/show_curation.rs` holds
-  `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
-  Doctor and the graph page consume. `curation/snapshot.rs` re-exports those
-  two types. `curation/icon.rs` is the curated
+  `ShowCuration`, the domain aggregate for scene entries, order, rules,
+  retained scenes, views and input icons, plus `SceneRegistrySnapshot` and
+  `SceneMetadata`, the read-only slice Doctor and the graph page consume.
+  `curation/snapshot.rs` re-exports the snapshot types. `curation/icon.rs` is the curated
   catalogue of scene and audio-source icons, as the stable keys persisted in
   the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
   name.
@@ -642,9 +643,11 @@ Persistence and local machine integration.
   sibling `<stem>.lock` and fails at once as Busy when another process holds
   it.
 - `registry.rs`: in-memory edits of show curation, re-exporting the pieces
-  below. `registry/dto.rs` is `SceneRegistry`, the serde form.
-  `registry/file.rs` reads and writes the legacy `registry.json` and a YAML
-  export. `registry/rules.rs` turns stored role keys into the graph policy.
+  below. `registry/dto.rs` is `SceneRegistry` (`SceneRegistryDto`), the serde
+  form. `registry/convert.rs` maps that form to `ShowCuration` and back,
+  without bindings, pins, audio alerts or presets. `registry/file.rs` reads
+  and writes the legacy `registry.json` and a YAML export. `registry/rules.rs`
+  turns stored role keys into the graph policy by delegating to `ShowCuration`.
   `registry/decks.rs` holds the named scene views, `registry/identity.rs`
   the scene-name reconciliation within one connection and collection.
   `registry/tests/` (tests only) holds its tests: `curation.rs` (in-memory

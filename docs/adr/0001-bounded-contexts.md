@@ -6,6 +6,7 @@
   to date with the code
 - Amended: 2026-12-06, to record that a failed OBS request crosses as
   `AppError::Obs` with its cause chain
+- Amended: 2026-12-06, to record `ShowCuration` beside the registry DTO
 
 ## Context
 
@@ -83,8 +84,14 @@ This is what the code has on 2026-12-06:
   `domain::connection::capabilities::ObsCapabilities`. A failed request
   crosses as `AppError::Obs` (`ObsRequestError`) and keeps its cause chain.
   A domain type named `ObsError` is still only the target.
-- **Files on disk to SceneDeck: no anti-corruption layer for curation.**
-  `SceneRegistry` is both the DTO and the aggregate, as described above.
+- **Files on disk to SceneDeck: anti-corruption layer for scene curation, partly built.**
+  `SceneRegistry` (`SceneRegistryDto`) stays the serde form.
+  `TryFrom<SceneRegistryDto> for ShowCuration` and
+  `From<&ShowCuration> for SceneRegistryDto` live in `storage/registry/convert.rs`.
+  The conversion keeps scene entries, order, role-key rules, retained scenes,
+  views and input icons. Bindings, pins, audio alerts and presets stay on the
+  DTO. `AppState` still holds and edits `SceneRegistry`. The file writer still
+  serializes that DTO, so `registry.json` stays byte-identical.
 - **Between domain contexts: modules with a checked map.** Each context is a
   child module of `src/domain/`. `DOMAIN_CONTEXT_EDGES` in
   `src/architecture_tests/rules/domain.rs` lists the domain modules each one

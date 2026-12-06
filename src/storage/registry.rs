@@ -6,9 +6,12 @@
 //! action bindings and Live pins; audio rules, presets and input icons; and
 //! the graph validation rules.
 //!
-//! [`SceneRegistry`] is also the in-memory curation `AppState` edits; splitting
-//! that from a domain aggregate is planned (ADR 0001).
+//! [`SceneRegistry`] is the serde form `AppState` still edits.
+//! [`ShowCuration`](crate::domain::curation::show_curation::ShowCuration) is the
+//! domain aggregate. The file reader and writer stay on [`SceneRegistry`], so a
+//! registry file round-trips without dropping bindings, pins or audio setup.
 
+mod convert;
 mod decks;
 mod dto;
 mod file;
@@ -18,7 +21,7 @@ mod rules;
 
 pub(crate) use decks::SceneFilter;
 pub(crate) use dto::SceneRenameResult;
-pub use dto::{RuleConfig, SceneEntry, SceneRegistry};
+pub use dto::{RuleConfig, SceneEntry, SceneRegistry, SceneRegistryDto};
 // The input entry stays on this path so callers do not reach into `dto`.
 #[allow(unused_imports)]
 pub use dto::InputEntry;
@@ -30,7 +33,9 @@ pub(crate) use identity::RetainedScene;
 
 use std::collections::HashMap;
 
-use crate::domain::curation::show_curation::{SceneMetadata, SceneRegistrySnapshot};
+use crate::domain::curation::show_curation::{
+    accent_channels, SceneMetadata, SceneRegistrySnapshot,
+};
 use crate::domain::program::role::SceneRole;
 
 /// Schema version of `registry.json`. A file from before the field existed
@@ -298,15 +303,7 @@ pub fn scene_accent_hex(red: f32, green: f32, blue: f32) -> String {
 
 /// Parse persisted scene accents. Invalid hand-edited values are ignored.
 pub fn parse_scene_accent(value: &str) -> Option<(u8, u8, u8)> {
-    let hex = value.strip_prefix('#').unwrap_or(value);
-    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return None;
-    }
-    Some((
-        u8::from_str_radix(&hex[0..2], 16).ok()?,
-        u8::from_str_radix(&hex[2..4], 16).ok()?,
-        u8::from_str_radix(&hex[4..6], 16).ok()?,
-    ))
+    accent_channels(value)
 }
 
 #[cfg(test)]

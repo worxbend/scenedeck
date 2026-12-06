@@ -224,10 +224,11 @@ _Avoid_: workspace (bare), registry.
 **Show curation**:
 The content of a show workspace: scene roles, order, accent colors, icons,
 retained scenes, decks, filters, operator setup and audio setup.
-Today: `SceneRegistry` (the storage DTO, also used as the aggregate) and
-`domain::curation::snapshot::SceneRegistrySnapshot`.
-Target: `ShowCuration` in the domain, `SceneRegistryDto` in storage
-*(planned)*.
+Today: `ShowCuration` in `domain::curation::show_curation` is the domain
+aggregate. `SceneRegistry` (`SceneRegistryDto`) is the storage DTO, and
+`AppState` still edits it. Doctor and the graph page read
+`SceneRegistrySnapshot` (`domain::curation::snapshot` re-exports it).
+Target: `AppState` holds `ShowCuration` *(planned)*.
 User text calls its YAML export and import the **scene setup file**.
 _Avoid_: registry, scene registry.
 

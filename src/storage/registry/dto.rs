@@ -84,6 +84,11 @@ pub struct SceneRegistry {
     pub rules: RuleConfig,
 }
 
+/// Serde name of [`SceneRegistry`] at the domain boundary.
+///
+/// The struct name stays so existing edits and the file writer keep their type.
+pub type SceneRegistryDto = SceneRegistry;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SceneRenameResult {
     Unchanged,
