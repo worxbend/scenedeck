@@ -19,6 +19,23 @@ use crate::infra::error::{AppError, ObsErrorKind, ObsRequestError};
 
 use super::requests::GateError;
 
+/// Whether this OBS error is the non-audio rejection.
+///
+/// OBS 5.5 uses status 604 for an input with no audio and for other invalid
+/// resource states, so only that code reads the protocol comment. Any other
+/// code stays a real failure.
+pub(super) fn is_definite_non_audio(error: &obws::error::Error) -> bool {
+    const NON_AUDIO_INPUT: &str = "The specified input does not support audio.";
+    let obws::error::Error::Api {
+        code: StatusCode::InvalidResourceState,
+        message: Some(message),
+    } = error
+    else {
+        return false;
+    };
+    message == NON_AUDIO_INPUT
+}
+
 /// A gate failure as an [`AppError`], keeping the upstream cause.
 pub(super) fn from_gate(request: &'static str, error: GateError) -> AppError {
     situated(request, None, error)
@@ -387,6 +404,37 @@ mod tests {
         };
         assert_eq!(error.kind, ObsErrorKind::Timeout);
         assert!(error.notice.is_empty());
+    }
+
+    #[test]
+    fn only_an_ambiguous_non_audio_status_reads_the_protocol_comment() {
+        let non_audio = "The specified input does not support audio.";
+        let api = |code, message| obws::error::Error::Api { code, message };
+        assert!(is_definite_non_audio(&api(
+            StatusCode::InvalidResourceState,
+            Some(non_audio.into()),
+        )));
+        assert!(!is_definite_non_audio(&api(
+            StatusCode::InvalidResourceState,
+            Some("Audio monitoring is not available on this platform.".into()),
+        )));
+        assert!(!is_definite_non_audio(&api(
+            StatusCode::InvalidResourceState,
+            None,
+        )));
+        assert!(!is_definite_non_audio(&api(
+            StatusCode::InvalidResourceState,
+            Some("mock missing source".into()),
+        )));
+        assert!(!is_definite_non_audio(&api(
+            StatusCode::InvalidInputKind,
+            Some(non_audio.into()),
+        )));
+        assert!(!is_definite_non_audio(&api(
+            StatusCode::ResourceNotFound,
+            Some(non_audio.into()),
+        )));
+        assert!(!is_definite_non_audio(&obws::error::Error::Timeout));
     }
 
     #[test]

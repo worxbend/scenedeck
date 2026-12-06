@@ -3,9 +3,8 @@
 
 use std::collections::HashSet;
 
-use obws::error::Error;
 use obws::requests::{inputs::InputId, scenes::SceneId};
-use obws::responses::{scene_items::SourceType, StatusCode};
+use obws::responses::scene_items::SourceType;
 
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::input::{AudioInput, AudioSourceScope};
@@ -14,16 +13,12 @@ use crate::infra::error::{AppError, ObsRequestError};
 
 use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
 use super::client::ObsClient;
-use super::error::{from_gate, from_gate_about, item_visibility, protocol, refused, refused_about};
+use super::error::{
+    from_gate, from_gate_about, is_definite_non_audio, item_visibility, protocol, refused,
+    refused_about,
+};
 use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};
-
-/// OBS 5.5's GetInputMute/Volume reject non-audio with this precise combination.
-/// 604 alone is ambiguous (blocked/unavailable resources use it too).
-pub(super) fn is_non_audio(error: &GateError) -> bool {
-    matches!(error, GateError::Upstream(Error::Api { code: StatusCode::InvalidResourceState, message: Some(message) })
-        if message == "The specified input does not support audio.")
-}
 
 impl ObsClient {
     /// Return a complete usable audio snapshot, or an explicit observation error.
@@ -199,7 +194,9 @@ impl ObsClient {
                     .unwrap_or(InputId::Name(&source.name));
                 let muted = match self.request(self.inner.inputs().muted(input)).await {
                     Ok(muted) => muted,
-                    Err(error) if is_non_audio(&error) => return Ok(None),
+                    Err(GateError::Upstream(ref error)) if is_definite_non_audio(error) => {
+                        return Ok(None)
+                    }
                     Err(error) => return Err(from_gate_about("GetInputMute", &source.name, error)),
                 };
                 let volume = self

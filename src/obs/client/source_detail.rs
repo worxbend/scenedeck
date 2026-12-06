@@ -7,9 +7,9 @@ use crate::infra::error::AppError;
 
 use crate::obs::mapper;
 
-use super::super::audio::is_non_audio;
 use super::super::error::{
-    advanced_audio, audio_mute, audio_volume, filters, input_settings, media, text_defaults,
+    advanced_audio, audio_mute, audio_volume, filters, input_settings, is_definite_non_audio,
+    media, text_defaults,
 };
 use super::super::requests::GateError;
 
@@ -78,7 +78,7 @@ impl super::ObsClient {
             .await
         {
             Ok(muted) => detail.muted = Some(muted),
-            Err(error) if is_non_audio(&error) => {}
+            Err(GateError::Upstream(ref error)) if is_definite_non_audio(error) => {}
             Err(error) => detail.warnings.push(audio_mute(&error)),
         }
         if detail.muted.is_some() {

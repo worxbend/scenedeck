@@ -480,7 +480,9 @@ OBS WebSocket integration.
 - `connect.rs`: maps a connect failure to `AppError::Auth` when OBS closes
   the handshake with code 4009, and to `AppError::Connection` otherwise.
 - `error.rs`: turns a gate or OBS failure into `AppError::Obs` and keeps
-  the cause, including the comment OBS attached to an API error.
+  the cause, including the comment OBS attached to an API error. A non-audio
+  input is recognized by status code, and that comment is read only when
+  the code is ambiguous.
 - `event.rs`: `ObsEventStream`, the owned event stream, and `ObsEvent`, the
   controller-facing event model that `mapper::map_event` builds from each
   OBS event.
