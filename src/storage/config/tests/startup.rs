@@ -1,5 +1,7 @@
 //! Startup reads of the config, and the repairs only startup performs.
 
+use std::io;
+
 use super::*;
 
 #[test]

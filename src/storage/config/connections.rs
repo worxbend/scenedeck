@@ -33,7 +33,7 @@ impl AppConfig {
         }
     }
 
-    pub(super) fn normalize_connections(&mut self) -> bool {
+    pub(in crate::storage::config) fn normalize_connections(&mut self) -> bool {
         let mut changed = false;
         if self.connections.is_empty() {
             self.connections = self.connection_profiles();
@@ -116,7 +116,7 @@ impl AppConfig {
 }
 
 /// Reject ambiguous credential identities before any profile can be selected.
-pub(super) fn deserialize_connections<'de, D>(
+pub(in crate::storage::config) fn deserialize_connections<'de, D>(
     deserializer: D,
 ) -> Result<Vec<SavedConnection>, D::Error>
 where
