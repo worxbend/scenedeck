@@ -268,13 +268,18 @@ async fn program_aba_during_audio_scan_rejects_the_old_same_name_completion() {
 
 #[tokio::test]
 async fn output_status_snapshot_cannot_undo_a_newer_transport_echo() {
+    // The stats poll and the opening output read both send GetStreamStatus,
+    // and either can arrive first. Hold both so the output readback stays in
+    // flight across the transport echo, not only the poll.
     let mut mock = StatefulObs::default()
         .hold(Request::GetStreamStatus, When::Nth(1))
+        .hold(Request::GetStreamStatus, When::Nth(2))
         .connect()
         .await;
     let (tx, rx) = mpsc::sync_channel(128);
     let task = pump(&mut mock, tx);
     mock.wait(Request::GetStreamStatus, 1).await;
+    mock.wait(Request::GetStreamStatus, 2).await;
     let request_seen = std::time::Instant::now();
     mock.emit(Event::StreamStarted).await;
     let mut state = app_state();
