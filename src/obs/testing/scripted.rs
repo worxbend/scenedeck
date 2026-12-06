@@ -483,6 +483,7 @@ pub(crate) async fn unresponsive_client() -> (
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::obs::testing::client_ext::ObsClientTestExt;
     use serde_json::json;
 
     #[tokio::test]

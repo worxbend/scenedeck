@@ -6,14 +6,6 @@ use super::identity::target_identity;
 
 impl super::ObsClient {
     /// Directional actions never toggle against potentially stale UI state.
-    #[cfg(test)]
-    pub async fn execute_control(
-        &self,
-        action: &crate::domain::control::ControlAction,
-    ) -> Result<(), AppError> {
-        self.execute_control_if(action, &|| true).await
-    }
-
     pub(crate) async fn execute_control_if(
         &self,
         action: &crate::domain::control::ControlAction,

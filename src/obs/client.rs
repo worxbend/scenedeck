@@ -6,8 +6,6 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use obws::client::ConnectConfig;
-use obws::requests::EventSubscription;
 use obws::Client;
 
 use crate::domain::connection::credential::ObsPassword;
@@ -36,7 +34,7 @@ pub(super) const EVENT_BUFFER: usize = 1024;
 
 /// Cheaply cloneable handle to an active OBS WebSocket session.
 #[derive(Clone)]
-pub struct ObsClient {
+pub(crate) struct ObsClient {
     pub(super) inner: Arc<Client>,
     requests: Arc<super::requests::RequestGate>,
     images: Arc<super::requests::RequestGate>,
@@ -54,28 +52,12 @@ impl ObsClient {
     /// high-volume event — OBS pushes every active input's levels about twenty
     /// times a second — and it is the only source of the mixer volume meters,
     /// so it has to be asked for at connect time.
-    pub async fn connect(
+    pub(crate) async fn connect(
         endpoint: &ObsEndpoint,
         connection_id: ConnectionId,
         password: Option<&ObsPassword>,
     ) -> Result<(Self, ObsEventStream), AppError> {
-        let client = tokio::time::timeout(
-            std::time::Duration::from_secs(15),
-            Client::connect_with_config(ConnectConfig {
-                host: endpoint.host().to_string(),
-                port: endpoint.port().get(),
-                password: password.map(ObsPassword::expose),
-                event_subscriptions: Some(
-                    EventSubscription::ALL | EventSubscription::INPUT_VOLUME_METERS,
-                ),
-                broadcast_capacity: EVENT_BUFFER,
-                connect_timeout: obws::client::DEFAULT_CONNECT_TIMEOUT,
-                dangerous: None,
-            }),
-        )
-        .await
-        .map_err(AppError::connection)?
-        .map_err(super::connect::failure)?;
+        let client = super::connect::open(endpoint, password).await?;
 
         let events = client.events().map_err(AppError::connection)?;
 
@@ -101,7 +83,7 @@ impl ObsClient {
 
     /// Fence this connection before cancelling its tasks. Existing uncertain
     /// requests are not retried; drop all handles to release the socket.
-    pub fn retire(&self) {
+    pub(crate) fn retire(&self) {
         self.requests.retire();
         self.images.retire();
     }
@@ -136,7 +118,7 @@ impl ObsClient {
 
     /// Complete when cancellation or a response deadline retires this socket's
     /// admission. The session owner must then stop its tasks and drop handles.
-    pub async fn wait_retired(&self) {
+    pub(crate) async fn wait_retired(&self) {
         self.requests.wait_retired().await;
     }
 
@@ -161,7 +143,7 @@ impl ObsClient {
             + 1
     }
 
-    pub fn endpoint(&self) -> &str {
+    pub(crate) fn endpoint(&self) -> &str {
         self.endpoint.as_str()
     }
 }

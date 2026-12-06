@@ -306,7 +306,7 @@ hands the controller's store to the Settings page builder, so the editor
 writes the password that Connect reads.
 The password travels as `domain::connection::credential::ObsPassword`, whose
 `Debug` is redacted, from the keyring to the OBS handshake. Its text is read
-only by `storage::secret`, `obs::client` and the Settings password field, and
+only by `storage::secret`, `obs::connect` and the Settings password field, and
 never inside a formatting, logging, panic or `fl!` macro; `rules/security.rs`
 checks both. The same file keeps file writes inside `src/storage/` and file
 content reads inside `storage::small_file`, which refuses symlinks and special

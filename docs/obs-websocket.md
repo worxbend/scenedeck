@@ -10,8 +10,9 @@ enforces it. Inside the adapter:
   under `client/`.
 - `bounded.rs` runs independent reads together without reordering them.
   Item reads use eight at a time. A graph scan uses four.
-- `connect.rs` maps a failed handshake to `AppError::Auth` (close code 4009)
-  or `AppError::Connection`.
+- `connect.rs` opens the socket and finishes the handshake under one 15 second
+  budget, then maps close code 4009 to `AppError::Auth` and every other
+  failure to `AppError::Connection`.
 - `requests.rs` admits every ordinary request: at most eight in flight, a
   ten-second deadline, and retirement when a request is cancelled or times
   out.

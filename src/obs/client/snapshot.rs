@@ -19,7 +19,7 @@ impl super::ObsClient {
     /// so they share one wait. A missing scene list still fails the snapshot.
     /// Each other failure is a warning, except a replay buffer or virtual cam
     /// that OBS reports as absent.
-    pub async fn get_control_snapshot(
+    pub(crate) async fn get_control_snapshot(
         &self,
         scene: Option<&SceneName>,
         include_sources: bool,

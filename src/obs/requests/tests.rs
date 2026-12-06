@@ -1,5 +1,6 @@
 use super::MAX_CONCURRENT_REQUESTS;
 use crate::domain::{audio::command::AudioCommand, control::ControlAction};
+use crate::obs::testing::client_ext::ObsClientTestExt;
 use crate::obs::testing::scripted::{mock_client, unresponsive_client, ScriptedObs};
 use crate::obs::testing::stateful::{Request, StatefulObs, When};
 use crate::obs::testing::wire::Reply;

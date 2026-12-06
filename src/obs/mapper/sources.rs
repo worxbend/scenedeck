@@ -17,7 +17,7 @@ pub(in crate::obs) fn map_source_filter(filter: ObsSourceFilter) -> SourceFilter
     }
 }
 
-pub(in crate::obs) fn map_media_state(state: ObsMediaState) -> MediaState {
+pub(super) fn map_media_state(state: ObsMediaState) -> MediaState {
     match state {
         ObsMediaState::None => MediaState::None,
         ObsMediaState::Playing => MediaState::Playing,

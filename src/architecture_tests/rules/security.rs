@@ -57,7 +57,7 @@ const PASSWORD_TEXT: &[Forbidden] = &[
 /// handshake and the Settings password field.
 const PASSWORD_TEXT_READERS: &[&str] = &[
     "storage/secret.rs",
-    "obs/client.rs",
+    "obs/connect.rs",
     "ui/pages/settings/connections.rs",
 ];
 

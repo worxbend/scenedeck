@@ -44,8 +44,8 @@ pub(in crate::obs) fn map_event(event: Event) -> ObsEvent {
         },
         Event::InputVolumeMeters { inputs } => ObsEvent::InputLevelsUpdated(
             inputs
-                .iter()
-                .map(|input| map_input_levels(input.name.as_str().into(), &input.levels))
+                .into_iter()
+                .map(|input| map_input_levels(input.name.into(), &input.levels))
                 .collect(),
         ),
         Event::InputCreated { .. }

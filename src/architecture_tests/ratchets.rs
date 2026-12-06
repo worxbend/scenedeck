@@ -73,7 +73,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("controller/workspace.rs::WorkspaceController::request", 179),
     ("controller/workspace.rs::read_observation", 114),
     ("controller/workspace/audio_presets.rs::apply_input", 149),
-    ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 83),
     (
         "obs/client/source_detail.rs::ObsClient::get_source_detail",
         101,

@@ -8,7 +8,7 @@ use crate::obs::mapper;
 use super::super::error::from_gate;
 
 impl super::ObsClient {
-    pub async fn get_stream_status(&self) -> Result<OutputStatus, AppError> {
+    pub(crate) async fn get_stream_status(&self) -> Result<OutputStatus, AppError> {
         self.request(self.inner.streaming().status())
             .await
             .map(mapper::map_stream_status)
@@ -29,7 +29,7 @@ impl super::ObsClient {
         .map_err(|error| from_gate(if active { "StartStream" } else { "StopStream" }, error))
     }
 
-    pub async fn get_record_status(&self) -> Result<OutputStatus, AppError> {
+    pub(crate) async fn get_record_status(&self) -> Result<OutputStatus, AppError> {
         self.request(self.inner.recording().status())
             .await
             .map(mapper::map_record_status)

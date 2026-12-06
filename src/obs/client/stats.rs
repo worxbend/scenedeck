@@ -77,7 +77,7 @@ impl super::ObsClient {
     /// Either failure is returned on its own. Configured FPS is filled in
     /// only after the counters succeed, so a broken stats read does not also
     /// ask for video settings.
-    pub async fn get_session_stats(
+    pub(crate) async fn get_session_stats(
         &self,
     ) -> (Result<ObsStats, AppError>, Result<StreamHealth, AppError>) {
         let general = self.inner.general();

@@ -23,6 +23,43 @@ const MAX_WARNING_SAMPLES: usize = 32;
 /// the eight-slot request gate for other reads on the same socket.
 const SCENE_GRAPH_LIST_CONCURRENCY: usize = 4;
 
+/// One scene or group still to list while collecting source paths.
+struct PathVisit {
+    owner: SceneName,
+    group: bool,
+    path: Vec<SceneName>,
+    ancestor_enabled: bool,
+}
+
+impl PathVisit {
+    fn start(scene: &str) -> Self {
+        let owner = SceneName::from(scene);
+        Self {
+            owner: owner.clone(),
+            group: false,
+            path: vec![owner],
+            ancestor_enabled: true,
+        }
+    }
+
+    fn descend(path: &[SceneName], owner: SceneName, group: bool, ancestor_enabled: bool) -> Self {
+        let mut path = path.to_vec();
+        path.push(owner.clone());
+        Self {
+            owner,
+            group,
+            path,
+            ancestor_enabled,
+        }
+    }
+}
+
+fn recursion_stopped(path: &[SceneName], name: &str) -> InventoryReadWarning {
+    InventoryReadWarning::RecursionStopped {
+        path: format!("{} / {}", path.join(" / "), name),
+    }
+}
+
 /// Work is charged before a request/inspection, including failed observations.
 pub(super) struct ScanBudget {
     remaining: usize,
@@ -114,7 +151,10 @@ impl ObsClient {
     /// Sibling containers are listed four at a time, one nesting level at a
     /// time. Children stay in OBS item order, so a reply that arrives early
     /// cannot move ahead of an earlier container.
-    pub async fn get_scene_graph(&self, scene_names: &[SceneName]) -> Result<SceneGraph, AppError> {
+    pub(crate) async fn get_scene_graph(
+        &self,
+        scene_names: &[SceneName],
+    ) -> Result<SceneGraph, AppError> {
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
         let mut roots: Vec<RootEdges> = scene_names.iter().cloned().map(RootEdges::new).collect();
         let mut wave = root_wave(&roots);
@@ -177,9 +217,14 @@ impl ObsClient {
     ) -> Vec<SourceItem> {
         let mut result = Vec::new();
         // Path-local ancestors preserve repeated usages without following cycles.
-        let root = SceneName::from(scene);
-        let mut pending = vec![(root.clone(), false, vec![root], true)];
-        while let Some((owner, group, path, ancestor_enabled)) = pending.pop() {
+        let mut pending = vec![PathVisit::start(scene)];
+        while let Some(PathVisit {
+            owner,
+            group,
+            path,
+            ancestor_enabled,
+        }) = pending.pop()
+        {
             if budget.remaining == 0 || budget.container().is_err() {
                 warnings.push(InventoryReadWarning::InventoryTruncated);
                 break;
@@ -234,13 +279,10 @@ impl ObsClient {
                 if is_scene {
                     let child = SceneName::from(item.source_name.as_str());
                     if path.contains(&child) || path.len() >= MAX_PATH_DEPTH {
-                        warnings.push(InventoryReadWarning::RecursionStopped {
-                            path: format!("{} / {}", path.join(" / "), item.source_name),
-                        });
+                        warnings.push(recursion_stopped(&path, &item.source_name));
                     } else {
-                        let mut child_path = path.clone();
-                        child_path.push(child.clone());
-                        pending.push((child, is_group, child_path, ancestor_enabled && enabled));
+                        let child_enabled = ancestor_enabled && enabled;
+                        pending.push(PathVisit::descend(&path, child, is_group, child_enabled));
                     }
                 }
             }
@@ -282,7 +324,7 @@ impl ObsClient {
 
     /// All usage paths, including disabled ancestors. Failures and truncation
     /// remain visible; attempted work is shared across roots, not output length.
-    pub async fn get_source_usage(
+    pub(crate) async fn get_source_usage(
         &self,
         input: &InputName,
     ) -> Result<(Vec<SourceItem>, Vec<InventoryReadWarning>), AppError> {

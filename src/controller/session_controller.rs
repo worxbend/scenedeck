@@ -338,7 +338,7 @@ mod tests {
     use std::time::Duration;
 
     use crate::domain::connection::server_info::ConnectionInfo;
-
+    use crate::obs::testing::client_ext::ObsClientTestExt;
     struct FakeSessionRunner {
         runs: Arc<AtomicUsize>,
     }

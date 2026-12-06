@@ -10,6 +10,7 @@ use crate::domain::{
     workspace::command::{MediaAction, SourceCommand},
     workspace::source::InventoryReadWarning,
 };
+use crate::obs::testing::client_ext::ObsClientTestExt;
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
 use serde_json::json;

@@ -477,8 +477,9 @@ module, and `architecture_tests` enforces that.
 
 OBS WebSocket integration.
 
-- `connect.rs`: maps a connect failure to `AppError::Auth` when OBS closes
-  the handshake with code 4009, and to `AppError::Connection` otherwise.
+- `connect.rs`: opens one OBS WebSocket. The socket and the handshake share
+  one 15 second budget. A close code 4009 is `AppError::Auth`; every other
+  failure is `AppError::Connection`.
 - `error.rs`: turns a gate or OBS failure into `AppError::Obs` and keeps
   the cause, including the comment OBS attached to an API error. A non-audio
   input is recognized by status code, and that comment is read only when
@@ -525,11 +526,15 @@ OBS WebSocket integration.
   becomes. `mapper/tests.rs` covers the response mappers.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio
   reads, source and graph traversal, operator property reads, and request
-  admission. Each keeps its mock-wire tests in `<module>/tests.rs`
-  (tests only).
+  admission. Scene audio takes a `SceneAudioFilter`; an empty list keeps
+  every enabled input. A scene-audio walk and a source-path walk each keep
+  the container still to list in a named visit, not a tuple. Each keeps
+  its mock-wire tests in `<module>/tests.rs` (tests only).
 - `scene_activation.rs`: scene clicks resolved against the authoritative
   Studio mode, failing closed when it is unknown. `scene_activation/tests.rs`
   (tests only) holds its tests.
+- `testing/client_ext.rs` (tests only): `ObsClientTestExt`, the client calls
+  that exist only for tests.
 - `testing/wire.rs` (tests only): loopback OBS WebSocket handshake, request,
   response and event frames, the `GetVersion` payload, and input, scene and
   scene-item rows.

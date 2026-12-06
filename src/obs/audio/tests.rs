@@ -1,3 +1,5 @@
+use super::SceneAudioFilter;
+use crate::obs::testing::client_ext::ObsClientTestExt;
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{input, scene_item, Reply};
 use crate::presentation::error::user_message;
@@ -85,7 +87,7 @@ async fn unknown_active_scene_visibility_fails_closed() {
     .connect()
     .await;
     let error = client
-        .get_scene_audio_inputs(&"Program".into(), &[])
+        .get_scene_audio_inputs(&"Program".into(), &SceneAudioFilter::new(&[]))
         .await
         .unwrap_err();
     assert!(user_message(&error).contains("visibility unavailable"));

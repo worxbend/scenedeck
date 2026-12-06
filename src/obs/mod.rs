@@ -5,6 +5,8 @@
 
 mod audio;
 mod audio_presets;
+
+pub(crate) use audio::SceneAudioFilter;
 mod bounded;
 mod commands;
 mod connect;

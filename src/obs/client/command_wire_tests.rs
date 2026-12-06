@@ -12,6 +12,7 @@ use crate::domain::program::command::ProgramCommand;
 use crate::domain::program::studio::TransitionDuration;
 use crate::domain::test_support::workspace::scene_item_id;
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
+use crate::obs::testing::client_ext::ObsClientTestExt;
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::request_data;
 

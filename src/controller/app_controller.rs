@@ -32,6 +32,7 @@ use crate::domain::program::command::ProgramCommand;
 use crate::infra::error::AppError;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
+use crate::obs::SceneAudioFilter;
 use crate::presentation::error::user_message;
 
 pub struct AppController {
@@ -321,8 +322,9 @@ impl AppController {
                 let revision = client.next_observation();
                 let inputs = match config {
                     Ok(config) => {
+                        let filter = SceneAudioFilter::new(&config.live.audio_inputs);
                         client
-                            .get_scene_audio_inputs(request.scene(), &config.live.audio_inputs)
+                            .get_scene_audio_inputs(request.scene(), &filter)
                             .await
                     }
                     Err(error) => Err(error),

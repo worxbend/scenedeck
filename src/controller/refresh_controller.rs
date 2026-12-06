@@ -14,6 +14,7 @@ use crate::domain::outputs::output::OutputKind;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::obs::event::{ObsEvent, ObsEventStream, StreamStep};
+use crate::obs::SceneAudioFilter;
 use crate::presentation::error::{retirement_message, user_message};
 
 mod stats_poll;
@@ -197,10 +198,11 @@ async fn refresh_scene_audio(
         })
         .await;
     let result = match scene {
-        Some(scene) => client
-            .get_scene_audio_inputs(scene, audio_filter)
-            .await
-            .map_err(|error| user_message(&error)),
+        Some(scene) => {
+            let filter = SceneAudioFilter::new(audio_filter);
+            client.get_scene_audio_inputs(scene, &filter).await
+        }
+        .map_err(|error| user_message(&error)),
         None => Ok(Vec::new()),
     };
     let _ = tx

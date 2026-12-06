@@ -1,5 +1,7 @@
 //! One input's settings, filters, media state and audio.
 
+use obws::requests::{inputs::InputId, sources::SourceId};
+
 use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::kernel::identity::InputName;
 use crate::domain::workspace::source::SourceDetail;
@@ -14,8 +16,10 @@ use super::super::error::{
 use super::super::requests::GateError;
 
 impl super::ObsClient {
-    pub async fn get_source_detail(&self, input: &InputName) -> Result<SourceDetail, AppError> {
-        use obws::requests::{inputs::InputId, sources::SourceId};
+    pub(crate) async fn get_source_detail(
+        &self,
+        input: &InputName,
+    ) -> Result<SourceDetail, AppError> {
         let settings = self
             .request(
                 self.inner
@@ -89,8 +93,6 @@ impl super::ObsClient {
                 Ok(volume) => detail.volume_db = Some(f64::from(volume.db)),
                 Err(error) => detail.warnings.push(audio_volume(&error)),
             }
-        }
-        if detail.muted.is_some() {
             let audio = async {
                 let inputs = self.inner.inputs();
                 let (balance, offset, monitor, tracks) = tokio::join!(

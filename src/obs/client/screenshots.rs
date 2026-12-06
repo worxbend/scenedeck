@@ -5,7 +5,7 @@ use crate::infra::error::{AppError, ObsRequestError};
 use super::super::error::{from_gate, refused};
 
 impl super::ObsClient {
-    pub async fn get_scene_thumbnail(
+    pub(crate) async fn get_scene_thumbnail(
         &self,
         source: &str,
         cancelled: &std::sync::atomic::AtomicBool,
@@ -34,7 +34,7 @@ impl super::ObsClient {
             .map(|collections| collections.current)
             .map_err(|error| from_gate("GetSceneCollectionList", error))
     }
-    pub async fn get_source_screenshot(&self, source: &str) -> Result<String, AppError> {
+    pub(crate) async fn get_source_screenshot(&self, source: &str) -> Result<String, AppError> {
         self.source_screenshot(source, 960, 540, &self.requests)
             .await
     }

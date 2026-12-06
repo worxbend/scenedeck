@@ -20,15 +20,59 @@ use super::error::{
 use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};
 
-impl ObsClient {
-    /// Return a complete usable audio snapshot, or an explicit observation error.
-    /// Only a definite non-audio rejection can silently omit an input.
-    #[cfg(test)]
-    pub async fn get_all_audio_inputs(&self) -> Result<Vec<AudioInput>, AppError> {
-        let inventory = self.get_input_catalog().await?;
-        self.get_audio_for_catalog(&inventory).await
+/// Allow-list for scene audio. Empty keeps every enabled input.
+pub(crate) struct SceneAudioFilter<'a> {
+    names: HashSet<&'a str>,
+}
+
+impl<'a> SceneAudioFilter<'a> {
+    pub(crate) fn new(names: &'a [String]) -> Self {
+        Self {
+            names: names.iter().map(String::as_str).collect(),
+        }
     }
 
+    fn allows(&self, name: &str) -> bool {
+        self.names.is_empty() || self.names.contains(name)
+    }
+}
+
+/// One scene or group still to list while collecting scene audio.
+struct SceneAudioVisit {
+    owner: SceneName,
+    group: bool,
+    path: Vec<SceneName>,
+    scope: AudioSourceScope,
+}
+
+impl SceneAudioVisit {
+    fn root(scene: SceneName) -> Self {
+        Self {
+            owner: scene.clone(),
+            group: false,
+            path: vec![scene],
+            scope: AudioSourceScope::ActiveScene,
+        }
+    }
+
+    fn child(path: &[SceneName], name: String, group: bool) -> Self {
+        let owner = SceneName::from(name);
+        let mut path = path.to_vec();
+        path.push(owner.clone());
+        Self {
+            owner,
+            group,
+            path,
+            scope: if group {
+                AudioSourceScope::Group
+            } else {
+                AudioSourceScope::NestedScene
+            },
+        }
+    }
+}
+
+impl ObsClient {
     /// One complete identity read, shared by audio and targeted operator reads.
     pub(crate) async fn get_input_catalog(
         &self,
@@ -74,12 +118,11 @@ impl ObsClient {
 
     /// Enabled scene audio plus global devices. Unlike full source inspection,
     /// disabled ancestors prune traversal; unknown membership fails closed.
-    pub async fn get_scene_audio_inputs(
+    pub(crate) async fn get_scene_audio_inputs(
         &self,
         scene_name: &SceneName,
-        filter: &[String],
+        filter: &SceneAudioFilter<'_>,
     ) -> Result<Vec<AudioInput>, AppError> {
-        let filter: HashSet<&str> = filter.iter().map(String::as_str).collect();
         let mut seen_inputs = HashSet::new();
         let mut sources = Vec::new();
         for name in self.get_global_audio_input_names().await? {
@@ -93,14 +136,15 @@ impl ObsClient {
             }
         }
         let mut visited = HashSet::new();
-        let mut pending = vec![(
-            scene_name.to_string(),
-            false,
-            vec![scene_name.clone()],
-            AudioSourceScope::ActiveScene,
-        )];
+        let mut pending = vec![SceneAudioVisit::root(scene_name.clone())];
         let mut budget = ScanBudget::new(MAX_INSPECTED_ITEMS);
-        while let Some((owner, group, path, scope)) = pending.pop() {
+        while let Some(SceneAudioVisit {
+            owner,
+            group,
+            path,
+            scope,
+        }) = pending.pop()
+        {
             if !visited.insert((owner.clone(), group)) {
                 continue;
             }
@@ -124,7 +168,7 @@ impl ObsClient {
                 }
                 match item.source_type {
                     SourceType::Input => {
-                        if !filter.is_empty() && !filter.contains(item.source_name.as_str()) {
+                        if !filter.allows(&item.source_name) {
                             continue;
                         }
                         if seen_inputs.insert(item.source_name.clone()) {
@@ -138,18 +182,7 @@ impl ObsClient {
                     }
                     SourceType::Scene => {
                         let group = item.is_group.unwrap_or(false);
-                        let mut child_path = path.clone();
-                        child_path.push(item.source_name.as_str().into());
-                        pending.push((
-                            item.source_name,
-                            group,
-                            child_path,
-                            if group {
-                                AudioSourceScope::Group
-                            } else {
-                                AudioSourceScope::NestedScene
-                            },
-                        ));
+                        pending.push(SceneAudioVisit::child(&path, item.source_name, group));
                     }
                     _ => {}
                 }
