@@ -172,25 +172,11 @@ fn retry_interval(failed: bool) -> Duration {
     }
 }
 
-fn bounded_png(data: &str) -> Option<Vec<u8>> {
-    let encoded = data.strip_prefix("data:image/png;base64,")?;
-    if encoded.len() > 512 * 1024 {
-        return None;
-    }
-    let bytes = glib::base64_decode(encoded);
-    if bytes.len() < 24 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" || &bytes[12..16] != b"IHDR" {
-        return None;
-    }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
-    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
-    (width > 0 && height > 0 && width <= 384 && height <= 216).then_some(bytes)
-}
-
 pub(crate) fn apply(
     handle: &LivePageHandle,
     nav: &NavigationContext,
     request: ThumbnailRequest,
-    result: Result<String, String>,
+    result: Result<Vec<u8>, String>,
 ) {
     let state = nav.state.borrow();
     let mut cache = handle.previews.borrow_mut();
@@ -214,7 +200,6 @@ pub(crate) fn apply(
     };
     let texture = result
         .ok()
-        .and_then(|data| bounded_png(&data))
         .and_then(|bytes| gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok());
     if let Some(texture) = texture {
         cache.failures.remove(&request.scene);
@@ -276,22 +261,6 @@ mod tests {
     fn image_errors_back_off_without_slowing_healthy_cards() {
         assert_eq!(retry_interval(false), Duration::from_secs(3));
         assert_eq!(retry_interval(true), Duration::from_secs(15));
-    }
-    #[test]
-    fn png_header_is_checked_before_allocating_a_texture() {
-        assert!(bounded_png("data:image/png;base64,aGVsbG8=").is_none());
-        assert!(bounded_png("data:image/jpeg;base64,aGVsbG8=").is_none());
-        let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
-        bytes.extend(384u32.to_be_bytes());
-        bytes.extend(216u32.to_be_bytes());
-        let valid = format!("data:image/png;base64,{}", glib::base64_encode(&bytes));
-        assert!(bounded_png(&valid).is_some());
-        bytes[16..20].copy_from_slice(&385u32.to_be_bytes());
-        assert!(bounded_png(&format!(
-            "data:image/png;base64,{}",
-            glib::base64_encode(&bytes)
-        ))
-        .is_none());
     }
 }
 

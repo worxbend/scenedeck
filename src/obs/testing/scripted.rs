@@ -497,7 +497,7 @@ mod tests {
             ),
             (
                 "GetSourceScreenshot",
-                Reply::Ok(json!({"imageData":"data:image/png;base64,fixture"})),
+                Reply::Ok(json!({"imageData": crate::obs::client::png_data_uri(384, 216).0})),
             ),
         ]);
         let counts = obs.counts();

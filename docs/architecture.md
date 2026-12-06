@@ -624,9 +624,10 @@ response deadline; it never uses the workspace mutation pending flag. Timeout
 reports failure without dropping an unanswered protocol future: the single
 worker drains it, rejecting additional image work on that connection. This
 bounds `obws`'s retained pending requests. A replacement connection can retire
-the old worker without resetting the active controls socket. `ui::previews`
-selects visible Live cards, rate-limits requests, bounds its texture cache and applies images in
-place. Session epoch, endpoint/collection scope, generation and scene identity
+the old worker without resetting the active controls socket. The adapter
+returns validated PNG bytes; the UI does not decode the data URI.
+`ui::previews` selects visible Live cards, rate-limits requests, bounds its
+texture cache and applies images in place. Session epoch, endpoint/collection scope, generation and scene identity
 prevent obsolete captures from being attached to current cards. Disabling the
 preference, leaving visible Live or disconnecting suppresses thumbnail delivery
 and follow-up requests. Cancellation is checked after delayed canvas settings

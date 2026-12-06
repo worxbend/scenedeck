@@ -273,8 +273,9 @@ Current implementation bounds:
   Dense grids therefore refresh each scene less often.
 - PNG requests fit the OBS base canvas aspect within 384 × 216 without
   upscaling. The card contains the resulting image with a matte where needed.
-  Encoded PNG data is bounded to 512 KiB and its header/dimensions are validated
-  before texture decoding.
+  `obs` decodes the data-URI payload, refuses encoded text over 512 KiB and a
+  header outside that 384 × 216 bound, and returns the PNG bytes. The UI only
+  builds a texture from those bytes.
 - At most 24 cached textures. Hidden/disabled/disconnected work is cancelled:
   delivery and subsequent requests are suppressed, including a screenshot after
   delayed canvas settings. An already sent request may drain, and obsolete

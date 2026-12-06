@@ -427,7 +427,7 @@ async fn cancelled_thumbnail_does_not_request_canvas_settings() {
 async fn thumbnail_request_is_bounded_and_preserves_portrait_canvas() {
     let (client,server)=mock_client(vec![
         ("GetVideoSettings",json!({"fpsNumerator":30,"fpsDenominator":1,"baseWidth":1080,"baseHeight":1920,"outputWidth":1080,"outputHeight":1920})),
-        ("GetSourceScreenshot",json!({"imageData":"data:image/png;base64,fixture"})),
+        ("GetSourceScreenshot", json!({"imageData": super::png_data_uri(122, 216).0})),
     ]).await;
     client
         .get_scene_thumbnail("Portrait", &std::sync::atomic::AtomicBool::new(false))
@@ -438,6 +438,27 @@ async fn thumbnail_request_is_bounded_and_preserves_portrait_canvas() {
         *request_data(&requests[2]),
         json!({"sourceName":"Portrait","imageFormat":"png","imageWidth":122,"imageHeight":216,"imageCompressionQuality":-1})
     );
+}
+
+#[tokio::test]
+async fn a_screenshot_that_is_not_a_bounded_png_is_refused() {
+    let (client, server) = mock_client(vec![
+        (
+            "GetVideoSettings",
+            json!({"fpsNumerator":30,"fpsDenominator":1,"baseWidth":1920,"baseHeight":1080,"outputWidth":1920,"outputHeight":1080}),
+        ),
+        (
+            "GetSourceScreenshot",
+            json!({"imageData":"data:image/png;base64,aGVsbG8="}),
+        ),
+    ])
+    .await;
+    let error = client
+        .get_scene_thumbnail("Program", &std::sync::atomic::AtomicBool::new(false))
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("bounded PNG"), "{error}");
+    server.finish().await;
 }
 
 #[tokio::test]

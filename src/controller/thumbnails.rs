@@ -23,7 +23,7 @@ struct CompletionPublisher {
     dropped: Arc<AtomicU64>,
 }
 impl CompletionPublisher {
-    fn publish(&self, request: ThumbnailRequest, result: Result<String, String>) {
+    fn publish(&self, request: ThumbnailRequest, result: Result<Vec<u8>, String>) {
         match self
             .tx
             .try_send(AppEvent::ThumbnailLoaded { request, result })

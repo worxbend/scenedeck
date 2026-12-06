@@ -102,7 +102,7 @@ pub enum AppEvent {
     GraphRefreshRejected(AppError),
     ThumbnailLoaded {
         request: crate::domain::workspace::request::ThumbnailRequest,
-        result: Result<String, String>,
+        result: Result<Vec<u8>, String>,
     },
     WorkspaceMediaLoaded {
         epoch: Generation,

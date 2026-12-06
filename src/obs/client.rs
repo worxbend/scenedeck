@@ -20,6 +20,9 @@ mod control;
 pub(in crate::obs) mod identity;
 mod outputs;
 mod screenshots;
+
+#[cfg(test)]
+pub(crate) use screenshots::png_data_uri;
 mod session_reads;
 mod snapshot;
 mod source_detail;
@@ -158,8 +161,8 @@ impl ObsClient {
 fn thumbnail_dimensions(width: u32, height: u32) -> (u32, u32) {
     let width = width.max(1);
     let height = height.max(1);
-    let scale = (384.0 / f64::from(width))
-        .min(216.0 / f64::from(height))
+    let scale = (f64::from(screenshots::MAX_THUMBNAIL_WIDTH) / f64::from(width))
+        .min(f64::from(screenshots::MAX_THUMBNAIL_HEIGHT) / f64::from(height))
         .min(1.0);
     (
         (f64::from(width) * scale).round().max(1.0) as u32,

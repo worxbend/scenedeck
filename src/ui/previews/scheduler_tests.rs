@@ -27,13 +27,10 @@ fn pump(duration: Duration) {
     }
 }
 
-fn image() -> String {
+fn image() -> Vec<u8> {
     let bytes = glib::Bytes::from_owned(vec![255_u8, 255, 255, 255]);
     let texture = gdk::MemoryTexture::new(1, 1, gdk::MemoryFormat::R8g8b8a8, &bytes, 4);
-    format!(
-        "data:image/png;base64,{}",
-        glib::base64_encode(texture.save_to_png_bytes().as_ref())
-    )
+    texture.save_to_png_bytes().as_ref().to_vec()
 }
 
 #[test]

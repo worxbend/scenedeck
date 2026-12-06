@@ -69,7 +69,7 @@ async fn mock_obs(before: &str, after: &str, hold_video: bool) -> MockObs {
                     } else {
                         captured = true;
                     }
-                    json!({"imageData":"fixture image"})
+                    json!({"imageData": crate::obs::client::png_data_uri(1, 1).0})
                 }
                 other => panic!("unexpected thumbnail request: {other}"),
             };
@@ -116,7 +116,7 @@ fn request(client: &ObsClient) -> ThumbnailRequest {
     }
 }
 
-fn result(events: &mpsc::Receiver<AppEvent>) -> (ThumbnailRequest, Result<String, String>) {
+fn result(events: &mpsc::Receiver<AppEvent>) -> (ThumbnailRequest, Result<Vec<u8>, String>) {
     match events.try_recv().unwrap() {
         AppEvent::ThumbnailLoaded { request, result } => (request, result),
         event => panic!("unexpected event: {event:?}"),
@@ -146,7 +146,7 @@ async fn a_new_connection_can_capture_while_a_retired_connection_has_no_image_re
         .unwrap();
     let (request, image) = result(&events);
     assert_eq!(request.scope.endpoint, current.client.endpoint());
-    assert_eq!(image.unwrap(), "fixture image");
+    assert_eq!(image.unwrap(), crate::obs::client::png_data_uri(1, 1).1);
     old.finish.send(()).unwrap();
     let old_requests = old.server.await.unwrap();
     assert_eq!(
@@ -359,7 +359,10 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(result(&events).1.unwrap(), "fixture image");
+    assert_eq!(
+        result(&events).1.unwrap(),
+        crate::obs::client::png_data_uri(1, 1).1
+    );
     mock.finish.send(()).unwrap();
     let requests = mock.server.await.unwrap();
     assert_eq!(

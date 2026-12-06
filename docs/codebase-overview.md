@@ -496,7 +496,8 @@ OBS WebSocket integration.
 - `client.rs`: `ObsClient`, the cheaply cloned session handle around
   `obws::Client`: connect, disconnect and request admission. Context
   methods live beside it: `client/session_reads.rs`, `client/snapshot.rs`,
-  `client/screenshots.rs`, `client/source_detail.rs`, `client/stats.rs`,
+  `client/screenshots.rs` (aspect-fit size and the bounded PNG decode),
+  `client/source_detail.rs`, `client/stats.rs`,
   `client/outputs.rs` and `client/control.rs`. `client/identity.rs` parses
   one target uuid and turns it into the input, scene or source id a control
   sends. `client/control.rs` matches the action and calls one family under
