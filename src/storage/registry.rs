@@ -280,38 +280,12 @@ impl SceneRegistry {
     /// registered. Passing `None` removes the scene entry entirely. Returns
     /// `true` when the registry changed.
     pub fn set_scene_role(&mut self, scene_id: &str, role: Option<SceneRole>) -> bool {
-        match role {
-            Some(role) => match self.scenes.get_mut(scene_id) {
-                Some(entry) if entry.role == Some(role) => false,
-                Some(entry) => {
-                    entry.role = Some(role);
-                    true
-                }
-                None => {
-                    self.scenes.insert(
-                        scene_id.to_string(),
-                        SceneEntry {
-                            role: Some(role),
-                            ..SceneEntry::default()
-                        },
-                    );
-                    true
-                }
-            },
-            None => {
-                let Some(entry) = self.scenes.get_mut(scene_id) else {
-                    return false;
-                };
-                if entry.role.is_none() {
-                    return false;
-                }
-                entry.role = None;
-                if entry.is_empty() {
-                    self.scenes.remove(scene_id);
-                }
-                true
-            }
-        }
+        upsert_entry(
+            &mut self.scenes,
+            scene_id,
+            |entry| entry.role = role,
+            SceneEntry::is_empty,
+        )
     }
 }
 
@@ -322,52 +296,23 @@ impl SceneRegistry {
     /// metadata removes the entry, so an untouched scene leaves no trace.
     pub fn set_scene_icon(&mut self, scene_id: &str, icon: Option<&str>) -> bool {
         let icon = icon.map(str::to_string);
-        match self.scenes.get_mut(scene_id) {
-            Some(entry) if entry.icon == icon => false,
-            Some(entry) => {
-                entry.icon = icon;
-                if entry.is_empty() {
-                    self.scenes.remove(scene_id);
-                }
-                true
-            }
-            None => {
-                let Some(icon) = icon else {
-                    return false;
-                };
-                self.scenes.insert(
-                    scene_id.to_string(),
-                    SceneEntry {
-                        icon: Some(icon),
-                        ..SceneEntry::default()
-                    },
-                );
-                true
-            }
-        }
+        upsert_entry(
+            &mut self.scenes,
+            scene_id,
+            |entry| entry.icon = icon,
+            SceneEntry::is_empty,
+        )
     }
 
     /// Set or clear one audio input's icon.
     pub fn set_input_icon(&mut self, input_id: &str, icon: Option<&str>) -> bool {
         let icon = icon.map(str::to_string);
-        match self.inputs.get_mut(input_id) {
-            Some(entry) if entry.icon == icon => false,
-            Some(entry) => {
-                entry.icon = icon;
-                if entry.icon.is_none() {
-                    self.inputs.remove(input_id);
-                }
-                true
-            }
-            None => {
-                let Some(icon) = icon else {
-                    return false;
-                };
-                self.inputs
-                    .insert(input_id.to_string(), InputEntry { icon: Some(icon) });
-                true
-            }
-        }
+        upsert_entry(
+            &mut self.inputs,
+            input_id,
+            |entry| entry.icon = icon,
+            |entry| entry.icon.is_none(),
+        )
     }
 
     /// Icon key assigned to a scene, if it has one.
@@ -411,34 +356,22 @@ impl SceneRegistry {
             .map(|tag| tag.trim().to_owned())
             .filter(|tag| !tag.is_empty() && seen.insert(tag.to_lowercase()))
             .collect();
-        if self
-            .scenes
-            .get(scene)
-            .map(|entry| entry.tags.as_slice())
-            .unwrap_or_default()
-            == tags
-        {
-            return false;
-        }
-        let entry = self.scenes.entry(scene.to_owned()).or_default();
-        entry.tags = tags;
-        if entry.is_empty() {
-            self.scenes.remove(scene);
-        }
-        true
+        upsert_entry(
+            &mut self.scenes,
+            scene,
+            |entry| entry.tags = tags,
+            SceneEntry::is_empty,
+        )
     }
 
     /// Mark or unmark a scene without removing its other curation.
     pub(crate) fn set_scene_favorite(&mut self, scene: &str, favorite: bool) -> bool {
-        if self.scenes.get(scene).is_some_and(|entry| entry.favorite) == favorite {
-            return false;
-        }
-        let entry = self.scenes.entry(scene.to_owned()).or_default();
-        entry.favorite = favorite;
-        if entry.is_empty() {
-            self.scenes.remove(scene);
-        }
-        true
+        upsert_entry(
+            &mut self.scenes,
+            scene,
+            |entry| entry.favorite = favorite,
+            SceneEntry::is_empty,
+        )
     }
 }
 
@@ -452,32 +385,50 @@ impl SceneRegistry {
     ///
     /// Returns `true` when the registry changed.
     pub fn set_scene_accent(&mut self, scene_id: &str, accent_color: Option<String>) -> bool {
-        match self.scenes.get_mut(scene_id) {
-            Some(entry) if entry.accent_color == accent_color => false,
-            Some(entry) => {
-                entry.accent_color = accent_color;
-                if entry.is_empty() {
-                    self.scenes.remove(scene_id);
-                }
-                true
-            }
-            None => {
-                // Clearing an accent on a scene with no entry changes nothing,
-                // and must not create one.
-                let Some(accent_color) = accent_color else {
-                    return false;
-                };
-                self.scenes.insert(
-                    scene_id.to_string(),
-                    SceneEntry {
-                        accent_color: Some(accent_color),
-                        ..SceneEntry::default()
-                    },
-                );
-                true
-            }
-        }
+        // Clearing an accent on a scene with no entry changes nothing,
+        // and must not create one.
+        upsert_entry(
+            &mut self.scenes,
+            scene_id,
+            |entry| entry.accent_color = accent_color,
+            SceneEntry::is_empty,
+        )
     }
+}
+
+/// Edit the entry for `key`, or insert one when the edit is worth keeping.
+///
+/// No stored entry and an empty result is not a change, so clearing a scene
+/// that was never stored does not create one. An existing entry that the edit
+/// empties is removed. `prune_if_empty` is that emptiness rule.
+fn upsert_entry<V>(
+    map: &mut HashMap<String, V>,
+    key: &str,
+    edit: impl FnOnce(&mut V),
+    prune_if_empty: impl Fn(&V) -> bool,
+) -> bool
+where
+    V: Default + Clone + PartialEq,
+{
+    let Some(entry) = map.get_mut(key) else {
+        let mut created = V::default();
+        edit(&mut created);
+        if prune_if_empty(&created) {
+            return false;
+        }
+        map.insert(key.to_owned(), created);
+        return true;
+    };
+    let before = entry.clone();
+    edit(entry);
+    if *entry == before {
+        return false;
+    }
+    let remove = prune_if_empty(entry);
+    if remove {
+        map.remove(key);
+    }
+    true
 }
 
 /// Normalize a GTK color selection to the persisted `#RRGGBB` form.
