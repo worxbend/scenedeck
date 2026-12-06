@@ -189,6 +189,8 @@ pub(crate) struct ScriptedObs {
     script: Script,
     counts: RequestCounts,
     mismatch: ScriptMismatch,
+    /// How long each reply waits after its request. Zero sends it at once.
+    reply_delay: std::time::Duration,
 }
 
 impl ScriptedObs {
@@ -211,7 +213,21 @@ impl ScriptedObs {
             script,
             counts: RequestCounts::default(),
             mismatch: ScriptMismatch::default(),
+            reply_delay: std::time::Duration::ZERO,
         }
+    }
+
+    /// Hold every reply for `delay` so overlapping requests share one wait.
+    ///
+    /// An ordered script still demands its next request type. A client that
+    /// sends those requests together can arrive out of that order, so pair
+    /// this with [`Self::by_type`]. A paused clock jumps to the next timer
+    /// while a socket poll is pending, so the mock parks one millisecond
+    /// between delayed steps. That park is long enough for the client to
+    /// finish a batch or read one reply, and short of the request deadline.
+    pub(crate) fn delaying_replies(mut self, delay: std::time::Duration) -> Self {
+        self.reply_delay = delay;
+        self
     }
 
     /// A handle that keeps counting after [`Self::connect`] consumes the server.
@@ -259,6 +275,19 @@ impl ScriptedObs {
     async fn serve(
         mut self,
         socket: &mut MockSocket,
+        pushed: UnboundedReceiver<Value>,
+        stop: &Notify,
+    ) -> Vec<Value> {
+        if self.reply_delay.is_zero() {
+            self.serve_immediate(socket, pushed, stop).await
+        } else {
+            self.serve_overlapping(socket, pushed, stop).await
+        }
+    }
+
+    async fn serve_immediate(
+        &mut self,
+        socket: &mut MockSocket,
         mut pushed: UnboundedReceiver<Value>,
         stop: &Notify,
     ) -> Vec<Value> {
@@ -278,9 +307,7 @@ impl ScriptedObs {
                 () = stop.notified(), if stops_on_finish => break,
             };
             let Some(request) = request else {
-                if let Some(unrequested) = self.script.unrequested() {
-                    self.mismatch.record(unrequested);
-                }
+                self.record_unrequested();
                 break;
             };
             let reply = self.answer(&request);
@@ -288,6 +315,82 @@ impl ScriptedObs {
             requests.push(request);
         }
         requests
+    }
+
+    /// Share one reply delay across the requests the client has already sent.
+    async fn serve_overlapping(
+        &mut self,
+        socket: &mut MockSocket,
+        mut pushed: UnboundedReceiver<Value>,
+        stop: &Notify,
+    ) -> Vec<Value> {
+        let delay = self.reply_delay;
+        let ends_on_finish = self.script.ends_on_finish();
+        let mut requests = Vec::new();
+        let mut due = Vec::new();
+        // Set when a request joined the batch. The next idle yields so the
+        // client can send the requests that read just unblocked, and only
+        // the idle after that starts the shared delay.
+        let mut batch_open = false;
+        loop {
+            if send_due_reply(socket, &mut due).await {
+                // One frame per park. A burst stays unread while the clock
+                // jumps to the request deadline.
+                tokio::time::sleep(PAUSED_IO_GAP).await;
+                continue;
+            }
+            if self.script.is_exhausted() && due.is_empty() {
+                break;
+            }
+            let stops_on_finish = ends_on_finish || self.mismatch.is_recorded();
+            let waiting = !due.is_empty();
+            let incoming = tokio::select! {
+                biased;
+                request = wire::next_request(socket), if !self.script.is_exhausted() => {
+                    Overlap::Request(request)
+                }
+                Some(frame) = pushed.recv() => Overlap::Event(frame),
+                () = stop.notified(), if stops_on_finish => Overlap::Stop,
+                () = tokio::time::sleep(PAUSED_IO_GAP), if waiting => Overlap::Idle,
+            };
+            match incoming {
+                Overlap::Stop => break,
+                Overlap::Event(frame) => wire::send_json(socket, &frame).await,
+                Overlap::Idle if batch_open => {
+                    batch_open = false;
+                    tokio::task::yield_now().await;
+                }
+                Overlap::Idle => sleep_until_earliest(&due).await,
+                Overlap::Request(None) => {
+                    self.record_unrequested();
+                    break;
+                }
+                Overlap::Request(Some(request)) => {
+                    batch_open = true;
+                    self.enqueue_delayed(&mut due, &mut requests, request, delay);
+                }
+            }
+        }
+        requests
+    }
+
+    fn record_unrequested(&self) {
+        if let Some(unrequested) = self.script.unrequested() {
+            self.mismatch.record(unrequested);
+        }
+    }
+
+    fn enqueue_delayed(
+        &mut self,
+        due: &mut Vec<(tokio::time::Instant, Value)>,
+        requests: &mut Vec<Value>,
+        request: Value,
+        delay: std::time::Duration,
+    ) {
+        let reply = self.answer(&request);
+        let frame = wire::response(&request, &reply);
+        due.push((tokio::time::Instant::now() + delay, frame));
+        requests.push(request);
     }
 
     /// Counts `request` and picks its reply. A mismatch is recorded before
@@ -307,6 +410,36 @@ impl ScriptedObs {
                 reply
             })
     }
+}
+
+/// Gap that keeps a paused clock off the request deadline between socket steps.
+const PAUSED_IO_GAP: std::time::Duration = std::time::Duration::from_millis(1);
+
+enum Overlap {
+    Request(Option<Value>),
+    Event(Value),
+    Stop,
+    Idle,
+}
+
+async fn send_due_reply(
+    socket: &mut MockSocket,
+    due: &mut Vec<(tokio::time::Instant, Value)>,
+) -> bool {
+    let now = tokio::time::Instant::now();
+    let Some(index) = due.iter().position(|(at, _)| *at <= now) else {
+        return false;
+    };
+    let (_, frame) = due.remove(index);
+    wire::send_json(socket, &frame).await;
+    true
+}
+
+async fn sleep_until_earliest(due: &[(tokio::time::Instant, Value)]) {
+    let Some(at) = due.iter().map(|(at, _)| *at).min() else {
+        return;
+    };
+    tokio::time::sleep_until(at).await;
 }
 
 /// The `GetVersion` exchange `ObsClient::connect` performs first.

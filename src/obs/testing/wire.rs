@@ -46,6 +46,9 @@ pub(crate) async fn accept(listener: TcpListener) -> MockSocket {
 /// [`accept`], also returning the client's Identify frame for assertions.
 pub(crate) async fn accept_with_identify(listener: TcpListener) -> (MockSocket, Value) {
     let (tcp, _) = listener.accept().await.unwrap();
+    // Nagle holds every small frame after the first unacked one. A paused
+    // clock then jumps the request deadline before those frames are read.
+    tcp.set_nodelay(true).unwrap();
     let (_, mut socket) = ServerBuilder::new().accept(tcp).await.unwrap();
     send_json(
         &mut socket,

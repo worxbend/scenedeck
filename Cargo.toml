@@ -63,6 +63,7 @@ cssparser = { version = "0.38", default-features = false }
 fluent-syntax = "0.12"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }
-# The loopback mock OBS servers in tests listen on tokio::net::TcpListener.
-tokio = { version = "1", features = ["net"] }
+# `net` is the loopback mock OBS listener. `test-util` pauses time so a
+# snapshot test can tell overlapping OBS reads from serial ones.
+tokio = { version = "1", features = ["net", "test-util"] }
 tokio-websockets = { version = "0.13", features = ["server"] }

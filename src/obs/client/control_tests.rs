@@ -8,6 +8,7 @@ use crate::domain::{
     program::studio::StudioMode,
     test_support::workspace::scene_item_id,
     workspace::command::{MediaAction, SourceCommand},
+    workspace::source::InventoryReadWarning,
 };
 use crate::obs::testing::scripted::{mock_client, ScriptedObs};
 use crate::obs::testing::wire::{request_data, Reply};
@@ -150,6 +151,176 @@ async fn control_snapshot_drops_the_preview_unless_studio_mode_is_on() {
         assert_eq!(snapshot.studio.mode, expected);
         server.finish().await;
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn control_snapshot_overlaps_independent_reads() {
+    let delay = std::time::Duration::from_millis(50);
+    let (client, server) = ScriptedObs::by_type(successful_snapshot_reads())
+        .delaying_replies(delay)
+        .connect()
+        .await;
+
+    let started = tokio::time::Instant::now();
+    let snapshot = client.get_control_snapshot(None, false).await.unwrap();
+    let elapsed = started.elapsed();
+
+    assert_eq!(snapshot.replay_active, Some(true));
+    assert_eq!(
+        snapshot.last_replay_path.as_deref(),
+        Some("/tmp/replay.mp4")
+    );
+    assert_eq!(snapshot.virtual_camera_active, Some(false));
+    assert_eq!(snapshot.studio.transitions.len(), 1);
+    assert!(snapshot.warnings.is_empty(), "{:?}", snapshot.warnings);
+    assert!(
+        elapsed >= delay && elapsed < delay * 3,
+        "seven serial {delay:?} reads would take {:?}, got {elapsed:?}",
+        delay * 7
+    );
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn control_snapshot_reports_a_failed_optional_read() {
+    let (client, server) = ScriptedObs::by_type([
+        scene_list_reply(),
+        ("GetStudioModeEnabled", Reply::err(702)),
+        ("GetSceneTransitionList", Reply::err(205)),
+        ("GetCurrentSceneTransition", transition_reply()),
+        ("GetReplayBufferStatus", Reply::err(604)),
+        ("GetLastReplayBufferReplay", Reply::err(501)),
+        ("GetVirtualCamStatus", Reply::err(604)),
+    ])
+    .connect()
+    .await;
+
+    let snapshot = client.get_control_snapshot(None, false).await.unwrap();
+
+    assert_eq!(snapshot.studio.mode, StudioMode::Unknown);
+    assert_eq!(snapshot.replay_active, None);
+    assert_eq!(snapshot.last_replay_path, None);
+    assert_eq!(snapshot.virtual_camera_active, None);
+    assert!(snapshot.studio.transition.is_some());
+    let failed = failed_reads(&snapshot.warnings);
+    assert!(failed
+        .iter()
+        .any(|detail| detail.contains("GetStudioModeEnabled")));
+    assert!(failed
+        .iter()
+        .any(|detail| detail.contains("GetSceneTransitionList")));
+    assert!(failed
+        .iter()
+        .all(|detail| !detail.contains("GetReplayBufferStatus")
+            && !detail.contains("GetLastReplayBufferReplay")
+            && !detail.contains("GetVirtualCamStatus")));
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn control_snapshot_reports_an_unexpected_replay_status_failure() {
+    let (client, server) = ScriptedObs::by_type([
+        scene_list_reply(),
+        (
+            "GetStudioModeEnabled",
+            Reply::Ok(json!({"studioModeEnabled": false})),
+        ),
+        ("GetSceneTransitionList", Reply::err(604)),
+        ("GetCurrentSceneTransition", Reply::err(604)),
+        ("GetReplayBufferStatus", Reply::err(702)),
+        ("GetLastReplayBufferReplay", Reply::err(702)),
+        ("GetVirtualCamStatus", Reply::err(702)),
+    ])
+    .connect()
+    .await;
+
+    let snapshot = client.get_control_snapshot(None, false).await.unwrap();
+
+    assert_eq!(snapshot.replay_active, None);
+    let failed = failed_reads(&snapshot.warnings);
+    for request in [
+        "GetReplayBufferStatus",
+        "GetLastReplayBufferReplay",
+        "GetVirtualCamStatus",
+    ] {
+        assert!(
+            failed.iter().any(|detail| detail.contains(request)),
+            "{request} missing from {failed:?}"
+        );
+    }
+    server.finish().await;
+}
+
+fn failed_reads(warnings: &[InventoryReadWarning]) -> Vec<&str> {
+    warnings
+        .iter()
+        .map(|warning| match warning {
+            InventoryReadWarning::ReadFailed { detail } => detail.as_str(),
+            other => panic!("optional snapshot read produced {other:?}"),
+        })
+        .collect()
+}
+
+fn scene_list_reply() -> (&'static str, Reply) {
+    (
+        "GetSceneList",
+        Reply::Ok(json!({
+            "scenes": [{
+                "sceneIndex": 0,
+                "sceneName": "Program",
+                "sceneUuid": "00000000-0000-0000-0000-000000000001"
+            }],
+            "currentProgramSceneName": "Program",
+            "currentProgramSceneUuid": "00000000-0000-0000-0000-000000000001"
+        })),
+    )
+}
+
+fn transition_reply() -> Reply {
+    Reply::Ok(json!({
+        "transitionName": "Fade",
+        "transitionUuid": "00000000-0000-0000-0000-000000000001",
+        "transitionKind": "fade_transition",
+        "transitionFixed": false,
+        "transitionDuration": 300,
+        "transitionConfigurable": true,
+        "transitionSettings": null,
+    }))
+}
+
+fn successful_snapshot_reads() -> [(&'static str, Reply); 7] {
+    [
+        scene_list_reply(),
+        (
+            "GetStudioModeEnabled",
+            Reply::Ok(json!({"studioModeEnabled": false})),
+        ),
+        (
+            "GetSceneTransitionList",
+            Reply::Ok(json!({
+                "transitions": [{
+                    "transitionName": "Fade",
+                    "transitionUuid": "00000000-0000-0000-0000-000000000000",
+                    "transitionKind": "fade_transition",
+                    "transitionFixed": false,
+                    "transitionConfigurable": true
+                }]
+            })),
+        ),
+        ("GetCurrentSceneTransition", transition_reply()),
+        (
+            "GetReplayBufferStatus",
+            Reply::Ok(json!({"outputActive": true})),
+        ),
+        (
+            "GetLastReplayBufferReplay",
+            Reply::Ok(json!({"savedReplayPath": "/tmp/replay.mp4"})),
+        ),
+        (
+            "GetVirtualCamStatus",
+            Reply::Ok(json!({"outputActive": false})),
+        ),
+    ]
 }
 
 #[tokio::test]
