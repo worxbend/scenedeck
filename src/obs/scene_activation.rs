@@ -9,7 +9,8 @@ impl ObsClient {
     /// Reject changed/unknown mode rather than silently rerouting an old click.
     /// `valid` is checked by mutation admission immediately before first poll;
     /// callers must retain their invalidation ticket across the mode read.
-    pub(crate) async fn activate_scene_if<'a>(
+    /// Visible inside `obs` only: `scene` is an `obws` id.
+    pub(in crate::obs) async fn activate_scene_if<'a>(
         &self,
         scene: impl Into<SceneId<'a>>,
         studio_enabled: bool,

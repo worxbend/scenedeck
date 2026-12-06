@@ -13,6 +13,8 @@ use crate::controller::test_support::events::{
     graph_ready, peel, recv_event, recv_matching, TEST_DEADLINE,
 };
 use crate::controller::test_support::loopback::{pump, switch_b};
+use crate::domain::control::ControlAction;
+use crate::domain::program::command::ProgramCommand;
 use crate::obs::testing::stateful::{Event, Request, Scene, StatefulObs, When, SCENE_WRITES};
 
 #[tokio::test]
@@ -198,7 +200,13 @@ async fn transport_publication_overflow_retires_instead_of_stalling_mode_ingress
     );
     assert!(mock
         .client
-        .activate_scene_if("B", false, &|| true)
+        .execute_control_if(
+            &ControlAction::Program(ProgramCommand::ActivateScene {
+                scene: "B".into(),
+                studio_enabled: false,
+            }),
+            &|| true,
+        )
         .await
         .is_err());
     scope.retire();

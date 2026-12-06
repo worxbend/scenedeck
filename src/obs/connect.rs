@@ -48,8 +48,9 @@ pub(super) async fn open(
 }
 
 /// Map one `obws` connect error. The deadline around [`open`] is not an
-/// `obws` error; [`open`] reports that elapsed wait itself.
-pub(crate) fn failure(error: obws::error::Error) -> AppError {
+/// `obws` error; [`open`] reports that elapsed wait itself. Private so the
+/// `obws` error type stays inside this module.
+fn failure(error: obws::error::Error) -> AppError {
     if let obws::error::Error::Handshake(obws::client::HandshakeError::ConnectionClosed(Some(
         details,
     ))) = &error

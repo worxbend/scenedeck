@@ -25,8 +25,9 @@ pub(crate) struct ObsEventStream {
 }
 
 impl ObsEventStream {
-    /// Wrap a raw `obws` event stream.
-    pub(crate) const fn new(inner: obws::events::EventStream) -> Self {
+    /// Wrap a raw `obws` event stream. Visible inside `obs` only: the
+    /// argument is an `obws` type.
+    pub(in crate::obs) const fn new(inner: obws::events::EventStream) -> Self {
         Self { inner }
     }
 
