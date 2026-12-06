@@ -78,7 +78,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "obs/client/source_detail.rs::ObsClient::get_source_detail",
         113,
     ),
-    ("obs/mapper.rs::map_event", 95),
+    ("obs/mapper/event.rs::map_event", 95),
     ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 84),
     ("obs/sources.rs::ObsClient::scan_source_paths", 83),
     (

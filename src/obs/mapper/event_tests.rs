@@ -344,7 +344,7 @@ fn decoded(event_type: &str, data: Value) -> obws::events::Event {
 /// The `Event::` variants `map_event` names, read from its source, so an
 /// event added to the mapper without a case fails the coverage test.
 fn events_map_event_names() -> BTreeSet<String> {
-    let source = include_str!("../mapper.rs");
+    let source = include_str!("event.rs");
     let start = source.find("fn map_event(").unwrap();
     let body = &source[start..];
     let body = &body[..body.find("\n}\n").unwrap()];

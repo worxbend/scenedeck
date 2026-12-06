@@ -16,6 +16,6 @@ mod sources;
 
 pub(crate) mod client;
 pub(crate) mod event;
-pub(crate) mod mapper;
+mod mapper;
 #[cfg(test)]
 pub(crate) mod testing;

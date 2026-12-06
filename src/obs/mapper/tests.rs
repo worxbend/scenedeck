@@ -1,6 +1,16 @@
+use obws::events::{Event, OutputState};
+use obws::responses::recording::RecordStatus;
+use obws::responses::streaming::StreamStatus;
+
+use super::audio::{db_from_mul, map_input_levels};
+use super::outputs::{map_output_state, map_output_status};
+use super::{map_event, map_record_status, map_stream_health, map_stream_status};
 use crate::domain::connection::capabilities::ObsCapability;
 use crate::domain::kernel::identity::ObsUuid;
+use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::domain::test_support::endpoint;
+use crate::domain::test_support::meter::SILENT_CHANNEL;
+use crate::obs::event::ObsEvent;
 
 #[test]
 fn text_allowlist_excludes_browser_and_arbitrary_plugins() {
@@ -115,7 +125,10 @@ fn scene_rename_event_keeps_both_names_for_curation_migration() {
 
 #[test]
 fn every_obs_media_state_maps_to_a_domain_state() {
-    use super::{map_media_state, MediaState, ObsMediaState};
+    use obws::responses::media_inputs::MediaState as ObsMediaState;
+
+    use super::map_media_state;
+    use crate::domain::workspace::source::MediaState;
     for (wire, expected) in [
         ("OBS_MEDIA_STATE_NONE", MediaState::None),
         ("OBS_MEDIA_STATE_PLAYING", MediaState::Playing),
@@ -187,9 +200,6 @@ fn paused_record_event_keeps_recording_active_for_resume_and_stop() {
         crate::domain::outputs::output::OutputRunState::Paused
     );
 }
-use super::*;
-use crate::domain::test_support::meter::SILENT_CHANNEL;
-use obws::events::OutputState;
 
 #[test]
 fn volume_meters_map_to_one_reading_per_input() {

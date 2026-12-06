@@ -502,15 +502,22 @@ OBS WebSocket integration.
   snapshots and thumbnails; `client/command_wire_tests.rs` (tests only)
   pins the request type and `requestData` every `ControlAction` arm sends,
   and fails when a command variant has no wire case.
-- `mapper.rs`: conversion from OBS response types into domain types,
-  including volume-meter multipliers into decibel readings, a reported
-  media duration into a `MediaCursor`, and the allowlists of text source
-  kinds the adapter may edit and of media source kinds it reads playback of.
-  `mapper/capabilities.rs` maps each `ObsCapability` to its `requestType` and
-  keeps the advertised ones; requests no control checks are dropped.
-  `mapper/event_tests.rs` (tests only) decodes one wire frame for every
-  event `map_event` names and asserts the `ObsEvent` it becomes.
-  `mapper/tests.rs` covers the response mappers.
+- `mapper.rs`: the translation boundary inside the adapter. It re-exports
+  the mappers the rest of `src/obs/` calls, and the module is private to
+  `src/obs/`. `mapper/session.rs` turns version metadata into connection
+  info. `mapper/program.rs` turns the scene list and the current transition
+  into domain values. `mapper/outputs.rs` turns stream and record status
+  into output status. `mapper/stats.rs` turns process counters, the
+  configured frame rate and stream health into domain snapshots.
+  `mapper/audio.rs` turns volume-meter multipliers into decibel readings.
+  `mapper/sources.rs` turns filters and media state into domain values,
+  places a seek on a reported duration, and names the text and media source
+  kinds the adapter may edit or read. `mapper/event.rs` turns one OBS event
+  into an `ObsEvent`. `mapper/capabilities.rs` maps each `ObsCapability` to
+  its `requestType` and keeps the advertised ones; requests no control
+  checks are dropped. `mapper/event_tests.rs` (tests only) decodes one wire
+  frame for every event `map_event` names and asserts the `ObsEvent` it
+  becomes. `mapper/tests.rs` covers the response mappers.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `requests.rs`: audio
   reads, source and graph traversal, operator property reads, and request
   admission. Each keeps its mock-wire tests in `<module>/tests.rs`

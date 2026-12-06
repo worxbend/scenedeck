@@ -320,8 +320,8 @@ Add a new OBS capability:
    `audio_presets.rs`, or the `client/` module for session reads, snapshots,
    screenshots, source detail, stats, output status and `ControlAction`
    writes.
-2. Convert external OBS types into domain types in `src/obs/mapper.rs` before
-   returning. A control that checks the request first needs an
+2. Convert external OBS types into domain types under `src/obs/mapper/`
+   before returning. A control that checks the request first needs an
    `ObsCapability` and its row in `src/obs/mapper/capabilities.rs`.
 3. Route the action through `AppCommand` or the state through `AppEvent`.
 4. Update docs in `docs/obs-websocket.md`.

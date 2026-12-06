@@ -77,7 +77,7 @@ This is what the code has on 2026-12-05:
 
 - **OBS WebSocket to SceneDeck: anti-corruption layer, partly built.** Only
   `src/obs/` imports `obws` (`only_the_obs_adapter_imports_obws`), and
-  `obs/mapper.rs` converts its types. Advertised requests cross as
+  `obs/mapper/` converts its types. Advertised requests cross as
   `domain::connection::capabilities::ObsCapabilities`; OBS errors still cross
   as strings.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**

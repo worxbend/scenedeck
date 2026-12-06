@@ -1,7 +1,7 @@
 //! Thin async wrapper around `obws::Client`.
 //!
 //! Only this adapter layer imports from `obws`. External OBS types are
-//! converted to domain types here or in `mapper.rs` before returning.
+//! converted to domain types here or in `mapper` before returning.
 
 use std::future::Future;
 use std::sync::Arc;

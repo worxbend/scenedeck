@@ -17,8 +17,9 @@ enforces it. Inside the adapter:
   out.
 - `audio.rs`, `sources.rs`, `operator_inputs.rs`, `scene_activation.rs` and
   `audio_presets.rs` hold the reads and writes of one area each.
-- `event.rs` wraps the event stream, and `mapper.rs` (with
-  `mapper/capabilities.rs`) converts responses and events into domain types.
+- `event.rs` wraps the event stream. `mapper.rs` is private to the adapter
+  and re-exports the translations under `mapper/` (`session`, `program`,
+  `outputs`, `stats`, `audio`, `sources`, `event`, and `capabilities`).
 
 ## Connection
 
@@ -169,7 +170,7 @@ operating read refreshes it.
 `InputVolumeMeters` is the one exception to "every event is delivered". It
 carries `inputLevelsMul`, three linear multipliers per channel — magnitude, peak,
 and pre-fader input peak — for every active input, about twenty times a second.
-`src/obs/mapper.rs` converts it to `domain::audio::meter::InputLevels`, and
+`src/obs/mapper/audio.rs` converts it to `domain::audio::meter::InputLevels`, and
 `src/controller/refresh_controller.rs` offers it to the UI channel with `try_send`, dropping the reading when the
 channel is full rather than blocking the events behind it. Nothing but the
 meters depends on it, and the next reading is 50 ms away.
@@ -309,8 +310,8 @@ service integrations are excluded.
 
 Add a protocol call to the `src/obs/` module for its area (`client/` for
 session reads, snapshots, screenshots, source detail, stats, output status
-and `ControlAction` writes), map the response into domain values in
-`mapper.rs`, and route work through controller commands/events. A
+and `ControlAction` writes), map the response into domain values under
+`mapper/`, and route work through controller commands/events. A
 write that a control checks before enabling also needs an `ObsCapability` and
 its row in `obs/mapper/capabilities.rs`. Local scene metadata
 and appearance remain config/registry data. Retired workflow files are preserved

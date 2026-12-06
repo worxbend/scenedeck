@@ -286,7 +286,8 @@ admission). Context reads are inherent impls under `obs/client/`.
 `obs/client/control.rs` dispatches a control to one family under
 `obs/commands/`, and `obs/client/identity.rs` chooses the OBS id: a parsed
 target uuid, otherwise the name. `obs/bounded.rs` collects independent
-requests in input order. The requests
+requests in input order. `obs/mapper.rs` is private to the adapter and
+re-exports one translation module per context under `obs/mapper/`. The requests
 OBS advertises cross as `domain::connection::capabilities::ObsCapabilities`,
 built once per session by `obs/mapper/capabilities.rs`; controls ask it
 whether OBS accepts the request they send. `rules/obs_boundary.rs` keeps OBS
@@ -611,7 +612,7 @@ OBS request. Seek editors remain separate from observed playback values.
 A seek reads the media duration from OBS again before it is sent, and
 `MediaCursor::within` refuses a position before the start or past the end, or
 media that reports no positive duration. Which OBS input kinds count as media
-or as editable text is OBS vocabulary, so only `obs/mapper.rs` names them.
+or as editable text is OBS vocabulary, so only `obs/mapper/sources.rs` names them.
 
 ## Scene thumbnails
 
