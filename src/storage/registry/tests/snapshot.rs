@@ -81,7 +81,7 @@ fn registry_fixture_names_every_collection_field() {
 }
 
 fn collection_serde_names() -> Vec<String> {
-    let file = syn::parse_file(include_str!("../../registry.rs")).unwrap();
+    let file = syn::parse_file(include_str!("../dto.rs")).unwrap();
     let fields = file
         .items
         .into_iter()

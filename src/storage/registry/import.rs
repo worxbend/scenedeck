@@ -23,7 +23,7 @@ const TEXT_LIMIT: usize = 512;
 
 /// Why a YAML file was refused before it reached the registry.
 #[derive(Debug, Error)]
-pub(super) enum ImportError {
+pub(in crate::storage::registry) enum ImportError {
     /// Malformed YAML, a type mismatch, or a breached parser budget.
     #[error(transparent)]
     Yaml(#[from] serde_saphyr::Error),
@@ -40,7 +40,7 @@ pub(super) enum ImportError {
 }
 
 /// Parse `raw` under the import budget, then apply the import caps.
-pub(super) fn parse_import(raw: &str) -> Result<SceneRegistry, ImportError> {
+pub(in crate::storage::registry) fn parse_import(raw: &str) -> Result<SceneRegistry, ImportError> {
     let registry = serde_saphyr::from_str_with_options(raw, import_options())?;
     validate_import(&registry)?;
     Ok(registry)

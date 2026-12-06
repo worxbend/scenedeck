@@ -640,13 +640,15 @@ Persistence and local machine integration.
 - `lock.rs`: the inter-process store lock. Every store write holds it on a
   sibling `<stem>.lock` and fails at once as Busy when another process holds
   it.
-- `registry.rs`: `SceneRegistry`, the serde form of show curation, and the
-  legacy registry file `registry.json`. `registry/decks.rs` holds the named
-  scene views, `registry/identity.rs` the scene-name reconciliation within
-  one connection and collection. `registry/tests/` (tests only)
-  holds its tests: `curation.rs` (in-memory edits), `persistence.rs` (JSON
-  and YAML files) and `snapshot.rs` (the domain snapshot and the golden
-  fixtures).
+- `registry.rs`: in-memory edits of show curation, re-exporting the pieces
+  below. `registry/dto.rs` is `SceneRegistry`, the serde form.
+  `registry/file.rs` reads and writes the legacy `registry.json` and a YAML
+  export. `registry/rules.rs` turns stored role keys into the graph policy.
+  `registry/decks.rs` holds the named scene views, `registry/identity.rs`
+  the scene-name reconciliation within one connection and collection.
+  `registry/tests/` (tests only) holds its tests: `curation.rs` (in-memory
+  edits), `persistence.rs` (JSON and YAML files) and `snapshot.rs` (the
+  domain snapshot and the golden fixtures).
 - `registry/import.rs`: limits on a YAML registry import: a tighter parser
   budget (aliases, anchors, nodes, merge keys) and per-collection count and
   length caps, checked before anything is written.

@@ -396,7 +396,9 @@ password. `storage::error` only names the store, which `infra` cannot.
 Show-curation load failures are `ShowCurationLoadError`, not a second
 registry error. The scene registry storage type
 `storage::registry::SceneRegistry` is the serde representation for JSON/YAML
-and also the in-memory show curation: `AppState`, `ui::persist` and the Live
+(`storage/registry/dto.rs`; file IO is `registry/file.rs` and stored role keys
+become a graph policy in `registry/rules.rs`) and also the in-memory show
+curation: `AppState`, `ui::persist` and the Live
 page hold and mutate it directly. Doctor and the graph page read the domain
 `SceneRegistrySnapshot` that `SceneRegistry::snapshot()` builds. Splitting the
 storage DTO from a domain curation aggregate is planned

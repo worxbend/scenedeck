@@ -6,7 +6,7 @@ use super::{SceneEntry, SceneRegistry};
 use crate::domain::program::deck::{DeckScene, SceneDeckView};
 use crate::domain::program::scene::SceneInventory;
 
-pub(super) fn deserialize_decks<'de, D: serde::Deserializer<'de>>(
+pub(in crate::storage::registry) fn deserialize_decks<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<std::collections::BTreeMap<String, SceneFilter>, D::Error> {
     let decks = std::collections::BTreeMap::<String, SceneFilter>::deserialize(deserializer)?;
