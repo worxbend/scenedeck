@@ -20,7 +20,7 @@ pub(super) fn read_source(path: &Path) -> String {
 ///
 /// `ui/pages/settings.rs` and `ui/pages/settings/mod.rs` both define
 /// `ui::pages::settings`; the crate roots `lib.rs` and `main.rs` define none.
-pub(super) fn file_module(file: &Path) -> Vec<String> {
+pub(in crate::architecture_tests) fn file_module(file: &Path) -> Vec<String> {
     let mut module: Vec<String> = file
         .with_extension("")
         .iter()

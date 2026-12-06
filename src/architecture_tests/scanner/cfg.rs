@@ -1,6 +1,6 @@
 //! Which items are test-only, judged from their `cfg` attributes.
 
-pub(super) fn test_only(attrs: &[syn::Attribute]) -> bool {
+pub(in crate::architecture_tests) fn test_only(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|attr| {
         attr.path().is_ident("cfg")
             && cfg_without_tests(&attr.parse_args::<syn::Meta>().expect("valid cfg predicate"))

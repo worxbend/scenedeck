@@ -294,7 +294,10 @@ re-exports one translation module per context under `obs/mapper/`. The requests
 OBS advertises cross as `domain::connection::capabilities::ObsCapabilities`,
 built once per session by `obs/mapper/capabilities.rs`; controls ask it
 whether OBS accepts the request they send. `rules/obs_boundary.rs` keeps OBS
-request names out of every string literal outside `src/obs/`.
+request names out of every string literal outside `src/obs/`. It also keeps
+`obs::mapper` private to the adapter, refuses an `obws` type on any
+signature visible outside `src/obs/`, and requires a `Result` error on those
+signatures to be `AppError` or `ObsRequestError`.
 
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and

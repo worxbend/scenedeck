@@ -69,7 +69,9 @@ Test-only fitness functions that run with `cargo test`.
   `pub(crate)` or private), and measures ages only through `fresh_within`
   (`domain_measures_freshness_only_through_the_kernel_rule`);
   `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
-  `src/obs/`; `ui.rs` keeps
+  `src/obs/`, keeps `obs::mapper` private to that adapter, and refuses an
+  `obws` type or a `Result` error other than `AppError` or `ObsRequestError`
+  on a signature visible outside it; `ui.rs` keeps
   pages off `AppController`, toasts, status pages, preferences rows and
   preferences groups on their literal helpers,
   and the inventory page off `ColumnView`;
