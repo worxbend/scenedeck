@@ -285,10 +285,12 @@ fn native_portal_fast_response_subset_cancellation_and_capability() {
         fixture.state.mode.set(1);
         let session =
             context.block_on(async { Portal::connect().await.unwrap().create().await.unwrap() });
-        assert!(context
-            .block_on(session.bind(vec![spec("cancel")]))
-            .unwrap_err()
-            .contains("cancelled"));
+        assert!(matches!(
+            context
+                .block_on(session.bind(vec![spec("cancel")]))
+                .unwrap_err(),
+            PortalError::Cancelled
+        ));
         drop(session);
         fixture.state.version.set(0);
         assert!(context.block_on(Portal::connect()).is_err());

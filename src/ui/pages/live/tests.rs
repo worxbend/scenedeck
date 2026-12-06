@@ -406,6 +406,7 @@ fn native_scene_cards_wait_for_ready_curation() {
             RegistryStatus::Loading,
             RegistryStatus::Unavailable,
             RegistryStatus::Failed("corrupt show-workspaces.json".into()),
+            RegistryStatus::QueueFull,
         ] {
             nav.update(|state| state.show_registry.status = status.clone())
                 .expect("AppState is not borrowed");

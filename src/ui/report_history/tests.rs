@@ -1,4 +1,12 @@
 use super::*;
+
+#[test]
+fn a_stopped_history_writer_uses_the_catalog_sentence() {
+    assert_eq!(
+        HistoryWrite::WriterStopped.operator_text(),
+        "Session history writer failed"
+    );
+}
 use crate::ui::{
     preflight::tests::{find, window},
     test_support::{navigation, pump, pump_until},

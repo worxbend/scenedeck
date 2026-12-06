@@ -295,6 +295,14 @@ pub(crate) fn registry_availability_message(nav: &NavigationContext) -> Option<S
             "workspace-curation-failed",
             error = error.as_str()
         )),
+        RegistryStatus::QueueFull => {
+            let detail = fl!(LANGUAGE_LOADER, "workspace-queue-full");
+            Some(fl!(
+                LANGUAGE_LOADER,
+                "workspace-curation-failed",
+                error = detail.as_str(),
+            ))
+        }
     }
 }
 

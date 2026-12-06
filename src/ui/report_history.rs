@@ -10,7 +10,7 @@ use crate::{
     controller::state::AppState,
     domain::reporting::session_report::ReportEndReason,
     infra::{clock::Now, i18n::LANGUAGE_LOADER},
-    storage::error::{StorageError, StoreFile},
+    storage::error::StorageError,
 };
 use adw::prelude::*;
 use std::{
@@ -112,11 +112,18 @@ pub(crate) fn finish_for_shutdown() {
     }
 }
 
-fn session_history_writer_failed() -> StorageError {
-    StorageError::io(
-        StoreFile::SessionHistory,
-        std::io::Error::other("Session history writer failed"),
-    )
+enum HistoryWrite {
+    Store(StorageError),
+    WriterStopped,
+}
+
+impl HistoryWrite {
+    fn operator_text(&self) -> String {
+        match self {
+            Self::Store(error) => crate::ui::presenters::save_error::save_error_text(error),
+            Self::WriterStopped => fl!(LANGUAGE_LOADER, "history-writer-failed"),
+        }
+    }
 }
 
 pub(crate) fn retry_active() {
@@ -203,7 +210,8 @@ fn save(state: &State, force: bool, allow_disabled: bool) {
             std::panic::catch_unwind(|| {
                 crate::storage::report_history::write(&path, &expected, &replacement)
             })
-            .unwrap_or_else(|_| Err(session_history_writer_failed()))
+            .map(|result| result.map_err(HistoryWrite::Store))
+            .unwrap_or(Err(HistoryWrite::WriterStopped))
         },
         move |result| {
             let force_again = {
@@ -228,8 +236,7 @@ fn save(state: &State, force: bool, allow_disabled: bool) {
                         });
                     }
                     Err(error) => {
-                        history.save_error =
-                            Some(crate::ui::presenters::save_error::save_error_text(&error));
+                        history.save_error = Some(error.operator_text());
                         FAILURES.with(|failures| {
                             failures.borrow_mut().push((
                                 Rc::downgrade(&state),

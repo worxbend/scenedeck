@@ -344,6 +344,7 @@ fn populate(
         if matches!(
             nav.state.borrow().show_registry.status,
             crate::controller::state::RegistryStatus::Failed(_)
+                | crate::controller::state::RegistryStatus::QueueFull
         ) {
             let retry = Button::with_label(&fl!(LANGUAGE_LOADER, "workspace-curation-retry"));
             let nav = nav.clone();
@@ -358,7 +359,6 @@ fn populate(
     let bound = nav.registry_scoped();
     let nav = &bound;
     let inventory = nav.state.borrow().scene_inventory.clone();
-
     // Empty state — OBS not yet connected or no scenes.
     if inventory.scenes.is_empty() {
         container.append(&status_page(

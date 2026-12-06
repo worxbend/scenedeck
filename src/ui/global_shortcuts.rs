@@ -1,6 +1,7 @@
 //! Explicit, window/session-scoped desktop shortcuts. No background registration.
 
 mod portal;
+pub(crate) use portal::PortalError;
 
 use super::{action_catalog, action_shortcuts, navigation::NavigationContext};
 use crate::fl;
@@ -195,7 +196,7 @@ fn start(nav: &NavigationContext) {
             let portal =
                 glib::future_with_timeout(Duration::from_secs(10), portal::Portal::connect())
                     .await
-                    .map_err(|_| "Portal connection timed out".to_string())??;
+                    .map_err(|_| portal::PortalError::ConnectionTimedOut)??;
             let session = portal.create().await?;
             let closed = Rc::new(Cell::new(false));
             let ready = Rc::new(Cell::new(false));
@@ -267,7 +268,7 @@ fn start(nav: &NavigationContext) {
                 .collect();
             let bound = session.bind(shortcuts).await?;
             if !context.current() || closed.get() {
-                return Ok::<(), String>(());
+                return Ok::<(), portal::PortalError>(());
             }
             update_bound(&nav, &entries, changed.borrow_mut().take().unwrap_or(bound));
             ready.set(true);

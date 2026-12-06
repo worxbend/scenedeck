@@ -8,6 +8,7 @@
 pub(crate) mod audio;
 pub(crate) mod connection;
 pub(crate) mod diagnostics;
+pub(crate) mod global_shortcuts;
 pub(crate) mod graph;
 pub(crate) mod icons;
 pub(crate) mod output_status;

@@ -14,6 +14,8 @@ pub(crate) enum RegistryStatus {
     Ready,
     Loading,
     Failed(String),
+    /// The registry lane was already full, so this load was not started.
+    QueueFull,
     Unavailable,
 }
 
@@ -146,6 +148,13 @@ impl super::AppState {
             Err(error) => self.show_registry.status = RegistryStatus::Failed(error.to_string()),
         }
     }
+
+    /// Record that the registry lane rejected this load because its queue was full.
+    pub(crate) fn mark_registry_queue_full(&mut self, generation: u64, target: &RegistryTarget) {
+        if self.accepts_registry_load(generation, target) {
+            self.show_registry.status = RegistryStatus::QueueFull;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -174,5 +183,16 @@ mod tests {
             Some("accepted but unsaved")
         );
         assert_eq!(state.show_registry.status, RegistryStatus::Ready);
+    }
+
+    #[test]
+    fn a_full_queue_is_recorded_only_for_the_load_in_progress() {
+        let mut state = crate::controller::test_support::state::app_state();
+        let target = RegistryTarget::File("full.json".into());
+        let generation = state.select_registry(target.clone()).unwrap();
+        state.mark_registry_queue_full(generation.wrapping_sub(1), &target);
+        assert_eq!(state.show_registry.status, RegistryStatus::Loading);
+        state.mark_registry_queue_full(generation, &target);
+        assert_eq!(state.show_registry.status, RegistryStatus::QueueFull);
     }
 }

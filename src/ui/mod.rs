@@ -32,6 +32,7 @@ pub(crate) mod widgets;
 pub(crate) mod window;
 pub(crate) mod workspace;
 
+pub(crate) use global_shortcuts::PortalError;
 pub use window::build_main_window;
 
 /// Build a `gtk4::StringList` model from owned label strings.
