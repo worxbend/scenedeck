@@ -9,7 +9,6 @@ use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::fl;
 use serde::{Deserialize, Serialize};
 
 use crate::domain::appearance::{
@@ -21,7 +20,6 @@ use crate::domain::connection::id::ConnectionId;
 use crate::domain::outputs::per_output::PerOutput;
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
-use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::storage::error::{ForFile, StorageError, StoreFile};
 use crate::storage::{schema_version, xdg};
 
@@ -278,7 +276,7 @@ pub enum ConfigStartupNotice {
 }
 
 // `io::Error` and `serde_json::Error` are not `Eq`. Callers compare the kind
-// and the sentence, which is what the notice shows.
+// and the error text, which is what the notice carries.
 impl PartialEq for ConfigStartupNotice {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -305,44 +303,6 @@ impl PartialEq for ConfigStartupNotice {
 }
 
 impl Eq for ConfigStartupNotice {}
-
-impl ConfigStartupNotice {
-    pub fn user_message(&self) -> String {
-        match self {
-            Self::FirstLaunch => fl!(LANGUAGE_LOADER, "config-first-launch"),
-            Self::ReadFailed(err) => {
-                let detail = err.to_string();
-                fl!(
-                    LANGUAGE_LOADER,
-                    "config-read-failed",
-                    detail = detail.as_str()
-                )
-            }
-            Self::Symlinked => fl!(LANGUAGE_LOADER, "config-symlinked"),
-            Self::ParseFailed { source, backup } => {
-                let detail = source.to_string();
-                match backup {
-                    Some(backup) => fl!(
-                        LANGUAGE_LOADER,
-                        "config-parse-failed-backed-up",
-                        detail = detail.as_str(),
-                        path = backup.display().to_string()
-                    ),
-                    None => fl!(
-                        LANGUAGE_LOADER,
-                        "config-parse-failed",
-                        detail = detail.as_str()
-                    ),
-                }
-            }
-            Self::NewerVersion { version } => fl!(
-                LANGUAGE_LOADER,
-                "config-newer-version",
-                version = version.to_string()
-            ),
-        }
-    }
-}
 
 pub fn read_config() -> LoadedConfig {
     read_config_from_path(&xdg::config_path())

@@ -8,7 +8,7 @@
 ## locale's bundle loaded (not just the `en` fallback).
 i18n-loader-smoke-test = Локалізацію завантажено.
 
-## infra/error.rs — user-facing renderings of AppError. `detail` is raw
+## presentation/error.rs — user-facing renderings of AppError. `detail` is raw
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Помилка підключення до OBS: { $detail }
 error-auth = Помилка автентифікації OBS: { $detail }
@@ -161,7 +161,7 @@ obs-status-connecting = Підключення…
 obs-status-connected = Підключено
 obs-status-error = Помилка
 
-## storage/config.rs — ConfigStartupNotice
+## presentation/config_notice.rs — config startup notices
 config-first-launch = Збережених налаштувань ще немає. Завантажено типові значення.
 config-read-failed = Не вдалося прочитати налаштування: { $detail }
 config-parse-failed = Не вдалося розібрати налаштування: { $detail }

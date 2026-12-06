@@ -360,6 +360,13 @@ labels live in this GTK-free layer instead of a UI presenter. No domain type
 formats, styles or picks an icon for itself: CSS classes and icon names live
 in `src/ui/presenters/`, and `domain_has_no_presentation` bans `fl!(`,
 `LANGUAGE_LOADER`, `css_class` and `-symbolic` under `src/domain/`.
+`presentation::error::user_message` words an `AppError`.
+`presentation::config_notice` words a config startup notice. Storage and
+`infra` do not call `fl!` or name `LANGUAGE_LOADER`;
+`storage_and_infra_return_values_not_text` holds that at zero.
+`infra::i18n` is the loader and the exception. A symlinked `config.json`
+still shows the catalog sentence inside the storage error an operator reads.
+Its `Display` stays the English sentence, for logs.
 `presentation/tests.rs` lists every variant of each closed enum this layer
 labels through an exhaustive `match`, so a new variant does not compile
 there until it is listed. Each label must then resolve in `en`, be non-empty

@@ -6,10 +6,7 @@
 
 use std::sync::Arc;
 
-use crate::fl;
 use thiserror::Error;
-
-use crate::infra::i18n::LANGUAGE_LOADER;
 
 mod obs;
 mod storage;
@@ -99,45 +96,6 @@ impl AppError {
     pub fn credential(error: CredentialError) -> Self {
         Self::Credential(error)
     }
-
-    /// Localized, user-facing rendering of this error. The embedded detail
-    /// (often raw text from OBS or another upstream library) is not
-    /// translated, only the surrounding message is.
-    pub fn user_message(&self) -> String {
-        match self {
-            Self::Connection(detail) => {
-                fl!(
-                    LANGUAGE_LOADER,
-                    "error-connection",
-                    detail = detail.as_str()
-                )
-            }
-            Self::Auth(detail) => {
-                fl!(LANGUAGE_LOADER, "error-auth", detail = detail.as_str())
-            }
-            Self::Request(detail) => {
-                fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
-            }
-            // The catalogs' specific sentences are chosen by the caller. This
-            // arm stays a generic wrap so the cause is still visible.
-            Self::Obs(error) => {
-                let detail = error.to_string();
-                fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
-            }
-            Self::Storage(detail) => {
-                let detail = detail.to_string();
-                fl!(LANGUAGE_LOADER, "error-storage", detail = detail.as_str())
-            }
-            Self::Credential(detail) => {
-                let detail = detail.to_string();
-                fl!(
-                    LANGUAGE_LOADER,
-                    "error-credential",
-                    detail = detail.as_str()
-                )
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -171,26 +129,6 @@ mod tests {
         assert_eq!(
             AppError::credential(CredentialError::NotFound).to_string(),
             "Credential error: no credential is stored"
-        );
-    }
-
-    #[test]
-    fn user_message_keeps_the_kind_and_the_upstream_detail() {
-        assert_eq!(
-            AppError::auth("rejected").user_message(),
-            "OBS authentication failed: rejected"
-        );
-        assert_eq!(
-            AppError::storage(StorageError::io(
-                StoreFile::Config,
-                io::Error::other("disk full"),
-            ))
-            .user_message(),
-            "Storage error: disk full"
-        );
-        assert_eq!(
-            AppError::credential(CredentialError::NotFound).user_message(),
-            "Credential store error: no credential is stored"
         );
     }
 }

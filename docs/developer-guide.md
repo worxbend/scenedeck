@@ -61,10 +61,12 @@ cargo audit &&
 Every message goes into all eight catalogs, translated, and is removed from
 all eight when the last `fl!` call that names it goes: the default suite fails
 on an English message that no call names and no named message references
-(`architecture_tests::fluent`). It also fails when a translation repeats an
-English phrase byte for byte (`no_translation_repeats_english_prose` in
-`src/infra/i18n/tests.rs`). Only key names and units go on its
-`KEPT_IN_ENGLISH` list.
+(`architecture_tests::fluent`). That check also fails when a translation
+repeats an English phrase byte for byte (`no_translation_repeats_english_prose`
+in `src/infra/i18n/tests.rs`). Only key names and units go on its
+`KEPT_IN_ENGLISH` list. Storage and `infra` do not call `fl!` or name
+`LANGUAGE_LOADER`. `storage_and_infra_return_values_not_text` checks that.
+`infra::i18n` is the loader, so it is the exception.
 
 A count goes to `fl!` as a number, never as a string: Fluent picks a plural
 category only for a number, so `count = n.to_string()` always renders the

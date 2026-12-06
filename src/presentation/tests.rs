@@ -550,3 +550,37 @@ fn icons_have_labels() {
         "an icon must not be labelled as no icon"
     );
 }
+
+#[test]
+fn config_notices_have_labels() {
+    use super::config_notice::ConfigNotice;
+
+    let _listed_exhaustively: fn(&ConfigNotice) = |notice| match notice {
+        ConfigNotice::FirstLaunch
+        | ConfigNotice::ReadFailed { .. }
+        | ConfigNotice::Symlinked
+        | ConfigNotice::ParseFailed { .. }
+        | ConfigNotice::NewerVersion { .. } => {}
+    };
+    let notices = [
+        ConfigNotice::FirstLaunch,
+        ConfigNotice::ReadFailed {
+            detail: "permission denied".into(),
+        },
+        ConfigNotice::Symlinked,
+        ConfigNotice::ParseFailed {
+            detail: "eof".into(),
+            backup: None,
+        },
+        ConfigNotice::ParseFailed {
+            detail: "eof".into(),
+            backup: Some("/tmp/config.json.bak".into()),
+        },
+        ConfigNotice::NewerVersion { version: 9 },
+    ];
+
+    assert_usable_and_distinct(
+        "ConfigNotice label",
+        notices.iter().map(|notice| (notice, notice.label())),
+    );
+}

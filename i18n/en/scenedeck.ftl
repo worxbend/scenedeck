@@ -8,7 +8,7 @@
 ## locale's bundle loaded (not just the `en` fallback).
 i18n-loader-smoke-test = Localization loaded.
 
-## infra/error.rs — user-facing renderings of AppError. `detail` is raw
+## presentation/error.rs — user-facing renderings of AppError. `detail` is raw
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = OBS connection failed: { $detail }
 error-auth = OBS authentication failed: { $detail }
@@ -156,7 +156,7 @@ obs-status-connecting = Connecting…
 obs-status-connected = Connected
 obs-status-error = Error
 
-## storage/config.rs — ConfigStartupNotice
+## presentation/config_notice.rs — config startup notices
 config-first-launch = No saved settings yet. Defaults are loaded.
 config-read-failed = Settings could not be read: { $detail }
 config-parse-failed = Settings could not be parsed: { $detail }

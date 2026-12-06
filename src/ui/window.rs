@@ -642,6 +642,7 @@ fn refresh_scene_inventory_views(
 /// in a pre-filter above it, so adding a variant to `AppEvent` is a compile
 /// error here instead of a panic when that event first arrives at runtime.
 fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiContext>, now: Now) {
+    use crate::presentation::error::user_message;
     use crate::ui::pages::live::{rebuild_audio_cards, rebuild_scene_cards, show_live_view};
 
     let plan = refresh_plan(&event);
@@ -649,8 +650,7 @@ fn apply_event(nav: &NavigationContext, event: AppEvent, ui: Option<&EventUiCont
         AppEvent::SessionRetired(terminal) => {
             let current = nav.accepts_session_event(terminal.generation, None);
             if current {
-                let message = crate::infra::error::AppError::Connection(terminal.reason.clone())
-                    .user_message();
+                let message = user_message(&AppError::Connection(terminal.reason.clone()));
                 let status = ObsStatus::Error(message.clone());
                 show_no_session_ui(nav, ui, &status, now);
                 if let Some(ui) = ui {

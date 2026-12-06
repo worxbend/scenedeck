@@ -68,6 +68,9 @@ Test-only fitness functions that run with `cargo test`.
   (`the_domain_declares_no_bare_pub`, held at zero: domain items are
   `pub(crate)` or private), and measures ages only through `fresh_within`
   (`domain_measures_freshness_only_through_the_kernel_rule`);
+  `text.rs` holds `storage_and_infra_return_values_not_text`, which bans
+  `fl!(` and `LANGUAGE_LOADER` under `src/storage/` and `src/infra/` except
+  `src/infra/i18n` (the loader file and the directory beside it);
   `obs_boundary.rs` keeps `obws` and OBS request-name string literals inside
   `src/obs/`, keeps `obs::mapper` private to that adapter, and refuses an
   `obws` type or a `Result` error other than `AppError` or `ObsRequestError`

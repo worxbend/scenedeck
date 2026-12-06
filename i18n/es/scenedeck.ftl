@@ -10,7 +10,7 @@
 ## no solo el idioma `en` de reserva).
 i18n-loader-smoke-test = Localización cargada.
 
-## infra/error.rs — representaciones de AppError orientadas al usuario.
+## presentation/error.rs — representaciones de AppError orientadas al usuario.
 ## `detail` es texto sin procesar proveniente de OBS o del sistema operativo
 ## y nunca se traduce.
 error-connection = Fallo de conexión con OBS: { $detail }
@@ -158,7 +158,7 @@ obs-status-connecting = Conectando…
 obs-status-connected = Conectado
 obs-status-error = Error
 
-## storage/config.rs — ConfigStartupNotice
+## presentation/config_notice.rs — config startup notices
 config-first-launch = Aún no hay ajustes guardados. Se cargan los valores predeterminados.
 config-read-failed = No se pudieron leer los ajustes: { $detail }
 config-parse-failed = No se pudieron analizar los ajustes: { $detail }

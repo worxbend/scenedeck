@@ -15,8 +15,12 @@ use crate::controller::app_controller::AppController;
 use crate::controller::event::AppEvent;
 use crate::controller::state::AppState;
 use crate::infra::i18n;
+use crate::presentation::config_notice::ConfigNotice;
+use crate::presentation::LocalizedLabel;
 use crate::storage::bookmarks::BookmarkArchive;
-use crate::storage::config::{read_startup_config, LoadedConfig, PendingRepair};
+use crate::storage::config::{
+    read_startup_config, ConfigStartupNotice, LoadedConfig, PendingRepair,
+};
 use crate::storage::registry::{read_registry, SceneRegistry};
 use crate::storage::report_history::HistoryArchive;
 use crate::ui;
@@ -486,7 +490,7 @@ fn build_ui(
     let notices = loaded
         .startup_notice
         .iter()
-        .map(|notice| notice.user_message())
+        .map(startup_notice_text)
         .chain(registry_notice)
         .collect();
 
@@ -508,6 +512,27 @@ fn build_ui(
     let window = ui::build_main_window(app, state, controller, event_rx);
     install_persistence_close_guard(app, &window, owner);
     window
+}
+
+/// The startup notice in the active locale.
+///
+/// Called after `i18n::init`, so the configured language is already selected.
+fn startup_notice_text(notice: &ConfigStartupNotice) -> String {
+    let notice = match notice {
+        ConfigStartupNotice::FirstLaunch => ConfigNotice::FirstLaunch,
+        ConfigStartupNotice::ReadFailed(error) => ConfigNotice::ReadFailed {
+            detail: error.to_string(),
+        },
+        ConfigStartupNotice::Symlinked => ConfigNotice::Symlinked,
+        ConfigStartupNotice::ParseFailed { source, backup } => ConfigNotice::ParseFailed {
+            detail: source.to_string(),
+            backup: backup.as_ref().map(|path| path.display().to_string()),
+        },
+        ConfigStartupNotice::NewerVersion { version } => {
+            ConfigNotice::NewerVersion { version: *version }
+        }
+    };
+    notice.label()
 }
 
 /// Defaults stand in for an unreadable registry.json, but never silently:

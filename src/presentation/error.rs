@@ -1,24 +1,58 @@
-//! Operator sentences for a failed OBS request.
+//! Operator sentences for an [`AppError`].
 //!
 //! The adapter returns [`AppError::Obs`] with a cause chain and a catalog
-//! id. This module turns that into the active locale. Other [`AppError`]
-//! variants keep the wording [`AppError::user_message`] already owns.
+//! id. This module turns every variant into the active locale. Upstream
+//! detail stays as the caller stored it.
 
 use crate::fl;
 
+use super::config_notice::ConfigNotice;
 use super::LocalizedLabel;
 use crate::domain::workspace::source::SourceReadWarning;
-use crate::infra::error::{AppError, ObsErrorKind, ObsRequestError, ObsRetirement};
+use crate::infra::error::{
+    AppError, ObsErrorKind, ObsRequestError, ObsRetirement, StorageError, StorageErrorKind,
+};
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 /// The sentence an operator reads for `error`.
 pub(crate) fn user_message(error: &AppError) -> String {
     match error {
+        AppError::Connection(detail) => fl!(
+            LANGUAGE_LOADER,
+            "error-connection",
+            detail = detail.as_str()
+        ),
+        AppError::Auth(detail) => fl!(LANGUAGE_LOADER, "error-auth", detail = detail.as_str()),
+        AppError::Request(detail) => {
+            fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
+        }
         AppError::Obs(error) => {
             let detail = sentence(error);
             fl!(LANGUAGE_LOADER, "error-request", detail = detail.as_str())
         }
-        other => other.user_message(),
+        AppError::Storage(error) => {
+            let detail = storage_detail(error);
+            fl!(LANGUAGE_LOADER, "error-storage", detail = detail.as_str())
+        }
+        AppError::Credential(error) => {
+            let detail = error.to_string();
+            fl!(
+                LANGUAGE_LOADER,
+                "error-credential",
+                detail = detail.as_str()
+            )
+        }
+    }
+}
+
+/// The storage detail inside the storage sentence.
+///
+/// A symlinked config uses the startup sentence. Every other kind keeps
+/// its own `Display`, which is not localized.
+fn storage_detail(error: &StorageError) -> String {
+    match &error.kind {
+        StorageErrorKind::Symlinked => ConfigNotice::Symlinked.label(),
+        _ => error.to_string(),
     }
 }
 
@@ -213,5 +247,40 @@ mod tests {
         let text = user_message(&error);
         assert!(text.contains("socket closed"), "{text}");
         assert!(!text.contains("was not retried"), "{text}");
+    }
+
+    #[test]
+    fn user_message_keeps_the_kind_and_the_upstream_detail() {
+        use crate::infra::error::{CredentialError, StoreFile};
+
+        assert_eq!(
+            user_message(&AppError::auth("rejected")),
+            "OBS authentication failed: rejected"
+        );
+        assert_eq!(
+            user_message(&AppError::storage(StorageError::io(
+                StoreFile::Config,
+                std::io::Error::other("disk full"),
+            ))),
+            "Storage error: disk full"
+        );
+        assert_eq!(
+            user_message(&AppError::credential(CredentialError::NotFound)),
+            "Credential store error: no credential is stored"
+        );
+    }
+
+    #[test]
+    fn a_symlinked_config_uses_the_startup_sentence() {
+        let error = AppError::storage(StorageError::symlinked());
+        let text = user_message(&error);
+        let sentence = ConfigNotice::Symlinked.label();
+
+        assert!(text.starts_with("Storage error: "), "{text}");
+        assert!(text.contains(&sentence), "{text}");
+        assert_eq!(
+            sentence,
+            "config.json is a symbolic link. SceneDeck does not follow symbolic links, so defaults were loaded and changes will not be saved. Replace the link with a regular file to keep your settings."
+        );
     }
 }

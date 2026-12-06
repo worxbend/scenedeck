@@ -8,7 +8,7 @@
 ## locale's bundle loaded (not just the `en` fallback).
 i18n-loader-smoke-test = Lokalizacja wczytana.
 
-## infra/error.rs — user-facing renderings of AppError. `detail` is raw
+## presentation/error.rs — user-facing renderings of AppError. `detail` is raw
 ## upstream text (often from OBS or the OS) and is never translated.
 error-connection = Połączenie z OBS nie powiodło się: { $detail }
 error-auth = Uwierzytelnienie OBS nie powiodło się: { $detail }
@@ -161,7 +161,7 @@ obs-status-connecting = Łączenie…
 obs-status-connected = Połączono
 obs-status-error = Błąd
 
-## storage/config.rs — ConfigStartupNotice
+## presentation/config_notice.rs — config startup notices
 config-first-launch = Brak zapisanych ustawień. Wczytano wartości domyślne.
 config-read-failed = Nie udało się odczytać ustawień: { $detail }
 config-parse-failed = Nie udało się przetworzyć ustawień: { $detail }

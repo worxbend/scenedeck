@@ -11,9 +11,12 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::fl;
-use crate::infra::i18n::LANGUAGE_LOADER;
 use thiserror::Error as ThisError;
+
+/// English sentence for a symlinked `config.json`.
+///
+/// Logs and `Display` stay in English. Presentation owns the translation.
+const SYMLINKED_CONFIG: &str = "config.json is a symbolic link. SceneDeck does not follow symbolic links, so defaults were loaded and changes will not be saved. Replace the link with a regular file to keep your settings.";
 
 /// Which local store failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,8 +90,7 @@ pub enum StorageErrorKind {
     ShowCuration(Arc<ShowCurationLoadError>),
     /// `config.json` is a symlink, so it was not read.
     ///
-    /// The connect path shows this sentence as the error detail. It stays
-    /// localized here until presentation owns storage text.
+    /// `Display` is the English startup sentence. Presentation translates it.
     Symlinked,
     /// A blocking store worker stopped before it returned.
     Worker(Arc<dyn Error + Send + Sync>),
@@ -229,10 +231,7 @@ impl fmt::Display for StorageError {
             }
             StorageErrorKind::ShowCuration(error) => write!(formatter, "{error}"),
             StorageErrorKind::Worker(error) => write!(formatter, "{error}"),
-            // Same sentence as the startup notice, in the active locale.
-            StorageErrorKind::Symlinked => {
-                formatter.write_str(&fl!(LANGUAGE_LOADER, "config-symlinked"))
-            }
+            StorageErrorKind::Symlinked => formatter.write_str(SYMLINKED_CONFIG),
         }
     }
 }

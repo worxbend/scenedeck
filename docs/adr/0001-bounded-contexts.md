@@ -163,10 +163,10 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 | From | May import | Checked today by |
 |---|---|---|
 | `app_info` | `app_info` only | `LAYER_RULES` |
-| `infra` | `infra` only | `LAYER_RULES` |
+| `infra` | `infra` only | `LAYER_RULES`; `storage_and_infra_return_values_not_text` bans `fl!(` and `LANGUAGE_LOADER` outside `infra::i18n` |
 | `domain` | `domain` (per `DOMAIN_CONTEXT_EDGES`), `infra::error`, the `infra::clock::Now` type | `LAYER_RULES`; `domain_modules_import_only_what_the_context_map_allows`; `the_domain_never_captures_the_time` bans `Now::capture`; `domain_has_no_presentation` bans `fl!(`, `LANGUAGE_LOADER`, `css_class` and `-symbolic`; `the_domain_declares_no_bare_pub` holds bare `pub` at zero |
 | `presentation` | `domain`, `infra::{i18n, error}` | `LAYER_RULES` |
-| `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES` |
+| `storage` | `domain`, `infra`, `app_info` | `LAYER_RULES`; `storage_and_infra_return_values_not_text` bans `fl!(` and `LANGUAGE_LOADER` |
 | `obs` | `domain`, `infra` | `LAYER_RULES` |
 | `controller` | `domain`, `storage`, `obs`, `infra`, `presentation` | `LAYER_RULES` |
 | `state` | `domain`, `presentation`, `infra`, `controller::{event, command}`; `storage` only from `state/local_store.rs` | only the `controller` row of `LAYER_RULES`: it refuses `ui`, `app` and GTK, but allows `obs` and `storage` from any file |

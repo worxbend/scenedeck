@@ -9,7 +9,7 @@ use crate::ui::window::command_failure_message;
 #[test]
 fn command_failure_message_shows_the_error_once() {
     let error = AppError::Request("boom".into());
-    let detail = error.user_message();
+    let detail = crate::presentation::error::user_message(&error);
     for operation in [
         FailedOperation::Command,
         FailedOperation::Profile,

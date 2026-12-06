@@ -92,6 +92,8 @@ mod tests {
     use super::*;
     use crate::controller::test_support::deps::StaticConfigProvider;
     use crate::domain::appearance::{preference::ThemePreference, theme::ThemeMode};
+    use crate::presentation::config_notice::ConfigNotice;
+    use crate::presentation::LocalizedLabel;
     use crate::storage::config::{LiveConfig, ObsConfig};
 
     struct StaticCredentials(&'static str);
@@ -210,7 +212,7 @@ mod tests {
             matches!(
                 &config,
                 Err(AppError::Storage(found))
-                    if found.to_string() == ConfigStartupNotice::Symlinked.user_message()
+                    if found.to_string() == ConfigNotice::Symlinked.label()
             ),
             "got {config:?}"
         );

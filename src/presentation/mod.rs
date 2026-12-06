@@ -8,6 +8,7 @@
 
 pub(crate) mod appearance;
 pub(crate) mod audio;
+pub(crate) mod config_notice;
 pub(crate) mod curation;
 pub(crate) mod diagnostics;
 pub(crate) mod error;
