@@ -154,7 +154,6 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>) {
                     scene: state.workspace.selected_scene.clone(),
                     input: state.workspace.selected_input.clone(),
                     include_sources: true,
-                    screenshot: false,
                     result_id: None,
                 })
             }

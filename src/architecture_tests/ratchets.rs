@@ -18,13 +18,13 @@ const PRODUCTION_LINE_CAP: usize = 800;
 
 /// Files already over the cap. Each split lowers its entry or removes it.
 const OVERSIZED_FILES: &[(&str, usize)] = &[
-    ("controller/state.rs", 1012),
+    ("controller/state.rs", 1006),
     ("ui/pages/inventory.rs", 1493),
     ("ui/pages/live.rs", 850),
     ("ui/pages/mixer.rs", 1159),
     ("ui/pages/settings.rs", 804),
     ("ui/pages/stats.rs", 837),
-    ("ui/widgets/operating_panel.rs", 1460),
+    ("ui/widgets/operating_panel.rs", 1459),
     ("ui/window.rs", 1486),
 ];
 
@@ -71,7 +71,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         126,
     ),
     ("controller/workspace.rs::WorkspaceController::request", 179),
-    ("controller/workspace.rs::read_observation", 114),
+    ("controller/workspace.rs::read_observation", 92),
     ("controller/workspace/audio_presets.rs::apply_input", 149),
     (
         "obs/client/source_detail.rs::ObsClient::get_source_detail",
@@ -89,7 +89,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/audio_presets.rs::show", 188),
     ("ui/bookmarks.rs::show", 213),
     ("ui/command_palette.rs::build", 254),
-    ("ui/event_reconciliation.rs::complete_workspace", 132),
+    ("ui/event_reconciliation.rs::complete_workspace", 125),
     ("ui/global_shortcuts.rs::controls", 87),
     ("ui/global_shortcuts.rs::start", 144),
     ("ui/health_alerts.rs::show", 129),
@@ -128,7 +128,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/sidebar.rs::build", 111),
     ("ui/widgets/audio_card.rs::build", 112),
     ("ui/widgets/deck_controls.rs::build", 82),
-    ("ui/widgets/operating_panel.rs::build", 176),
+    ("ui/widgets/operating_panel.rs::build", 175),
     ("ui/widgets/operating_panel.rs::build_source_detail", 246),
     ("ui/widgets/operating_panel.rs::populate", 415),
     ("ui/widgets/operating_panel.rs::update_detail_values", 88),
@@ -213,12 +213,12 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("controller/output_controller.rs", 275),
     ("controller/session_controller.rs", 507),
     ("controller/state/bookmarks.rs", 235),
-    ("controller/workspace.rs", 340),
+    ("controller/workspace.rs", 337),
     ("domain/audio/meter/ballistics.rs", 231),
     ("domain/program/hotkey/resolver.rs", 261),
     ("storage/show_workspaces.rs", 326),
     ("ui/bookmarks.rs", 277),
-    ("ui/event_reconciliation.rs", 422),
+    ("ui/event_reconciliation.rs", 410),
     ("ui/pages/settings/connections.rs", 416),
     ("ui/quick_actions.rs", 325),
     ("ui/session_reports.rs", 217),

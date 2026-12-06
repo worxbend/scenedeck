@@ -102,7 +102,6 @@ fn request(client: &ObsClient, sequence: Generation) -> WorkspaceRequest {
         scene: None,
         input: None,
         include_sources: false,
-        screenshot: false,
         result_id: Some(11),
     }
 }

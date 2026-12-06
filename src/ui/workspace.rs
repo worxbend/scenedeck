@@ -143,7 +143,6 @@ fn source_description(command: &SourceCommand) -> String {
 
 fn request(
     nav: &NavigationContext,
-    screenshot: bool,
     action: Option<&ControlAction>,
     now: Instant,
 ) -> Option<WorkspaceRequest> {
@@ -206,7 +205,6 @@ fn request(
         scene: workspace.selected_scene.clone(),
         input: workspace.selected_input.clone(),
         include_sources: state.current_page == crate::controller::state::Page::Sources,
-        screenshot,
         result_id: None,
     })
 }
@@ -254,7 +252,7 @@ pub fn refresh(nav: &NavigationContext) {
     if !nav.is_current() {
         return;
     }
-    if let Some(request) = request(nav, false, None, Instant::now()) {
+    if let Some(request) = request(nav, None, Instant::now()) {
         nav.dispatch(AppCommand::ReadWorkspace(request));
     }
 }
@@ -276,7 +274,6 @@ pub fn inspect_scene(nav: &NavigationContext, scene: Option<SceneName>) {
         state.workspace.selected_input = None;
         state.workspace.detail = None;
         state.workspace.usage.clear();
-        state.workspace.screenshot = None;
         state.workspace.touch();
     }
     refresh(nav);
@@ -371,7 +368,7 @@ fn act_expected(
             return;
         }
     }
-    if let Some(mut request) = request(nav, false, Some(&action), now.instant) {
+    if let Some(mut request) = request(nav, Some(&action), now.instant) {
         request.target_uuid = target_uuid;
         use crate::domain::outputs::output_result::OutputResultKind;
         let kind = match &action {

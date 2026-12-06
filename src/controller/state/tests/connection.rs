@@ -68,9 +68,6 @@ fn seed_collection_observations(state: &mut AppState) -> MixerAudioRequest {
         warnings: vec![crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated],
         audio: vec![input("Mic")],
         observed_at: Some(Instant::now()),
-        screenshot: Some("old image".into()),
-        screenshot_scene: Some("A".into()),
-        screenshot_observed_at: Some(Instant::now()),
         result: "old result".into(),
         recording_stop_result: Some(1),
         ..Default::default()
@@ -124,8 +121,7 @@ fn assert_collection_observations_cleared(state: &AppState, revision: u64) {
     assert!(workspace.snapshot.is_none() && workspace.detail.is_none());
     assert!(workspace.usage.is_empty() && workspace.audio.is_empty());
     assert!(workspace.selected_scene.is_none() && workspace.selected_input.is_none());
-    assert!(workspace.observed_at.is_none() && workspace.screenshot.is_none());
-    assert!(workspace.screenshot_scene.is_none() && workspace.screenshot_observed_at.is_none());
+    assert!(workspace.observed_at.is_none());
     assert!(workspace.warnings.is_empty() && workspace.error.is_none());
     assert!(workspace.result.is_empty() && workspace.recording_stop_result.is_none());
     let history: Vec<_> = workspace.output_results.entries().collect();

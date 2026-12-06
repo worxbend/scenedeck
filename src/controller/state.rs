@@ -99,13 +99,10 @@ pub struct WorkspaceState {
     pub warnings: Vec<crate::domain::workspace::source::InventoryReadWarning>,
     pub audio: Vec<AudioInput>,
     pub observed_at: Option<Instant>,
-    pub screenshot: Option<String>,
     pub activity: crate::domain::reporting::activity::ActivityLog,
     pub result: String,
     pub output_results: crate::domain::outputs::output_result::OutputResults,
     pub recording_stop_result: Option<u64>,
-    pub screenshot_scene: Option<SceneName>,
-    pub screenshot_observed_at: Option<Instant>,
 }
 
 impl WorkspaceState {
@@ -252,9 +249,6 @@ impl WorkspaceState {
         self.operator_inputs.clear();
         self.operator_inspections.clear();
         self.observed_at = None;
-        self.screenshot = None;
-        self.screenshot_scene = None;
-        self.screenshot_observed_at = None;
         self.output_results.invalidate(now_ms);
         self.loading = false;
         self.pending = false;

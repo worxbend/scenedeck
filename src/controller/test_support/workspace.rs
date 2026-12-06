@@ -13,8 +13,7 @@ pub(crate) fn binding(client: &ObsClient) -> ProductionScope {
     }
 }
 
-/// A first-epoch request for the `Text` input, without sources or a
-/// screenshot.
+/// A first-epoch request for the `Text` input, without sources.
 pub(crate) fn request(client: &ObsClient) -> WorkspaceRequest {
     WorkspaceRequest {
         operator_reads: Vec::new(),
@@ -25,7 +24,6 @@ pub(crate) fn request(client: &ObsClient) -> WorkspaceRequest {
         scene: None,
         input: Some("Text".into()),
         include_sources: false,
-        screenshot: false,
         result_id: None,
     }
 }

@@ -89,7 +89,7 @@ OBS input order. A graph scan lists four scenes or groups at a time, one
 nesting level at a time, in that same order. Optional
 thumbnail transactions use one additional single-flight lane on the same socket;
 its unanswered request does not consume an ordinary slot or inherit the ordinary
-ten-second response deadline. Explicit workspace stills retain that deadline.
+ten-second response deadline.
 
 Disconnect closes ordinary admission without cancelling already admitted reads,
 drains them, then uses a private shutdown handle to stop and reread outputs.
@@ -287,9 +287,8 @@ A successful capture performs four native requests in order:
 `GetSceneCollectionList` again. Canvas settings determine aspect-preserving
 thumbnail dimensions; collection checks reject scope changes. At two capture
 starts per second this is up to eight native requests per second, excluding
-normal session polling. Failed/aborted transactions can end earlier. The
-separate 960 × 540 still adapter remains internal; Sources has no standalone
-preview monitor or manual capture action.
+normal session polling. Failed/aborted transactions can end earlier. Sources
+has no standalone preview monitor or manual capture action.
 
 Images update existing card widgets. Image failures leave honest fallbacks and
 do not invalidate otherwise fresh OBS controls. None of these limits establish

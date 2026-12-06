@@ -23,7 +23,6 @@ pub(crate) struct WorkspaceRequest {
     pub(crate) scene: Option<SceneName>,
     pub(crate) input: Option<InputName>,
     pub(crate) include_sources: bool,
-    pub(crate) screenshot: bool,
     pub(crate) result_id: Option<u64>,
 }
 
@@ -41,7 +40,6 @@ pub(crate) struct WorkspaceObservation {
     pub(crate) stream_observed_at: Instant,
     pub(crate) record_status: Option<OutputStatus>,
     pub(crate) record_observed_at: Instant,
-    pub(crate) screenshot: Option<String>,
     pub(crate) warnings: Vec<InventoryReadWarning>,
     pub(crate) observed_at: Instant,
 }

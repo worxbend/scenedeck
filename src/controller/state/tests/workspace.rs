@@ -97,7 +97,6 @@ fn workspace_generation_rejects_old_and_out_of_order_results() {
         selected_input: Some("Old input".into()),
         snapshot: Some(crate::domain::workspace::source::ControlSnapshot::default()),
         observed_at: Some(std::time::Instant::now()),
-        screenshot: Some("old image".into()),
         ..Default::default()
     };
     assert!(workspace.accepts(generation(7), generation(12)));
@@ -110,7 +109,6 @@ fn workspace_generation_rejects_old_and_out_of_order_results() {
     assert!(!workspace.pending);
     assert!(workspace.snapshot.is_none());
     assert!(workspace.observed_at.is_none());
-    assert!(workspace.screenshot.is_none());
     assert!(workspace.selected_scene.is_none());
     assert!(workspace.selected_input.is_none());
 }

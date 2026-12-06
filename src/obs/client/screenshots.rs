@@ -1,4 +1,4 @@
-//! Scene-card thumbnails and explicit source screenshots.
+//! Scene-card thumbnails.
 
 use crate::infra::error::{AppError, ObsRequestError};
 
@@ -23,8 +23,7 @@ impl super::ObsClient {
         }
         let (width, height) =
             super::thumbnail_dimensions(settings.base_width, settings.base_height);
-        self.source_screenshot(source, width, height, &self.images)
-            .await
+        self.capture_png(source, width, height).await
     }
 
     pub(crate) async fn get_thumbnail_collection(&self) -> Result<String, AppError> {
@@ -34,18 +33,9 @@ impl super::ObsClient {
             .map(|collections| collections.current)
             .map_err(|error| from_gate("GetSceneCollectionList", error))
     }
-    pub(crate) async fn get_source_screenshot(&self, source: &str) -> Result<String, AppError> {
-        self.source_screenshot(source, 960, 540, &self.requests)
-            .await
-    }
-    async fn source_screenshot(
-        &self,
-        source: &str,
-        width: u32,
-        height: u32,
-        requests: &super::super::requests::RequestGate,
-    ) -> Result<String, AppError> {
-        requests
+
+    async fn capture_png(&self, source: &str, width: u32, height: u32) -> Result<String, AppError> {
+        self.images
             .run(
                 self.inner
                     .sources()

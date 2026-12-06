@@ -105,10 +105,6 @@ pub(super) fn complete_workspace(
             if let Some(id) = result_id {
                 state.workspace.output_results.acknowledge(id, now.unix_ms);
             }
-            if observed.screenshot.is_some() {
-                state.workspace.screenshot_scene = observed.snapshot.scene.clone();
-                state.workspace.screenshot_observed_at = Some(observed.observed_at);
-            }
             if !state.workspace.dirty {
                 use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
                 for (kind, status, at) in [
@@ -163,9 +159,6 @@ pub(super) fn complete_workspace(
                 state.workspace.observe_global_controls();
             }
             state.workspace.warnings = observed.warnings;
-            if observed.screenshot.is_some() {
-                state.workspace.screenshot = observed.screenshot;
-            }
             state.workspace.error = None;
             if action && result_id.is_none() {
                 state.workspace.result = fl!(LANGUAGE_LOADER, "workspace-action-acknowledged");
@@ -253,7 +246,6 @@ mod tests {
                 true,
                 crate::domain::outputs::output::OutputRunState::Active,
             )),
-            screenshot: None,
             warnings: vec![
                 crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated,
             ],
@@ -458,26 +450,15 @@ mod tests {
     }
 
     #[test]
-    fn clean_completion_publishes_output_clocks_and_preserves_prior_screenshot() {
+    fn clean_completion_publishes_output_clocks() {
         let mut state = app_state();
-        let mut event = completion(&state);
-        let observed = event.result.as_mut().unwrap();
-        observed.screenshot = Some("image".into());
-        observed.snapshot.scene = Some("Scene".into());
-        let observed_at = observed.observed_at;
+        let event = completion(&state);
         assert!(complete_workspace(&mut state, event, Now::fixture(0)));
         assert!(state.stream_status.active && state.record_status.active);
         assert!(state.stream_active_since.is_some() && state.record_active_since.is_some());
-        assert_eq!(state.workspace.screenshot.as_deref(), Some("image"));
-        assert_eq!(state.workspace.screenshot_scene.as_deref(), Some("Scene"));
-        assert_eq!(state.workspace.screenshot_observed_at, Some(observed_at));
-        let event = completion(&state);
-        assert!(complete_workspace(&mut state, event, Now::fixture(0)));
-        assert_eq!(state.workspace.screenshot.as_deref(), Some("image"));
-        assert_eq!(state.workspace.screenshot_observed_at, Some(observed_at));
         audio_failed(&mut state, "audio failed".into(), Now::fixture(0));
         assert!(state.workspace.dirty);
-        assert_eq!(state.workspace.revision(), 4, "logged failures render");
+        assert_eq!(state.workspace.revision(), 3, "logged failures render");
     }
 
     #[test]

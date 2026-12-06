@@ -460,27 +460,6 @@ async fn read_observation(
             Vec::new()
         }
     };
-    let screenshot = if request.screenshot {
-        let target = snapshot
-            .scene
-            .as_deref()
-            .or(snapshot.studio.program.as_deref());
-        if let Some(target) = target {
-            match client.get_source_screenshot(target).await {
-                Ok(image) => Some(image),
-                Err(e) => {
-                    warnings.push(InventoryReadWarning::ReadFailed {
-                        detail: user_message(&e),
-                    });
-                    None
-                }
-            }
-        } else {
-            None
-        }
-    } else {
-        None
-    };
     let stream_observed_at = Instant::now();
     let stream_status = client.get_stream_status().await.ok();
     let record_observed_at = Instant::now();
@@ -505,7 +484,6 @@ async fn read_observation(
         stream_observed_at,
         record_status,
         record_observed_at,
-        screenshot,
         warnings,
         observed_at,
     })
@@ -675,7 +653,6 @@ mod tests {
             scene: Some("Previously inspected scene".into()),
             input: Some("Previously inspected input".into()),
             include_sources: false,
-            screenshot: false,
             result_id: None,
         };
         let observation = timeout(Duration::from_secs(3), read_observation(&client, &request))
@@ -727,7 +704,6 @@ mod tests {
                 scope: scope(&mock.client),
                 scene: None,
                 input: None,
-                screenshot: false,
                 include_sources: false,
             },
             Some(ControlAction::Source(SourceCommand::SetItemEnabled {
@@ -833,7 +809,6 @@ mod tests {
             scope: ProductionScope::default(),
             scene: None,
             input: None,
-            screenshot: false,
             include_sources: false,
         }
     }

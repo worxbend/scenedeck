@@ -187,7 +187,6 @@ fn native_global_toggles_only_show_their_own_pending_state() {
                         record_observed_at: std::time::Instant::now(),
                         stream_status: None,
                         record_status: None,
-                        screenshot: None,
                         warnings: vec![],
                         observed_at: Instant::now(),
                     },
