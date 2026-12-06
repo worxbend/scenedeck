@@ -116,7 +116,9 @@ async fn terminal_case(delivery: Delivery, channel: Channel, followup: Followup)
     let acknowledged = delivery == Delivery::Acknowledged;
     let reconnect = followup == Followup::Reconnect;
     let held = match delivery {
-        Delivery::Acknowledged => (Request::GetStreamStatus, 2),
+        // The opening workspace read and the stats poll each ask once
+        // before this command's status readback.
+        Delivery::Acknowledged => (Request::GetStreamStatus, 3),
         Delivery::Unacknowledged => (Request::StartStream, 1),
     };
     let mut first = StatefulObs::default()

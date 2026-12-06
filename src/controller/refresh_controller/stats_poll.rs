@@ -1,6 +1,6 @@
-//! The session-owned OBS statistics poll: one `GetStats` and stream-health
-//! read per second, the rolling bitrate derived from it, and how loudly a
-//! failing poll is logged.
+//! The session-owned OBS statistics poll: `GetStats` and stream health
+//! together, once a second, the rolling bitrate derived from the byte
+//! counter, and how loudly a failing poll is logged.
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -26,12 +26,12 @@ pub(crate) async fn refresh_obs_stats(
     bitrate_sample: &BitrateSample,
 ) -> Result<(), AppError> {
     let observed_at = std::time::Instant::now();
-    let stats = client.get_obs_stats().await?;
-
-    let stream = match client.get_stream_health().await {
+    let (stats, stream) = client.get_session_stats().await;
+    let stats = stats?;
+    let stream = match stream {
         Ok(health) => Some(health),
-        Err(e) => {
-            tracing::debug!(%e, "stream status refresh failed");
+        Err(error) => {
+            tracing::debug!(%error, "stream status refresh failed");
             None
         }
     };

@@ -198,10 +198,12 @@ children in OBS item order.
 
 The session task also owns a one-second statistics poll, raced against the OBS
 event loop with `tokio::select!`. obs-websocket has no push event for `GetStats`
-or `GetStreamStatus`, so live telemetry must be polled; running it inside the
-session — rather than from a GTK timer tied to a page — means the status bar and
-the Stats page history stay current no matter which page is visible, and the
-poll is torn down with the session on disconnect or reconnect.
+or `GetStreamStatus`, so live telemetry must be polled. Those two requests run
+together. Configured frame rate is cached for 30 seconds and dropped when the
+profile or scene collection changes. Running the poll inside the session —
+rather than from a GTK timer tied to a page — means the status bar and the
+Stats page history stay current no matter which page is visible, and the poll
+is torn down with the session on disconnect or reconnect.
 
 On disconnect or event-stream end, the client slot is cleared and a
 `Disconnected` event is sent.

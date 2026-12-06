@@ -10,7 +10,7 @@ use super::super::bounded::collect_bounded_ordered;
 use crate::domain::kernel::identity::{ObsUuid, SceneRef};
 use crate::infra::error::AppError;
 use crate::obs::event::{ObsEvent, StreamStep};
-use crate::obs::testing::scripted::mock_client;
+use crate::obs::testing::scripted::{mock_client, unresponsive_client, ScriptedObs};
 use crate::obs::testing::wire::{self, Reply};
 use crate::obs::testing::{self, connect_loopback};
 
@@ -193,13 +193,184 @@ async fn configured_fps_is_observed_separately_from_measured_jitter() {
         (0, 1, None),
         (60, 0, None),
     ] {
-        let (client,server)=mock_client(vec![
-            ("GetStats",json!({"cpuUsage":1.0,"memoryUsage":2.0,"availableDiskSpace":3.0,"activeFps":60.01,"averageFrameRenderTime":1.0,"renderSkippedFrames":0,"renderTotalFrames":100,"outputSkippedFrames":0,"outputTotalFrames":100,"webSocketSessionIncomingMessages":0,"webSocketSessionOutgoingMessages":0})),
-            ("GetVideoSettings",json!({"fpsNumerator":numerator,"fpsDenominator":denominator,"baseWidth":1920,"baseHeight":1080,"outputWidth":1920,"outputHeight":1080})),
-        ]).await;
-        let stats = client.get_obs_stats().await.unwrap();
+        let (client, server) = ScriptedObs::by_type([
+            ("GetStats", Reply::Ok(stats_body())),
+            ("GetStreamStatus", Reply::Ok(stream_body())),
+            (
+                "GetVideoSettings",
+                Reply::Ok(video_body(numerator, denominator)),
+            ),
+        ])
+        .connect()
+        .await;
+        let (stats, health) = client.get_session_stats().await;
+        let stats = stats.unwrap();
         assert_eq!(stats.configured_fps, expected);
         assert_eq!(stats.active_fps, 60.01);
-        assert_eq!(server.finish().await.len(), 3);
+        assert!(health.is_ok());
+        // Connect, the two joined reads, and one video-settings read.
+        assert_eq!(server.finish().await.len(), 4);
     }
+}
+
+fn stats_body() -> serde_json::Value {
+    json!({
+        "cpuUsage": 1.0,
+        "memoryUsage": 2.0,
+        "availableDiskSpace": 3.0,
+        "activeFps": 60.01,
+        "averageFrameRenderTime": 1.0,
+        "renderSkippedFrames": 0,
+        "renderTotalFrames": 100,
+        "outputSkippedFrames": 0,
+        "outputTotalFrames": 100,
+        "webSocketSessionIncomingMessages": 0,
+        "webSocketSessionOutgoingMessages": 0,
+    })
+}
+
+fn stream_body() -> serde_json::Value {
+    json!({
+        "outputActive": true,
+        "outputReconnecting": false,
+        "outputTimecode": "00:00:01.000",
+        "outputDuration": 1000,
+        "outputCongestion": 0.0,
+        "outputBytes": 125_000,
+        "outputSkippedFrames": 0,
+        "outputTotalFrames": 60,
+    })
+}
+
+fn video_body(numerator: u32, denominator: u32) -> serde_json::Value {
+    json!({
+        "fpsNumerator": numerator,
+        "fpsDenominator": denominator,
+        "baseWidth": 1920,
+        "baseHeight": 1080,
+        "outputWidth": 1920,
+        "outputHeight": 1080,
+    })
+}
+
+fn stats_replies(video: Reply) -> Vec<(&'static str, Reply)> {
+    vec![
+        ("GetStats", Reply::Ok(stats_body())),
+        ("GetStreamStatus", Reply::Ok(stream_body())),
+        ("GetVideoSettings", video),
+    ]
+}
+
+fn video_reads(counts: &crate::obs::testing::scripted::RequestCounts) -> usize {
+    counts
+        .snapshot()
+        .get("GetVideoSettings")
+        .copied()
+        .unwrap_or(0)
+}
+
+#[tokio::test(start_paused = true)]
+async fn video_settings_are_read_once_per_ttl_window() {
+    let obs = ScriptedObs::by_type(stats_replies(Reply::Ok(video_body(60, 1))));
+    let counts = obs.counts();
+    let (client, server) = obs.connect().await;
+
+    for _ in 0..3 {
+        let (stats, health) = client.get_session_stats().await;
+        assert_eq!(stats.unwrap().configured_fps, Some(60.0));
+        assert!(health.unwrap().active);
+    }
+    assert_eq!(video_reads(&counts), 1);
+    assert_eq!(counts.snapshot()["GetStats"], 3);
+    assert_eq!(counts.snapshot()["GetStreamStatus"], 3);
+
+    tokio::time::advance(super::stats::VIDEO_SETTINGS_TTL - Duration::from_secs(1)).await;
+    let (stats, _) = client.get_session_stats().await;
+    assert_eq!(stats.unwrap().configured_fps, Some(60.0));
+    assert_eq!(video_reads(&counts), 1);
+
+    tokio::time::advance(Duration::from_secs(1)).await;
+    let (stats, _) = client.get_session_stats().await;
+    assert_eq!(stats.unwrap().configured_fps, Some(60.0));
+    assert_eq!(video_reads(&counts), 2);
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn a_missed_video_settings_read_is_not_cached() {
+    let obs = ScriptedObs::by_type(stats_replies(Reply::err(207)));
+    let counts = obs.counts();
+    let (client, server) = obs.connect().await;
+
+    for _ in 0..2 {
+        let (stats, health) = client.get_session_stats().await;
+        assert_eq!(stats.unwrap().configured_fps, None);
+        assert!(health.is_ok());
+    }
+    assert_eq!(video_reads(&counts), 2);
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn profile_and_collection_changes_reread_video_settings() {
+    let obs = ScriptedObs::by_type(stats_replies(Reply::Ok(video_body(60, 1))));
+    let counts = obs.counts();
+    let session = obs.connect_with_events().await;
+    let mut events = session.events;
+    let client = session.client;
+    let server = session.server;
+
+    let (stats, _) = client.get_session_stats().await;
+    assert_eq!(stats.unwrap().configured_fps, Some(60.0));
+    assert_eq!(video_reads(&counts), 1);
+
+    for (event_type, data) in [
+        ("CurrentProfileChanged", json!({"profileName": "Alt"})),
+        (
+            "CurrentSceneCollectionChanged",
+            json!({"sceneCollectionName": "Next"}),
+        ),
+    ] {
+        server.push(wire::event(
+            event_type,
+            obws::requests::EventSubscription::CONFIG.bits(),
+            data,
+        ));
+        let step = tokio::time::timeout(
+            Duration::from_secs(2),
+            events.next(&client, Duration::from_secs(2)),
+        )
+        .await
+        .expect("video-settings invalidation event timed out");
+        assert!(matches!(step, StreamStep::Event(_)), "{step:?}");
+        let _ = client.get_session_stats().await;
+    }
+    assert_eq!(video_reads(&counts), 3);
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn session_stats_sends_stats_and_stream_before_either_replies() {
+    let (client, mut seen, server) = unresponsive_client().await;
+    let read = tokio::spawn(async move {
+        let _ = client.get_session_stats().await;
+    });
+
+    let mut names = Vec::new();
+    let saw_both = tokio::time::timeout(Duration::from_secs(2), async {
+        while names.len() < 2 {
+            let request = seen.recv().await.expect("mock closed before both reads");
+            if let Some(name) = request["d"]["requestType"].as_str() {
+                names.push(name.to_owned());
+            }
+        }
+    })
+    .await;
+    assert!(saw_both.is_ok(), "in flight before any reply: {names:?}");
+    names.sort();
+    assert_eq!(names, ["GetStats", "GetStreamStatus"]);
+
+    read.abort();
+    let _ = read.await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), server).await;
 }

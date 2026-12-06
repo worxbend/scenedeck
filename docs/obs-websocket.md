@@ -179,7 +179,12 @@ meters depends on it, and the next reading is 50 ms away.
 ## Statistics Polling
 
 obs-websocket v5 has no push event for performance statistics. `GetStats` and
-`GetStreamStatus` are request-only, so a live view has to poll them.
+`GetStreamStatus` are request-only, so a live view has to poll them. Each poll
+sends those two requests together. Configured frame rate comes from
+`GetVideoSettings`, kept for 30 seconds. Switching profile or scene collection
+drops that cache. A failed video-settings read is not kept. OBS sends no event
+when video settings change inside the current profile, so that frame rate can
+stay stale until the cache expires.
 
 SceneDeck polls both once per second from `refresh_controller::stats_poll::run_stats_poll_loop`.
 That loop is raced against the OBS event stream inside the session task, so it:

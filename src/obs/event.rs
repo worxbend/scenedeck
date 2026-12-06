@@ -36,7 +36,18 @@ impl ObsEventStream {
     /// closed socket. obws 0.15 reports both as the end of the stream.
     pub(crate) async fn next(&mut self, client: &ObsClient, probe: Duration) -> StreamStep {
         match self.inner.next().await {
-            Some(event) => StreamStep::Event(mapper::map_event(event)),
+            Some(event) => {
+                let event = mapper::map_event(event);
+                // OBS has no video-settings event. A profile or collection
+                // change is the signal that the cached frame rate may be stale.
+                if matches!(
+                    event,
+                    ObsEvent::CurrentProfileChanged(_) | ObsEvent::CurrentSceneCollectionChanged(_)
+                ) {
+                    client.invalidate_video_settings();
+                }
+                StreamStep::Event(event)
+            }
             None => self.classify_end(client, probe).await,
         }
     }

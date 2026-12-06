@@ -43,6 +43,7 @@ pub struct ObsClient {
     endpoint: EndpointKey,
     connection_id: ConnectionId,
     observation: Arc<std::sync::atomic::AtomicU64>,
+    video_settings: Arc<stats::VideoSettingsCache>,
 }
 
 impl ObsClient {
@@ -86,6 +87,7 @@ impl ObsClient {
                 endpoint: endpoint.key(),
                 connection_id,
                 observation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+                video_settings: Arc::new(stats::VideoSettingsCache::new()),
             },
             // Wrapped here so the raw `obws` stream never leaves this module.
             ObsEventStream::new(events),
