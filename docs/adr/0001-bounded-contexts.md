@@ -4,6 +4,8 @@
 - Date: 2026-11-28
 - Amended: 2026-12-05, to bring the context map and the dependency table up
   to date with the code
+- Amended: 2026-12-06, to record that a failed OBS request crosses as
+  `AppError::Obs` with its cause chain
 
 ## Context
 
@@ -73,13 +75,14 @@ contexts.
 
 ### Context map today
 
-This is what the code has on 2026-12-05:
+This is what the code has on 2026-12-06:
 
 - **OBS WebSocket to SceneDeck: anti-corruption layer, partly built.** Only
   `src/obs/` imports `obws` (`only_the_obs_adapter_imports_obws`), and
   `obs/mapper/` converts its types. Advertised requests cross as
-  `domain::connection::capabilities::ObsCapabilities`; OBS errors still cross
-  as strings.
+  `domain::connection::capabilities::ObsCapabilities`. A failed request
+  crosses as `AppError::Obs` (`ObsRequestError`) and keeps its cause chain.
+  A domain type named `ObsError` is still only the target.
 - **Files on disk to SceneDeck: no anti-corruption layer for curation.**
   `SceneRegistry` is both the DTO and the aggregate, as described above.
 - **Between domain contexts: modules with a checked map.** Each context is a
