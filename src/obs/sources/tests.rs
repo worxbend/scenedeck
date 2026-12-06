@@ -19,6 +19,16 @@ fn warnings_keep_a_bounded_sample_and_count_the_rest() {
 }
 
 #[test]
+fn budget_take_stops_at_the_remaining_items() {
+    let mut budget = ScanBudget::new(2);
+    assert_eq!(budget.take(0), 0);
+    assert_eq!(budget.take(1), 1);
+    assert_eq!(budget.take(5), 1);
+    assert_eq!(budget.take(1), 0);
+    assert!(budget.inspect(1).is_err());
+}
+
+#[test]
 fn budget_charges_items_and_containers_separately() {
     let mut budget = ScanBudget::new(2);
     assert!(budget.inspect(2).is_ok());

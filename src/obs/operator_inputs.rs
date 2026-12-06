@@ -5,7 +5,6 @@ use super::client::ObsClient;
 use crate::domain::workspace::operator_input::{
     resolve_input, InputIdentity, InputObservation, InputRead,
 };
-use crate::infra::error::AppError;
 use obws::requests::{inputs::InputId, sources::SourceId};
 
 impl ObsClient {
@@ -24,7 +23,7 @@ impl ObsClient {
                 resolve_input(inventory, &read.target).map(|input| (input.clone(), read.clone()))
             })
             .collect();
-        let result =
+        let observations =
             collect_bounded_ordered(
                 selected,
                 MAX_CONCURRENT_OBS_REQUESTS,
@@ -38,7 +37,7 @@ impl ObsClient {
                     {
                         Ok(id) => id.and_then(|id| id.as_uuid()),
                         Err(error) => {
-                            return Ok::<_, AppError>(InputObservation {
+                            return Ok::<_, std::convert::Infallible>(InputObservation {
                                 target: input.target.clone(),
                                 media: read.media.then(|| Err(error.to_string())),
                                 filters: read.filters.then(|| Err(error.to_string())),
@@ -77,7 +76,7 @@ impl ObsClient {
                         } else {
                             None
                         };
-                    Ok::<_, AppError>(InputObservation {
+                    Ok::<_, std::convert::Infallible>(InputObservation {
                         target: input.target.clone(),
                         media,
                         filters,
@@ -85,8 +84,8 @@ impl ObsClient {
                 },
             )
             .await;
-        // Each target retains its own failures; this bounded collector cannot fail.
-        result.expect("operator property reads retain errors per input")
+        // Each target keeps its own read error. The collector's error is uninhabited.
+        observations.unwrap_or_else(|never| match never {})
     }
 }
 

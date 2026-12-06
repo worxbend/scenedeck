@@ -43,6 +43,14 @@ impl ScanBudget {
             .ok_or_else(|| refused(ObsRequestError::SOURCE_BUDGET))?;
         Ok(())
     }
+
+    /// Charge at most `wanted` items that still fit. A shortfall is truncation,
+    /// which the caller reports, so this does not fail.
+    fn take(&mut self, wanted: usize) -> usize {
+        let charged = wanted.min(self.remaining);
+        self.remaining -= charged;
+        charged
+    }
     fn container(&mut self) -> Result<(), AppError> {
         self.containers = self
             .containers
@@ -186,13 +194,10 @@ impl ObsClient {
                     continue;
                 }
             };
-            let count = items.len().min(budget.remaining);
+            let count = budget.take(items.len());
             if count < items.len() {
                 warnings.push(InventoryReadWarning::InventoryTruncated);
             }
-            budget
-                .inspect(count)
-                .expect("count limited to remaining work");
             let observed = collect_bounded_ordered(
                 items.into_iter().take(count),
                 MAX_CONCURRENT_OBS_REQUESTS,

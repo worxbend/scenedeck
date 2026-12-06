@@ -79,7 +79,6 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         101,
     ),
     ("obs/mapper/event.rs::map_event", 95),
-    ("obs/sources.rs::ObsClient::scan_source_paths", 81),
     (
         "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",
         92,
@@ -435,8 +434,6 @@ const PANIC_SITES: &[(&str, [usize; 2])] = &[
     ("controller/refresh_controller.rs", [1, 0]),
     ("controller/state/session_reports.rs", [4, 0]),
     ("infra/sync.rs", [0, 1]),
-    ("obs/operator_inputs.rs", [1, 0]),
-    ("obs/sources.rs", [1, 0]),
     ("ui/background_io.rs", [2, 0]),
     ("ui/global_shortcuts.rs", [3, 0]),
     ("ui/mod.rs", [1, 0]),
