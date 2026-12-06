@@ -173,6 +173,10 @@ names `obws` (`only_the_obs_adapter_imports_obws`).
 | `ui` | everything except `obs`, `obws` and `app`; `controller::AppController` only from the window and `ui/navigation.rs` | `LAYER_RULES`, `pages_reach_the_controller_only_through_navigation` |
 | `app` | everything | `LAYER_RULES` (composition root) |
 
+The domain names `infra::error` so a port can return a closed error such as
+`CredentialError`. It does not name `AppError`. The controller wraps
+`CredentialError` where the rest of the crate already matches `AppError`.
+
 `state` is `src/controller/state.rs` and `src/controller/state/` until
 `AppState` moves to `src/state/`. The move gives `state` its own
 `LAYER_RULES` row, and the narrower row above is checked from then on.

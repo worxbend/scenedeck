@@ -304,7 +304,9 @@ events into GTK-side updates. Runtime dependencies such as config loading and
 OBS password retrieval are injected through `controller::dependencies`; the
 default production adapters still use local storage and the system keyring.
 Passwords have one port, `domain::connection::credential::CredentialStore`,
-implemented once by `storage::secret::KeyringCredentialStore`. The window
+implemented once by `storage::secret::KeyringCredentialStore`. The port
+returns `CredentialError`; `ControllerDependencies::obs_password` and the
+Settings editor wrap that as `AppError`. The window
 hands the controller's store to the Settings page builder, so the editor
 writes the password that Connect reads.
 The password travels as `domain::connection::credential::ObsPassword`, whose
@@ -387,8 +389,9 @@ before it asks the fader debouncer for a due value stays in
 workspaces, legacy registry JSON,
 XDG paths, and keyring integration. Store failures are
 `infra::error::StorageError` (`file` plus `kind`; a filesystem failure keeps
-its `io::ErrorKind`) and `CredentialError` (keyring), wrapped
-by `AppError` so the controller can tell a locked keyring from a bad OBS
+its `io::ErrorKind`) and `infra::error::CredentialError` in
+`error/credential.rs` (keyring). The controller wraps the keyring error as
+`AppError` so it can tell a locked keyring from a bad OBS
 password. `storage::error` only names the store, which `infra` cannot.
 Show-curation load failures are `ShowCurationLoadError`, not a second
 registry error. The scene registry storage type

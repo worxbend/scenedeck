@@ -16,15 +16,13 @@ use keyring_core::{CredentialStore as KeyringStore, Entry, Error as KeyringError
 use crate::app_info::APP_ID;
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
-use crate::infra::error::{AppError, CredentialError};
+use crate::infra::error::CredentialError;
 
 const SECRET_USER: &str = "obs-websocket";
 
-fn secret_user(connection_id: &ConnectionId) -> Result<String, AppError> {
+fn secret_user(connection_id: &ConnectionId) -> Result<String, CredentialError> {
     if connection_id.as_str().is_empty() {
-        return Err(AppError::credential(CredentialError::Backend(Arc::from(
-            "connection identity is empty",
-        ))));
+        return Err(CredentialError::InvalidIdentity);
     }
     Ok(if connection_id.is_legacy_default() {
         SECRET_USER.to_string()
@@ -51,36 +49,38 @@ fn classify_keyring(error: KeyringError) -> CredentialError {
 /// A store per call, not one per process: a session bus or keyring daemon
 /// that is missing at the first call can appear later, and a cached failure
 /// would last until restart.
-fn entry(connection_id: &ConnectionId) -> Result<Entry, AppError> {
+fn entry(connection_id: &ConnectionId) -> Result<Entry, CredentialError> {
     let user = secret_user(connection_id)?;
-    let store: Arc<KeyringStore> =
-        Store::new().map_err(|error| AppError::credential(classify_keyring(error)))?;
-    Entry::new_in_store(&store, APP_ID, &user)
-        .map_err(|error| AppError::credential(classify_keyring(error)))
+    let store: Arc<KeyringStore> = Store::new().map_err(classify_keyring)?;
+    Entry::new_in_store(&store, APP_ID, &user).map_err(classify_keyring)
 }
 
 /// The production [`CredentialStore`]: the Linux Secret Service.
 pub struct KeyringCredentialStore;
 
 impl CredentialStore for KeyringCredentialStore {
-    fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+    fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError> {
         match entry(connection_id)?.get_password() {
             Ok(password) => Ok(Some(ObsPassword::from(password))),
             Err(KeyringError::NoEntry) => Ok(None),
-            Err(error) => Err(AppError::credential(classify_keyring(error))),
+            Err(error) => Err(classify_keyring(error)),
         }
     }
 
-    fn write(&self, connection_id: &ConnectionId, password: &ObsPassword) -> Result<(), AppError> {
+    fn write(
+        &self,
+        connection_id: &ConnectionId,
+        password: &ObsPassword,
+    ) -> Result<(), CredentialError> {
         entry(connection_id)?
             .set_password(password.expose())
-            .map_err(|error| AppError::credential(classify_keyring(error)))
+            .map_err(classify_keyring)
     }
 
-    fn delete(&self, connection_id: &ConnectionId) -> Result<(), AppError> {
+    fn delete(&self, connection_id: &ConnectionId) -> Result<(), CredentialError> {
         match entry(connection_id)?.delete_credential() {
             Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-            Err(error) => Err(AppError::credential(classify_keyring(error))),
+            Err(error) => Err(classify_keyring(error)),
         }
     }
 }
@@ -104,10 +104,9 @@ mod tests {
             secret_user(&"obs-websocket".into()).unwrap(),
             secret_user(&"default".into()).unwrap()
         );
-        assert!(matches!(
-            secret_user(&"".into()),
-            Err(AppError::Credential(CredentialError::Backend(_)))
-        ));
+        let empty = secret_user(&"".into()).expect_err("an empty identity cannot name an entry");
+        assert!(matches!(&empty, CredentialError::InvalidIdentity));
+        assert_eq!(empty.to_string(), "connection identity is empty");
     }
 
     #[test]

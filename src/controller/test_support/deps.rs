@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::controller::dependencies::{AppConfigProvider, ControllerDependencies};
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
-use crate::infra::error::{AppError, StorageError, StoreFile};
+use crate::infra::error::{AppError, CredentialError, StorageError, StoreFile};
 use crate::storage::config::AppConfig;
 
 /// Serves one fixed config without touching the filesystem.
@@ -41,7 +41,7 @@ impl AppConfigProvider for NoServices {
 }
 
 impl CredentialStore for NoServices {
-    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError> {
         panic!("fixture must not access the keyring")
     }
 
@@ -49,11 +49,11 @@ impl CredentialStore for NoServices {
         &self,
         _connection_id: &ConnectionId,
         _password: &ObsPassword,
-    ) -> Result<(), AppError> {
+    ) -> Result<(), CredentialError> {
         panic!("fixture must not access the keyring")
     }
 
-    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
+    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), CredentialError> {
         panic!("fixture must not access the keyring")
     }
 }
@@ -63,7 +63,7 @@ impl CredentialStore for NoServices {
 pub(crate) struct NoPassword;
 
 impl CredentialStore for NoPassword {
-    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+    fn read(&self, _connection_id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError> {
         Ok(None)
     }
 
@@ -71,11 +71,11 @@ impl CredentialStore for NoPassword {
         &self,
         _connection_id: &ConnectionId,
         _password: &ObsPassword,
-    ) -> Result<(), AppError> {
+    ) -> Result<(), CredentialError> {
         panic!("fixture must not write a password")
     }
 
-    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
+    fn delete(&self, _connection_id: &ConnectionId) -> Result<(), CredentialError> {
         panic!("fixture must not delete a password")
     }
 }

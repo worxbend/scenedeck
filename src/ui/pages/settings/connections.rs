@@ -146,7 +146,7 @@ impl Editor {
         let editor = self.clone();
         crate::ui::background_io::run_serialized(
             crate::ui::background_io::SerialLane::Secret,
-            move || credentials.read(&destination),
+            move || credentials.read(&destination).map_err(AppError::credential),
             move |result| {
                 if !editor.current(generation, &id) {
                     return;
@@ -249,9 +249,12 @@ impl Editor {
         let editor = self.clone();
         self.writes.submit(
             password,
-            move |password| match password {
-                Some(password) => credentials.write(&destination, password),
-                None => credentials.delete(&destination),
+            move |password| {
+                match password {
+                    Some(password) => credentials.write(&destination, password),
+                    None => credentials.delete(&destination),
+                }
+                .map_err(AppError::credential)
             },
             move |result| {
                 if !editor.current(generation, &id) {
@@ -504,13 +507,11 @@ fn unencrypted_remote_warning() -> ActionRow {
     row
 }
 
+/// Keyring failure for the connection-editor tests.
+///
+/// The suite is at its inline-line ceiling, so the import stays outside it.
 #[cfg(test)]
-fn config_io(detail: &'static str) -> StorageError {
-    StorageError::io(
-        crate::storage::error::StoreFile::Config,
-        std::io::Error::other(detail),
-    )
-}
+pub(crate) use crate::infra::error::CredentialError;
 
 #[cfg(test)]
 mod tests {
@@ -542,15 +543,15 @@ mod tests {
     }
 
     impl CredentialStore for FakeSecrets {
-        fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+        fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError> {
             let stored = self.passwords.lock().unwrap().get(id.as_str()).cloned();
             self.reads.lock().unwrap().push(stored.clone());
             if self.fail_read.load(Ordering::SeqCst) {
-                return Err(AppError::storage(super::config_io("fixture read failed")));
+                return Err(CredentialError::Unavailable("fixture read failed".into()));
             }
             Ok(stored.map(ObsPassword::from))
         }
-        fn write(&self, id: &ConnectionId, password: &ObsPassword) -> Result<(), AppError> {
+        fn write(&self, id: &ConnectionId, password: &ObsPassword) -> Result<(), CredentialError> {
             self.wait_for_release();
             self.writes.lock().unwrap().push(id.as_str().into());
             self.passwords
@@ -559,7 +560,7 @@ mod tests {
                 .insert(id.as_str().into(), password.expose().into());
             Ok(())
         }
-        fn delete(&self, id: &ConnectionId) -> Result<(), AppError> {
+        fn delete(&self, id: &ConnectionId) -> Result<(), CredentialError> {
             self.wait_for_release();
             self.writes.lock().unwrap().push(id.as_str().into());
             self.passwords.lock().unwrap().remove(id.as_str());
@@ -651,20 +652,20 @@ mod tests {
                 }
             }
             impl CredentialStore for Observed {
-                fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+                fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError> {
                     assert_eq!(id.as_str(), "event");
-                    Err(AppError::storage(super::config_io(
-                        "fixture stops before OBS connection",
-                    )))
+                    Err(CredentialError::Unavailable(
+                        "fixture stops before OBS connection".into(),
+                    ))
                 }
                 fn write(
                     &self,
                     _id: &ConnectionId,
                     _password: &ObsPassword,
-                ) -> Result<(), AppError> {
+                ) -> Result<(), CredentialError> {
                     panic!("the controller never writes a password")
                 }
-                fn delete(&self, _id: &ConnectionId) -> Result<(), AppError> {
+                fn delete(&self, _id: &ConnectionId) -> Result<(), CredentialError> {
                     panic!("the controller never deletes a password")
                 }
             }

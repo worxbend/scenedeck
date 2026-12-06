@@ -41,7 +41,9 @@ impl ControllerDependencies {
         &self,
         connection_id: &ConnectionId,
     ) -> Result<Option<ObsPassword>, AppError> {
-        self.credentials.read(connection_id)
+        self.credentials
+            .read(connection_id)
+            .map_err(AppError::credential)
     }
 
     /// The credential store the controller reads, for the Settings editor
@@ -92,6 +94,7 @@ mod tests {
     use super::*;
     use crate::controller::test_support::deps::StaticConfigProvider;
     use crate::domain::appearance::{preference::ThemePreference, theme::ThemeMode};
+    use crate::infra::error::CredentialError;
     use crate::presentation::config_notice::ConfigNotice;
     use crate::presentation::LocalizedLabel;
     use crate::storage::config::{LiveConfig, ObsConfig};
@@ -99,7 +102,10 @@ mod tests {
     struct StaticCredentials(&'static str);
 
     impl CredentialStore for StaticCredentials {
-        fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
+        fn read(
+            &self,
+            connection_id: &ConnectionId,
+        ) -> Result<Option<ObsPassword>, CredentialError> {
             assert_eq!(connection_id.as_str(), "studio");
             Ok(Some(ObsPassword::from(self.0)))
         }
@@ -108,11 +114,34 @@ mod tests {
             &self,
             _connection_id: &ConnectionId,
             _password: &ObsPassword,
-        ) -> Result<(), AppError> {
+        ) -> Result<(), CredentialError> {
             panic!("the controller never writes a password")
         }
 
-        fn delete(&self, _connection_id: &ConnectionId) -> Result<(), AppError> {
+        fn delete(&self, _connection_id: &ConnectionId) -> Result<(), CredentialError> {
+            panic!("the controller never deletes a password")
+        }
+    }
+
+    struct FailingCredentials;
+
+    impl CredentialStore for FailingCredentials {
+        fn read(
+            &self,
+            _connection_id: &ConnectionId,
+        ) -> Result<Option<ObsPassword>, CredentialError> {
+            Err(CredentialError::InvalidIdentity)
+        }
+
+        fn write(
+            &self,
+            _connection_id: &ConnectionId,
+            _password: &ObsPassword,
+        ) -> Result<(), CredentialError> {
+            panic!("the controller never writes a password")
+        }
+
+        fn delete(&self, _connection_id: &ConnectionId) -> Result<(), CredentialError> {
             panic!("the controller never deletes a password")
         }
     }
@@ -148,6 +177,23 @@ mod tests {
         let password = dependencies.obs_password(&loaded.connection_id).unwrap();
         assert_eq!(password.as_ref().map(ObsPassword::expose), Some("secret"));
         assert!(Arc::ptr_eq(&dependencies.credentials(), &credentials));
+    }
+
+    #[test]
+    fn obs_password_wraps_a_credential_failure() {
+        let dependencies = ControllerDependencies::new(
+            Arc::new(StaticConfigProvider(AppConfig::default())),
+            Arc::new(FailingCredentials),
+        );
+
+        let error = dependencies
+            .obs_password(&"studio".into())
+            .expect_err("a keyring failure must reach the controller");
+
+        assert_eq!(
+            error.to_string(),
+            "Credential error: connection identity is empty"
+        );
     }
 
     fn loaded(startup_notice: Option<ConfigStartupNotice>) -> LoadedConfig {

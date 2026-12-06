@@ -1,16 +1,17 @@
 //! Error type shared across OBS, storage, and controller boundaries.
 //!
-//! `StorageError` lives here, not under `storage`, because `AppError` wraps
-//! it and `infra` cannot import another application module. The store file
-//! and the failure kind are in [`storage`].
-
-use std::sync::Arc;
+//! `StorageError` and `CredentialError` live here, not under `storage`,
+//! because `AppError` wraps them and `infra` cannot import another
+//! application module. The store file and the failure kind are in
+//! [`storage`]. The keyring kinds are in [`credential`].
 
 use thiserror::Error;
 
+mod credential;
 mod obs;
 mod storage;
 
+pub(crate) use credential::CredentialError;
 pub(crate) use obs::{ObsErrorKind, ObsRequestError, ObsRetirement};
 pub(crate) use storage::{
     ShowCurationLoadError, StorageError, StorageErrorKind, StoreFile, StoreRule,
@@ -48,27 +49,6 @@ pub enum AppError {
     /// treats absence as the failure.
     #[error("Credential error: {0}")]
     Credential(CredentialError),
-}
-
-/// Secret Service failure. `NoEntry` on a password read stays `Ok(None)`;
-/// [`NotFound`](Self::NotFound) is for a caller that treats absence as failure.
-#[derive(Debug, Error, Clone)]
-pub enum CredentialError {
-    /// The keyring is locked, or the platform refused access to it.
-    #[error("the credential store is locked: {0}")]
-    Locked(Arc<str>),
-
-    /// The platform secure store failed at runtime.
-    #[error("the credential store is unavailable: {0}")]
-    Unavailable(Arc<str>),
-
-    /// The caller required a credential and the store has none.
-    #[error("no credential is stored")]
-    NotFound,
-
-    /// The keyring rejected the entry for any other reason.
-    #[error("{0}")]
-    Backend(Arc<str>),
 }
 
 impl AppError {
@@ -129,6 +109,10 @@ mod tests {
         assert_eq!(
             AppError::credential(CredentialError::NotFound).to_string(),
             "Credential error: no credential is stored"
+        );
+        assert_eq!(
+            AppError::credential(CredentialError::InvalidIdentity).to_string(),
+            "Credential error: connection identity is empty"
         );
     }
 }

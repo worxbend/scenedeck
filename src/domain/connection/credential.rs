@@ -4,7 +4,7 @@
 use std::fmt;
 
 use super::id::ConnectionId;
-use crate::infra::error::AppError;
+use crate::infra::error::CredentialError;
 
 /// Where each saved connection's OBS password is kept, keyed by its
 /// immutable connection ID.
@@ -13,15 +13,22 @@ use crate::infra::error::AppError;
 /// connection editor reads and writes through it, so both see the same
 /// store. Calls block on D-Bus: make them only from Tokio's blocking pool or
 /// the Secret lane, never from the GTK thread or an async task.
+///
+/// A failure is a [`CredentialError`]: a keyring kind, or an identity that
+/// cannot name an entry. It is not a file-storage or OBS failure.
 pub(crate) trait CredentialStore: Send + Sync {
     /// The stored password, or `None` when the connection has none.
-    fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, AppError>;
+    fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError>;
 
     /// Store `password`, replacing any earlier one.
-    fn write(&self, connection_id: &ConnectionId, password: &ObsPassword) -> Result<(), AppError>;
+    fn write(
+        &self,
+        connection_id: &ConnectionId,
+        password: &ObsPassword,
+    ) -> Result<(), CredentialError>;
 
     /// Remove the stored password. Removing one that does not exist succeeds.
-    fn delete(&self, connection_id: &ConnectionId) -> Result<(), AppError>;
+    fn delete(&self, connection_id: &ConnectionId) -> Result<(), CredentialError>;
 }
 
 /// An OBS WebSocket password.

@@ -259,6 +259,7 @@ Application data types that do not depend on GTK or OBS crate types.
   the keyring, the OBS handshake and the Settings password field.
   `CredentialStore` is the one port for reading, writing and deleting a
   connection's password; the controller and the Settings editor share it.
+  The port returns `CredentialError`.
 - `connection/endpoint.rs`: `ObsHost` (an IP, or a DNS name kept as written,
   since its spelling is part of stored keys), `ObsEndpoint` (host and nonzero port; `Display` brackets
   IPv6), its `EndpointKey`, and `EndpointError`. `ObsHost::is_loopback`
@@ -450,13 +451,13 @@ module, and `architecture_tests` enforces that.
   of the monotonic and wall clocks. GTK entry points capture `Now` once and
   pass it to the `AppState` reducers, which never read a clock themselves.
   `Now::fixture(ms)` gives tests fixed times.
-- `error.rs`: `AppError` and `CredentialError`. File and keyring failures
+- `error.rs`: `AppError`. File and keyring failures
   stay distinct, and an OBS handshake closed with code 4009 is
   `AppError::Auth`. A failed OBS request is `AppError::Obs`, whose cause
   chain lives in `error/obs.rs` as `ObsRequestError`. The adapter is the
   only place that names `obws`. `error/storage.rs` holds `StorageError`
   (`file` plus `kind`, with the `io::ErrorKind` kept) and
-  `ShowCurationLoadError`.
+  `ShowCurationLoadError`. `error/credential.rs` holds `CredentialError`.
 - `i18n.rs`: the shared `LANGUAGE_LOADER` and `init`, which takes a locale
   tag (`None` for the desktop locale); callers pass `Language::locale_tag()`.
   `i18n/loader.rs` compiles every `.ftl` catalog into the binary, parses
