@@ -140,40 +140,68 @@ pub(crate) enum ObsEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::obs::client::EVENT_BUFFER;
     use crate::obs::testing::wire::{self, Reply};
     use serde_json::json;
     use std::time::Duration;
     use tokio::sync::oneshot;
 
-    #[tokio::test]
-    async fn broadcast_lag_recovers_after_liveness_without_disconnect() {
+    struct HeldBurst {
+        client: ObsClient,
+        events: ObsEventStream,
+        release: oneshot::Sender<()>,
+        finish: oneshot::Sender<()>,
+        server: tokio::task::JoinHandle<()>,
+    }
+
+    /// Send `frames` meter events while the receiver is not polling.
+    /// `version_rounds` counts every `GetVersion`, including connect.
+    async fn hold_unread_meters(frames: usize, version_rounds: usize) -> HeldBurst {
         let (listener, port) = wire::listen().await;
         let (burst, begin_burst) = oneshot::channel();
-        let (fresh, begin_fresh) = oneshot::channel();
+        let (release, released) = oneshot::channel();
         let (finish, finished) = oneshot::channel();
         let server = tokio::spawn(async move {
             let mut socket = wire::accept(listener).await;
             let mut begin_burst = Some(begin_burst);
             let version = Reply::Ok(wire::version(&[]));
             let meters = wire::event("InputVolumeMeters", 65536, json!({"inputs":[]}));
-            for index in 0..3 {
+            for index in 0..version_rounds {
                 let request = wire::read_json(&mut socket).await;
                 assert_eq!(request["d"]["requestType"], "GetVersion");
                 wire::send_json(&mut socket, &wire::response(&request, &version)).await;
                 if index == 0 {
                     begin_burst.take().unwrap().await.unwrap();
-                    for _ in 0..256 {
+                    for _ in 0..frames {
                         wire::send_json(&mut socket, &meters).await;
                     }
                 }
             }
-            begin_fresh.await.unwrap();
+            released.await.unwrap();
             wire::send_json(&mut socket, &meters).await;
             finished.await.unwrap();
         });
-        let (client, mut events) = crate::obs::testing::connect_loopback(port).await.unwrap();
+        let (client, events) = crate::obs::testing::connect_loopback(port).await.unwrap();
         burst.send(()).unwrap();
         client.get_version().await.unwrap();
+        HeldBurst {
+            client,
+            events,
+            release,
+            finish,
+            server,
+        }
+    }
+
+    #[tokio::test]
+    async fn broadcast_lag_recovers_after_liveness_without_disconnect() {
+        let HeldBurst {
+            client,
+            mut events,
+            release,
+            finish,
+            server,
+        } = hold_unread_meters(EVENT_BUFFER + 1, 3).await;
         let probe = Duration::from_secs(2);
         assert!(
             matches!(
@@ -184,13 +212,35 @@ mod tests {
             ),
             "fixture must exercise actual pinned-library lag"
         );
-        fresh.send(()).unwrap();
+        release.send(()).unwrap();
         assert_eq!(
             tokio::time::timeout(probe, events.next(&client, probe))
                 .await
                 .unwrap(),
             StreamStep::Event(ObsEvent::InputLevelsUpdated(Vec::new()))
         );
+        finish.send(()).unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_meter_stall_inside_the_buffer_stays_an_event() {
+        // 256 frames overflowed the library default of 100 slots.
+        let HeldBurst {
+            client,
+            mut events,
+            release,
+            finish,
+            server,
+        } = hold_unread_meters(256, 2).await;
+        let probe = Duration::from_secs(2);
+        assert_eq!(
+            tokio::time::timeout(probe, events.next(&client, probe))
+                .await
+                .unwrap(),
+            StreamStep::Event(ObsEvent::InputLevelsUpdated(Vec::new()))
+        );
+        release.send(()).unwrap();
         finish.send(()).unwrap();
         server.await.unwrap();
     }

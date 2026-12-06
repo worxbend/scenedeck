@@ -27,6 +27,13 @@ mod snapshot;
 mod source_detail;
 mod stats;
 
+/// Slots in the OBS event broadcast.
+///
+/// Meter frames arrive about twenty times a second. The library default of
+/// 100 slots is about five seconds, and a stall of 256 frames overflowed it.
+/// 1024 slots are about fifty seconds of that stream.
+pub(super) const EVENT_BUFFER: usize = 1024;
+
 /// Cheaply cloneable handle to an active OBS WebSocket session.
 #[derive(Clone)]
 pub struct ObsClient {
@@ -60,7 +67,7 @@ impl ObsClient {
                 event_subscriptions: Some(
                     EventSubscription::ALL | EventSubscription::INPUT_VOLUME_METERS,
                 ),
-                broadcast_capacity: obws::client::DEFAULT_BROADCAST_CAPACITY,
+                broadcast_capacity: EVENT_BUFFER,
                 connect_timeout: obws::client::DEFAULT_CONNECT_TIMEOUT,
                 dangerous: None,
             }),
