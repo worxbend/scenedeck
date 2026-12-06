@@ -205,9 +205,10 @@ Replace the link with a regular file to keep settings changes.
 
 A config whose `version` is above the one this build supports was written by a
 newer SceneDeck. This build loads what it understands and shows a startup
-notice in Settings, but never migrates, moves aside, or saves over that file:
+notice in Settings, but never moves that file aside or saves over it:
 changes made here are not saved, so going back to the newer build loses
-nothing.
+nothing. The one value adjusted in memory is a legacy stylesheet path, and
+that adjustment is not written back.
 
 Each save of `config.json`, `registry.json`, `show-workspaces.json`,
 `bookmarks.json` and the session history holds an advisory lock on a sibling
@@ -265,7 +266,10 @@ below the current version:
 - A legacy `appearance.custom_css.path` key fills `light_path` and `dark_path`
   where they are unset.
 
-A config from a newer SceneDeck gets none of these repairs.
+A config from a newer SceneDeck does not get the connection repairs above,
+and nothing in this list is written back. A legacy `appearance.custom_css.path`
+still fills a missing `light_path` or `dark_path` in memory, so the stylesheet
+can load. The file keeps `path`.
 
 ## Show workspaces and curation data
 

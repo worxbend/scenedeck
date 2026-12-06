@@ -76,6 +76,18 @@ fn a_newer_config_is_not_moved_aside_and_raises_the_newer_version_notice() {
         Some(ConfigStartupNotice::NewerVersion { version: 999 })
     );
     assert_eq!(loaded.config.obs.host, "future.local");
+    assert_eq!(loaded.pending_repair, None);
+    // The file is not rewritten, but `path` still fills the missing stylesheet
+    // paths. Leaving them empty would load this config with no custom CSS.
+    assert!(loaded.config.appearance.custom_css.enabled);
+    assert_eq!(
+        loaded.config.appearance.custom_css.light_path.as_deref(),
+        Some(std::path::Path::new("/tmp/future.css"))
+    );
+    assert_eq!(
+        loaded.config.appearance.custom_css.dark_path.as_deref(),
+        Some(std::path::Path::new("/tmp/future.css"))
+    );
     assert!(path.exists());
     assert!(!dir.path().join("config.json.invalid").exists());
 }
