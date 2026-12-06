@@ -2,7 +2,7 @@
 
 use crate::domain::audio::settings::{AudioMonitoring, AudioSettings};
 use crate::domain::kernel::identity::InputName;
-use crate::domain::workspace::source::{MediaStatus, SourceDetail};
+use crate::domain::workspace::source::SourceDetail;
 use crate::infra::error::AppError;
 
 use crate::obs::mapper;
@@ -69,13 +69,7 @@ impl super::ObsClient {
                 .request(self.inner.media_inputs().status(InputId::Name(input)))
                 .await
             {
-                Ok(media) => {
-                    detail.media = Some(MediaStatus {
-                        state: mapper::map_media_state(media.state),
-                        duration_ms: media.duration.map(|d| d.whole_milliseconds() as i64),
-                        cursor_ms: media.cursor.map(|d| d.whole_milliseconds() as i64),
-                    })
-                }
+                Ok(media) => detail.media = Some(mapper::map_media_status(media)),
                 Err(error) => detail.warnings.push(media(&error)),
             }
         }
@@ -109,13 +103,7 @@ impl super::ObsClient {
                 Ok::<_, GateError>(AudioSettings::observed(
                     balance,
                     offset.whole_milliseconds() as i64,
-                    match monitor {
-                        obws::common::MonitorType::MonitorOnly => AudioMonitoring::MonitorOnly,
-                        obws::common::MonitorType::MonitorAndOutput => {
-                            AudioMonitoring::MonitorAndOutput
-                        }
-                        _ => AudioMonitoring::Off,
-                    },
+                    mapper::map_monitor_type(monitor).unwrap_or(AudioMonitoring::Off),
                     tracks,
                 ))
             }

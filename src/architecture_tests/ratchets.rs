@@ -76,10 +76,9 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("obs/audio.rs::ObsClient::get_scene_audio_inputs", 83),
     (
         "obs/client/source_detail.rs::ObsClient::get_source_detail",
-        113,
+        101,
     ),
     ("obs/mapper/event.rs::map_event", 95),
-    ("obs/operator_inputs.rs::ObsClient::get_operator_inputs", 84),
     ("obs/sources.rs::ObsClient::scan_source_paths", 83),
     (
         "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",

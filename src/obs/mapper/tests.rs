@@ -127,7 +127,7 @@ fn scene_rename_event_keeps_both_names_for_curation_migration() {
 fn every_obs_media_state_maps_to_a_domain_state() {
     use obws::responses::media_inputs::MediaState as ObsMediaState;
 
-    use super::map_media_state;
+    use super::sources::map_media_state;
     use crate::domain::workspace::source::MediaState;
     for (wire, expected) in [
         ("OBS_MEDIA_STATE_NONE", MediaState::None),
@@ -403,6 +403,84 @@ fn record_status_mapping_prioritizes_paused() {
     assert_eq!(status.state, OutputRunState::Paused);
     assert_eq!(status.detail, None);
     assert_eq!(status.duration_ms, Some(12_345));
+}
+
+#[test]
+fn every_monitor_setting_round_trips_through_the_protocol() {
+    use crate::domain::audio::settings::AudioMonitoring;
+    for monitor in [
+        AudioMonitoring::Off,
+        AudioMonitoring::MonitorOnly,
+        AudioMonitoring::MonitorAndOutput,
+    ] {
+        let wire = super::to_obws_monitor_type(monitor);
+        assert_eq!(super::map_monitor_type(wire), Some(monitor));
+    }
+}
+
+#[test]
+fn media_status_keeps_playback_and_millisecond_cursors() {
+    use crate::domain::workspace::source::MediaState;
+    let playing = obws::responses::media_inputs::MediaStatus {
+        state: obws::responses::media_inputs::MediaState::Playing,
+        duration: Some(time::Duration::milliseconds(5_000)),
+        cursor: Some(time::Duration::milliseconds(1_250)),
+    };
+    let mapped = super::map_media_status(playing);
+    assert_eq!(mapped.state, MediaState::Playing);
+    assert_eq!(mapped.duration_ms, Some(5_000));
+    assert_eq!(mapped.cursor_ms, Some(1_250));
+
+    let idle = obws::responses::media_inputs::MediaStatus {
+        state: obws::responses::media_inputs::MediaState::None,
+        duration: None,
+        cursor: None,
+    };
+    let mapped = super::map_media_status(idle);
+    assert_eq!(mapped.duration_ms, None);
+    assert_eq!(mapped.cursor_ms, None);
+}
+
+#[test]
+fn profile_and_collection_lists_keep_obs_order_and_the_current_name() {
+    let profiles = super::map_profiles(obws::responses::profiles::Profiles {
+        current: "Show".into(),
+        profiles: vec!["Edit".into(), "Show".into()],
+    });
+    assert_eq!(profiles.items, ["Edit", "Show"]);
+    assert_eq!(profiles.current.as_deref(), Some("Show"));
+
+    let collections =
+        super::map_scene_collections(obws::responses::scene_collections::SceneCollections {
+            current: "Guest".into(),
+            collections: vec!["Main".into(), "Guest".into()],
+        });
+    assert_eq!(collections.items, ["Main", "Guest"]);
+    assert_eq!(collections.current.as_deref(), Some("Guest"));
+}
+
+#[test]
+fn transition_names_stay_in_the_order_obs_listed() {
+    let list = serde_json::from_value(serde_json::json!({
+        "transitions": [
+            {
+                "transitionName": "Fade",
+                "transitionUuid": "00000000-0000-0000-0000-000000000000",
+                "transitionKind": "fade_transition",
+                "transitionFixed": false,
+                "transitionConfigurable": true
+            },
+            {
+                "transitionName": "Cut",
+                "transitionUuid": "00000000-0000-0000-0000-000000000001",
+                "transitionKind": "cut_transition",
+                "transitionFixed": true,
+                "transitionConfigurable": false
+            }
+        ]
+    }))
+    .unwrap();
+    assert_eq!(super::map_transitions(list), ["Fade", "Cut"]);
 }
 
 #[test]

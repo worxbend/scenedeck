@@ -38,7 +38,7 @@ impl super::ObsClient {
     pub async fn get_profiles(&self) -> Result<ProfileList, AppError> {
         self.request(self.inner.profiles().list())
             .await
-            .map(|reply| ProfileList::reported(reply.profiles, reply.current))
+            .map(mapper::map_profiles)
             .map_err(|error| from_gate("GetProfileList", error))
     }
 
@@ -51,7 +51,7 @@ impl super::ObsClient {
     pub async fn get_scene_collections(&self) -> Result<CollectionList, AppError> {
         self.request(self.inner.scene_collections().list())
             .await
-            .map(|reply| CollectionList::reported(reply.collections, reply.current))
+            .map(mapper::map_scene_collections)
             .map_err(|error| from_gate("GetSceneCollectionList", error))
     }
 

@@ -2,9 +2,10 @@
 
 use obws::responses::filters::SourceFilter as ObsSourceFilter;
 use obws::responses::media_inputs::MediaState as ObsMediaState;
+use obws::responses::media_inputs::MediaStatus as ObsMediaStatus;
 
-use crate::domain::workspace::command::{MediaCursor, SeekRefusal};
-use crate::domain::workspace::source::{FilterName, MediaState, SourceFilter};
+use crate::domain::workspace::command::{MediaAction, MediaCursor, SeekRefusal};
+use crate::domain::workspace::source::{FilterName, MediaState, MediaStatus, SourceFilter};
 use crate::infra::error::ObsRequestError;
 use crate::obs::error::refused;
 
@@ -27,6 +28,31 @@ pub(in crate::obs) fn map_media_state(state: ObsMediaState) -> MediaState {
         ObsMediaState::Ended => MediaState::Ended,
         ObsMediaState::Error => MediaState::Error,
         _ => MediaState::Unknown,
+    }
+}
+
+/// Playback position and length, in milliseconds, for one media input.
+///
+/// `as i64` keeps the truncation the reads used before they shared this
+/// function. A duration outside `i64` is not one OBS reports.
+pub(in crate::obs) fn map_media_status(status: ObsMediaStatus) -> MediaStatus {
+    let millis = |span: time::Duration| span.whole_milliseconds() as i64;
+    MediaStatus {
+        state: map_media_state(status.state),
+        duration_ms: status.duration.map(millis),
+        cursor_ms: status.cursor.map(millis),
+    }
+}
+
+/// The protocol action for a media command. The domain enum is closed.
+pub(in crate::obs) fn to_obws_media_action(action: MediaAction) -> obws::common::MediaAction {
+    match action {
+        MediaAction::Play => obws::common::MediaAction::Play,
+        MediaAction::Pause => obws::common::MediaAction::Pause,
+        MediaAction::Stop => obws::common::MediaAction::Stop,
+        MediaAction::Restart => obws::common::MediaAction::Restart,
+        MediaAction::Next => obws::common::MediaAction::Next,
+        MediaAction::Previous => obws::common::MediaAction::Previous,
     }
 }
 

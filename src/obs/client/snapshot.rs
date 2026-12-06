@@ -32,11 +32,7 @@ impl super::ObsClient {
         let preview = preview.map(|s| s.name.into());
         snapshot.studio.mode = StudioMode::observed(studio_mode.ok(), preview);
         if let Ok(transitions) = self.request(self.inner.transitions().list()).await {
-            snapshot.studio.transitions = transitions
-                .transitions
-                .into_iter()
-                .map(|t| t.id.name.into())
-                .collect();
+            snapshot.studio.transitions = mapper::map_transitions(transitions);
         }
         if let Ok(transition) = self.request(self.inner.transitions().current()).await {
             snapshot.studio.transition = Some(mapper::map_current_transition(transition));

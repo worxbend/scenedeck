@@ -2,9 +2,8 @@
 
 use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
 use super::client::ObsClient;
-use crate::domain::{
-    workspace::operator_input::{resolve_input, InputIdentity, InputObservation, InputRead},
-    workspace::source::MediaStatus,
+use crate::domain::workspace::operator_input::{
+    resolve_input, InputIdentity, InputObservation, InputRead,
 };
 use crate::infra::error::AppError;
 use obws::requests::{inputs::InputId, sources::SourceId};
@@ -25,72 +24,67 @@ impl ObsClient {
                 resolve_input(inventory, &read.target).map(|input| (input.clone(), read.clone()))
             })
             .collect();
-        let result = collect_bounded_ordered(
-            selected,
-            MAX_CONCURRENT_OBS_REQUESTS,
-            |(input, read): (InputIdentity, InputRead)| async move {
-                let uuid = match input
-                    .target
-                    .uuid
-                    .as_deref()
-                    .map(|id| id.parse().map(InputId::Uuid))
-                    .transpose()
-                {
-                    Ok(id) => id.and_then(|id| id.as_uuid()),
-                    Err(error) => {
-                        return Ok::<_, AppError>(InputObservation {
-                            target: input.target.clone(),
-                            media: read.media.then(|| Err(error.to_string())),
-                            filters: read.filters.then(|| Err(error.to_string())),
-                        })
-                    }
-                };
-                let name = &input.target.name;
-                let media = if read.media {
-                    Some(
-                        self.request(
-                            self.inner
-                                .media_inputs()
-                                .status(uuid.map(InputId::Uuid).unwrap_or(InputId::Name(name))),
-                        )
-                        .await
-                        .map(|status| MediaStatus {
-                            state: super::mapper::map_media_state(status.state),
-                            duration_ms: status.duration.map(|d| d.whole_milliseconds() as i64),
-                            cursor_ms: status.cursor.map(|d| d.whole_milliseconds() as i64),
-                        })
-                        .map_err(|error| error.to_string()),
-                    )
-                } else {
-                    None
-                };
-                let filters = if read.filters {
-                    Some(
-                        self.request(
-                            self.inner
-                                .filters()
-                                .list(uuid.map(SourceId::Uuid).unwrap_or(SourceId::Name(name))),
-                        )
-                        .await
-                        .map(|filters| {
-                            filters
-                                .into_iter()
-                                .map(super::mapper::map_source_filter)
-                                .collect()
-                        })
-                        .map_err(|error| error.to_string()),
-                    )
-                } else {
-                    None
-                };
-                Ok::<_, AppError>(InputObservation {
-                    target: input.target.clone(),
-                    media,
-                    filters,
-                })
-            },
-        )
-        .await;
+        let result =
+            collect_bounded_ordered(
+                selected,
+                MAX_CONCURRENT_OBS_REQUESTS,
+                |(input, read): (InputIdentity, InputRead)| async move {
+                    let uuid = match input
+                        .target
+                        .uuid
+                        .as_deref()
+                        .map(|id| id.parse().map(InputId::Uuid))
+                        .transpose()
+                    {
+                        Ok(id) => id.and_then(|id| id.as_uuid()),
+                        Err(error) => {
+                            return Ok::<_, AppError>(InputObservation {
+                                target: input.target.clone(),
+                                media: read.media.then(|| Err(error.to_string())),
+                                filters: read.filters.then(|| Err(error.to_string())),
+                            })
+                        }
+                    };
+                    let name = &input.target.name;
+                    let media =
+                        if read.media {
+                            Some(
+                                self.request(self.inner.media_inputs().status(
+                                    uuid.map(InputId::Uuid).unwrap_or(InputId::Name(name)),
+                                ))
+                                .await
+                                .map(super::mapper::map_media_status)
+                                .map_err(|error| error.to_string()),
+                            )
+                        } else {
+                            None
+                        };
+                    let filters =
+                        if read.filters {
+                            Some(
+                                self.request(self.inner.filters().list(
+                                    uuid.map(SourceId::Uuid).unwrap_or(SourceId::Name(name)),
+                                ))
+                                .await
+                                .map(|filters| {
+                                    filters
+                                        .into_iter()
+                                        .map(super::mapper::map_source_filter)
+                                        .collect()
+                                })
+                                .map_err(|error| error.to_string()),
+                            )
+                        } else {
+                            None
+                        };
+                    Ok::<_, AppError>(InputObservation {
+                        target: input.target.clone(),
+                        media,
+                        filters,
+                    })
+                },
+            )
+            .await;
         // Each target retains its own failures; this bounded collector cannot fail.
         result.expect("operator property reads retain errors per input")
     }

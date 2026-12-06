@@ -1,8 +1,32 @@
-//! Volume-meter multipliers as decibel readings.
+//! Volume-meter multipliers as decibel readings, and monitor type both ways.
+
+use obws::common::MonitorType;
 
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+use crate::domain::audio::settings::AudioMonitoring;
 use crate::domain::kernel::identity::InputName;
+
+/// The monitoring setting OBS reported. An unknown protocol variant is `None`,
+/// so the reader can keep the previous off fallback without treating it as a
+/// known setting.
+pub(in crate::obs) fn map_monitor_type(monitor: MonitorType) -> Option<AudioMonitoring> {
+    match monitor {
+        MonitorType::None => Some(AudioMonitoring::Off),
+        MonitorType::MonitorOnly => Some(AudioMonitoring::MonitorOnly),
+        MonitorType::MonitorAndOutput => Some(AudioMonitoring::MonitorAndOutput),
+        _ => None,
+    }
+}
+
+/// The protocol monitor type for a monitoring command. The domain enum is closed.
+pub(in crate::obs) fn to_obws_monitor_type(monitor: AudioMonitoring) -> MonitorType {
+    match monitor {
+        AudioMonitoring::Off => MonitorType::None,
+        AudioMonitoring::MonitorOnly => MonitorType::MonitorOnly,
+        AudioMonitoring::MonitorAndOutput => MonitorType::MonitorAndOutput,
+    }
+}
 
 /// Convert one input's volume-meter channels to a decibel reading.
 ///

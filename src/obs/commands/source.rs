@@ -4,7 +4,7 @@ use obws::requests::inputs::InputId;
 
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::identity::InputName;
-use crate::domain::workspace::command::{MediaAction, SourceCommand};
+use crate::domain::workspace::command::SourceCommand;
 use crate::infra::error::{AppError, ObsRequestError};
 
 use super::super::client::identity::{input_id, source_id};
@@ -41,9 +41,10 @@ impl ObsClient {
             SourceCommand::Media { input, action } => {
                 self.mutation(
                     valid,
-                    self.inner
-                        .media_inputs()
-                        .trigger_action(input_id(target, input), media_action(*action)),
+                    self.inner.media_inputs().trigger_action(
+                        input_id(target, input),
+                        mapper::to_obws_media_action(*action),
+                    ),
                 )
                 .await
             }
@@ -154,17 +155,5 @@ impl ObsClient {
                 error,
             )
         })
-    }
-}
-
-/// OBS media action for a media command. The domain enum is closed.
-fn media_action(action: MediaAction) -> obws::common::MediaAction {
-    match action {
-        MediaAction::Play => obws::common::MediaAction::Play,
-        MediaAction::Pause => obws::common::MediaAction::Pause,
-        MediaAction::Stop => obws::common::MediaAction::Stop,
-        MediaAction::Restart => obws::common::MediaAction::Restart,
-        MediaAction::Next => obws::common::MediaAction::Next,
-        MediaAction::Previous => obws::common::MediaAction::Previous,
     }
 }

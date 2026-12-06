@@ -1,11 +1,11 @@
-//! Scene inventory and the current scene transition.
+//! Scene inventory and the scene transitions OBS can run.
 
 use obws::responses::scenes::Scenes;
-use obws::responses::transitions::CurrentSceneTransition;
+use obws::responses::transitions::{CurrentSceneTransition, SceneTransitionList};
 
 use crate::domain::kernel::identity::ObsUuid;
 use crate::domain::program::scene::{Scene, SceneInventory};
-use crate::domain::program::studio::{CurrentTransition, TransitionDuration};
+use crate::domain::program::studio::{CurrentTransition, TransitionDuration, TransitionName};
 
 /// Convert the `GetSceneList` response into a domain `SceneInventory`.
 ///
@@ -29,6 +29,14 @@ pub(in crate::obs) fn map_scenes(resp: Scenes) -> SceneInventory {
         current_id,
         previous_id: None,
     }
+}
+
+/// Transition names in the order OBS listed them.
+pub(in crate::obs) fn map_transitions(list: SceneTransitionList) -> Vec<TransitionName> {
+    list.transitions
+        .into_iter()
+        .map(|transition| transition.id.name.into())
+        .collect()
 }
 
 /// Convert the `GetCurrentSceneTransition` response. A fixed transition has
