@@ -8,8 +8,16 @@ use crate::ui::{
 
 fn setup(nav: &NavigationContext) -> RegistryTarget {
     connected(nav);
-    let target = nav.state.borrow().desired_registry_target().unwrap();
-    target.load_or_create(None).unwrap();
+    let (target, shows) = {
+        let state = nav.state.borrow();
+        (
+            state.desired_registry_target().unwrap(),
+            state.show_registry.show_store().clone(),
+        )
+    };
+    target
+        .load_or_create(None, &shows, crate::infra::clock::unix_ms())
+        .unwrap();
     nav.state.borrow_mut().show_registry.target = target.clone();
     target
 }

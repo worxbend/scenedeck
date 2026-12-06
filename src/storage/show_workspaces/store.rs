@@ -6,13 +6,42 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::file::{self, read_store};
-use super::recency::{self, now_unix_ms, RecentRead};
+use super::recency::{Recency, RecentRead};
 use super::target::{LoadedWorkspace, WorkspaceKey};
 use crate::storage::error::{ForFile, StorageError, StoreFile, StoreRule};
 use crate::storage::registry::{read_registry_from_path, SceneRegistry};
 
 /// Creating a workspace past this count drops the least recently used one.
 pub(crate) const MAX_WORKSPACES: usize = 64;
+
+/// The show-workspace reads this owner has not written yet.
+///
+/// Cloning shares that record. A read protects a workspace from eviction only
+/// when a later write uses the same store, and the caller supplies the time.
+#[derive(Clone, Debug)]
+pub(crate) struct ShowWorkspaceStore {
+    recency: Recency,
+}
+
+impl ShowWorkspaceStore {
+    pub(crate) fn new() -> Self {
+        Self {
+            recency: Recency::new(),
+        }
+    }
+
+    pub(super) fn remember_read(&self, path: &Path, key: &WorkspaceKey, now: u64) {
+        self.recency.remember(path, key, now);
+    }
+
+    pub(super) fn pending_reads(&self, path: &Path) -> Vec<RecentRead> {
+        self.recency.pending(path)
+    }
+
+    pub(super) fn forget_reads(&self, applied: &[RecentRead]) {
+        self.recency.forget(applied);
+    }
+}
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct StoredWorkspace {
@@ -87,14 +116,16 @@ pub(super) fn read_workspace(
         .ok_or_else(StorageError::missing_show_workspace)
 }
 
-/// The registry stored for `key`, with its use remembered for the next write.
-fn read_hit(path: &Path, key: &WorkspaceKey, store: &WorkspaceStore) -> Option<SceneRegistry> {
-    let entry = store.entries.iter().find(|entry| &entry.key == key)?;
-    recency::remember_read(RecentRead {
-        path: path.to_path_buf(),
-        key: key.clone(),
-        unix_ms: now_unix_ms(),
-    });
+/// The curation stored for `key`, with its use remembered on `shows`.
+fn read_hit(
+    path: &Path,
+    key: &WorkspaceKey,
+    saved: &WorkspaceStore,
+    shows: &ShowWorkspaceStore,
+    now: u64,
+) -> Option<SceneRegistry> {
+    let entry = saved.entries.iter().find(|entry| &entry.key == key)?;
+    shows.remember_read(path, key, now);
     Some(entry.registry.clone())
 }
 
@@ -102,44 +133,49 @@ pub(super) fn load_or_create(
     path: &Path,
     key: &WorkspaceKey,
     legacy: Option<&Path>,
+    shows: &ShowWorkspaceStore,
+    now: u64,
 ) -> Result<LoadedWorkspace, StorageError> {
-    if let Some(registry) = read_hit(path, key, &read_store(path)?) {
+    if let Some(registry) = read_hit(path, key, &read_store(path)?, shows, now) {
         return Ok(LoadedWorkspace::kept(registry));
     }
     let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::ShowWorkspaces)?;
-    let mut store = read_store(path)?;
-    if let Some(registry) = read_hit(path, key, &store) {
+    let mut saved = read_store(path)?;
+    if let Some(registry) = read_hit(path, key, &saved, shows, now) {
         return Ok(LoadedWorkspace::kept(registry));
     }
-    let registry = match legacy.filter(|_| store.legacy_owner.is_none()) {
+    let registry = match legacy.filter(|_| saved.legacy_owner.is_none()) {
         Some(source) => {
             let registry = read_registry_from_path(source)?;
-            store.legacy_owner = Some(key.clone());
+            saved.legacy_owner = Some(key.clone());
             registry
         }
         None => SceneRegistry::default(),
     };
-    store.entries.push(StoredWorkspace {
+    saved.entries.push(StoredWorkspace {
         key: key.clone(),
         registry: registry.clone(),
-        last_used_unix_ms: now_unix_ms(),
+        last_used_unix_ms: now,
     });
-    let evicted = commit(path, store, |store| store.evict_least_recently_used(key))?;
+    let evicted = commit(path, shows, saved, |saved| {
+        saved.evict_least_recently_used(key)
+    })?;
     Ok(LoadedWorkspace { registry, evicted })
 }
 
-/// Write `store` with the read hits recorded since its last write. `edit`
-/// runs after those hits apply, so eviction sees every recent read.
+/// Write `saved` with the read hits recorded on `shows` since its last write.
+/// `edit` runs after those hits apply, so eviction sees every recent read.
 fn commit<T>(
     path: &Path,
-    mut store: WorkspaceStore,
+    shows: &ShowWorkspaceStore,
+    mut saved: WorkspaceStore,
     edit: impl FnOnce(&mut WorkspaceStore) -> T,
 ) -> Result<T, StorageError> {
-    let reads = recency::pending_reads(path);
-    store.mark_used(&reads);
-    let outcome = edit(&mut store);
-    file::write_store(path, &store)?;
-    recency::forget_reads(&reads);
+    let reads = shows.pending_reads(path);
+    saved.mark_used(&reads);
+    let outcome = edit(&mut saved);
+    file::write_store(path, &saved)?;
+    shows.forget_reads(&reads);
     Ok(outcome)
 }
 
@@ -147,6 +183,8 @@ pub(super) fn replace_workspace(
     path: &Path,
     key: &WorkspaceKey,
     registry: &SceneRegistry,
+    shows: &ShowWorkspaceStore,
+    now: u64,
 ) -> Result<(), StorageError> {
     let mut applied = Vec::new();
     crate::storage::store::transact(
@@ -156,22 +194,22 @@ pub(super) fn replace_workspace(
             limit: crate::storage::small_file::WORKSPACE_STORE_LIMIT,
         },
         file::decode_store,
-        |mut store| {
-            let entry = store
+        |mut saved| {
+            let entry = saved
                 .entries
                 .iter_mut()
                 .find(|entry| &entry.key == key)
                 .ok_or_else(StorageError::missing_show_workspace)?;
             entry.registry = registry.clone();
-            entry.last_used_unix_ms = now_unix_ms();
-            applied = recency::pending_reads(path);
-            store.mark_used(&applied);
-            Ok(store)
+            entry.last_used_unix_ms = now;
+            applied = shows.pending_reads(path);
+            saved.mark_used(&applied);
+            Ok(saved)
         },
         file::encode_store,
         file::workspace_cap,
     )?;
-    recency::forget_reads(&applied);
+    shows.forget_reads(&applied);
     Ok(())
 }
 

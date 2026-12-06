@@ -44,22 +44,29 @@ pub(crate) fn select_registry_scope(
             return;
         }
         let guard = begin_registry_import().expect("deferred registry jobs run outside the gate");
-        let legacy = {
+        let (legacy, shows) = {
             let state = nav.state.borrow();
             let original_endpoint = state
                 .config
                 .legacy_registry_endpoint
                 .clone()
                 .or_else(|| state.config.obs.endpoint_key().map(String::from));
-            matches!(&target, RegistryTarget::Workspace { key, .. }
+            let legacy = matches!(&target, RegistryTarget::Workspace { key, .. }
                 if key.connection.is_legacy_default()
                     && original_endpoint.as_ref() == Some(&key.endpoint))
-            .then(crate::storage::xdg::registry_path)
+            .then(crate::storage::xdg::registry_path);
+            (legacy, state.show_registry.show_store().clone())
         };
         let destination = target.clone();
         crate::ui::background_io::run_serialized(
             SerialLane::Registry,
-            move || destination.load_or_create(legacy.as_deref()),
+            move || {
+                destination.load_or_create(
+                    legacy.as_deref(),
+                    &shows,
+                    crate::infra::clock::unix_ms(),
+                )
+            },
             move |result| {
                 let result = result.map(|loaded| {
                     announce_eviction(toast.as_ref(), &loaded.evicted);

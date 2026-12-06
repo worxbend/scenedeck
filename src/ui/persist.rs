@@ -18,7 +18,7 @@ use crate::controller::state::AppState;
 use crate::storage::config::write_config;
 use crate::storage::error::{StorageError, StoreFile};
 use crate::storage::registry::SceneRegistry;
-use crate::storage::show_workspaces::RegistryTarget;
+use crate::storage::show_workspaces::{RegistryTarget, ShowWorkspaceStore};
 use crate::ui::background_io::SerialLane;
 use crate::ui::navigation::NavigationContext;
 
@@ -319,14 +319,20 @@ pub(crate) fn reconcile_registry(nav: &NavigationContext) {
             return;
         }
         state.show_registry.generation.advance();
-        (state.show_registry.target.clone(), state.registry.clone())
+        (
+            state.show_registry.target.clone(),
+            state.registry.clone(),
+            state.show_registry.show_store().clone(),
+        )
     };
-    let (target, registry) = snapshot;
+    let (target, registry, shows) = snapshot;
     submit_registry_write_to(
         "scene identities",
         true,
         target.clone(),
-        std::sync::Arc::new(move || target.write(&registry)),
+        std::sync::Arc::new(move || {
+            target.write(&registry, &shows, crate::infra::clock::unix_ms())
+        }),
     );
 }
 
@@ -342,10 +348,17 @@ pub(crate) fn import_registry(
         return false;
     }
     let nav = nav.registry_scoped();
-    let target = nav.state.borrow().show_registry.target.clone();
+    let (target, shows) = {
+        let state = nav.state.borrow();
+        (
+            state.show_registry.target.clone(),
+            state.show_registry.show_store().clone(),
+        )
+    };
     import_registry_to_target(
         source,
         target.clone(),
+        shows,
         move |registry| {
             nav.state
                 .borrow_mut()
@@ -359,6 +372,7 @@ pub(crate) fn import_registry(
 fn import_registry_to_target(
     source: std::path::PathBuf,
     target: RegistryTarget,
+    shows: ShowWorkspaceStore,
     publish: impl FnOnce(SceneRegistry) + 'static,
     complete: impl FnOnce(Result<(), StorageError>) + 'static,
 ) -> bool {
@@ -373,7 +387,7 @@ fn import_registry_to_target(
                 let destination = target.clone();
                 crate::ui::background_io::run_serialized(
                     SerialLane::Registry,
-                    move || destination.write(&persisted),
+                    move || destination.write(&persisted, &shows, crate::infra::clock::unix_ms()),
                     move |result| {
                         if result.is_ok() {
                             let revision = REGISTRY_WRITES.with(|writes| writes.borrow().revision);
@@ -518,13 +532,20 @@ fn update_cached_registry(
 /// carries any pending scene view, which therefore no longer needs its own save.
 fn submit_registry_snapshot(nav: &NavigationContext, what: &'static str) {
     take_pending_scene_view();
-    let (target, registry) =
-        nav.read(|state| (state.show_registry.target.clone(), state.registry.clone()));
+    let (target, registry, shows) = nav.read(|state| {
+        (
+            state.show_registry.target.clone(),
+            state.registry.clone(),
+            state.show_registry.show_store().clone(),
+        )
+    });
     submit_registry_write_to(
         what,
         true,
         target.clone(),
-        std::sync::Arc::new(move || target.write(&registry)),
+        std::sync::Arc::new(move || {
+            target.write(&registry, &shows, crate::infra::clock::unix_ms())
+        }),
     );
 }
 
@@ -553,7 +574,13 @@ pub(crate) fn persist_registry_field<Cached, Disk>(
     if !registry_edit_allowed() || !nav.registry_is_current() {
         return;
     }
-    let target = nav.state.borrow().show_registry.target.clone();
+    let (target, shows) = {
+        let state = nav.state.borrow();
+        (
+            state.show_registry.target.clone(),
+            state.show_registry.show_store().clone(),
+        )
+    };
     let changed = {
         let mut state = nav.state.borrow_mut();
         let changed = cached(&mut state.registry);
@@ -571,9 +598,10 @@ pub(crate) fn persist_registry_field<Cached, Disk>(
         false,
         target.clone(),
         std::sync::Arc::new(move || {
+            let now = crate::infra::clock::unix_ms();
             let mut registry = target.read()?;
             if disk(&mut registry) {
-                target.write(&registry)?;
+                target.write(&registry, &shows, now)?;
             }
             Ok(())
         }),

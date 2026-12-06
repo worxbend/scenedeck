@@ -6,7 +6,7 @@ use crate::domain::revision::Generation;
 use crate::storage::{
     error::StorageError,
     registry::SceneRegistry,
-    show_workspaces::{RegistryTarget, WorkspaceKey},
+    show_workspaces::{RegistryTarget, ShowWorkspaceStore, WorkspaceKey},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +26,9 @@ pub(crate) struct ShowRegistryState {
     pub revision: Generation,
     pub status: RegistryStatus,
     cache: HashMap<RegistryTarget, SceneRegistry>,
+    /// Reads not yet written. Clones share it, so a later save on this state
+    /// still protects a workspace this state opened.
+    show_store: ShowWorkspaceStore,
 }
 
 impl Default for ShowRegistryState {
@@ -36,7 +39,14 @@ impl Default for ShowRegistryState {
             revision: Generation::default(),
             status: RegistryStatus::Ready,
             cache: HashMap::new(),
+            show_store: ShowWorkspaceStore::new(),
         }
+    }
+}
+
+impl ShowRegistryState {
+    pub(crate) fn show_store(&self) -> &ShowWorkspaceStore {
+        &self.show_store
     }
 }
 

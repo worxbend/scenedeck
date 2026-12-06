@@ -42,7 +42,13 @@ fn native_scene_identity_reconciles_load_import_and_retired_editors() {
         let mut stored = SceneRegistry::default();
         stored.set_scene_icon("Camera", Some("original"));
         stored.reconcile_scenes(&inventory("Camera", "original uuid"));
-        RegistryTarget::legacy().write(&stored).unwrap();
+        RegistryTarget::legacy()
+            .write(
+                &stored,
+                &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+                0,
+            )
+            .unwrap();
         {
             let mut state = nav.state.borrow_mut();
             state.obs_status = ObsStatus::Connected {

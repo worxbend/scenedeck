@@ -11,7 +11,13 @@ fn import_registry_to_path(
     publish: impl FnOnce(SceneRegistry) + 'static,
     complete: impl FnOnce(Result<(), crate::storage::error::StorageError>) + 'static,
 ) -> bool {
-    import_registry_to_target(source, RegistryTarget::File(target), publish, complete)
+    import_registry_to_target(
+        source,
+        RegistryTarget::File(target),
+        crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+        publish,
+        complete,
+    )
 }
 
 #[test]
@@ -44,7 +50,11 @@ fn successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent(
                         std::io::Error::other("A failed"),
                     ))
                 } else {
-                    a.write(&registry)
+                    a.write(
+                        &registry,
+                        &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+                        0,
+                    )
                 }
             }
         }),
@@ -56,7 +66,13 @@ fn successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent(
         b.clone(),
         std::sync::Arc::new({
             let b = b.clone();
-            move || b.write(&registry)
+            move || {
+                b.write(
+                    &registry,
+                    &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+                    0,
+                )
+            }
         }),
     );
     drain_expect(Err(crate::ui::background_io::FlushError::WorkerFailed));
@@ -202,7 +218,11 @@ fn legacy_camera_icon_write(icon: &'static str) -> RegistryWrite {
         let target = RegistryTarget::legacy();
         let mut registry = target.read()?;
         if registry.set_scene_icon("Camera", Some(icon)) {
-            target.write(&registry)?;
+            target.write(
+                &registry,
+                &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+                0,
+            )?;
         }
         Ok(())
     })

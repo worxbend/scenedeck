@@ -51,27 +51,36 @@ impl RegistryTarget {
         }
     }
 
-    pub(crate) fn write(&self, registry: &SceneRegistry) -> Result<(), StorageError> {
+    pub(crate) fn write(
+        &self,
+        registry: &SceneRegistry,
+        shows: &store::ShowWorkspaceStore,
+        now: u64,
+    ) -> Result<(), StorageError> {
         match self {
             Self::File(path) => write_registry_to_path(path, registry),
-            Self::Workspace { path, key } => store::replace_workspace(path, key, registry),
+            Self::Workspace { path, key } => {
+                store::replace_workspace(path, key, registry, shows, now)
+            }
         }
     }
 
     /// Adopt legacy data at most once, in the same atomic write as its owner.
     /// The source file is never modified or removed. A refused/corrupt source
     /// must fail the migration rather than adopt a defaults-based replacement.
-    /// A hit writes nothing, so it takes no store lock; its use is recorded by
-    /// the next store write. A miss checks again under the lock, so a creation
-    /// never races another process.
+    /// A hit writes nothing, so it takes no file lock; its use is recorded on
+    /// `shows` until a later write through that same store. A miss checks
+    /// again under the lock, so a creation never races another process.
     pub(crate) fn load_or_create(
         &self,
         legacy: Option<&Path>,
+        shows: &store::ShowWorkspaceStore,
+        now: u64,
     ) -> Result<LoadedWorkspace, StorageError> {
         let Self::Workspace { path, key } = self else {
             return self.read().map(LoadedWorkspace::kept);
         };
-        store::load_or_create(path, key, legacy)
+        store::load_or_create(path, key, legacy, shows, now)
     }
 }
 

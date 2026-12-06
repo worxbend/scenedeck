@@ -6,7 +6,7 @@ use std::path::Path;
 use super::scratch_file;
 use crate::storage::error::StorageError;
 use crate::storage::registry::*;
-use crate::storage::show_workspaces::RegistryTarget;
+use crate::storage::show_workspaces::{RegistryTarget, ShowWorkspaceStore};
 
 /// Apply `change` to the registry file the way a field save does: read it,
 /// edit it, and write it back only when `change` reports a change.
@@ -18,7 +18,7 @@ fn edit_registry_file(
     let mut registry = target.read()?;
     let changed = change(&mut registry);
     if changed {
-        target.write(&registry)?;
+        target.write(&registry, &ShowWorkspaceStore::new(), 0)?;
     }
     Ok(changed)
 }

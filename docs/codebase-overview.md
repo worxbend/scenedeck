@@ -627,7 +627,7 @@ Persistence and local machine integration.
   saved connection, endpoint and scene collection, and the one-time adoption
   of the legacy registry. `show_workspaces/target.rs` names the destination,
   `show_workspaces/store.rs` the saved entries and the cap,
-  `show_workspaces/recency.rs` reads not yet written, and
+  `show_workspaces/recency.rs` the reads one store has not written yet, and
   `show_workspaces/file.rs` the bytes on disk. `show_workspaces/tests.rs`
   (tests only) holds the store tests.
 - `bookmarks.rs`, `report_history.rs`, `report_export.rs`: the bookmark file,

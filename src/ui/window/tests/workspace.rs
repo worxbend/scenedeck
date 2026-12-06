@@ -20,7 +20,13 @@ fn native_workspace_switch_isolates_edits_and_imports() {
         let (nav, _stack, _runtime, _events) = crate::ui::test_support::navigation();
         let mut legacy = SceneRegistry::default();
         legacy.set_scene_icon("Camera", Some("legacy"));
-        RegistryTarget::legacy().write(&legacy).unwrap();
+        RegistryTarget::legacy()
+            .write(
+                &legacy,
+                &crate::storage::show_workspaces::ShowWorkspaceStore::new(),
+                0,
+            )
+            .unwrap();
         {
             let mut state = nav.state.borrow_mut();
             state.obs_status = ObsStatus::Connected {

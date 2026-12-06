@@ -5,7 +5,7 @@ mod recency;
 mod store;
 mod target;
 
-pub(crate) use store::MAX_WORKSPACES;
+pub(crate) use store::{ShowWorkspaceStore, MAX_WORKSPACES};
 pub(crate) use target::{RegistryTarget, WorkspaceKey};
 
 #[cfg(test)]

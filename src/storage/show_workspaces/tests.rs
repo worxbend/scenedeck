@@ -2,15 +2,18 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::file::{read_store, write_store};
-use super::store::{validate, StoredWorkspace, WorkspaceStore};
+use super::store::{validate, ShowWorkspaceStore, StoredWorkspace, WorkspaceStore};
 use super::*;
 use crate::storage::registry::{read_registry_from_path, SceneRegistry};
+
+const NOW: u64 = 1_000;
 
 #[test]
 fn decks_and_current_filters_remain_separate_after_reloading_workspaces() {
     use crate::storage::registry::SceneFilter;
     let (dir, first) = fixture();
-    let mut registry = first.load_or_create(None).unwrap().registry;
+    let shows = ShowWorkspaceStore::new();
+    let mut registry = first.load_or_create(None, &shows, NOW).unwrap().registry;
     registry.scene_filter = SceneFilter {
         query: "podcast".into(),
         favorites_only: true,
@@ -43,20 +46,20 @@ fn decks_and_current_filters_remain_separate_after_reloading_workspaces() {
             silence: true,
             clipping: false,
         });
-    first.write(&registry).unwrap();
+    first.write(&registry, &shows, NOW).unwrap();
     let RegistryTarget::Workspace { path, mut key } = first.clone() else {
         unreachable!()
     };
     key.connection = "another OBS".into();
     let second = RegistryTarget::Workspace { path, key };
-    let mut other = second.load_or_create(None).unwrap().registry;
+    let mut other = second.load_or_create(None, &shows, NOW).unwrap().registry;
     assert!(other.decks.is_empty());
     assert!(other.action_bindings.is_empty());
     assert!(other.quick_actions.is_empty());
     assert!(other.audio_alerts.is_empty());
     other.scene_filter.query = "game".into();
     other.save_deck("Show", other.scene_filter.clone());
-    second.write(&other).unwrap();
+    second.write(&other, &shows, NOW).unwrap();
     assert_eq!(first.read().unwrap(), registry);
     assert_eq!(second.read().unwrap(), other);
     std::fs::remove_dir_all(dir).unwrap();
@@ -84,6 +87,7 @@ fn fixture() -> (PathBuf, RegistryTarget) {
 #[test]
 fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
     let (dir, podcast) = fixture();
+    let shows = ShowWorkspaceStore::new();
     let legacy = dir.join("registry.json");
     let mut registry = SceneRegistry::default();
     registry.set_scene_icon("Camera", Some("podcast"));
@@ -91,10 +95,10 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
     if let RegistryTarget::File(path) = &mut source {
         *path = legacy.clone();
     }
-    source.write(&registry).unwrap();
+    source.write(&registry, &shows, NOW).unwrap();
     assert_eq!(
         podcast
-            .load_or_create(Some(&legacy))
+            .load_or_create(Some(&legacy), &shows, NOW)
             .unwrap()
             .registry
             .scene_icon("Camera"),
@@ -106,13 +110,13 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
     key.collection = "Gaming".into();
     let gaming = RegistryTarget::Workspace { path, key };
     assert!(gaming
-        .load_or_create(Some(&legacy))
+        .load_or_create(Some(&legacy), &shows, NOW)
         .unwrap()
         .registry
         .scenes
         .is_empty());
     registry.set_scene_icon("Camera", Some("gaming"));
-    gaming.write(&registry).unwrap();
+    gaming.write(&registry, &shows, NOW).unwrap();
     assert_eq!(
         podcast.read().unwrap().scene_icon("Camera"),
         Some("podcast")
@@ -126,7 +130,7 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
     );
     assert_eq!(
         podcast
-            .load_or_create(Some(&legacy))
+            .load_or_create(Some(&legacy), &shows, NOW)
             .unwrap()
             .registry
             .scene_icon("Camera"),
@@ -138,14 +142,17 @@ fn migration_is_once_and_collection_writes_preserve_other_workspaces() {
 #[test]
 fn corrupt_legacy_or_future_store_never_becomes_an_empty_migration() {
     let (dir, target) = fixture();
+    let shows = ShowWorkspaceStore::new();
     let legacy = dir.join("registry.json");
     std::fs::write(&legacy, "invalid legacy").unwrap();
-    assert!(target.load_or_create(Some(&legacy)).is_err());
+    assert!(target.load_or_create(Some(&legacy), &shows, NOW).is_err());
     assert!(!dir.join("shows.json").exists());
     let future = r#"{"version":99,"entries":[]}"#;
     std::fs::write(dir.join("shows.json"), future).unwrap();
-    assert!(target.load_or_create(None).is_err());
-    assert!(target.write(&SceneRegistry::default()).is_err());
+    assert!(target.load_or_create(None, &shows, NOW).is_err());
+    assert!(target
+        .write(&SceneRegistry::default(), &shows, NOW)
+        .is_err());
     assert_eq!(
         std::fs::read_to_string(dir.join("shows.json")).unwrap(),
         future
@@ -156,23 +163,26 @@ fn corrupt_legacy_or_future_store_never_becomes_an_empty_migration() {
 #[test]
 fn workspace_store_transactions_are_busy_while_another_process_holds_its_lock() {
     let (dir, podcast) = fixture();
-    podcast.load_or_create(None).unwrap();
+    let shows = ShowWorkspaceStore::new();
+    podcast.load_or_create(None, &shows, NOW).unwrap();
     let path = dir.join("shows.json");
     let before = std::fs::read(&path).unwrap();
     let other_process = crate::storage::lock::lock_store(&path).unwrap();
     let mut changed = SceneRegistry::default();
     changed.set_scene_icon("Camera", Some("changed"));
 
-    let write = podcast.write(&changed).unwrap_err();
-    let create = workspace(&path, "Gaming").load_or_create(None).unwrap_err();
-    let reopened = podcast.load_or_create(None).unwrap();
+    let write = podcast.write(&changed, &shows, NOW).unwrap_err();
+    let create = workspace(&path, "Gaming")
+        .load_or_create(None, &shows, NOW)
+        .unwrap_err();
+    let reopened = podcast.load_or_create(None, &shows, NOW).unwrap();
 
     assert!(write.is_busy());
     assert!(create.is_busy());
     assert!(reopened.evicted.is_empty());
     assert_eq!(std::fs::read(&path).unwrap(), before);
     drop(other_process);
-    podcast.write(&changed).unwrap();
+    podcast.write(&changed, &shows, NOW).unwrap();
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -223,9 +233,10 @@ fn creating_one_workspace_past_the_cap_evicts_only_the_least_recently_used() {
     let (dir, _) = fixture();
     let path = dir.join("shows.json");
     write_store(&path, &full_store(&path, |n| 100 + n)).unwrap();
+    let shows = ShowWorkspaceStore::new();
     let created = workspace(&path, "New");
 
-    let loaded = created.load_or_create(None).unwrap();
+    let loaded = created.load_or_create(None, &shows, NOW).unwrap();
 
     assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 0"))]);
     let keys = stored_keys(&path);
@@ -243,9 +254,10 @@ fn eviction_skips_the_legacy_owner_and_a_target_stamped_behind_a_skewed_clock() 
     let mut store = full_store(&path, |n| u64::MAX - 100 + n);
     store.legacy_owner = Some(key_of(&workspace(&path, "Show 0")));
     write_store(&path, &store).unwrap();
+    let shows = ShowWorkspaceStore::new();
     let created = workspace(&path, "New");
 
-    let loaded = created.load_or_create(None).unwrap();
+    let loaded = created.load_or_create(None, &shows, NOW).unwrap();
 
     assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 1"))]);
     let keys = stored_keys(&path);
@@ -259,16 +271,43 @@ fn reading_or_writing_a_workspace_protects_it_from_the_next_eviction() {
     let (dir, _) = fixture();
     let path = dir.join("shows.json");
     write_store(&path, &full_store(&path, |n| 100 + n)).unwrap();
+    let shows = ShowWorkspaceStore::new();
     let read = workspace(&path, "Show 0");
     let written = workspace(&path, "Show 1");
     let before_read = std::fs::read(&path).unwrap();
 
-    read.load_or_create(None).unwrap();
+    read.load_or_create(None, &shows, NOW).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), before_read);
-    written.write(&SceneRegistry::default()).unwrap();
-    let loaded = workspace(&path, "New").load_or_create(None).unwrap();
+    written
+        .write(&SceneRegistry::default(), &shows, NOW)
+        .unwrap();
+    let loaded = workspace(&path, "New")
+        .load_or_create(None, &shows, NOW)
+        .unwrap();
 
     assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 2"))]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_read_does_not_protect_a_workspace_from_a_different_store() {
+    let (dir, _) = fixture();
+    let path = dir.join("shows.json");
+    write_store(&path, &full_store(&path, |n| 100 + n)).unwrap();
+    let seen = ShowWorkspaceStore::new();
+    let other = ShowWorkspaceStore::new();
+
+    workspace(&path, "Show 0")
+        .load_or_create(None, &seen, NOW)
+        .unwrap();
+    workspace(&path, "Show 1")
+        .write(&SceneRegistry::default(), &other, NOW)
+        .unwrap();
+    let loaded = workspace(&path, "New")
+        .load_or_create(None, &other, NOW)
+        .unwrap();
+
+    assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 0"))]);
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -287,8 +326,11 @@ fn entries_saved_before_use_tracking_are_evicted_first_in_file_order() {
             .remove("last_used_unix_ms");
     }
     std::fs::write(&path, raw.to_string()).unwrap();
+    let shows = ShowWorkspaceStore::new();
 
-    let loaded = workspace(&path, "New").load_or_create(None).unwrap();
+    let loaded = workspace(&path, "New")
+        .load_or_create(None, &shows, NOW)
+        .unwrap();
 
     assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 10"))]);
     std::fs::remove_dir_all(dir).unwrap();
