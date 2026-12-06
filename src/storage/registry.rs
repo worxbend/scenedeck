@@ -18,17 +18,16 @@ pub(crate) use identity::RetainedScene;
 
 use std::collections::HashMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 use crate::domain::program::role::SceneRole;
 use crate::domain::{
     curation::snapshot::{SceneMetadata, SceneRegistrySnapshot},
     program::policy::GraphDependencyPolicy,
 };
-use crate::storage::error::StorageError;
+use crate::storage::error::{ForFile, ShowCurationLoadError, StorageError, StoreFile};
 use crate::storage::{schema_version, xdg};
 
 /// Schema version of `registry.json`. A file from before the field existed
@@ -168,29 +167,6 @@ pub struct RuleConfig {
     /// Pairs `[from_role, to_role]` that are unconditionally forbidden.
     #[serde(default)]
     pub forbidden_edges: Vec<[String; 2]>,
-}
-
-/// Typed registry load failures.
-#[derive(Debug, Error)]
-pub enum RegistryStorageError {
-    /// The registry file could not be read.
-    #[error("failed to read scene registry at {path}: {source}")]
-    Read {
-        /// Path that failed to load.
-        path: PathBuf,
-        /// Underlying I/O failure.
-        #[source]
-        source: io::Error,
-    },
-    /// The registry file was readable but invalid JSON.
-    #[error("failed to parse scene registry at {path}: {source}")]
-    Parse {
-        /// Path that failed to parse.
-        path: PathBuf,
-        /// Underlying JSON parse failure.
-        #[source]
-        source: serde_json::Error,
-    },
 }
 
 impl SceneRegistry {
@@ -585,7 +561,7 @@ fn parse_role_list(keys: &[String]) -> Vec<SceneRole> {
 ///
 /// A missing file reads as defaults. An unreadable one is an error: silently
 /// replacing hand-edited curation with defaults would look like lost work.
-pub fn read_registry() -> Result<SceneRegistry, RegistryStorageError> {
+pub fn read_registry() -> Result<SceneRegistry, StorageError> {
     read_registry_from_path(&xdg::registry_path())
 }
 
@@ -593,7 +569,7 @@ pub fn read_registry() -> Result<SceneRegistry, RegistryStorageError> {
 ///
 /// A file from a newer build reads as far as this build understands it;
 /// `write_registry_to_path` refuses to replace it.
-pub fn read_registry_from_path(path: &Path) -> Result<SceneRegistry, RegistryStorageError> {
+pub fn read_registry_from_path(path: &Path) -> Result<SceneRegistry, StorageError> {
     match read_registry_text(path)? {
         Some(raw) => parse_registry(path, &raw),
         None => Ok(SceneRegistry::default()),
@@ -601,24 +577,26 @@ pub fn read_registry_from_path(path: &Path) -> Result<SceneRegistry, RegistrySto
 }
 
 /// The text of the registry file, or `None` when there is no file yet.
-fn read_registry_text(path: &Path) -> Result<Option<String>, RegistryStorageError> {
+fn read_registry_text(path: &Path) -> Result<Option<String>, StorageError> {
     match crate::storage::small_file::read_to_string(
         path,
         crate::storage::small_file::REGISTRY_LIMIT,
     ) {
         Ok(raw) => Ok(Some(raw)),
         Err(source) if source.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(source) => Err(RegistryStorageError::Read {
+        Err(source) => Err(StorageError::show_curation(ShowCurationLoadError::Read {
             path: path.to_path_buf(),
             source,
-        }),
+        })),
     }
 }
 
-fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, RegistryStorageError> {
-    serde_json::from_str(raw).map_err(|source| RegistryStorageError::Parse {
-        path: path.to_path_buf(),
-        source,
+fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, StorageError> {
+    serde_json::from_str(raw).map_err(|source| {
+        StorageError::show_curation(ShowCurationLoadError::Parse {
+            path: path.to_path_buf(),
+            source,
+        })
     })
 }
 
@@ -629,20 +607,21 @@ fn parse_registry(path: &Path, raw: &str) -> Result<SceneRegistry, RegistryStora
 /// [`StorageError::is_busy`] while another process holds the store lock, and
 /// refused while the file on disk does not parse.
 pub fn write_registry_to_path(path: &Path, registry: &SceneRegistry) -> Result<(), StorageError> {
-    let _lock = crate::storage::lock::lock_store(path)?;
+    let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::ShowCuration)?;
     ensure_replaceable(path)?;
     let file = RegistryFile {
         version: REGISTRY_FILE_VERSION,
         registry,
     };
-    let raw = serde_json::to_string_pretty(&file)?;
+    let raw = serde_json::to_string_pretty(&file).for_file(StoreFile::ShowCuration)?;
     crate::storage::small_file::check_size(
         raw.len() as u64,
         crate::storage::small_file::REGISTRY_LIMIT,
-    )?;
+    )
+    .for_file(StoreFile::ShowCuration)?;
     // Whole-file replacement: an interrupted write leaves the old file, never
     // a half-written one that no longer parses.
-    Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
+    crate::storage::atomic::write(path, raw.as_bytes()).for_file(StoreFile::ShowCuration)
 }
 
 /// Fail unless the file at `path` is absent or a registry this build can
@@ -655,7 +634,10 @@ fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
         return Ok(());
     };
     if let Some(version) = schema_version::newer_version(&raw, REGISTRY_FILE_VERSION) {
-        return Err(schema_version::refuse_newer(path, version, REGISTRY_FILE_VERSION).into());
+        return Err(StorageError::io(
+            StoreFile::ShowCuration,
+            schema_version::refuse_newer(path, version, REGISTRY_FILE_VERSION),
+        ));
     }
     parse_registry(path, &raw)?;
     Ok(())

@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use crate::storage::error::{StorageError, StoreFile};
+
 fn drain(expected: Result<(), super::FlushError>) {
     let main_loop = glib::MainLoop::new(None, false);
     let outcome = std::rc::Rc::new(std::cell::Cell::new(None));
@@ -145,7 +147,12 @@ fn config_snapshot_error_requires_an_explicit_close_decision() {
         isolated.run_child();
         return;
     }
-    super::run_config_snapshot(|| Err(std::io::Error::other("final snapshot failed").into()));
+    super::run_config_snapshot(|| {
+        Err(StorageError::io(
+            StoreFile::Config,
+            std::io::Error::other("final snapshot failed"),
+        ))
+    });
     drain(Err(super::FlushError::WorkerFailed));
     let decision = super::failure_evidence();
 
@@ -154,7 +161,12 @@ fn config_snapshot_error_requires_an_explicit_close_decision() {
     super::run_config_snapshot(|| Ok(()));
     super::run_serialized(super::SerialLane::Registry, || (), |()| {});
     drain(Err(super::FlushError::WorkerFailed));
-    super::run_config_snapshot(|| Err(std::io::Error::other("newer failure").into()));
+    super::run_config_snapshot(|| {
+        Err(StorageError::io(
+            StoreFile::Config,
+            std::io::Error::other("newer failure"),
+        ))
+    });
     drain(Err(super::FlushError::WorkerFailed));
     super::acknowledge_failures(decision);
     drain(Err(super::FlushError::WorkerFailed));
@@ -174,11 +186,19 @@ fn config_snapshot_retry_resolves_only_snapshot_failures() {
         !super::retry_config_snapshot(|| panic!("nothing to retry")),
         "a retry without a failed snapshot admits no write"
     );
-    super::run_config_snapshot(|| Err(std::io::Error::other("snapshot failed").into()));
+    super::run_config_snapshot(|| {
+        Err(StorageError::io(
+            StoreFile::Config,
+            std::io::Error::other("snapshot failed"),
+        ))
+    });
     drain(Err(super::FlushError::WorkerFailed));
 
     assert!(super::retry_config_snapshot(|| {
-        Err(std::io::Error::other("retry failed").into())
+        Err(StorageError::io(
+            StoreFile::Config,
+            std::io::Error::other("retry failed"),
+        ))
     }));
     drain(Err(super::FlushError::WorkerFailed));
 

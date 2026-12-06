@@ -10,6 +10,7 @@ use crate::{
     controller::state::AppState,
     domain::reporting::session_report::ReportEndReason,
     infra::{clock::Now, i18n::LANGUAGE_LOADER},
+    storage::error::{StorageError, StoreFile},
 };
 use adw::prelude::*;
 use std::{
@@ -111,6 +112,13 @@ pub(crate) fn finish_for_shutdown() {
     }
 }
 
+fn session_history_writer_failed() -> StorageError {
+    StorageError::io(
+        StoreFile::SessionHistory,
+        std::io::Error::other("Session history writer failed"),
+    )
+}
+
 pub(crate) fn retry_active() {
     abandon_exit(false);
     if let Some(state) = ACTIVE.with(|active| active.borrow().upgrade()) {
@@ -195,7 +203,7 @@ fn save(state: &State, force: bool, allow_disabled: bool) {
             std::panic::catch_unwind(|| {
                 crate::storage::report_history::write(&path, &expected, &replacement)
             })
-            .unwrap_or_else(|_| Err(std::io::Error::other("Session history writer failed").into()))
+            .unwrap_or_else(|_| Err(session_history_writer_failed()))
         },
         move |result| {
             let force_again = {

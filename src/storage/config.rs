@@ -7,6 +7,7 @@
 use std::io;
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::fl;
 use serde::{Deserialize, Serialize};
@@ -21,7 +22,7 @@ use crate::domain::outputs::per_output::PerOutput;
 use crate::domain::outputs::policy::{ConfirmedActions, OutputSafety};
 use crate::domain::program::hotkey::SceneHotkeyConfig;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::storage::error::StorageError;
+use crate::storage::error::{ForFile, StorageError, StoreFile};
 use crate::storage::{schema_version, xdg};
 
 mod connections;
@@ -255,17 +256,18 @@ pub enum PendingRepair {
     PreserveUnparsable,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum ConfigStartupNotice {
     FirstLaunch,
-    ReadFailed(String),
+    /// The file could not be read. The cause is the filesystem error.
+    ReadFailed(Arc<io::Error>),
     /// The file is a symbolic link. Config files are opened with O_NOFOLLOW,
     /// so the link is never read through and every save over it is refused.
     Symlinked,
     /// The file exists but is not valid JSON. `backup` is where startup moved
     /// the original, when it could be moved at all.
     ParseFailed {
-        detail: String,
+        source: Arc<serde_json::Error>,
         backup: Option<PathBuf>,
     },
     /// The file was written by a newer build. It is loaded as far as this
@@ -275,27 +277,64 @@ pub enum ConfigStartupNotice {
     },
 }
 
+// `io::Error` and `serde_json::Error` are not `Eq`. Callers compare the kind
+// and the sentence, which is what the notice shows.
+impl PartialEq for ConfigStartupNotice {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::FirstLaunch, Self::FirstLaunch) | (Self::Symlinked, Self::Symlinked) => true,
+            (Self::NewerVersion { version: left }, Self::NewerVersion { version: right }) => {
+                left == right
+            }
+            (Self::ReadFailed(left), Self::ReadFailed(right)) => {
+                left.kind() == right.kind() && left.to_string() == right.to_string()
+            }
+            (
+                Self::ParseFailed {
+                    source: left,
+                    backup: left_backup,
+                },
+                Self::ParseFailed {
+                    source: right,
+                    backup: right_backup,
+                },
+            ) => left.to_string() == right.to_string() && left_backup == right_backup,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for ConfigStartupNotice {}
+
 impl ConfigStartupNotice {
     pub fn user_message(&self) -> String {
         match self {
             Self::FirstLaunch => fl!(LANGUAGE_LOADER, "config-first-launch"),
             Self::ReadFailed(err) => {
-                fl!(LANGUAGE_LOADER, "config-read-failed", detail = err.as_str())
+                let detail = err.to_string();
+                fl!(
+                    LANGUAGE_LOADER,
+                    "config-read-failed",
+                    detail = detail.as_str()
+                )
             }
             Self::Symlinked => fl!(LANGUAGE_LOADER, "config-symlinked"),
-            Self::ParseFailed { detail, backup } => match backup {
-                Some(backup) => fl!(
-                    LANGUAGE_LOADER,
-                    "config-parse-failed-backed-up",
-                    detail = detail.as_str(),
-                    path = backup.display().to_string()
-                ),
-                None => fl!(
-                    LANGUAGE_LOADER,
-                    "config-parse-failed",
-                    detail = detail.as_str()
-                ),
-            },
+            Self::ParseFailed { source, backup } => {
+                let detail = source.to_string();
+                match backup {
+                    Some(backup) => fl!(
+                        LANGUAGE_LOADER,
+                        "config-parse-failed-backed-up",
+                        detail = detail.as_str(),
+                        path = backup.display().to_string()
+                    ),
+                    None => fl!(
+                        LANGUAGE_LOADER,
+                        "config-parse-failed",
+                        detail = detail.as_str()
+                    ),
+                }
+            }
             Self::NewerVersion { version } => fl!(
                 LANGUAGE_LOADER,
                 "config-newer-version",
@@ -330,7 +369,7 @@ pub fn read_config_from_path(path: &Path) -> LoadedConfig {
         },
         Err(err) => LoadedConfig {
             config: AppConfig::default(),
-            startup_notice: Some(ConfigStartupNotice::ReadFailed(err.to_string())),
+            startup_notice: Some(ConfigStartupNotice::ReadFailed(Arc::new(err))),
             pending_repair: None,
         },
     }
@@ -404,7 +443,7 @@ fn load_supported_config(raw: &str) -> LoadedConfig {
         Err(err) => LoadedConfig {
             config: AppConfig::default(),
             startup_notice: Some(ConfigStartupNotice::ParseFailed {
-                detail: err.to_string(),
+                source: Arc::new(err),
                 backup: None,
             }),
             pending_repair: Some(PendingRepair::PreserveUnparsable),
@@ -434,7 +473,7 @@ fn load_newer_config(raw: &str, version: u32) -> LoadedConfig {
         Err(err) => LoadedConfig {
             config: AppConfig::default(),
             startup_notice: Some(ConfigStartupNotice::ParseFailed {
-                detail: err.to_string(),
+                source: Arc::new(err),
                 backup: None,
             }),
             pending_repair: None,
@@ -557,22 +596,26 @@ pub fn write_config(config: &AppConfig) -> Result<(), StorageError> {
 /// save never destroys it.
 pub fn write_config_to_path(path: &Path, config: &AppConfig) -> Result<(), StorageError> {
     if config.version > CURRENT_VERSION {
-        return Err(schema_version::refuse_newer(path, config.version, CURRENT_VERSION).into());
+        return Err(StorageError::io(
+            StoreFile::Config,
+            schema_version::refuse_newer(path, config.version, CURRENT_VERSION),
+        ));
     }
-    let _lock = crate::storage::lock::lock_store(path)?;
+    let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::Config)?;
     ensure_replaceable(path)?;
     // Materialize profiles at the ordered write boundary. Reconnecting must not
     // discover an empty list and trigger a migration write outside the UI lane.
     let mut persisted = config.clone();
     persisted.normalize_connections();
-    let raw = serde_json::to_string_pretty(&persisted)?;
+    let raw = serde_json::to_string_pretty(&persisted).for_file(StoreFile::Config)?;
     crate::storage::small_file::check_size(
         raw.len() as u64,
         crate::storage::small_file::CONFIG_LIMIT,
-    )?;
+    )
+    .for_file(StoreFile::Config)?;
     // Whole-file replacement: an interrupted write leaves the old file, never
     // a half-written one that no longer parses.
-    Ok(crate::storage::atomic::write(path, raw.as_bytes())?)
+    crate::storage::atomic::write(path, raw.as_bytes()).for_file(StoreFile::Config)
 }
 
 /// Fail unless the file at `path` is absent or a config this build can
@@ -585,13 +628,16 @@ fn ensure_replaceable(path: &Path) -> Result<(), StorageError> {
     {
         Ok(raw) => {
             if let Some(version) = schema_version::newer_version(&raw, CURRENT_VERSION) {
-                return Err(schema_version::refuse_newer(path, version, CURRENT_VERSION).into());
+                return Err(StorageError::io(
+                    StoreFile::Config,
+                    schema_version::refuse_newer(path, version, CURRENT_VERSION),
+                ));
             }
-            serde_json::from_str::<AppConfig>(&raw)?;
+            serde_json::from_str::<AppConfig>(&raw).for_file(StoreFile::Config)?;
             Ok(())
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error.into()),
+        Err(error) => Err(StorageError::io(StoreFile::Config, error)),
     }
 }
 

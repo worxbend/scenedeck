@@ -29,7 +29,7 @@ use crate::domain::connection::credential::CredentialStore;
 use crate::domain::connection::obs_lists::{CollectionName, ProfileName};
 use crate::domain::control::ControlAction;
 use crate::domain::program::command::ProgramCommand;
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use crate::obs::SceneAudioFilter;
@@ -513,7 +513,7 @@ async fn load_config_blocking(
 ) -> Result<crate::storage::config::AppConfig, AppError> {
     tokio::task::spawn_blocking(move || dependencies.load_config())
         .await
-        .map_err(|error| AppError::storage(error.to_string()))?
+        .map_err(|error| AppError::storage(StorageError::worker(StoreFile::Config, error)))?
 }
 
 #[cfg(test)]

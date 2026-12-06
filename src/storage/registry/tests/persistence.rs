@@ -25,9 +25,9 @@ fn edit_registry_file(
 
 fn is_parse_failure(error: &StorageError) -> bool {
     matches!(
-        error,
-        StorageError::Registry(load)
-            if matches!(load.as_ref(), crate::infra::error::RegistryLoadError::Parse { .. })
+        &error.kind,
+        crate::infra::error::StorageErrorKind::ShowCuration(load)
+            if matches!(load.as_ref(), crate::infra::error::ShowCurationLoadError::Parse { .. })
     )
 }
 
@@ -43,10 +43,12 @@ fn oversized_registry_and_yaml_writes_preserve_existing_targets() {
             ..SceneEntry::default()
         },
     );
-    assert!(matches!(
-        write_registry_to_path(&path, &registry).unwrap_err(),
-        StorageError::Io(error) if error.kind() == io::ErrorKind::InvalidData
-    ));
+    assert_eq!(
+        write_registry_to_path(&path, &registry)
+            .unwrap_err()
+            .io_kind(),
+        Some(io::ErrorKind::InvalidData)
+    );
     assert_eq!(std::fs::read(&path).unwrap(), b"{}");
     assert_eq!(
         write_registry_yaml_to_path(&path, &registry)
@@ -399,7 +401,7 @@ fn invalid_json_registry_returns_typed_parse_error() {
 
     let err = read_registry_from_path(&path).unwrap_err();
 
-    assert!(matches!(err, RegistryStorageError::Parse { .. }));
+    assert!(is_parse_failure(&err));
 }
 
 #[test]
@@ -554,8 +556,9 @@ fn a_newer_registry_json_is_read_but_never_overwritten() {
 
     let refused = write_registry_to_path(&path, &registry).unwrap_err();
 
-    assert!(
-        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+    assert_eq!(
+        refused.io_kind(),
+        Some(io::ErrorKind::Unsupported),
         "{refused}"
     );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);

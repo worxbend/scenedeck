@@ -505,6 +505,14 @@ fn unencrypted_remote_warning() -> ActionRow {
 }
 
 #[cfg(test)]
+fn config_io(detail: &'static str) -> StorageError {
+    StorageError::io(
+        crate::storage::error::StoreFile::Config,
+        std::io::Error::other(detail),
+    )
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::{
@@ -538,9 +546,7 @@ mod tests {
             let stored = self.passwords.lock().unwrap().get(id.as_str()).cloned();
             self.reads.lock().unwrap().push(stored.clone());
             if self.fail_read.load(Ordering::SeqCst) {
-                return Err(AppError::storage(std::io::Error::other(
-                    "fixture read failed",
-                )));
+                return Err(AppError::storage(super::config_io("fixture read failed")));
             }
             Ok(stored.map(ObsPassword::from))
         }
@@ -647,7 +653,7 @@ mod tests {
             impl CredentialStore for Observed {
                 fn read(&self, id: &ConnectionId) -> Result<Option<ObsPassword>, AppError> {
                     assert_eq!(id.as_str(), "event");
-                    Err(AppError::storage(std::io::Error::other(
+                    Err(AppError::storage(super::config_io(
                         "fixture stops before OBS connection",
                     )))
                 }

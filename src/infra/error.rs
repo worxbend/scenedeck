@@ -1,10 +1,9 @@
 //! Error type shared across OBS, storage, and controller boundaries.
 //!
 //! `StorageError` lives here, not under `storage`, because `AppError` wraps
-//! it and `infra` cannot import another application module.
+//! it and `infra` cannot import another application module. The store file
+//! and the failure kind are in [`storage`].
 
-use std::io;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::fl;
@@ -13,8 +12,12 @@ use thiserror::Error;
 use crate::infra::i18n::LANGUAGE_LOADER;
 
 mod obs;
+mod storage;
 
 pub(crate) use obs::{ObsErrorKind, ObsRequestError, ObsRetirement};
+pub(crate) use storage::{
+    ShowCurationLoadError, StorageError, StorageErrorKind, StoreFile, StoreRule,
+};
 
 /// Application-level error normalized for controller/UI handling.
 ///
@@ -48,66 +51,6 @@ pub enum AppError {
     /// treats absence as the failure.
     #[error("Credential error: {0}")]
     Credential(CredentialError),
-}
-
-/// A local JSON store failed.
-#[derive(Debug, Error, Clone)]
-pub enum StorageError {
-    /// The selected record is not in the store. `what` is the noun.
-    #[error("{0} is missing")]
-    Missing(&'static str),
-
-    /// The file was read, but its contents break the store's rules.
-    #[error("{0}")]
-    Invalid(&'static str),
-
-    /// A compare-and-swap found a newer copy on disk.
-    #[error("{0}")]
-    Conflict(&'static str),
-
-    /// A storage failure reported as text, such as a crashed worker or a
-    /// startup notice. File failures use the variants above.
-    #[error("{0}")]
-    Message(Arc<str>),
-
-    /// Filesystem failure, including a busy lock and a newer-schema refusal.
-    #[error(transparent)]
-    Io(Arc<io::Error>),
-
-    /// JSON that this build could not encode or decode.
-    #[error(transparent)]
-    Json(Arc<serde_json::Error>),
-
-    /// A scene-registry file could not be read or parsed. The path stays on
-    /// the source chain instead of being flattened into a message-only
-    /// [`io::Error`].
-    #[error(transparent)]
-    Registry(Arc<RegistryLoadError>),
-}
-
-/// Why a registry file could not be loaded. Distinct from a generic I/O
-/// error so a parse failure is still recognizable after the `io::Error`
-/// wrapper is gone.
-#[derive(Debug, Error)]
-pub enum RegistryLoadError {
-    /// The registry file could not be read.
-    #[error("failed to read scene registry at {path}: {source}")]
-    Read {
-        /// Path that failed to load.
-        path: PathBuf,
-        /// Underlying I/O failure.
-        #[source]
-        source: io::Error,
-    },
-    /// The registry file was readable but invalid JSON.
-    #[error("failed to parse scene registry at {path}: {source}")]
-    Parse {
-        /// Path that failed to parse.
-        path: PathBuf,
-        /// Underlying JSON parse failure.
-        #[source]
-        source: serde_json::Error,
-    },
 }
 
 /// Secret Service failure. `NoEntry` on a password read stays `Ok(None)`;
@@ -199,6 +142,8 @@ impl AppError {
 
 #[cfg(test)]
 mod tests {
+    use std::io;
+
     use super::*;
 
     #[test]
@@ -216,7 +161,11 @@ mod tests {
             "OBS request failed: missing scene"
         );
         assert_eq!(
-            AppError::storage("disk full").to_string(),
+            AppError::storage(StorageError::io(
+                StoreFile::Config,
+                io::Error::other("disk full"),
+            ))
+            .to_string(),
             "Storage error: disk full"
         );
         assert_eq!(
@@ -232,20 +181,16 @@ mod tests {
             "OBS authentication failed: rejected"
         );
         assert_eq!(
-            AppError::storage("disk full").user_message(),
+            AppError::storage(StorageError::io(
+                StoreFile::Config,
+                io::Error::other("disk full"),
+            ))
+            .user_message(),
             "Storage error: disk full"
         );
         assert_eq!(
             AppError::credential(CredentialError::NotFound).user_message(),
             "Credential store error: no credential is stored"
-        );
-    }
-
-    #[test]
-    fn a_missing_record_names_what_is_absent() {
-        assert_eq!(
-            StorageError::Missing("show workspace").to_string(),
-            "show workspace is missing"
         );
     }
 }

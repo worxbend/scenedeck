@@ -447,11 +447,13 @@ module, and `architecture_tests` enforces that.
   of the monotonic and wall clocks. GTK entry points capture `Now` once and
   pass it to the `AppState` reducers, which never read a clock themselves.
   `Now::fixture(ms)` gives tests fixed times.
-- `error.rs`: `AppError`, plus `StorageError`, `CredentialError` and
-  `RegistryLoadError`. File and keyring failures stay distinct, and an OBS
-  handshake closed with code 4009 is `AppError::Auth`. A failed OBS request
-  is `AppError::Obs`, whose cause chain lives in `error/obs.rs` as
-  `ObsRequestError`. The adapter is the only place that names `obws`.
+- `error.rs`: `AppError` and `CredentialError`. File and keyring failures
+  stay distinct, and an OBS handshake closed with code 4009 is
+  `AppError::Auth`. A failed OBS request is `AppError::Obs`, whose cause
+  chain lives in `error/obs.rs` as `ObsRequestError`. The adapter is the
+  only place that names `obws`. `error/storage.rs` holds `StorageError`
+  (`file` plus `kind`, with the `io::ErrorKind` kept) and
+  `ShowCurationLoadError`.
 - `i18n.rs`: the shared `LANGUAGE_LOADER` and `init`, which takes a locale
   tag (`None` for the desktop locale); callers pass `Language::locale_tag()`.
   `i18n/loader.rs` compiles every `.ftl` catalog into the binary, parses
@@ -599,9 +601,9 @@ an operator reads.
 
 Persistence and local machine integration.
 
-- `error.rs`: conversions from `io::Error`, JSON errors and
-  `RegistryStorageError` into `infra::error::StorageError`, including
-  `is_busy` for a lock held by another SceneDeck process.
+- `error.rs`: names the `StoreFile` on a filesystem or JSON failure, which
+  `infra` cannot, and `is_busy` for a lock held by another SceneDeck process.
+  Show-curation load failures are `ShowCurationLoadError`.
 - `config.rs`: JSON config load, save, defaults, and migrations.
   `config/tests/` (tests only) holds its tests: `startup.rs` (the startup
   read and the repairs only startup performs) and `mod.rs` (everything else).

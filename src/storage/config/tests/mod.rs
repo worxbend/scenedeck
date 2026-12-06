@@ -112,8 +112,9 @@ fn a_config_read_from_a_newer_file_is_never_written_anywhere() {
 
     let refused = write_config_to_path(&path, &config).unwrap_err();
 
-    assert!(
-        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+    assert_eq!(
+        refused.io_kind(),
+        Some(io::ErrorKind::Unsupported),
         "{refused}"
     );
     assert!(!path.exists());

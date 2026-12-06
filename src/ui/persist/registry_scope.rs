@@ -6,6 +6,7 @@ use std::rc::Rc;
 use super::{
     after_registry_import, begin_registry_import, reconcile_registry, registry_edit_allowed,
 };
+use crate::storage::error::{StorageError, StoreFile};
 use crate::storage::show_workspaces::{RegistryTarget, WorkspaceKey, MAX_WORKSPACES};
 use crate::ui::background_io::SerialLane;
 use crate::ui::navigation::NavigationContext;
@@ -81,7 +82,10 @@ pub(crate) fn select_registry_scope(
         failed_nav.state.borrow_mut().finish_registry_load(
             generation,
             &failed_target,
-            Err(std::io::Error::other("too many pending workspace changes").into()),
+            Err(StorageError::io(
+                StoreFile::ShowWorkspaces,
+                std::io::Error::other("too many pending workspace changes"),
+            )),
         );
         failed_refresh();
     }

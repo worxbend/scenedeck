@@ -28,7 +28,10 @@ mod tests {
         let dir = TempDir::new("save-error-busy");
         let data = dir.path().join("config.json");
         let _other_process = lock_store(&data).unwrap();
-        let refused = StorageError::from(lock_store(&data).err().unwrap());
+        let refused = StorageError::io(
+            crate::infra::error::StoreFile::Config,
+            lock_store(&data).err().unwrap(),
+        );
 
         assert_eq!(
             save_error_text(&refused),
@@ -38,7 +41,10 @@ mod tests {
 
     #[test]
     fn any_other_save_failure_keeps_its_own_detail() {
-        let error = StorageError::from(std::io::Error::other("disk full"));
+        let error = StorageError::io(
+            crate::infra::error::StoreFile::Config,
+            std::io::Error::other("disk full"),
+        );
 
         assert_eq!(save_error_text(&error), "disk full");
     }

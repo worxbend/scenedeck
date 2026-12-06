@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::storage::config::{read_config, AppConfig, ConfigStartupNotice, LoadedConfig};
 use crate::storage::secret::KeyringCredentialStore;
 
@@ -77,11 +77,13 @@ fn stored_config(loaded: LoadedConfig) -> Result<AppConfig, AppError> {
         None
         | Some(ConfigStartupNotice::FirstLaunch)
         | Some(ConfigStartupNotice::NewerVersion { .. }) => Ok(loaded.config),
-        Some(ConfigStartupNotice::ReadFailed(detail))
-        | Some(ConfigStartupNotice::ParseFailed { detail, .. }) => Err(AppError::storage(detail)),
-        Some(notice @ ConfigStartupNotice::Symlinked) => {
-            Err(AppError::storage(notice.user_message()))
-        }
+        Some(ConfigStartupNotice::ReadFailed(error)) => Err(AppError::storage(
+            StorageError::io_arc(StoreFile::Config, error),
+        )),
+        Some(ConfigStartupNotice::ParseFailed { source, .. }) => Err(AppError::storage(
+            StorageError::json_arc(StoreFile::Config, source),
+        )),
+        Some(ConfigStartupNotice::Symlinked) => Err(AppError::storage(StorageError::symlinked())),
     }
 }
 
@@ -175,17 +177,20 @@ mod tests {
 
     #[test]
     fn stored_config_refuses_an_unreadable_or_corrupt_file() {
+        let denied = std::sync::Arc::new(std::io::Error::other("permission denied"));
+        let parsed =
+            std::sync::Arc::new(serde_json::from_str::<serde_json::Value>("{").unwrap_err());
         for (notice, detail) in [
             (
-                ConfigStartupNotice::ReadFailed("permission denied".into()),
-                "permission denied",
+                ConfigStartupNotice::ReadFailed(std::sync::Arc::clone(&denied)),
+                denied.to_string(),
             ),
             (
                 ConfigStartupNotice::ParseFailed {
-                    detail: "expected value at line 1".into(),
+                    source: std::sync::Arc::clone(&parsed),
                     backup: None,
                 },
-                "expected value at line 1",
+                parsed.to_string(),
             ),
         ] {
             let config = stored_config(loaded(Some(notice)));

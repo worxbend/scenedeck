@@ -39,7 +39,10 @@ fn successful_workspace_snapshot_cannot_retire_another_workspaces_failed_intent(
             let registry = registry.clone();
             move || {
                 if fail.load(std::sync::atomic::Ordering::SeqCst) {
-                    Err(std::io::Error::other("A failed").into())
+                    Err(StorageError::io(
+                        StoreFile::ShowCuration,
+                        std::io::Error::other("A failed"),
+                    ))
                 } else {
                     a.write(&registry)
                 }
@@ -254,7 +257,10 @@ fn registry_retry_does_not_resolve_unrelated_or_newer_failures() {
             let first_fails = first_fails.clone();
             move || {
                 if first_fails.load(std::sync::atomic::Ordering::SeqCst) {
-                    Err(std::io::Error::other("first failed").into())
+                    Err(StorageError::io(
+                        StoreFile::ShowCuration,
+                        std::io::Error::other("first failed"),
+                    ))
                 } else {
                     Ok(())
                 }
@@ -279,7 +285,10 @@ fn registry_retry_does_not_resolve_unrelated_or_newer_failures() {
             let second_fails = second_fails.clone();
             move || {
                 if second_fails.load(std::sync::atomic::Ordering::SeqCst) {
-                    Err(std::io::Error::other("second failed").into())
+                    Err(StorageError::io(
+                        StoreFile::ShowCuration,
+                        std::io::Error::other("second failed"),
+                    ))
                 } else {
                     Ok(())
                 }
@@ -323,7 +332,10 @@ fn import_supersedes_failed_intent_without_replaying_it_over_imported_data() {
             let first_fails = first_fails.clone();
             move || {
                 if first_fails.load(std::sync::atomic::Ordering::SeqCst) {
-                    Err(std::io::Error::other("save failed").into())
+                    Err(StorageError::io(
+                        StoreFile::ShowCuration,
+                        std::io::Error::other("save failed"),
+                    ))
                 } else {
                     crate::storage::registry::write_registry_to_path(&target, &older)
                 }

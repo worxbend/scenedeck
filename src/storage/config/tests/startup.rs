@@ -53,8 +53,9 @@ fn a_newer_config_stays_byte_identical_after_startup_and_a_settings_change() {
     config.outputs.confirm_start_stream = true;
     let refused = write_config_to_path(&path, &config).unwrap_err();
 
-    assert!(
-        matches!(&refused, StorageError::Io(error) if error.kind() == io::ErrorKind::Unsupported),
+    assert_eq!(
+        refused.io_kind(),
+        Some(io::ErrorKind::Unsupported),
         "{refused}"
     );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), NEWER_CONFIG);

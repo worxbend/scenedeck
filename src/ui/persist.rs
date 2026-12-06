@@ -16,7 +16,7 @@ use std::rc::{Rc, Weak};
 
 use crate::controller::state::AppState;
 use crate::storage::config::write_config;
-use crate::storage::error::StorageError;
+use crate::storage::error::{StorageError, StoreFile};
 use crate::storage::registry::SceneRegistry;
 use crate::storage::show_workspaces::RegistryTarget;
 use crate::ui::background_io::SerialLane;
@@ -382,7 +382,7 @@ fn import_registry_to_target(
             }
             Err(error) => {
                 drop(guard);
-                complete(Err(error.into()));
+                complete(Err(StorageError::io(StoreFile::ShowCuration, error)));
             }
         },
     );

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::controller::dependencies::{AppConfigProvider, ControllerDependencies};
 use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::storage::config::AppConfig;
 
 /// Serves one fixed config without touching the filesystem.
@@ -23,7 +23,10 @@ pub(crate) struct UnusableConfigProvider;
 
 impl AppConfigProvider for UnusableConfigProvider {
     fn load_config(&self) -> Result<AppConfig, AppError> {
-        Err(AppError::storage("config.json is corrupt"))
+        Err(AppError::storage(StorageError::io(
+            StoreFile::Config,
+            std::io::Error::other("config.json is corrupt"),
+        )))
     }
 }
 

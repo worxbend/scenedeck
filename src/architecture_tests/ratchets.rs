@@ -167,7 +167,7 @@ const TEST_FILE_LINE_CAP: usize = 600;
 /// Test files already over the cap. Each split by topic lowers its entry
 /// or removes it.
 const TEST_FILE_LINES: &[(&str, usize)] = &[
-    ("app/tests.rs", 1127),
+    ("app/tests.rs", 1125),
     ("controller/app_controller/tests/outputs.rs", 606),
     ("controller/refresh_controller/event_loop_tests.rs", 761),
     ("controller/state/mixer/tests.rs", 1015),
@@ -218,7 +218,7 @@ const INLINE_TEST_MODULE_LINES: &[(&str, usize)] = &[
     ("storage/show_workspaces.rs", 326),
     ("ui/bookmarks.rs", 277),
     ("ui/event_reconciliation.rs", 410),
-    ("ui/pages/settings/connections.rs", 416),
+    ("ui/pages/settings/connections.rs", 414),
     ("ui/quick_actions.rs", 325),
     ("ui/session_reports.rs", 217),
     ("ui/widgets/operating_panel/media_progress.rs", 252),

@@ -1,6 +1,6 @@
 //! Explicit operator bookmarks, independent of optional automatic session history.
 
-use super::error::StorageError;
+use super::error::{ForFile, StorageError, StoreFile, StoreRule};
 use crate::domain::reporting::bookmark::{Bookmark, BOOKMARK_LIMIT, NAME_POLICY};
 use serde::{Deserialize, Serialize};
 use std::{io, path::Path};
@@ -43,8 +43,9 @@ impl BookmarkArchive {
                     || NAME_POLICY.admit(&entry.name).is_none()
             })
         {
-            return Err(StorageError::Invalid(
-                "Invalid or unsupported bookmark archive",
+            return Err(StorageError::rejected(
+                StoreFile::Bookmarks,
+                StoreRule::UnsupportedBookmarkArchive,
             ));
         }
         Ok(())
@@ -57,25 +58,26 @@ pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(BookmarkArchive::default())
         }
-        Err(error) => return Err(error.into()),
+        Err(error) => return Err(StorageError::io(StoreFile::Bookmarks, error)),
     };
-    let archive: BookmarkArchive = serde_json::from_str(&raw)?;
+    let archive: BookmarkArchive = serde_json::from_str(&raw).for_file(StoreFile::Bookmarks)?;
     archive.validate()?;
     Ok(archive)
 }
 
 pub(crate) fn write(path: &Path, archive: &BookmarkArchive) -> Result<(), StorageError> {
     archive.validate()?;
-    let _lock = super::lock::lock_store(path)?;
+    let _lock = super::lock::lock_store(path).for_file(StoreFile::Bookmarks)?;
     // Refuse a corrupt or newer-format file even if it changed after startup.
     read(path)?;
-    let raw = serde_json::to_vec_pretty(archive)?;
+    let raw = serde_json::to_vec_pretty(archive).for_file(StoreFile::Bookmarks)?;
     if raw.len() > FILE_LIMIT {
-        return Err(StorageError::Invalid(
-            "Bookmark archive exceeds file size limit",
+        return Err(StorageError::rejected(
+            StoreFile::Bookmarks,
+            StoreRule::BookmarkTooLarge,
         ));
     }
-    Ok(super::atomic::write(path, &raw)?)
+    super::atomic::write(path, &raw).for_file(StoreFile::Bookmarks)
 }
 
 #[cfg(test)]

@@ -7,16 +7,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use super::error::StorageError;
+use super::error::{ForFile, StorageError, StoreFile, StoreRule};
 use super::registry::{read_registry_from_path, write_registry_to_path, SceneRegistry};
 use crate::domain::connection::id::ConnectionId;
 use crate::infra::sync::lock_or_recover;
 
 /// Creating a workspace past this count drops the least recently used one.
 pub(crate) const MAX_WORKSPACES: usize = 64;
-
-/// What [`StorageError::Missing`] names when the store lacks the selected key.
-const MISSING_WORKSPACE: &str = "show workspace";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(crate) struct WorkspaceKey {
@@ -61,7 +58,7 @@ impl RegistryTarget {
                 .into_iter()
                 .find(|entry| &entry.key == key)
                 .map(|entry| entry.registry)
-                .ok_or(StorageError::Missing(MISSING_WORKSPACE)),
+                .ok_or_else(StorageError::missing_show_workspace),
         }
     }
 
@@ -69,13 +66,13 @@ impl RegistryTarget {
         match self {
             Self::File(path) => write_registry_to_path(path, registry),
             Self::Workspace { path, key } => {
-                let _lock = super::lock::lock_store(path)?;
+                let _lock = super::lock::lock_store(path).for_file(StoreFile::ShowWorkspaces)?;
                 let mut store = read_store(path)?;
                 let entry = store
                     .entries
                     .iter_mut()
                     .find(|entry| &entry.key == key)
-                    .ok_or(StorageError::Missing(MISSING_WORKSPACE))?;
+                    .ok_or_else(StorageError::missing_show_workspace)?;
                 entry.registry = registry.clone();
                 entry.last_used_unix_ms = now_unix_ms();
                 commit(path, store, |_| ())
@@ -99,7 +96,7 @@ impl RegistryTarget {
         if let Some(registry) = read_hit(path, key, &read_store(path)?) {
             return Ok(LoadedWorkspace::kept(registry));
         }
-        let _lock = super::lock::lock_store(path)?;
+        let _lock = super::lock::lock_store(path).for_file(StoreFile::ShowWorkspaces)?;
         let mut store = read_store(path)?;
         if let Some(registry) = read_hit(path, key, &store) {
             return Ok(LoadedWorkspace::kept(registry));
@@ -265,9 +262,9 @@ fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 return Ok(WorkspaceStore::default())
             }
-            Err(error) => return Err(error.into()),
+            Err(error) => return Err(StorageError::io(StoreFile::ShowWorkspaces, error)),
         };
-    let store: WorkspaceStore = serde_json::from_str(&raw)?;
+    let store: WorkspaceStore = serde_json::from_str(&raw).for_file(StoreFile::ShowWorkspaces)?;
     validate(&store)?;
     Ok(store)
 }
@@ -280,8 +277,9 @@ fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
             .iter()
             .any(|entry| !entry.key.is_complete() || !keys.insert(&entry.key))
     {
-        return Err(StorageError::Invalid(
-            "unsupported or invalid show workspace store",
+        return Err(StorageError::rejected(
+            StoreFile::ShowWorkspaces,
+            StoreRule::UnsupportedShowWorkspaceStore,
         ));
     }
     Ok(())
@@ -289,9 +287,10 @@ fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {
 
 fn write_store(path: &Path, store: &WorkspaceStore) -> Result<(), StorageError> {
     validate(store)?;
-    let raw = serde_json::to_vec_pretty(store)?;
-    super::small_file::check_size(raw.len() as u64, super::small_file::WORKSPACE_STORE_LIMIT)?;
-    Ok(super::atomic::write(path, &raw)?)
+    let raw = serde_json::to_vec_pretty(store).for_file(StoreFile::ShowWorkspaces)?;
+    super::small_file::check_size(raw.len() as u64, super::small_file::WORKSPACE_STORE_LIMIT)
+        .for_file(StoreFile::ShowWorkspaces)?;
+    super::atomic::write(path, &raw).for_file(StoreFile::ShowWorkspaces)
 }
 
 #[cfg(test)]
@@ -606,10 +605,10 @@ mod tests {
 
         raw.push(b' ');
         std::fs::write(&path, &raw).unwrap();
-        assert!(matches!(
-            target.read().unwrap_err(),
-            StorageError::Io(error) if error.kind() == io::ErrorKind::InvalidData
-        ));
+        assert_eq!(
+            target.read().unwrap_err().io_kind(),
+            Some(io::ErrorKind::InvalidData)
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::infra::clock::Now;
+use crate::{infra::clock::Now, storage::error::StorageError};
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
@@ -316,11 +316,9 @@ fn native_config_write_error_requires_an_explicit_close_decision() {
     crate::ui::native_test!(|| {
         let (_app, window) = fixture(std::rc::Weak::new());
         ui::background_io::run_config_snapshot(|| {
-            Err(std::io::Error::new(
-                std::io::ErrorKind::PermissionDenied,
+            Err(StorageError::denied_config_write(
                 "fixture Config write refused",
-            )
-            .into())
+            ))
         });
         let visible_dialog = || {
             gtk4::Window::list_toplevels()

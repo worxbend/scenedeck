@@ -18,7 +18,7 @@ use crate::controller::output_controller::{
 use crate::controller::refresh_controller::{run_event_loop, BitrateSample};
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use crate::domain::connection::endpoint::EndpointError;
-use crate::infra::error::AppError;
+use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::obs::client::ObsClient;
 use crate::storage::config::AppConfig;
 
@@ -288,7 +288,10 @@ impl SessionRunner for ObsSessionRunner {
                 }
                 Err(error) => {
                     let _ = tx
-                        .send(AppEvent::Error(AppError::storage(error.to_string())))
+                        .send(AppEvent::Error(AppError::storage(StorageError::worker(
+                            StoreFile::Config,
+                            error,
+                        ))))
                         .await;
                     return;
                 }

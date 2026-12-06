@@ -586,7 +586,10 @@ mod tests {
             Ok(()),
             &client,
             &EventSender::new(tx),
-            Err(AppError::storage("config.json is corrupt")),
+            Err(AppError::storage(crate::infra::error::StorageError::io(
+                crate::infra::error::StoreFile::Config,
+                std::io::Error::other("config.json is corrupt"),
+            ))),
         )
         .await;
 
