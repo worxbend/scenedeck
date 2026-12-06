@@ -305,6 +305,29 @@ async fn upstream_failure_passes_through_unchanged() {
 }
 
 #[test]
+fn retirement_watch_carries_the_reason() {
+    let gate = super::RequestGate::default();
+    let mut seen = gate.retired.subscribe();
+    assert!(seen.borrow().is_none());
+    assert!(gate.retirement_reason().is_none());
+
+    gate.retire();
+    assert_eq!(
+        *seen.borrow_and_update(),
+        Some(super::RetirementReason::Cancelled)
+    );
+    assert_eq!(gate.retirement_reason(), *seen.borrow());
+
+    gate.retire_with_reason(super::RetirementReason::Deadline);
+    assert_eq!(
+        *seen.borrow_and_update(),
+        Some(super::RetirementReason::Deadline)
+    );
+    gate.retire();
+    assert_eq!(gate.retirement_reason(), *seen.borrow());
+}
+
+#[test]
 fn deadline_reason_wins_regardless_of_order() {
     let cancelled_first = super::RequestGate::default();
     cancelled_first.retire();

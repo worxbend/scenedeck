@@ -11,7 +11,6 @@ use std::time::Duration;
 use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 
 use crate::infra::perf::{self, Counter};
-use crate::infra::sync::lock_or_recover;
 
 pub(super) const MAX_CONCURRENT_REQUESTS: usize = 8;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
@@ -45,8 +44,9 @@ pub(super) struct RequestGate {
     drained: watch::Sender<u64>,
     shutdown_claimed: std::sync::atomic::AtomicBool,
     timeout: Option<Duration>,
-    retired: watch::Sender<bool>,
-    reason: std::sync::Mutex<Option<RetirementReason>>,
+    /// `None` while admission is open. The reason is this value, so a reader
+    /// cannot observe a reason for a connection that is still open.
+    retired: watch::Sender<Option<RetirementReason>>,
 }
 
 impl Default for RequestGate {
@@ -79,7 +79,7 @@ impl RequestGate {
         let mut retirement = self.retired.subscribe();
         loop {
             changed.borrow_and_update();
-            if *retirement.borrow() {
+            if retirement.borrow().is_some() {
                 return Err(GateError::Retired);
             }
             if self.slots.available_permits() == self.capacity {
@@ -93,7 +93,7 @@ impl RequestGate {
     }
 
     fn new(capacity: usize, timeout: Option<Duration>) -> Self {
-        let (retired, _) = watch::channel(false);
+        let (retired, _) = watch::channel(None);
         Self {
             slots: Arc::new(Semaphore::new(capacity)),
             capacity,
@@ -101,7 +101,6 @@ impl RequestGate {
             shutdown_claimed: std::sync::atomic::AtomicBool::new(false),
             timeout,
             retired,
-            reason: std::sync::Mutex::new(None),
         }
     }
 
@@ -110,21 +109,27 @@ impl RequestGate {
     }
 
     pub(super) fn retire_with_reason(&self, reason: RetirementReason) {
-        let mut current = lock_or_recover(&self.reason);
-        if current.is_none() || reason == RetirementReason::Deadline {
-            *current = Some(reason);
-        }
-        drop(current);
-        self.retired.send_replace(true);
+        // A missed deadline outranks a cancellation: the outcome is unknown.
+        self.retired.send_if_modified(|current| {
+            let replaces = match *current {
+                None => true,
+                Some(RetirementReason::Cancelled) => reason == RetirementReason::Deadline,
+                Some(RetirementReason::Deadline) => false,
+            };
+            if replaces {
+                *current = Some(reason);
+            }
+            replaces
+        });
     }
 
     pub(super) fn retirement_reason(&self) -> Option<RetirementReason> {
-        *lock_or_recover(&self.reason)
+        *self.retired.borrow()
     }
 
     pub(super) async fn wait_retired(&self) {
         let mut retirement = self.retired.subscribe();
-        while !*retirement.borrow_and_update() {
+        while retirement.borrow_and_update().is_none() {
             if retirement.changed().await.is_err() {
                 return;
             }
@@ -144,7 +149,7 @@ impl RequestGate {
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<T, GateError> {
         let mut retirement = self.retired.subscribe();
-        if *retirement.borrow() {
+        if retirement.borrow().is_some() {
             return Err(GateError::Retired);
         }
         let permit = tokio::select! {
