@@ -1,12 +1,12 @@
 //! Bounded container enumeration: structural graphs flatten groups, while
 //! usage inspection retains every path and its observed visibility.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::{SceneItem, SourceType};
 
-use crate::domain::kernel::identity::{InputName, ObsUuid, SceneName};
+use crate::domain::kernel::identity::{InputName, SceneName};
 use crate::domain::program::graph::SceneGraph;
 use crate::domain::workspace::source::{InventoryReadWarning, SceneItemId, SourceItem};
 use crate::infra::error::{AppError, ObsRequestError};
@@ -139,34 +139,15 @@ impl ObsClient {
     ) -> (Vec<SourceItem>, Vec<InventoryReadWarning>) {
         let mut budget = ScanBudget::new(limit);
         let mut warnings = ScanWarnings::default();
-        let identities = self.input_identities(&mut warnings).await;
         let items = self
-            .scan_source_paths(scene, &identities, &mut budget, &mut warnings)
+            .scan_source_paths(scene, &mut budget, &mut warnings)
             .await;
         (items, warnings.finish())
-    }
-
-    async fn input_identities(&self, warnings: &mut ScanWarnings) -> HashMap<String, ObsUuid> {
-        match self.request(self.inner.inputs().list(None)).await {
-            Ok(inputs) => inputs
-                .into_iter()
-                .filter_map(|input| {
-                    Some((input.id.name, ObsUuid::parse(input.id.uuid.to_string())?))
-                })
-                .collect(),
-            Err(error) => {
-                warnings.push(InventoryReadWarning::IdentityLookup {
-                    detail: warning_detail(&error),
-                });
-                HashMap::new()
-            }
-        }
     }
 
     async fn scan_source_paths(
         &self,
         scene: &str,
-        identities: &HashMap<String, ObsUuid>,
         budget: &mut ScanBudget,
         warnings: &mut ScanWarnings,
     ) -> Vec<SourceItem> {
@@ -222,7 +203,6 @@ impl ObsClient {
                     owner: owner.clone(),
                     item_id,
                     input: item.source_name.clone(),
-                    input_uuid: identities.get(&item.source_name).cloned(),
                     kind: item.input_kind,
                     path: path.clone(),
                     enabled,
@@ -300,7 +280,6 @@ impl ObsClient {
             .map_err(|error| from_gate("GetSceneList", error))?;
         let mut result = Vec::new();
         let mut warnings = ScanWarnings::default();
-        let identities = self.input_identities(&mut warnings).await;
         let mut budget = ScanBudget::new(limit);
         for (index, scene) in scenes.scenes.into_iter().enumerate() {
             if index >= MAX_ROOT_SCENES || budget.remaining == 0 {
@@ -311,7 +290,7 @@ impl ObsClient {
                 break;
             }
             let items = self
-                .scan_source_paths(&scene.id.name, &identities, &mut budget, &mut warnings)
+                .scan_source_paths(&scene.id.name, &mut budget, &mut warnings)
                 .await;
             result.extend(items.into_iter().filter(|item| item.input == input));
         }

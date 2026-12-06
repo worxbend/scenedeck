@@ -949,7 +949,6 @@ media-state-stopped = Gestoppt
 media-state-ended = Beendet
 media-state-error = Fehler
 media-state-unknown = Unbekannt
-workspace-warning-identity = Eingabe-Identitäten konnten nicht abgefragt werden: { $detail }
 workspace-warning-truncated = Quellenliste gekürzt: Prüfbudget erschöpft
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Sichtbarkeit von { $owner } / { $item } nicht verfügbar: { $detail }

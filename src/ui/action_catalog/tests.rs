@@ -45,7 +45,6 @@ pub(crate) fn connected() -> AppState {
             owner: "Camera <b>One</b>".into(),
             item_id: scene_item_id(1),
             input: "Microphone".into(),
-            input_uuid: ObsUuid::parse("input-1"),
             kind: None,
             path: vec![],
             enabled: true,

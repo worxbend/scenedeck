@@ -28,10 +28,8 @@ fn budget_charges_items_and_containers_separately() {
 }
 
 #[tokio::test]
-async fn recursive_inventory_keeps_disabled_group_owner_and_input_identity() {
-    let input = json!({"inputName":"Mic", "inputUuid":"00000000-0000-0000-0000-000000000001", "inputKind":"pulse_input_capture", "unversionedInputKind":"pulse_input_capture"});
+async fn recursive_inventory_keeps_disabled_group_owner() {
     let (client, server) = mock_client(vec![
-        ("GetInputList", json!({"inputs":[input]})),
         ("GetSceneItemList", json!({"sceneItems":[{"sceneItemId":7,"sceneItemIndex":0,"sourceName":"Group","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":true}]})),
         ("GetSceneItemEnabled", json!({"sceneItemEnabled":false})),
         ("GetGroupSceneItemList", json!({"sceneItems":[{"sceneItemId":9,"sceneItemIndex":0,"sourceName":"Mic","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"pulse_input_capture"}]})),
@@ -45,17 +43,12 @@ async fn recursive_inventory_keeps_disabled_group_owner_and_input_identity() {
     assert_eq!(items[1].path, ["Program", "Group"]);
     assert!(items[1].enabled);
     assert!(!items[1].ancestor_enabled);
-    assert_eq!(
-        items[1].input_uuid.as_deref(),
-        Some("00000000-0000-0000-0000-000000000001")
-    );
-    assert_eq!(server.finish().await.len(), 6);
+    assert_eq!(server.finish().await.len(), 5);
 }
 
 #[tokio::test]
 async fn source_inventory_budget_stops_extra_visibility_requests_and_reports_partial() {
     let (client, server) = mock_client(vec![
-        ("GetInputList", json!({"inputs":[]})),
         ("GetSceneItemList", json!({"sceneItems":[
             {"sceneItemId":1,"sceneItemIndex":0,"sourceName":"First","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"image_source"},
             {"sceneItemId":2,"sceneItemIndex":1,"sourceName":"Second","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"image_source"}
@@ -66,13 +59,12 @@ async fn source_inventory_budget_stops_extra_visibility_requests_and_reports_par
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].input, "First");
     assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
-    assert_eq!(server.finish().await.len(), 4);
+    assert_eq!(server.finish().await.len(), 3);
 }
 
 #[tokio::test]
 async fn missing_nested_scene_reports_partial_coverage_without_losing_other_items() {
     let (client, server) = ScriptedObs::ordered(vec![
-        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
         ("GetSceneItemList", Reply::Ok(json!({"sceneItems":[
             {"sceneItemId":1,"sceneItemIndex":0,"sourceName":"Missing nested scene","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":false},
             {"sceneItemId":2,"sceneItemIndex":1,"sourceName":"Sibling","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"image_source"}
@@ -98,7 +90,6 @@ async fn missing_nested_scene_reports_partial_coverage_without_losing_other_item
 async fn source_usage_shares_attempts_across_failure_heavy_roots() {
     let (client, server) = ScriptedObs::ordered(vec![
         ("GetSceneList", Reply::Ok(json!({"scenes":[scene("A"),scene("B"),scene("C")],"currentProgramSceneName":"A","currentProgramSceneUuid":"00000000-0000-0000-0000-000000000001"}))),
-        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
         ("GetSceneItemList", Reply::Ok(json!({"sceneItems":[scene_item(1,"Mic")]}))),
         ("GetSceneItemEnabled", Reply::err(702)),
         ("GetSceneItemList", Reply::Ok(json!({"sceneItems":[scene_item(2,"Mic")]}))),
@@ -133,7 +124,6 @@ async fn source_usage_shares_attempts_across_failure_heavy_roots() {
 async fn source_budget_counts_failed_visibility_before_nested_cycle_scan() {
     let nested = json!({"sceneItemId":1,"sceneItemIndex":0,"sourceName":"Nested","sourceType":"OBS_SOURCE_TYPE_SCENE","isGroup":false});
     let (client, server) = ScriptedObs::ordered(vec![
-        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
         (
             "GetSceneItemList",
             Reply::Ok(json!({"sceneItems":[nested,scene_item(2,"Fail")]})),
@@ -149,7 +139,7 @@ async fn source_budget_counts_failed_visibility_before_nested_cycle_scan() {
     let (items, warnings) = client.scan_source_items("Program", 2).await;
     assert_eq!(items.len(), 1);
     assert!(warnings.contains(&InventoryReadWarning::InventoryTruncated));
-    assert_eq!(server.finish().await.len(), 5);
+    assert_eq!(server.finish().await.len(), 4);
 }
 
 #[tokio::test]
@@ -199,23 +189,19 @@ async fn failed_group_lookup_never_publishes_complete_looking_graph() {
 #[tokio::test]
 async fn failure_warning_samples_are_bounded_without_losing_omitted_count() {
     let items: Vec<_> = (0..40).map(|id| scene_item(id, "Failed")).collect();
-    let mut script = vec![
-        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
-        ("GetSceneItemList", Reply::Ok(json!({"sceneItems":items}))),
-    ];
+    let mut script = vec![("GetSceneItemList", Reply::Ok(json!({"sceneItems":items})))];
     script.extend((0..40).map(|_| ("GetSceneItemEnabled", Reply::err(702))));
     let (client, server) = ScriptedObs::ordered(script).connect().await;
     let (items, warnings) = client.scan_source_items("Program", 40).await;
     assert!(items.is_empty());
     assert_eq!(warnings.len(), 33);
     assert_eq!(warnings.last(), Some(&InventoryReadWarning::Omitted(8)));
-    assert_eq!(server.finish().await.len(), 43);
+    assert_eq!(server.finish().await.len(), 42);
 }
 
 #[tokio::test]
 async fn a_negative_scene_item_id_is_reported_without_a_visibility_read() {
     let (client, server) = ScriptedObs::ordered(vec![
-        ("GetInputList", Reply::Ok(json!({"inputs":[]}))),
         (
             "GetSceneItemList",
             Reply::Ok(json!({"sceneItems":[scene_item(-1,"Broken"),scene_item(2,"Camera")]})),

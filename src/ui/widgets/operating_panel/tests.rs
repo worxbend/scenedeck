@@ -45,7 +45,6 @@ fn native_visibility_and_filter_readback_retain_widgets_without_echoing_commands
                     owner: "Main".into(),
                     item_id: crate::domain::test_support::workspace::scene_item_id(1),
                     input: "Camera".into(),
-                    input_uuid: None,
                     kind: None,
                     path: vec!["Main".into()],
                     enabled: true,
@@ -217,7 +216,7 @@ fn native_long_usage_paths_fit_without_hiding_the_editor() {
         let state = Rc::new(RefCell::new(app_state()));
         let owner = "Long owner with localized words — Довга назва сцени для перевірки";
         let item = SourceItem {
-            owner: owner.into(), item_id: crate::domain::test_support::workspace::scene_item_id(1), input: "Shared caption".into(), input_uuid: None,
+            owner: owner.into(), item_id: crate::domain::test_support::workspace::scene_item_id(1), input: "Shared caption".into(),
             kind: None, path: vec![owner.into(), "AReallyLongUnbrokenNestedSceneIdentifierThatMustStillWrapWithoutForcingHorizontalClipping".into()],
             enabled: true, ancestor_enabled: true, is_group: false, is_scene: false,
         };
@@ -837,7 +836,6 @@ fn source_item(input: &str, item_id: i64) -> crate::domain::workspace::source::S
         owner: "Main".into(),
         item_id: crate::domain::test_support::workspace::scene_item_id(item_id),
         input: input.into(),
-        input_uuid: None,
         kind: None,
         path: vec!["Main".into()],
         enabled: true,

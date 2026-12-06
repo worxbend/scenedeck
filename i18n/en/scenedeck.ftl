@@ -954,7 +954,6 @@ media-state-stopped = Stopped
 media-state-ended = Ended
 media-state-error = Error
 media-state-unknown = Unknown
-workspace-warning-identity = Input identity lookup failed: { $detail }
 workspace-warning-truncated = Source inventory truncated: inspection budget exhausted
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = { $owner } / { $item } visibility unavailable: { $detail }

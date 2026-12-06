@@ -339,9 +339,6 @@ fn inventory_read_warnings_have_labels() {
     use InventoryReadWarning as Warning;
 
     let warnings = every_sample!(Warning {
-        IdentityLookup => [Warning::IdentityLookup {
-            detail: "GetInputList failed".into(),
-        }],
         InventoryTruncated => [Warning::InventoryTruncated],
         ContainerUnavailable => [Warning::ContainerUnavailable {
             path: "Main / Cameras".into(),

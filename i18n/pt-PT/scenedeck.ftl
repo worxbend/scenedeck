@@ -963,7 +963,6 @@ media-state-stopped = Parado
 media-state-ended = Terminado
 media-state-error = Erro
 media-state-unknown = Desconhecido
-workspace-warning-identity = Falha na consulta das identidades das entradas: { $detail }
 workspace-warning-truncated = Inventário de fontes truncado: orçamento de inspeção esgotado
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Visibilidade de { $owner } / { $item } indisponível: { $detail }

@@ -960,7 +960,6 @@ media-state-stopped = Fermato
 media-state-ended = Terminato
 media-state-error = Errore
 media-state-unknown = Sconosciuto
-workspace-warning-identity = Ricerca delle identità degli input non riuscita: { $detail }
 workspace-warning-truncated = Inventario delle fonti troncato: budget di ispezione esaurito
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Visibilità di { $owner } / { $item } non disponibile: { $detail }

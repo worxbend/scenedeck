@@ -962,7 +962,6 @@ media-state-stopped = Zatrzymano
 media-state-ended = Zakończono
 media-state-error = Błąd
 media-state-unknown = Nieznany
-workspace-warning-identity = Nie udało się ustalić tożsamości wejść: { $detail }
 workspace-warning-truncated = Lista źródeł skrócona: wyczerpano limit sprawdzania
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Widoczność { $owner } / { $item } niedostępna: { $detail }

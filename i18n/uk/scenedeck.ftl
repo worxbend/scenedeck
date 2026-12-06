@@ -963,7 +963,6 @@ media-state-stopped = Зупинено
 media-state-ended = Завершено
 media-state-error = Помилка
 media-state-unknown = Невідомо
-workspace-warning-identity = Не вдалося визначити входи: { $detail }
 workspace-warning-truncated = Список джерел скорочено: вичерпано ліміт перевірки
 workspace-warning-container = { $path }: { $detail }
 workspace-warning-visibility = Видимість { $owner } / { $item } недоступна: { $detail }

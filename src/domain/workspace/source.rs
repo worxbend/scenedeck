@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use crate::domain::audio::input::InputPatch;
 use crate::domain::audio::settings::AudioSettings;
-use crate::domain::kernel::identity::{obs_name, InputName, ObsUuid, SceneName};
+use crate::domain::kernel::identity::{obs_name, InputName, SceneName};
 use crate::domain::program::studio::StudioState;
 
 /// How long an observed control value may steer a toggle or a scene action,
@@ -57,7 +57,6 @@ pub(crate) struct SourceItem {
     pub(crate) owner: SceneName,
     pub(crate) item_id: SceneItemId,
     pub(crate) input: String,
-    pub(crate) input_uuid: Option<ObsUuid>,
     pub(crate) kind: Option<String>,
     pub(crate) path: Vec<SceneName>,
     pub(crate) enabled: bool,
@@ -142,9 +141,6 @@ pub(crate) struct MediaStatus {
 /// A partial source inventory read. `detail` fields carry raw OBS error text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum InventoryReadWarning {
-    IdentityLookup {
-        detail: String,
-    },
     InventoryTruncated,
     ContainerUnavailable {
         path: String,

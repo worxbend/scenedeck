@@ -79,7 +79,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         101,
     ),
     ("obs/mapper/event.rs::map_event", 95),
-    ("obs/sources.rs::ObsClient::scan_source_paths", 83),
+    ("obs/sources.rs::ObsClient::scan_source_paths", 81),
     (
         "storage/registry/identity.rs::SceneRegistry::reconcile_scenes",
         92,
@@ -179,7 +179,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("obs/testing/stateful.rs", 613),
     ("ui/pages/inventory/tests.rs", 1471),
     ("ui/theme/tests.rs", 941),
-    ("ui/widgets/operating_panel/tests.rs", 1275),
+    ("ui/widgets/operating_panel/tests.rs", 1273),
 ];
 
 /// Test files stay small enough to find a test in.

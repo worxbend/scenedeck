@@ -11,13 +11,6 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 impl LocalizedLabel for InventoryReadWarning {
     fn label(&self) -> String {
         match self {
-            Self::IdentityLookup { detail } => {
-                fl!(
-                    LANGUAGE_LOADER,
-                    "workspace-warning-identity",
-                    detail = detail.as_str()
-                )
-            }
             Self::InventoryTruncated => fl!(LANGUAGE_LOADER, "workspace-warning-truncated"),
             Self::ContainerUnavailable { path, detail } => fl!(
                 LANGUAGE_LOADER,
