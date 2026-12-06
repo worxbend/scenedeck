@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use crate::domain::program::scene::Scene;
 use crate::domain::{
-    curation::snapshot::SceneMetadata,
+    curation::show_curation::SceneMetadata,
     program::policy::{GraphDependencyPolicy, RoleDependency},
 };
 

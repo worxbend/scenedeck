@@ -3,7 +3,7 @@
 //! Rules return unlocalized `DoctorFinding`s in a stable order; the UI words
 //! them only after that sort.
 
-use crate::domain::curation::snapshot::SceneRegistrySnapshot;
+use crate::domain::curation::show_curation::SceneRegistrySnapshot;
 use crate::domain::diagnostics::diagnostic::{
     DiagnosticSeverity, DoctorFinding, DoctorFindingKind, EdgeRule, NestedScene,
 };

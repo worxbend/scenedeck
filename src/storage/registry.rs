@@ -30,7 +30,7 @@ pub(crate) use identity::RetainedScene;
 
 use std::collections::HashMap;
 
-use crate::domain::curation::snapshot::{SceneMetadata, SceneRegistrySnapshot};
+use crate::domain::curation::show_curation::{SceneMetadata, SceneRegistrySnapshot};
 use crate::domain::program::role::SceneRole;
 
 /// Schema version of `registry.json`. A file from before the field existed

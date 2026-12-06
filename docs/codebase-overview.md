@@ -293,9 +293,10 @@ Application data types that do not depend on GTK or OBS crate types.
   `OperatorAction::resolve` (may the action run, and what does it send) and
   `OperatorAction::observe` (`ObservedActionState`, what its target is doing
   now).
-- `curation.rs`: the Show curation context. `curation/snapshot.rs` holds
+- `curation.rs`: the Show curation context. `curation/show_curation.rs` holds
   `SceneRegistrySnapshot` and `SceneMetadata`, the read-only curation that
-  Doctor and the graph page consume. `curation/icon.rs` is the curated
+  Doctor and the graph page consume. `curation/snapshot.rs` re-exports those
+  two types. `curation/icon.rs` is the curated
   catalogue of scene and audio-source icons, as the stable keys persisted in
   the registry; `ui/presenters/icons.rs` maps each key to its Nerd Fonts icon
   name.
