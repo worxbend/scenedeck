@@ -9,7 +9,7 @@ use tokio_websockets::{CloseCode, Message};
 use super::super::bounded::collect_bounded_ordered;
 use crate::domain::kernel::identity::{ObsUuid, SceneRef};
 use crate::infra::error::AppError;
-use crate::obs::event::ObsEvent;
+use crate::obs::event::{ObsEvent, StreamStep};
 use crate::obs::testing::scripted::mock_client;
 use crate::obs::testing::wire::{self, Reply};
 use crate::obs::testing::{self, connect_loopback};
@@ -102,10 +102,13 @@ async fn connect_negotiates_obs_websocket_and_requests_meter_events() {
 
     send_event.send(()).expect("request mock OBS event");
     assert_eq!(
-        tokio::time::timeout(Duration::from_secs(2), events.next())
-            .await
-            .expect("OBS event timed out"),
-        Some(ObsEvent::CurrentProgramSceneChanged(SceneRef {
+        tokio::time::timeout(
+            Duration::from_secs(2),
+            events.next(&client, Duration::from_secs(2))
+        )
+        .await
+        .expect("OBS event timed out"),
+        StreamStep::Event(ObsEvent::CurrentProgramSceneChanged(SceneRef {
             name: "Program".into(),
             uuid: ObsUuid::parse("00000000-0000-0000-0000-000000000001"),
         }))

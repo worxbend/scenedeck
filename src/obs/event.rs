@@ -3,13 +3,21 @@
 //! The controller consumes `ObsEvent` instead of raw `obws` event variants so
 //! protocol-specific payloads remain contained in the OBS adapter layer.
 
+use std::time::Duration;
+
 use futures_util::StreamExt;
 
 use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::InputLevels;
 use crate::domain::kernel::identity::{InputRef, ObsUuid, SceneName, SceneRef};
 use crate::domain::outputs::output::OutputStatus;
+use crate::obs::client::ObsClient;
 use crate::obs::mapper;
+
+/// obws 0.15 reports broadcast lag as the end of the stream and drops the
+/// skip count. A gap proven by a live request uses this until the library
+/// reports how many events it skipped.
+const UNREPORTED_SKIP: u64 = 0;
 
 /// Owned OBS event stream that yields normalized SceneDeck events.
 pub(crate) struct ObsEventStream {
@@ -22,12 +30,19 @@ impl ObsEventStream {
         Self { inner }
     }
 
-    /// Re-subscribe only after a request proves that a stream gap was not a
-    /// transport close. obws 0.15 reports broadcast lag as `None` too.
-    pub(crate) async fn recover(
-        &mut self,
-        client: &crate::obs::client::ObsClient,
-    ) -> Result<(), crate::infra::error::AppError> {
+    /// The next event, or why the stream did not yield one.
+    ///
+    /// `probe` bounds the live request that separates a broadcast gap from a
+    /// closed socket. obws 0.15 reports both as the end of the stream.
+    pub(crate) async fn next(&mut self, client: &ObsClient, probe: Duration) -> StreamStep {
+        match self.inner.next().await {
+            Some(event) => StreamStep::Event(mapper::map_event(event)),
+            None => self.classify_end(client, probe).await,
+        }
+    }
+
+    /// Re-subscribe only after a request proves the gap was not a close.
+    async fn recover(&mut self, client: &ObsClient) -> Result<(), crate::infra::error::AppError> {
         client.get_version().await?;
         self.inner = client
             .inner
@@ -36,11 +51,25 @@ impl ObsEventStream {
         Ok(())
     }
 
-    /// Wait for the next event. `None` requires liveness probing, not an
-    /// unconditional disconnect, because the dependency also uses it for lag.
-    pub(crate) async fn next(&mut self) -> Option<ObsEvent> {
-        self.inner.next().await.map(mapper::map_event)
+    async fn classify_end(&mut self, client: &ObsClient, probe: Duration) -> StreamStep {
+        // A failed or timed-out probe ends the stream. The timeout drops the
+        // in-flight request, and the event loop reports that retirement.
+        match tokio::time::timeout(probe, self.recover(client)).await {
+            Ok(Ok(())) => StreamStep::Lagged(UNREPORTED_SKIP),
+            Ok(Err(_)) | Err(_) => StreamStep::Closed,
+        }
     }
+}
+
+/// One step of [`ObsEventStream::next`].
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum StreamStep {
+    /// A normalized event.
+    Event(ObsEvent),
+    /// The broadcast dropped `skipped` events and the subscription was replaced.
+    Lagged(u64),
+    /// The socket closed, or the live probe did not succeed.
+    Closed,
 }
 
 /// OBS-originated event normalized before it reaches the controller.
@@ -145,20 +174,22 @@ mod tests {
         let (client, mut events) = crate::obs::testing::connect_loopback(port).await.unwrap();
         burst.send(()).unwrap();
         client.get_version().await.unwrap();
+        let probe = Duration::from_secs(2);
         assert!(
-            events.next().await.is_none(),
+            matches!(
+                tokio::time::timeout(probe, events.next(&client, probe))
+                    .await
+                    .unwrap(),
+                StreamStep::Lagged(UNREPORTED_SKIP)
+            ),
             "fixture must exercise actual pinned-library lag"
         );
-        tokio::time::timeout(Duration::from_secs(2), events.recover(&client))
-            .await
-            .unwrap()
-            .unwrap();
         fresh.send(()).unwrap();
         assert_eq!(
-            tokio::time::timeout(Duration::from_secs(2), events.next())
+            tokio::time::timeout(probe, events.next(&client, probe))
                 .await
                 .unwrap(),
-            Some(ObsEvent::InputLevelsUpdated(Vec::new()))
+            StreamStep::Event(ObsEvent::InputLevelsUpdated(Vec::new()))
         );
         finish.send(()).unwrap();
         server.await.unwrap();

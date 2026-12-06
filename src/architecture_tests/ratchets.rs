@@ -60,7 +60,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "controller/output_controller.rs::OutputController::set_output",
         116,
     ),
-    ("controller/refresh_controller.rs::run_event_loop", 172),
+    ("controller/refresh_controller.rs::run_event_loop", 169),
     (
         "controller/session_controller.rs::SessionController::disconnect",
         87,

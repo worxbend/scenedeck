@@ -13,7 +13,7 @@ use crate::domain::kernel::identity::SceneName;
 use crate::domain::outputs::output::OutputKind;
 use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
-use crate::obs::event::{ObsEvent, ObsEventStream};
+use crate::obs::event::{ObsEvent, ObsEventStream, StreamStep};
 use crate::presentation::error::{retirement_message, user_message};
 
 mod stats_poll;
@@ -353,7 +353,7 @@ pub(crate) async fn run_event_loop(
     };
     tokio::pin!(worker, poll, publisher);
     loop {
-        let event = tokio::select! {
+        let step = tokio::select! {
             outcome = &mut worker => {
                 // No ingress is consumed while a terminal error waits for GTK.
                 // Fence the connection first, so no delayed mutation can use it.
@@ -364,19 +364,16 @@ pub(crate) async fn run_event_loop(
             () = &mut poll => break,
             () = &mut publisher => break,
             () = client.wait_retired() => break,
-            event = events.next() => event,
+            step = events.next(&client, REQUEST_BUDGET) => step,
         };
-        let Some(event) = event else {
-            // obws 0.15 yields None for both Lagged and Closed. A successful
-            // request proves liveness before replacing the damaged subscription.
-            match tokio::time::timeout(REQUEST_BUDGET, events.recover(&client)).await {
-                Ok(Ok(())) => {
-                    if !resynchronize(&client, &tx, &pending, &dirty) {
-                        break;
-                    }
-                    continue;
+        let event = match step {
+            StreamStep::Event(event) => event,
+            StreamStep::Closed => break,
+            StreamStep::Lagged(_) => {
+                if !resynchronize(&client, &tx, &pending, &dirty) {
+                    break;
                 }
-                _ => break,
+                continue;
             }
         };
         let mut graph_invalidation = None;
