@@ -371,20 +371,9 @@ pub(crate) async fn run_event_loop(
             // request proves liveness before replacing the damaged subscription.
             match tokio::time::timeout(REQUEST_BUDGET, events.recover(&client)).await {
                 Ok(Ok(())) => {
-                    tx.advance_collection();
-                    let fresh = tx.fresh();
-                    let invalidation = invalidate_graph(&client, &fresh);
-                    let queued = [
-                        AppEvent::WorkspaceScopeChanging,
-                        invalidation,
-                        AppEvent::EventsResynchronized,
-                    ]
-                    .into_iter()
-                    .all(|event| enqueue_transport_publication(&pending, &client, &fresh, event));
-                    if !queued {
+                    if !resynchronize(&client, &tx, &pending, &dirty) {
                         break;
                     }
-                    dirty.invalidate();
                     continue;
                 }
                 _ => break,
@@ -413,45 +402,50 @@ pub(crate) async fn run_event_loop(
                 Some(AppEvent::WorkspaceScopeChanging)
             }
             ObsEvent::ReplaySaved(path) => Some(AppEvent::ReplaySaved(path)),
-            ObsEvent::StreamStatusUpdated(status) => Some(AppEvent::Observation {
-                revision: client.next_observation(),
-                event: Box::new(AppEvent::OutputStatusUpdated(
+            ObsEvent::StreamStatusUpdated(status) => Some(observation(
+                &client,
+                AppEvent::OutputStatusUpdated(
                     OutputKind::Stream,
                     status,
                     std::time::Instant::now(),
-                )),
-            }),
-            ObsEvent::RecordStatusUpdated(status) => Some(AppEvent::Observation {
-                revision: client.next_observation(),
-                event: Box::new(AppEvent::OutputStatusUpdated(
+                ),
+            )),
+            ObsEvent::RecordStatusUpdated(status) => Some(observation(
+                &client,
+                AppEvent::OutputStatusUpdated(
                     OutputKind::Record,
                     status,
                     std::time::Instant::now(),
-                )),
-            }),
+                ),
+            )),
             ObsEvent::CurrentProgramSceneChanged(scene) => {
-                dirty.audio_scene.send_replace(Some(scene.clone()));
-                Some(AppEvent::Observation {
-                    revision: client.next_observation(),
-                    event: Box::new(AppEvent::CurrentSceneChanged(scene)),
-                })
+                dirty
+                    .audio_scene
+                    .send_replace(Some(scene.name.clone().into()));
+                Some(observation(
+                    &client,
+                    AppEvent::CurrentSceneChanged(scene.name.into()),
+                ))
             }
-            ObsEvent::InputMuteChanged { input, muted } => Some(AppEvent::Observation {
-                revision: client.next_observation(),
-                event: Box::new(AppEvent::InputMuteChanged { input, muted }),
-            }),
+            ObsEvent::InputMuteChanged { input, muted } => Some(observation(
+                &client,
+                AppEvent::InputMuteChanged {
+                    input: input.name.into(),
+                    muted,
+                },
+            )),
             ObsEvent::InputVolumeChanged {
                 input,
                 volume_mul,
                 volume_db,
-            } => Some(AppEvent::Observation {
-                revision: client.next_observation(),
-                event: Box::new(AppEvent::InputVolumeChanged {
-                    input,
-                    volume_mul,
-                    volume_db,
-                }),
-            }),
+            } => Some(observation(
+                &client,
+                AppEvent::InputVolumeChanged {
+                    input: input.name.into(),
+                    volume_mul: volume_mul.into(),
+                    volume_db: volume_db.into(),
+                },
+            )),
             ObsEvent::InputLevelsUpdated(levels) => {
                 let frame = AppEvent::InputLevelsUpdated {
                     levels,
@@ -507,6 +501,37 @@ pub(crate) async fn run_event_loop(
     }
     tx.terminal_reason(ended_because(&client));
     client.retire();
+}
+
+fn observation(client: &ObsClient, event: AppEvent) -> AppEvent {
+    AppEvent::Observation {
+        revision: client.next_observation(),
+        event: Box::new(event),
+    }
+}
+
+/// Publish the scope change, graph invalidation and resynchronization that
+/// follow a replaced event subscription. False when the UI queue is full.
+fn resynchronize(
+    client: &ObsClient,
+    tx: &EventSender,
+    pending: &tokio::sync::mpsc::Sender<(EventSender, AppEvent)>,
+    dirty: &RefreshInvalidation,
+) -> bool {
+    tx.advance_collection();
+    let fresh = tx.fresh();
+    let invalidation = invalidate_graph(client, &fresh);
+    let queued = [
+        AppEvent::WorkspaceScopeChanging,
+        invalidation,
+        AppEvent::EventsResynchronized,
+    ]
+    .into_iter()
+    .all(|event| enqueue_transport_publication(pending, client, &fresh, event));
+    if queued {
+        dirty.invalidate();
+    }
+    queued
 }
 
 fn ended_because(client: &ObsClient) -> String {

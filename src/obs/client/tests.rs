@@ -7,6 +7,7 @@ use serde_json::json;
 use tokio_websockets::{CloseCode, Message};
 
 use super::super::bounded::collect_bounded_ordered;
+use crate::domain::kernel::identity::{ObsUuid, SceneRef};
 use crate::infra::error::AppError;
 use crate::obs::event::ObsEvent;
 use crate::obs::testing::scripted::mock_client;
@@ -104,7 +105,10 @@ async fn connect_negotiates_obs_websocket_and_requests_meter_events() {
         tokio::time::timeout(Duration::from_secs(2), events.next())
             .await
             .expect("OBS event timed out"),
-        Some(ObsEvent::CurrentProgramSceneChanged("Program".into()))
+        Some(ObsEvent::CurrentProgramSceneChanged(SceneRef {
+            name: "Program".into(),
+            uuid: ObsUuid::parse("00000000-0000-0000-0000-000000000001"),
+        }))
     );
 
     release_server.send(()).expect("release mock OBS server");

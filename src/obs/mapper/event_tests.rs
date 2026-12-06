@@ -6,9 +6,9 @@ use std::collections::BTreeSet;
 use serde_json::{json, Value};
 
 use super::map_event;
-use crate::domain::audio::gain::Decibels;
+use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::{ChannelLevel, InputLevels};
-use crate::domain::kernel::identity::ObsUuid;
+use crate::domain::kernel::identity::{InputRef, ObsUuid, SceneRef};
 use crate::domain::outputs::output::{OutputRunState, OutputStatus};
 use crate::obs::event::ObsEvent;
 
@@ -72,6 +72,20 @@ fn merged(mut identity: Value, fields: Value) -> Value {
     identity
 }
 
+fn scene_ref(name: &str) -> SceneRef {
+    SceneRef {
+        name: name.to_owned(),
+        uuid: ObsUuid::parse(UUID),
+    }
+}
+
+fn input_ref(name: &str) -> InputRef {
+    InputRef {
+        name: name.to_owned(),
+        uuid: ObsUuid::parse(UUID),
+    }
+}
+
 /// One wire frame per row: event type, event data, and the expected event.
 fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
     let started = "OBS_WEBSOCKET_OUTPUT_STARTED";
@@ -95,13 +109,13 @@ fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
         (
             "CurrentProgramSceneChanged",
             scene(json!({})),
-            ObsEvent::CurrentProgramSceneChanged("Live".into()),
+            ObsEvent::CurrentProgramSceneChanged(scene_ref("Live")),
         ),
         (
             "InputMuteStateChanged",
             input(json!({"inputMuted":true})),
             ObsEvent::InputMuteChanged {
-                input: "Mic".into(),
+                input: input_ref("Mic"),
                 muted: true,
             },
         ),
@@ -109,9 +123,9 @@ fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
             "InputVolumeChanged",
             input(json!({"inputVolumeMul":0.5,"inputVolumeDb":-6.0})),
             ObsEvent::InputVolumeChanged {
-                input: "Mic".into(),
-                volume_mul: 0.5,
-                volume_db: -6.0,
+                input: input_ref("Mic"),
+                volume_mul: LinearGain::new(0.5),
+                volume_db: Decibels::new(-6.0),
             },
         ),
         (

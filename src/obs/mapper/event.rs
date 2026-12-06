@@ -2,7 +2,8 @@
 
 use obws::events::{Event, OutputState};
 
-use crate::domain::kernel::identity::ObsUuid;
+use crate::domain::audio::gain::{Decibels, LinearGain};
+use crate::domain::kernel::identity::{ObsRef, ObsUuid};
 use crate::domain::outputs::output::OutputStatus;
 use crate::obs::event::ObsEvent;
 
@@ -30,16 +31,16 @@ pub(in crate::obs) fn map_event(event: Event) -> ObsEvent {
             ObsEvent::RecordStatusUpdated(OutputStatus::active_with_detail(path))
         }
         Event::CurrentProgramSceneChanged { id } => {
-            ObsEvent::CurrentProgramSceneChanged(id.name.into())
+            ObsEvent::CurrentProgramSceneChanged(obs_ref(id.name, id.uuid))
         }
         Event::InputMuteStateChanged { id, muted } => ObsEvent::InputMuteChanged {
-            input: id.name.into(),
+            input: obs_ref(id.name, id.uuid),
             muted,
         },
         Event::InputVolumeChanged { id, mul, db } => ObsEvent::InputVolumeChanged {
-            input: id.name.into(),
-            volume_mul: mul,
-            volume_db: db,
+            input: obs_ref(id.name, id.uuid),
+            volume_mul: LinearGain::new(mul),
+            volume_db: Decibels::new(db),
         },
         Event::InputVolumeMeters { inputs } => ObsEvent::InputLevelsUpdated(
             inputs
@@ -103,5 +104,13 @@ pub(in crate::obs) fn map_event(event: Event) -> ObsEvent {
         | Event::MediaInputPlaybackEnded { .. }
         | Event::MediaInputActionTriggered { .. } => ObsEvent::ControlsChanged,
         _ => ObsEvent::Ignored,
+    }
+}
+
+/// Name plus the uuid OBS sent. A nil uuid is no identity.
+fn obs_ref(name: String, uuid: impl ToString) -> ObsRef<String> {
+    ObsRef {
+        name,
+        uuid: ObsUuid::parse(uuid.to_string()),
     }
 }
