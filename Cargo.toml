@@ -48,7 +48,7 @@ sha2 = "0.10"
 p12 = "0.6.3"
 # Scene-card stills arrive as data-URI base64. obs/ cannot call glib, and
 # 0.22 is the copy obws already links. 0.23 would be a second major.
-base64 = "0.22"
+base64 = "0.23"
 futures-util = "0.3"
 # Keyring 4 ecosystem: keyring-core is the Entry API, and the store crate is
 # the synchronous Secret Service backend keyring 3 called
