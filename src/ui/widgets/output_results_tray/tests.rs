@@ -211,3 +211,19 @@ fn native_expired_request_renders_unconfirmed_without_path() {
         );
     });
 }
+
+#[test]
+#[ignore = "requires a native GTK display"]
+fn native_unrepresentable_time_uses_the_stats_placeholder() {
+    crate::ui::native_test!(|| {
+        let tray = tray(|results| {
+            let id = results.request(OutputResultKind::ReplaySave, scope(), Now::fixture(NOW_MS));
+            results.fail(id, "detail".into(), u64::MAX);
+        });
+        let placeholder = fl!(LANGUAGE_LOADER, "stats-value-placeholder");
+        assert!(
+            outline(&tray).iter().any(|row| row.contains(&placeholder)),
+            "{placeholder}"
+        );
+    });
+}

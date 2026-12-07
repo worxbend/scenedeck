@@ -25,6 +25,10 @@ use crate::infra::error::AppError;
 
 const CERTIFICATE_ERROR: &str = "could not read the client certificate";
 
+/// PKCS#12 SHA-1 KDF iterations this process will run. Legitimate files sit
+/// far below it; a count near `u32::MAX` would stall the connect task.
+const PKCS12_KDF_ITERATION_CEILING: u64 = 1_000_000;
+
 pub(super) fn client_config(
     security: &ConnectionSecurity,
     client_certificate: Option<&LoadedClientCertificate>,
@@ -69,28 +73,80 @@ fn client_identity(
     if security.client_certificate_file.is_empty() {
         return Ok(None);
     }
-    let loaded = client_certificate.ok_or_else(|| AppError::connection(CERTIFICATE_ERROR))?;
-    let parsed =
-        p12::PFX::parse(loaded.pkcs12()).map_err(|_| AppError::connection(CERTIFICATE_ERROR))?;
-    if !parsed.verify_mac(loaded.password()) {
-        return Err(AppError::connection(CERTIFICATE_ERROR));
+    let loaded = client_certificate.ok_or_else(certificate_error)?;
+    let parsed = p12::PFX::parse(loaded.pkcs12()).map_err(|_| certificate_error())?;
+    if !pkcs12_mac_ok(&parsed, loaded.password()) {
+        return Err(certificate_error());
+    }
+    let bags = parsed
+        .bags(loaded.password())
+        .map_err(|_| certificate_error())?;
+    if !shrouded_keys_within_ceiling(&bags) {
+        return Err(certificate_error());
     }
     let certs = parsed
         .cert_x509_bags(loaded.password())
-        .map_err(|_| AppError::connection(CERTIFICATE_ERROR))?;
+        .map_err(|_| certificate_error())?;
     let mut keys = parsed
         .key_bags(loaded.password())
-        .map_err(|_| AppError::connection(CERTIFICATE_ERROR))?;
-    let key = keys
-        .pop()
-        .ok_or_else(|| AppError::connection(CERTIFICATE_ERROR))?;
+        .map_err(|_| certificate_error())?;
+    let key = keys.pop().ok_or_else(certificate_error)?;
     if certs.is_empty() {
-        return Err(AppError::connection(CERTIFICATE_ERROR));
+        return Err(certificate_error());
     }
     Ok(Some((
         certs.into_iter().map(CertificateDer::from).collect(),
         PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key)),
     )))
+}
+
+fn certificate_error() -> AppError {
+    AppError::connection(CERTIFICATE_ERROR)
+}
+
+/// A missing MAC is not a password match. `verify_mac` is true in that case,
+/// and it runs the file's iteration count, so both checks come first.
+fn pkcs12_mac_ok(parsed: &p12::PFX, password: &str) -> bool {
+    let Some(mac) = &parsed.mac_data else {
+        return false;
+    };
+    if u64::from(mac.iterations) > PKCS12_KDF_ITERATION_CEILING {
+        return false;
+    }
+    if !content_pbe_within_ceiling(&parsed.auth_safe) {
+        return false;
+    }
+    parsed.verify_mac(password)
+}
+
+fn content_pbe_within_ceiling(content: &p12::ContentInfo) -> bool {
+    match content {
+        p12::ContentInfo::EncryptedData(encrypted) => pbe_within_ceiling(
+            &encrypted
+                .encrypted_content_info
+                .content_encryption_algorithm,
+        ),
+        p12::ContentInfo::Data(_) | p12::ContentInfo::OtherContext(_) => true,
+    }
+}
+
+fn shrouded_keys_within_ceiling(bags: &[p12::SafeBag]) -> bool {
+    bags.iter().all(|bag| match &bag.bag {
+        p12::SafeBagKind::Pkcs8ShroudedKeyBag(info) => {
+            pbe_within_ceiling(&info.encryption_algorithm)
+        }
+        _ => true,
+    })
+}
+
+fn pbe_within_ceiling(algorithm: &p12::AlgorithmIdentifier) -> bool {
+    match algorithm {
+        p12::AlgorithmIdentifier::PbewithSHAAnd40BitRC2CBC(params)
+        | p12::AlgorithmIdentifier::PbeWithSHAAnd3KeyTripleDESCBC(params) => {
+            params.iterations <= PKCS12_KDF_ITERATION_CEILING
+        }
+        p12::AlgorithmIdentifier::Sha1 | p12::AlgorithmIdentifier::OtherAlg(_) => true,
+    }
 }
 
 #[derive(Debug)]
@@ -154,4 +210,64 @@ pub(super) fn ring_provider() -> tokio_rustls::rustls::crypto::CryptoProvider {
 
 fn schemes() -> tokio_rustls::rustls::crypto::WebPkiSupportedAlgorithms {
     ring_provider().signature_verification_algorithms
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::connection::tls::{ConnectionSecurity, LoadedClientCertificate};
+
+    fn open_identity(bytes: Vec<u8>, password: &str) -> Result<(), AppError> {
+        let security = ConnectionSecurity {
+            client_certificate_file: "client.p12".into(),
+            ..ConnectionSecurity::default()
+        };
+        let loaded = LoadedClientCertificate::new(bytes, password.to_owned());
+        client_identity(&security, Some(&loaded)).map(|_| ())
+    }
+
+    #[test]
+    fn a_present_mac_within_the_ceiling_opens_and_a_missing_or_huge_mac_does_not() {
+        let password = "secret";
+        let pfx = p12::PFX::new(b"cert", b"key", None, password, "client").unwrap();
+        let bytes = pfx.to_der();
+        assert!(open_identity(bytes.clone(), password).is_ok());
+        assert!(open_identity(bytes, "other").is_err());
+
+        let mut macless = p12::PFX::parse(&pfx.to_der()).unwrap();
+        macless.mac_data = None;
+        let error = open_identity(macless.to_der(), password).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "OBS connection failed: could not read the client certificate"
+        );
+
+        let mut expensive = p12::PFX::parse(&pfx.to_der()).unwrap();
+        let iterations = u32::try_from(PKCS12_KDF_ITERATION_CEILING).unwrap() + 1;
+        expensive.mac_data.as_mut().unwrap().iterations = iterations;
+        assert!(open_identity(expensive.to_der(), password).is_err());
+    }
+
+    #[test]
+    fn a_shrouded_key_above_the_ceiling_is_not_presented() {
+        let over = shrouded_bag(PKCS12_KDF_ITERATION_CEILING + 1);
+        let under = shrouded_bag(2048);
+        assert!(!shrouded_keys_within_ceiling(&[over]));
+        assert!(shrouded_keys_within_ceiling(&[under]));
+    }
+
+    fn shrouded_bag(iterations: u64) -> p12::SafeBag {
+        p12::SafeBag {
+            bag: p12::SafeBagKind::Pkcs8ShroudedKeyBag(p12::EncryptedPrivateKeyInfo {
+                encryption_algorithm: p12::AlgorithmIdentifier::PbeWithSHAAnd3KeyTripleDESCBC(
+                    p12::Pkcs12PbeParams {
+                        salt: vec![1, 2, 3, 4],
+                        iterations,
+                    },
+                ),
+                encrypted_data: vec![0],
+            }),
+            attributes: Vec::new(),
+        }
+    }
 }

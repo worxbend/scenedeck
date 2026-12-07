@@ -44,11 +44,7 @@ impl Sustained {
     }
     pub(super) fn unavailable(&mut self) {
         self.condition = None;
-        match self.state {
-            SustainedState::Raising { .. } => self.state = SustainedState::Idle,
-            SustainedState::Clearing { .. } => self.stop_clearing(),
-            SustainedState::Idle | SustainedState::Raised { .. } => {}
-        }
+        self.note_unknown();
     }
     pub(super) fn observe(&mut self, condition: Option<bool>, at: Instant) {
         if self.last.is_some_and(|last| at <= last) {

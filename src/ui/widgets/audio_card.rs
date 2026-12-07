@@ -19,7 +19,10 @@ use crate::domain::{audio::input::AudioInput, kernel::identity::InputName};
 use crate::ui::navigation::NavigationContext;
 use crate::ui::presenters::audio::{audio_scope_css_class, fader_level_text};
 use crate::ui::widgets::{icon_picker, volume_meter};
-use crate::{infra::i18n::LANGUAGE_LOADER, presentation::LocalizedLabel};
+use crate::{
+    infra::i18n::LANGUAGE_LOADER,
+    presentation::{audio::source_path_label, LocalizedLabel},
+};
 
 mod fine_controls;
 use fine_controls::build_fine_controls;
@@ -139,7 +142,7 @@ impl AudioCardHandle {
     pub(crate) fn update_volume(&self, volume_mul: LinearGain, volume_db: Decibels) {
         let volume_mul = volume_mul.clamped_to_fader();
         let volume_db = volume_db.fader_level();
-        if self.observed_volume.replace((volume_mul, volume_db)) == (volume_mul, volume_db) {
+        if self.observed_volume.get() == (volume_mul, volume_db) {
             return;
         }
         if !self
@@ -149,6 +152,7 @@ impl AudioCardHandle {
         {
             return;
         }
+        self.observed_volume.set((volume_mul, volume_db));
         if let Some(source_id) = self.volume_debounce_source.borrow_mut().take() {
             source_id.remove();
         }
@@ -214,7 +218,7 @@ fn build_name_label(input: &AudioInput) -> Label {
 
     // Nested and group sources are worth spelling out: the display name alone
     // does not say which scene a source is reached through.
-    let tooltip = match input.source_path_label() {
+    let tooltip = match source_path_label(&input.parent_scene_path) {
         Some(path) => fl!(
             LANGUAGE_LOADER,
             "audio-card-source-path-tooltip",

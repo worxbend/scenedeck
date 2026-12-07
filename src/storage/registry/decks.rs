@@ -39,6 +39,9 @@ impl SceneFilter {
         if self.favorites_only && !entry.is_some_and(|entry| entry.favorite) {
             return false;
         }
+        if self.query.trim().is_empty() {
+            return true;
+        }
         let mut haystack = name.to_lowercase();
         if let Some(entry) = entry {
             for tag in &entry.tags {

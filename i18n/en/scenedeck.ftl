@@ -478,6 +478,7 @@ settings-password-title = Password (optional)
 settings-obs-status-title = OBS status
 settings-saved = Settings saved.
 settings-password-saved = Password saved to keyring.
+settings-password-local = No secret service is running. Saved passwords stay in a private local file, unencrypted.
 settings-keyring-error = Keyring error: { $err }
 settings-output-safety-title = Output safety
 settings-output-safety-description = Optional confirmations for critical stream and recording actions.
@@ -613,7 +614,7 @@ help-connect-local-subtitle = The default case — host 127.0.0.1, port 4455
 help-connect-local-body =
     127.0.0.1 is the address a computer uses to talk to itself, so it is the right Host whenever OBS and SceneDeck run side by side.
     The port must match the Server Port in OBS's WebSocket Server Settings. OBS uses 4455 unless you changed it.
-    If OBS has "Enable Authentication" ticked, paste its password into Settings → Password. SceneDeck stores it in your desktop keyring (the same place your browser keeps saved logins), never in the plain-text config file.
+    If OBS has "Enable Authentication" ticked, paste its password into Settings → Password. SceneDeck stores it in the desktop secret service (GNOME Keyring or KWallet) when that service is running, never in config.json. When no secret service can start, the password stays optional and a copy is kept in a private local file. That file is not encrypted.
     Press Connect in the sidebar, or press Ctrl+R at any time to reconnect.
 
 help-connect-remote-title = Connecting to OBS on another machine
@@ -751,7 +752,7 @@ help-files-subtitle = Settings, saved curation, and your OBS password
 help-files-body =
     config.json stores settings and saved connections under $XDG_CONFIG_HOME/scenedeck (usually ~/.config/scenedeck). show-workspaces.json stores scoped curation; the legacy registry.json is preserved and adopted once.
     bookmarks.json stores operator notes. Optional session-history.json lives under $XDG_STATE_HOME/scenedeck (usually ~/.local/state/scenedeck).
-    Passwords stay in Secret Service, separately for each connection. JSON/YAML exports do not carry credentials. Back up the relevant files and transfer passwords separately.
+    Passwords stay in the desktop secret service when it is running, separately for each connection. When it cannot start, they stay in a private unencrypted file next to config.json. JSON/YAML exports do not carry credentials. Back up the relevant files and transfer passwords separately.
 
 help-shortcuts-title = Keyboard shortcuts
 help-shortcuts-subtitle = The whole list

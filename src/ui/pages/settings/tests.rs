@@ -368,3 +368,34 @@ fn path_text_shows_a_set_path_and_leaves_an_unset_one_blank() {
     );
     assert_eq!(super::path_text(None), "");
 }
+
+#[test]
+#[ignore = "requires a disposable GTK display; no keyring or OBS access"]
+fn a_failed_settings_save_blocks_close_until_acknowledged() {
+    crate::ui::native_test!(|| {
+        use adw::prelude::*;
+        use std::rc::Rc;
+        use std::time::Duration;
+
+        let row = adw::ActionRow::new();
+        let error = crate::storage::error::StorageError::denied_config_write("disk full");
+        super::report_save_failure(&row, &error);
+        assert!(row.subtitle().unwrap_or_default().contains("disk full"));
+
+        let main_loop = glib::MainLoop::new(None, false);
+        let outcome = Rc::new(std::cell::Cell::new(None));
+        crate::ui::background_io::flush_pending(Duration::from_secs(1), {
+            let main_loop = main_loop.clone();
+            let outcome = Rc::clone(&outcome);
+            move |result| {
+                outcome.set(Some(result));
+                main_loop.quit();
+            }
+        });
+        main_loop.run();
+        assert_eq!(
+            outcome.get(),
+            Some(Err(crate::ui::background_io::FlushError::WorkerFailed))
+        );
+    });
+}

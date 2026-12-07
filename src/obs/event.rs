@@ -11,6 +11,7 @@ use crate::domain::audio::gain::{Decibels, LinearGain};
 use crate::domain::audio::meter::InputLevels;
 use crate::domain::kernel::identity::{InputRef, ObsUuid, SceneName, SceneRef};
 use crate::domain::outputs::output::OutputStatus;
+use crate::infra::error::AppError;
 use crate::obs::client::ObsClient;
 use crate::obs::mapper;
 
@@ -54,7 +55,7 @@ impl ObsEventStream {
     }
 
     /// Re-subscribe only after a request proves the gap was not a close.
-    async fn recover(&mut self, client: &ObsClient) -> Result<(), crate::infra::error::AppError> {
+    async fn recover(&mut self, client: &ObsClient) -> Result<(), AppError> {
         client.get_version().await?;
         self.inner = client
             .inner
@@ -64,24 +65,44 @@ impl ObsEventStream {
     }
 
     async fn classify_end(&mut self, client: &ObsClient, probe: Duration) -> StreamStep {
-        // A failed or timed-out probe ends the stream. The timeout drops the
-        // in-flight request, and the event loop reports that retirement.
-        match tokio::time::timeout(probe, self.recover(client)).await {
+        // Hold the probe until a timeout can retire it. Dropping it first
+        // records a caller cancel, and a returned GetVersion error is the
+        // session-end text rather than a bare close.
+        let recovery = self.recover(client);
+        tokio::pin!(recovery);
+        match tokio::time::timeout(probe, &mut recovery).await {
             Ok(Ok(())) => StreamStep::Lagged(UNREPORTED_SKIP),
-            Ok(Err(_)) | Err(_) => StreamStep::Closed,
+            Ok(Err(error)) => StreamStep::Closed(Some(error)),
+            Err(_) => {
+                client.retire_after_deadline();
+                StreamStep::Closed(None)
+            }
         }
     }
 }
 
 /// One step of [`ObsEventStream::next`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub(crate) enum StreamStep {
     /// A normalized event.
     Event(ObsEvent),
     /// The broadcast dropped `skipped` events and the subscription was replaced.
     Lagged(u64),
-    /// The socket closed, or the live probe did not succeed.
-    Closed,
+    /// The socket closed. `Some` is the live probe's failure.
+    Closed(Option<AppError>),
+}
+
+impl PartialEq for StreamStep {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Event(left), Self::Event(right)) => left == right,
+            (Self::Lagged(left), Self::Lagged(right)) => left == right,
+            (Self::Closed(left), Self::Closed(right)) => {
+                left.as_ref().map(ToString::to_string) == right.as_ref().map(ToString::to_string)
+            }
+            _ => false,
+        }
+    }
 }
 
 /// OBS-originated event normalized before it reaches the controller.
@@ -255,5 +276,30 @@ mod tests {
         release.send(()).unwrap();
         finish.send(()).unwrap();
         server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_probe_timeout_is_a_deadline_and_not_a_caller_cancel() {
+        let HeldBurst {
+            client,
+            mut events,
+            release,
+            finish,
+            server,
+        } = hold_unread_meters(EVENT_BUFFER + 1, 2).await;
+        let step = tokio::time::timeout(
+            Duration::from_secs(2),
+            events.next(&client, Duration::from_millis(50)),
+        )
+        .await
+        .expect("probe");
+        assert_eq!(step, StreamStep::Closed(None));
+        assert_eq!(
+            client.retirement_reason(),
+            Some(crate::infra::error::ObsRetirement::Deadline)
+        );
+        let _ = release.send(());
+        let _ = finish.send(());
+        server.abort();
     }
 }

@@ -1,6 +1,7 @@
 //! Persisted application shortcuts and conflicts independent of GTK.
 
 use crate::domain::kernel::keystroke::Modifiers;
+use crate::domain::program::deck::DeckSlot;
 use crate::domain::program::hotkey::{SceneHotkeyConfig, SceneHotkeyStyle};
 use crate::domain::workspace::operator_action::OperatorAction;
 use serde::{Deserialize, Serialize};
@@ -127,10 +128,10 @@ impl ActionShortcut {
     }
 
     /// Detect conflicts even after the positional shortcut settings change.
-    pub(crate) fn conflict(
+    pub(crate) fn conflict<'a>(
         &self,
         slots: &SceneHotkeyConfig,
-        others: impl Iterator<Item = Self>,
+        others: impl Iterator<Item = &'a Self>,
     ) -> Option<ShortcutConflict> {
         if !self.valid() {
             return Some(ShortcutConflict::Invalid);
@@ -138,15 +139,18 @@ impl ActionShortcut {
         if self.is_reserved() {
             return Some(ShortcutConflict::Application);
         }
+        let scene_slot_digit = (self.key.len() == 1)
+            .then_some(self.key.as_bytes()[0])
+            .filter(|byte| byte.is_ascii_digit())
+            .map(|byte| byte - b'0');
         if slots.enabled
             && slots.style != SceneHotkeyStyle::Leader
             && slots.style.modifiers() == Some(self.modifiers)
-            && self.key.len() == 1
-            && self.key.as_bytes()[0].is_ascii_digit()
+            && scene_slot_digit.is_some_and(|digit| DeckSlot::for_digit(digit).is_some())
         {
             return Some(ShortcutConflict::SceneSlots);
         }
-        if others.into_iter().any(|other| other == *self) {
+        if others.into_iter().any(|other| other == self) {
             return Some(ShortcutConflict::Duplicate);
         }
         None
@@ -213,7 +217,7 @@ impl ActionBindings {
                     }
                     binding.enabled
                 })
-                .map(|binding| binding.shortcut.clone()),
+                .map(|binding| &binding.shortcut),
         )
     }
 
@@ -343,14 +347,12 @@ fn modifier_only(key: &str) -> bool {
 mod tests {
     use super::*;
     use ShortcutConflict::*;
-
     fn chord(key: &str) -> ActionShortcut {
         ActionShortcut {
             key: key.into(),
             modifiers: Modifiers::CTRL,
         }
     }
-
     fn replay(shortcut: ActionShortcut, enabled: bool) -> ActionBinding {
         ActionBinding {
             shortcut,
@@ -358,7 +360,6 @@ mod tests {
             enabled,
         }
     }
-
     #[test]
     fn conflicts_cover_reserved_shortcuts_duplicates_and_changed_slot_styles() {
         let slots = SceneHotkeyConfig::default();
@@ -378,8 +379,16 @@ mod tests {
             chord("1").conflict(&slots, std::iter::empty()),
             Some(SceneSlots)
         );
+        for digit in 0..=9 {
+            let key = digit.to_string();
+            assert_eq!(
+                chord(&key).conflict(&slots, std::iter::empty()) == Some(SceneSlots),
+                DeckSlot::for_digit(digit).is_some(),
+                "{key}"
+            );
+        }
         assert_eq!(
-            chord("m").conflict(&slots, [chord("m")].into_iter()),
+            chord("m").conflict(&slots, std::iter::once(&chord("m"))),
             Some(Duplicate)
         );
         let alt = ActionShortcut {
@@ -407,7 +416,6 @@ mod tests {
         bare.key = "F8".into();
         assert!(bare.valid());
     }
-
     fn f_key(key: &str) -> ActionShortcut {
         ActionShortcut::new(key, Modifiers::NONE).unwrap()
     }
@@ -430,7 +438,6 @@ mod tests {
         assert!(ActionShortcut::new("1", Modifiers::CTRL).is_ok());
         assert!(ActionShortcut::new("F1", Modifiers::CTRL).is_ok());
     }
-
     #[test]
     fn bindings_keep_one_enabled_stroke_and_skip_the_row_being_edited() {
         let slots = SceneHotkeyConfig::default();
@@ -459,7 +466,6 @@ mod tests {
         assert!(!bindings.remove(&kept));
         assert_eq!(bindings.set(kept.clone(), Some(&kept), &slots), Ok(false));
     }
-
     #[test]
     fn set_refuses_scene_slots_reserved_and_modifier_only_strokes() {
         let slots = SceneHotkeyConfig::default();

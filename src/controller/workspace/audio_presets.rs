@@ -3,8 +3,11 @@ use super::*;
 use crate::{
     controller::lifecycle::OperationKind,
     domain::{
-        audio::preset::{
-            PlannedInput, PresetInput, PresetOutcome, PresetPhase, PresetPlan, PresetProperty,
+        audio::{
+            gain::LinearGain,
+            preset::{
+                PlannedInput, PresetInput, PresetOutcome, PresetPhase, PresetPlan, PresetProperty,
+            },
         },
         revision::Generation,
         workspace::operator_input::resolve_input,
@@ -129,6 +132,10 @@ async fn apply_shown(
         .map_err(|error| user_message(&error))
 }
 
+fn to_gain(gain: impl Into<f64>) -> LinearGain {
+    LinearGain::new(gain.into())
+}
+
 async fn apply_input(
     client: &ObsClient,
     tx: &crate::controller::event_sender::EventSender,
@@ -189,7 +196,7 @@ async fn apply_input(
     for property in properties {
         let changed = match property {
             PresetProperty::Gain => {
-                f64::from(observed.gain) as f32 != f64::from(input.desired.gain) as f32
+                !to_gain(observed.gain).matches_at_obs_precision(to_gain(input.desired.gain))
             }
             PresetProperty::Mute => observed.muted != input.desired.muted,
         };
@@ -224,9 +231,9 @@ async fn apply_input(
                 if !valid() || !plan.is_fresh(Instant::now()) {
                     return false;
                 }
-                dispatched.store(true, Ordering::Release);
-                evidence.dispatch();
-                true
+                let landed = evidence.dispatch();
+                dispatched.store(landed, Ordering::Release);
+                landed
             }),
         )
         .await;

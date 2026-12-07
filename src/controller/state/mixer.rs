@@ -238,17 +238,24 @@ impl AppState {
                 ActiveAudioStatus::Ready => {
                     MixerVisibleRenderSource::ActiveScene(&self.audio_inputs)
                 }
-                status => MixerVisibleRenderSource::Scene {
+                ActiveAudioStatus::Failed(error) => MixerVisibleRenderSource::Scene {
                     scene: self
                         .scene_inventory
                         .current_id
                         .as_deref()
                         .unwrap_or_default(),
-                    status: match status {
-                        ActiveAudioStatus::Failed(error) => MixerVisibleAudioStatus::Error(error),
-                        _ => MixerVisibleAudioStatus::Loading,
-                    },
+                    status: MixerVisibleAudioStatus::Error(error),
                 },
+                ActiveAudioStatus::Missing | ActiveAudioStatus::Loading => {
+                    MixerVisibleRenderSource::Scene {
+                        scene: self
+                            .scene_inventory
+                            .current_id
+                            .as_deref()
+                            .unwrap_or_default(),
+                        status: MixerVisibleAudioStatus::Loading,
+                    }
+                }
             },
             MixerMode::SelectedScene | MixerMode::PinnedScene => {
                 let Some(scene) = self.mixer_scene_refresh_target() else {

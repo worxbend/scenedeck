@@ -513,7 +513,7 @@ impl AppState {
                 OutputKind::Stream => &self.stream_status,
                 OutputKind::Record => &self.record_status,
             };
-            let changed = !previous.same_run_state(status);
+            let changed = status.reports_run_change(previous);
             // File evidence can arrive after a newer running-state echo. Preserve
             // that fact without rolling the current output or latest path backward.
             if *kind == OutputKind::Record {
@@ -555,8 +555,8 @@ impl AppState {
                 OutputKind::Stream
             }
             AppEvent::OutputStatusUpdated(OutputKind::Record, status, _) => {
-                update_active_since(status.active, &mut self.record_active_since, now.instant);
-                self.set_record_status(status.clone());
+                let next = status.clone().kept_over(&self.record_status);
+                self.commit_record_status(next, now.instant);
                 OutputKind::Record
             }
             AppEvent::OutputCommandPending(OutputKind::Stream, status, _) => {
@@ -778,14 +778,14 @@ impl AppState {
             .and(self.workspace.input_catalog.as_ref())
             .and_then(|inputs| inputs.as_ref().ok())
             .map(Vec::as_slice);
-        self.health.audio.observe(
+        let workspace_audio = &self.workspace.audio;
+        let levels = &self.audio_levels;
+        self.health.observe_audio(
             scope,
             &self.registry.audio_alerts,
-            crate::domain::diagnostics::health::audio_alerts::AudioSnapshot {
-                inputs,
-                audio: &self.workspace.audio,
-                levels: &self.audio_levels,
-            },
+            inputs,
+            workspace_audio,
+            levels,
             now,
         );
         scope.is_some()

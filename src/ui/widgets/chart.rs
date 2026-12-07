@@ -11,9 +11,11 @@ use std::{
     rc::Rc,
 };
 
+use crate::domain::diagnostics::diagnostic::DiagnosticSeverity;
 use crate::domain::diagnostics::stats_severity::HealthSeverity;
-use crate::fl;
-use crate::infra::i18n::LANGUAGE_LOADER;
+use crate::domain::outputs::output::OutputRunState;
+use crate::domain::program::graph::EdgeStatus;
+use crate::presentation::LocalizedLabel;
 
 use gtk4::cairo::{Context, FontSlant, FontWeight};
 use gtk4::prelude::*;
@@ -43,10 +45,10 @@ impl Color {
 /// A reading's health in words, for its tooltip and accessible description.
 fn severity_label(severity: HealthSeverity) -> String {
     match severity {
-        HealthSeverity::Unknown => fl!(LANGUAGE_LOADER, "output-state-unknown"),
-        HealthSeverity::Good => fl!(LANGUAGE_LOADER, "edge-status-ok-label"),
-        HealthSeverity::Warning => fl!(LANGUAGE_LOADER, "edge-status-warning-label"),
-        HealthSeverity::Critical => fl!(LANGUAGE_LOADER, "diag-label-error"),
+        HealthSeverity::Unknown => OutputRunState::Unknown.label(),
+        HealthSeverity::Good => EdgeStatus::Ok.label(),
+        HealthSeverity::Warning => EdgeStatus::Warning.label(),
+        HealthSeverity::Critical => DiagnosticSeverity::Error.label(),
     }
 }
 
@@ -165,7 +167,7 @@ impl Chart {
     /// Re-read the source and repaint.
     pub(crate) fn redraw(&self) {
         let description = (self.source)().last().map_or_else(
-            || fl!(LANGUAGE_LOADER, "output-state-unknown"),
+            || OutputRunState::Unknown.label(),
             |latest| {
                 format!(
                     "{} · {}",
@@ -551,6 +553,8 @@ pub(crate) fn clamp_fraction(value: f64, max: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::domain::diagnostics::stats_severity::congestion_severity;
+    use crate::fl;
+    use crate::infra::i18n::LANGUAGE_LOADER;
 
     #[test]
     #[ignore = "requires a native GTK display"]

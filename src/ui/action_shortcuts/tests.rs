@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::kernel::keystroke::Modifiers;
 use crate::domain::workspace::operator_action::OperatorAction;
 use crate::ui::action_catalog::CatalogAction;
 use crate::ui::test_support::{navigation, pump};
@@ -22,7 +23,7 @@ fn only_unique_enabled_nonconflicting_bindings_can_match() {
         .registry
         .action_bindings
         .insert_stored(original.clone());
-    assert_eq!(matching(&state, &original.shortcut), Some(original.clone()));
+    assert_eq!(matching(&state, &original.shortcut), Some(&original));
     state
         .registry
         .action_bindings

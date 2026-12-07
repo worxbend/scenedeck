@@ -81,7 +81,7 @@ pub(super) fn install(
             let binding =
                 crate::ui::action_shortcuts::chord(&window, keyval, keycode, modifier_state)
                     .and_then(|key| {
-                        crate::ui::action_shortcuts::matching(&nav.state.borrow(), &key)
+                        crate::ui::action_shortcuts::matching(&nav.state.borrow(), &key).cloned()
                     });
             if let Some(binding) = binding {
                 resolver.borrow_mut().disarm();
@@ -235,7 +235,7 @@ fn text_input_has_focus(window: &adw::ApplicationWindow) -> bool {
     })
 }
 
-fn modifiers_from_state(state: gdk::ModifierType) -> Modifiers {
+pub(crate) fn modifiers_from_state(state: gdk::ModifierType) -> Modifiers {
     Modifiers {
         ctrl: state.contains(gdk::ModifierType::CONTROL_MASK),
         alt: state.contains(gdk::ModifierType::ALT_MASK),
@@ -300,13 +300,27 @@ fn digit_for_keycode(window: &adw::ApplicationWindow, keycode: u32) -> Option<u8
     display
         .map_keycode(keycode)?
         .into_iter()
-        .find_map(|(_, keyval)| digit_for_keyval(keyval))
+        .find_map(|(map, keyval)| digit_at_level_zero(map.level(), keyval))
+}
+
+/// Scene slots use the unshifted symbol, the same level `captured_chord` keeps.
+fn digit_at_level_zero(level: i32, keyval: gdk::Key) -> Option<u8> {
+    if level != 0 {
+        return None;
+    }
+    digit_for_keyval(keyval)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::program::hotkey::LeaderTimeout;
+
+    #[test]
+    fn scene_digit_uses_only_the_unshifted_symbol() {
+        assert_eq!(digit_at_level_zero(0, gdk::Key::_1), Some(1));
+        assert_eq!(digit_at_level_zero(1, gdk::Key::_1), None);
+    }
 
     #[test]
     fn identical_rearmed_notices_reject_old_expiry_tokens() {
@@ -318,7 +332,6 @@ mod tests {
         notice.advance();
         assert!(!notice.accepts(second));
     }
-
     #[test]
     fn adapter_timeout_uses_the_resolvers_effective_window() {
         for (raw, expected) in [
@@ -336,7 +349,6 @@ mod tests {
             );
         }
     }
-
     /// Slots follow curation order, so they stay empty until it is Ready
     /// rather than binding digits to a guessed order.
     #[test]
@@ -374,7 +386,6 @@ mod tests {
             let hotkeys = SceneHotkeyConfig::default();
             let empty_slot = fl!(LANGUAGE_LOADER, "hotkey-hint-empty-slot", slot = "1");
             let pending_scene = || nav.read(|state| state.workspace.pending_scene.clone());
-
             for status in [
                 RegistryStatus::Loading,
                 RegistryStatus::Unavailable,
@@ -453,7 +464,6 @@ mod tests {
             let release =
                 || keys.emit_by_name::<()>("key-released", &[&gdk::Key::_1, &10u32, &ctrl]);
             let switches = || nav.read(|state| state.workspace.sequence.get());
-
             let before = switches();
             assert!(press(), "the first press is a scene shortcut");
             let after_press = switches();
@@ -461,11 +471,9 @@ mod tests {
             assert!(press(), "a repeat stays consumed");
             assert!(press(), "a repeat stays consumed");
             assert_eq!(switches(), after_press, "a held key switched Program again");
-
             release();
             assert!(press(), "a fresh press is a scene shortcut");
             assert_ne!(switches(), after_press, "a fresh press switches Program");
-
             let none = gdk::ModifierType::empty();
             let arrow =
                 || keys.emit_by_name::<bool>("key-pressed", &[&gdk::Key::Down, &116u32, &none]);
@@ -474,7 +482,6 @@ mod tests {
             window.close();
         });
     }
-
     #[test]
     #[ignore = "requires a native GTK display"]
     fn native_rearm_keeps_the_new_notice_until_its_own_expiry() {

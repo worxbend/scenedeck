@@ -75,14 +75,6 @@ impl AudioInput {
         self.uuid = uuid;
         self
     }
-
-    pub(crate) fn source_path_label(&self) -> Option<String> {
-        if self.parent_scene_path.is_empty() {
-            None
-        } else {
-            Some(self.parent_scene_path.join(" / "))
-        }
-    }
 }
 
 impl ObsIdentified for AudioInput {

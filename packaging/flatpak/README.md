@@ -52,8 +52,10 @@ flatpak run io.scenedeck.app
 
 ## Notes
 
-- The OBS password is stored via the host Secret Service
-  (`--talk-name=org.freedesktop.secrets`), never in the sandbox.
+- The OBS password uses the host Secret Service
+  (`--talk-name=org.freedesktop.secrets`) when that service is running.
+  Otherwise a saved password stays in a private file under the app's config
+  directory, inside the sandbox.
 - `--share=network` is required for the OBS WebSocket connection.
 - The runtime version (`50`) should track the GNOME platform used for
   development; bump it together with the libadwaita feature level.

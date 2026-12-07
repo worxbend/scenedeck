@@ -5,6 +5,7 @@ use crate::fl;
 
 use super::diagnostics::health_alert_title;
 use super::LocalizedLabel;
+use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostics::health::AlertPhase;
 use crate::domain::outputs::output::OutputKind;
 use crate::domain::outputs::output_result::OutputResult;
@@ -26,11 +27,11 @@ impl LocalizedLabel for ActivityOrigin {
 impl LocalizedLabel for ReportEndReason {
     fn label(&self) -> String {
         match self {
-            Self::Reconnected => fl!(LANGUAGE_LOADER, "obs-status-connecting"),
+            Self::Reconnected => ObsStatus::Connecting.label(),
             Self::AppClosed => fl!(LANGUAGE_LOADER, "history-app-closed"),
             Self::ExitRequested => fl!(LANGUAGE_LOADER, "history-exit-requested"),
-            Self::Disconnected => fl!(LANGUAGE_LOADER, "obs-status-disconnected"),
-            Self::ConnectionError => fl!(LANGUAGE_LOADER, "obs-status-error"),
+            Self::Disconnected => ObsStatus::Disconnected.label(),
+            Self::ConnectionError => ObsStatus::Error(String::new()).label(),
             Self::Other(text) => text.clone(),
         }
     }
@@ -60,7 +61,7 @@ pub(crate) fn report_event_text(event: &ReportEvent) -> String {
         ReportEvent::Scene { scene, .. } => fl!(
             LANGUAGE_LOADER,
             "reports-scene",
-            scene = scene.clone().unwrap_or_else(unavailable)
+            scene = scene.clone().unwrap_or_else(super::time::unavailable)
         ),
         ReportEvent::Ended { reason } => {
             fl!(LANGUAGE_LOADER, "reports-ended", reason = reason.label())
@@ -124,10 +125,6 @@ fn recorded_phase(phase: Option<HealthPhase>) -> String {
         Some(phase) => phase.label(),
         None => fl!(LANGUAGE_LOADER, "reports-alert-cleared"),
     }
-}
-
-fn unavailable() -> String {
-    fl!(LANGUAGE_LOADER, "media-time-unavailable")
 }
 
 #[cfg(test)]

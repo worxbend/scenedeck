@@ -1,6 +1,6 @@
 //! The saved presets of one show: exact names, and no more than the cap.
 
-use super::{AudioPreset, INVALID_PRESETS, NAME_POLICY, PRESET_LIMIT};
+use super::{AudioPreset, NAME_POLICY, PRESET_LIMIT};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
 
@@ -101,9 +101,12 @@ impl PresetLibrary {
         self.presets.clear();
     }
 
-    fn parse(presets: BTreeMap<String, AudioPreset>) -> Result<Self, &'static str> {
-        if presets.len() > PRESET_LIMIT || presets.keys().any(|name| admitted(name).is_none()) {
-            return Err(INVALID_PRESETS);
+    fn parse(presets: BTreeMap<String, AudioPreset>) -> Result<Self, PresetLibraryError> {
+        if presets.keys().any(|name| admitted(name).is_none()) {
+            return Err(PresetLibraryError::Name);
+        }
+        if presets.len() > PRESET_LIMIT {
+            return Err(PresetLibraryError::Full);
         }
         Ok(Self { presets })
     }
@@ -123,7 +126,7 @@ impl Serialize for PresetLibrary {
 impl<'de> Deserialize<'de> for PresetLibrary {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let presets = BTreeMap::<String, AudioPreset>::deserialize(deserializer)?;
-        Self::parse(presets).map_err(serde::de::Error::custom)
+        Self::parse(presets).map_err(|error| serde::de::Error::custom(format!("{error:?}")))
     }
 }
 
@@ -225,15 +228,16 @@ mod tests {
         let mut blank = sample();
         blank[" "] = blank["Show"].clone();
         blank.as_object_mut().unwrap().remove("Show");
-        assert!(serde_json::from_value::<PresetLibrary>(blank).is_err());
+        let blank_name = serde_json::from_value::<PresetLibrary>(blank).unwrap_err();
+        assert!(blank_name.to_string().contains("Name"), "{blank_name}");
 
         let mut crowded = serde_json::Map::new();
         for index in 0..=PRESET_LIMIT {
             crowded.insert(format!("Take {index}"), sample()["Show"].clone());
         }
-        assert!(
-            serde_json::from_value::<PresetLibrary>(serde_json::Value::Object(crowded)).is_err()
-        );
+        let past_cap = serde_json::from_value::<PresetLibrary>(serde_json::Value::Object(crowded))
+            .unwrap_err();
+        assert!(past_cap.to_string().contains("Full"), "{past_cap}");
         let loaded: PresetLibrary = serde_json::from_value(sample()).unwrap();
         assert_eq!(loaded["Show"].inputs()[0].target.name, "Mic");
     }

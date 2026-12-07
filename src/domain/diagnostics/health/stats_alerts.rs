@@ -2,7 +2,7 @@
 use super::{sustained::Sustained, Activity, Alert, AlertKind, StatsAlert};
 use crate::domain::{
     diagnostics::observation::{
-        Counter, ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE,
+        usable_free_mib, Counter, ObsStats, StreamHealth, LOW_DISK_FLOOR_MIB, STATS_SAMPLE_MAX_AGE,
     },
     kernel::observation::fresh_within,
     outputs::output::OutputKind,
@@ -85,7 +85,7 @@ impl StatsObservation {
         self.stats
             .free_disk_mib
             .filter(|_| self.recording.is_active())
-            .filter(|space| space.is_finite() && *space >= 0.0)
+            .and_then(usable_free_mib)
             .map(|space| space < LOW_DISK_FLOOR_MIB as f64)
     }
 }

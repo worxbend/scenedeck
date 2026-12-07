@@ -1,13 +1,7 @@
-//! Stats page — live streaming telemetry.
+//! Stats page — live streaming telemetry and the live health warning.
 //!
-//! Renders the samples accumulated in `AppState::stats_history` as gauges,
-//! time-series charts, and counter cards. The page owns no polling of its own:
-//! the OBS session fills the history whether or not this page is visible, so
-//! opening it shows the preceding minutes rather than an empty graph.
-//!
-//! Widgets are built once and refreshed in place. At a one-second sample rate a
-//! rebuild-per-update would churn the whole widget tree for numbers that mostly
-//! stay the same shape.
+//! Gauges, charts and counters read `AppState::stats_history`. The session
+//! fills that history while this page is hidden. Widgets refresh in place.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -76,6 +70,8 @@ pub(crate) fn build(nav: NavigationContext) -> (gtk4::Widget, Rc<dyn Fn()>, Popo
 
     let popout_button = build_popout_button(&nav, &popout_window, &popout_slot);
     let (page, refresh) = build_content(&nav, Some(popout_button.upcast_ref::<gtk4::Widget>()));
+    let (health, _health_source) = crate::ui::health_alerts::build(nav.clone());
+    page.prepend(&health);
 
     let scroll = ScrolledWindow::builder()
         .vexpand(true)

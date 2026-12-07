@@ -134,27 +134,40 @@ pub(crate) enum ReportEndReason {
     Other(String),
 }
 
-impl ReportEndReason {
-    /// Every coded reason; legacy free text is the only other value.
-    pub(crate) const CODED: [Self; 5] = [
-        Self::Reconnected,
-        Self::AppClosed,
-        Self::ExitRequested,
-        Self::Disconnected,
-        Self::ConnectionError,
-    ];
+macro_rules! report_end_reasons {
+    ($($name:ident => $code:literal),+ $(,)?) => {
+        impl ReportEndReason {
+            /// Every coded reason; legacy free text is the only other value.
+            ///
+            /// Built from the same match as [`Self::as_str`], so a new reason
+            /// cannot compile as a coded spelling and still load as `Other`.
+            pub(crate) const CODED: [Self; report_end_reasons!(@len $($name),+)] = [
+                $(Self::$name,)+
+            ];
 
-    /// The stored text: a stable code, or legacy free text kept verbatim.
-    pub(crate) fn as_str(&self) -> &str {
-        match self {
-            Self::Reconnected => "reconnected",
-            Self::AppClosed => "app_closed",
-            Self::ExitRequested => "exit_requested",
-            Self::Disconnected => "disconnected",
-            Self::ConnectionError => "connection_error",
-            Self::Other(text) => text,
+            /// The stored text: a stable code, or legacy free text kept verbatim.
+            pub(crate) fn as_str(&self) -> &str {
+                match self {
+                    $(Self::$name => $code,)+
+                    Self::Other(text) => text,
+                }
+            }
         }
-    }
+    };
+    (@len $($name:ident),+) => {
+        0 $(+ report_end_reasons!(@one $name))+
+    };
+    (@one $name:ident) => {
+        1
+    };
+}
+
+report_end_reasons! {
+    Reconnected => "reconnected",
+    AppClosed => "app_closed",
+    ExitRequested => "exit_requested",
+    Disconnected => "disconnected",
+    ConnectionError => "connection_error",
 }
 
 impl From<String> for ReportEndReason {
@@ -216,6 +229,29 @@ impl ReportSample {
                 .filter(|stream| stream.active)
                 .map(|stream| stream.skipped_frames),
         }
+    }
+
+    /// Every measured float. A new float is an unused binding until history
+    /// validation names it in this array.
+    pub(crate) fn measured_numbers(&self) -> [Option<f64>; 5] {
+        let Self {
+            timestamp_unix_ms: _,
+            cpu_percent,
+            fps,
+            render_ms,
+            free_disk_mib,
+            bitrate_kbps,
+            render_skipped_frames: _,
+            output_skipped_frames: _,
+            stream_skipped_frames: _,
+        } = self;
+        [
+            *cpu_percent,
+            *fps,
+            *render_ms,
+            *free_disk_mib,
+            *bitrate_kbps,
+        ]
     }
 }
 

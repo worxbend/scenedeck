@@ -19,14 +19,14 @@ use watch::Watch;
 /// Without a new meter reading, time alone can still retire stale evidence.
 const REEVALUATE_AFTER: Duration = Duration::from_millis(250);
 
-pub(crate) struct AudioSnapshot<'a> {
+pub(super) struct AudioSnapshot<'a> {
     pub(crate) inputs: Option<&'a [InputIdentity]>,
     pub(crate) audio: &'a [AudioInput],
     pub(crate) levels: &'a InputLevelSnapshot,
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct AudioAlerts {
+pub(super) struct AudioAlerts {
     scope: Option<(u64, u64)>,
     rules: Vec<AudioRule>,
     started: Option<Instant>,
@@ -66,7 +66,7 @@ impl AudioAlerts {
             seen == sequence && now.saturating_duration_since(at) < REEVALUATE_AFTER
         })
     }
-    pub(crate) fn states(&self, now: Instant) -> Vec<(String, AudioState)> {
+    pub(crate) fn states(&self, now: Instant) -> Vec<(&str, AudioState)> {
         self.watches
             .iter()
             .map(|watch| {
@@ -79,34 +79,29 @@ impl AudioAlerts {
                 } else {
                     watch.state
                 };
-                (watch.input.name.clone(), state)
+                (watch.input.name.as_str(), state)
             })
             .collect()
     }
     pub(super) fn alerts(&self, now: Instant) -> Vec<Alert> {
-        self.watches
-            .iter()
-            .flat_map(|watch| {
-                let input = watch.input.clone();
-                [
-                    (
-                        AlertKind::Audio(AudioAlert::Silence(input.clone())),
-                        watch.silence.phase(now),
-                    ),
-                    (
-                        AlertKind::Audio(AudioAlert::Clipping(input)),
-                        watch.clipping.phase(now),
-                    ),
-                ]
-            })
-            .filter_map(|(kind, phase)| {
-                phase.map(|phase| Alert {
-                    kind,
+        let mut alerts = Vec::new();
+        for watch in &self.watches {
+            if let Some(phase) = watch.silence.phase(now) {
+                alerts.push(Alert {
+                    kind: AlertKind::Audio(AudioAlert::Silence(watch.input.clone())),
                     phase,
                     event_id: None,
-                })
-            })
-            .collect()
+                });
+            }
+            if let Some(phase) = watch.clipping.phase(now) {
+                alerts.push(Alert {
+                    kind: AlertKind::Audio(AudioAlert::Clipping(watch.input.clone())),
+                    phase,
+                    event_id: None,
+                });
+            }
+        }
+        alerts
     }
 }
 

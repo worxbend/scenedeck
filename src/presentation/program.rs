@@ -30,6 +30,43 @@ pub(crate) fn role_label_or_unassigned(role: Option<SceneRole>) -> String {
     role.map_or_else(unassigned_role_label, |role| role.label())
 }
 
+/// The seven role subtitles, formatted once for a graph paint.
+pub(crate) struct RoleSubtitles {
+    primary: String,
+    secondary: String,
+    module: String,
+    raw: String,
+    debug: String,
+    archive: String,
+    unassigned: String,
+}
+
+impl RoleSubtitles {
+    pub(crate) fn load() -> Self {
+        Self {
+            primary: SceneRole::Primary.label(),
+            secondary: SceneRole::Secondary.label(),
+            module: SceneRole::Module.label(),
+            raw: SceneRole::Raw.label(),
+            debug: SceneRole::Debug.label(),
+            archive: SceneRole::Archive.label(),
+            unassigned: unassigned_role_label(),
+        }
+    }
+
+    pub(crate) fn for_role(&self, role: Option<SceneRole>) -> &str {
+        match role {
+            Some(SceneRole::Primary) => &self.primary,
+            Some(SceneRole::Secondary) => &self.secondary,
+            Some(SceneRole::Module) => &self.module,
+            Some(SceneRole::Raw) => &self.raw,
+            Some(SceneRole::Debug) => &self.debug,
+            Some(SceneRole::Archive) => &self.archive,
+            None => &self.unassigned,
+        }
+    }
+}
+
 /// Short explanation of a role for the Inventory role selectors.
 pub(crate) fn role_description(role: SceneRole) -> String {
     match role {
@@ -72,6 +109,9 @@ mod tests {
             role_label_or_unassigned(Some(SceneRole::Primary)),
             "Primary"
         );
+        let subtitles = RoleSubtitles::load();
+        assert_eq!(subtitles.for_role(None), "Unassigned");
+        assert_eq!(subtitles.for_role(Some(SceneRole::Primary)), "Primary");
     }
 
     #[test]

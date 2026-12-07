@@ -326,7 +326,7 @@ fn event_mapping_normalizes_output_status_events() {
         map_event(Event::RecordFileChanged {
             path: "/tmp/live.mkv".to_string(),
         }),
-        ObsEvent::RecordStatusUpdated(OutputStatus::active_with_detail("/tmp/live.mkv"))
+        ObsEvent::RecordStatusUpdated(OutputStatus::path_update("/tmp/live.mkv"))
     );
 }
 

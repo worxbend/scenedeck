@@ -241,10 +241,10 @@ fn late_recording_output_observation_keeps_file_evidence_without_undoing_a_resta
     );
     let revision = state.workspace.revision();
     let stopped = |path: &str| OutputStatus {
-        duration_ms: None,
+        detail: Some(path.into()),
         active: false,
         state: OutputRunState::Inactive,
-        detail: Some(path.into()),
+        ..OutputStatus::inactive()
     };
     state.apply_output_event(
         &AppEvent::OutputStatusUpdated(

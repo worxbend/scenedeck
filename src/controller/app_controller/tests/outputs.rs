@@ -53,13 +53,13 @@ impl FakeOutputClient {
                 duration_ms: None,
                 active: false,
                 state: OutputRunState::Inactive,
-                detail: None,
+                ..OutputStatus::inactive()
             }),
             record_status: Ok(OutputStatus {
                 duration_ms: None,
-                active: true,
                 state: OutputRunState::Active,
                 detail: Some("/tmp/current-recording.mkv".to_string()),
+                ..OutputStatus::active()
             }),
             stream_commands: Arc::new(Mutex::new(Vec::new())),
             record_commands: Arc::new(Mutex::new(Vec::new())),
@@ -193,16 +193,16 @@ fn inactive_status() -> OutputStatus {
         duration_ms: None,
         active: false,
         state: OutputRunState::Inactive,
-        detail: None,
+        ..OutputStatus::inactive()
     }
 }
 
 fn active_status() -> OutputStatus {
     OutputStatus {
         duration_ms: None,
-        active: true,
         state: OutputRunState::Active,
         detail: Some("/tmp/current-recording.mkv".to_string()),
+        ..OutputStatus::active()
     }
 }
 

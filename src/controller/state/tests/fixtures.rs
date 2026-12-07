@@ -90,6 +90,7 @@ pub(in crate::controller::state) fn output_status(
         active,
         state,
         detail: None,
+        path_only: false,
     }
 }
 

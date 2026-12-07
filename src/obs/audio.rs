@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use obws::requests::{inputs::InputId, scenes::SceneId};
+use obws::requests::scenes::SceneId;
 use obws::responses::scene_items::SourceType;
 
 use crate::domain::audio::gain::{Decibels, LinearGain};
@@ -12,10 +12,10 @@ use crate::domain::kernel::identity::{ObsUuid, SceneName};
 use crate::infra::error::{AppError, ObsRequestError};
 
 use super::bounded::{collect_bounded_ordered, MAX_CONCURRENT_OBS_REQUESTS};
+use super::client::identity::{input_id, target_identity};
 use super::client::ObsClient;
 use super::error::{
-    from_gate, from_gate_about, is_definite_non_audio, item_visibility, protocol, refused,
-    refused_about,
+    from_gate, from_gate_about, is_definite_non_audio, item_visibility, refused, refused_about,
 };
 use super::requests::GateError;
 use super::sources::{ScanBudget, MAX_INSPECTED_ITEMS};
@@ -148,7 +148,11 @@ impl ObsClient {
             if !visited.insert((owner.clone(), group)) {
                 continue;
             }
-            let items = self.list_container(&owner, group).await?;
+            let items = if group {
+                self.list_group(&owner).await?
+            } else {
+                self.list_scene(&owner).await?
+            };
             budget.inspect(items.len())?;
             let items = collect_bounded_ordered(items, MAX_CONCURRENT_OBS_REQUESTS, |item| async {
                 let enabled = self
@@ -218,13 +222,7 @@ impl ObsClient {
         }
         let inputs =
             collect_bounded_ordered(sources, MAX_CONCURRENT_OBS_REQUESTS, |source| async move {
-                let input = source
-                    .uuid
-                    .as_deref()
-                    .map(|uuid| uuid.parse().map(InputId::Uuid))
-                    .transpose()
-                    .map_err(|error| protocol("identity", error))?
-                    .unwrap_or(InputId::Name(&source.name));
+                let input = input_id(target_identity(source.uuid.as_deref())?, &source.name);
                 let muted = match self.request(self.inner.inputs().muted(input)).await {
                     Ok(muted) => muted,
                     Err(GateError::Upstream(ref error)) if is_definite_non_audio(error) => {

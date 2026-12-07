@@ -658,7 +658,8 @@ Persistence and local machine integration.
   length caps, checked before anything is written.
 - `schema_version.rs`: reads a JSON file's `version` and refuses to write
   over a file from a newer build.
-- `secret.rs`: `KeyringCredentialStore`, the Secret Service implementation of
+- `secret/`: `KeyringCredentialStore` for Secret Service, a private
+  `credentials.json` fallback, and `ResilientCredentialStore`, the production
   `CredentialStore`.
 - `xdg.rs`: XDG config path resolution.
 - `test_support.rs` (tests only): `TempDir`, a scratch directory removed
@@ -827,7 +828,8 @@ and audio presets.
 Bookmarks live in `$XDG_CONFIG_HOME/scenedeck/bookmarks.json`. Optional bounded
 session history lives in `$XDG_STATE_HOME/scenedeck/session-history.json` (normally
 `~/.local/state/scenedeck/session-history.json`). These files do not include OBS
-passwords. Each connection's password lives in Secret Service. See
+passwords. Each connection's password lives in Secret Service when it is
+running, otherwise in private `credentials.json`. See
 [configuration](configuration.md) for schema, migration and persistence rules.
 
 The newer feature modules follow the same boundaries:

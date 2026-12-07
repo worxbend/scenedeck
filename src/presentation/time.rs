@@ -65,7 +65,8 @@ pub(crate) fn utc_timestamp(unix_ms: u64) -> String {
     format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
 }
 
-fn unavailable() -> String {
+/// The catalog sentence for a missing clock, scene name, or alert input.
+pub(crate) fn unavailable() -> String {
     fl!(LANGUAGE_LOADER, "media-time-unavailable")
 }
 

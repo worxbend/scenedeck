@@ -1,12 +1,13 @@
 //! Sustained incidents from recent OBS observations, never cumulative totals alone.
 mod alert;
-pub(crate) mod audio_alerts;
+mod audio_alerts;
 pub(crate) mod audio_rule;
 mod output_alerts;
 pub(crate) mod stats_alerts;
 mod sustained;
 
 pub(crate) use alert::{Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert};
+pub(crate) use audio_alerts::AudioState;
 
 use std::time::Instant;
 
@@ -68,7 +69,7 @@ impl Activity {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
-    pub(crate) audio: AudioAlerts,
+    audio: AudioAlerts,
     stats: StatsAlerts,
     outputs: OutputAlerts,
 }
@@ -91,7 +92,11 @@ impl HealthMonitor {
         self.outputs.pending(kind, status, at);
     }
     pub(crate) fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
-        self.outputs.failed(kind, uncertain);
+        if uncertain {
+            self.outputs.unobserved(kind);
+        } else {
+            self.outputs.clear_expected_stop(kind);
+        }
     }
     pub(crate) fn output_activity(&self, kind: OutputKind) -> Activity {
         self.outputs.activity(kind)
@@ -135,6 +140,31 @@ impl HealthMonitor {
     }
     pub(crate) fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
         self.stats.observe(observation, now);
+    }
+    /// Meter evidence enters with the snapshot pieces. Callers cannot replace
+    /// the audio monitor or skip the reset `connected` and `disconnected` do.
+    pub(crate) fn observe_audio(
+        &mut self,
+        scope: Option<(u64, u64)>,
+        rules: &[audio_rule::AudioRule],
+        inputs: Option<&[crate::domain::workspace::operator_input::InputIdentity]>,
+        audio: &[crate::domain::audio::input::AudioInput],
+        levels: &crate::domain::audio::meter::InputLevelSnapshot,
+        now: Instant,
+    ) {
+        self.audio.observe(
+            scope,
+            rules,
+            audio_alerts::AudioSnapshot {
+                inputs,
+                audio,
+                levels,
+            },
+            now,
+        );
+    }
+    pub(crate) fn audio_states(&self, now: Instant) -> Vec<(&str, AudioState)> {
+        self.audio.states(now)
     }
     pub(crate) fn clear_samples(&mut self) {
         self.stats.clear();

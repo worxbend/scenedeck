@@ -173,32 +173,34 @@ fn advance_frame(
 ) {
     perf::count(perf::Counter::MeterFrame);
     let frame_us = clock.frame_time();
-    // `AppState` is shared by every card, so read levels in the shortest borrow.
-    let reading = {
-        let app_state = nav.state.borrow();
-        let sequence = app_state.audio_levels.sequence();
-        (sequence != state.borrow().consumed_sequence)
-            .then(|| (sequence, app_state.audio_levels.get(input_id).cloned()))
-    };
-
     let mut state = state.borrow_mut();
     let elapsed = frame_elapsed(state.last_frame_us, frame_us);
     state.last_frame_us = Some(frame_us);
     state.meter.advance(elapsed);
-
-    if let Some((sequence, levels)) = reading {
-        state.consumed_sequence = sequence;
-        if let Some(levels) = levels {
-            state.meter.observe(&levels);
+    // `AppState` stays borrowed only for the read. `observe` does not copy it.
+    {
+        let app_state = nav.state.borrow();
+        let sequence = app_state.audio_levels.sequence();
+        if sequence != state.consumed_sequence {
+            state.consumed_sequence = sequence;
+            if let Some(levels) = app_state.audio_levels.get(input_id) {
+                state.meter.observe(levels);
+            }
         }
     }
 
-    let display = state.meter.display();
+    let previous_len = state.drawn.len();
+    let changed = {
+        let widget = &mut *state;
+        widget.meter.sync_display(&mut widget.drawn)
+    };
     if state
         .last_accessible_us
         .is_none_or(|last| frame_us.saturating_sub(last) >= 1_000_000)
     {
-        let levels = display
+        let channel_count = state.drawn.len();
+        let levels = state
+            .drawn
             .iter()
             .enumerate()
             .map(|(index, channel)| {
@@ -206,7 +208,7 @@ fn advance_frame(
                     .peak_db
                     .map(|db| format!("{db:.0} dB"))
                     .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "audio-meter-no-level"));
-                format!("{}: {value}", channel_label(index, display.len()))
+                format!("{}: {value}", channel_label(index, channel_count))
             })
             .collect::<Vec<_>>()
             .join("; ");
@@ -220,22 +222,21 @@ fn advance_frame(
         }
         state.last_accessible_us = Some(frame_us);
     }
-    if display == state.drawn {
+    if !changed {
         return;
     }
 
-    if display.len() != state.drawn.len() {
+    if state.drawn.len() != previous_len {
         // The widget keeps room for two columns even for a mono source, so a
         // row of cards does not jog sideways the moment audio starts.
-        let channels = display.len().max(ASSUMED_CHANNELS);
+        let channels = state.drawn.len().max(ASSUMED_CHANNELS);
         if horizontal {
             area.set_content_height(meter_width(channels));
         } else {
             area.set_content_width(meter_width(channels));
         }
-        set_meter_tooltip(area, display.len());
+        set_meter_tooltip(area, state.drawn.len());
     }
-    state.drawn = display;
     drop(state);
     area.queue_draw();
 }
@@ -579,5 +580,28 @@ mod tests {
     fn neutral_ink_inverts_with_the_theme() {
         assert!(neutral(true, 1.0).red() > 0.5);
         assert!(neutral(false, 1.0).red() < 0.5);
+    }
+
+    #[test]
+    fn a_settled_meter_reuses_the_drawn_buffer() {
+        use crate::domain::audio::gain::Decibels;
+        use crate::domain::audio::meter::{ChannelLevel, InputLevels};
+
+        let mut meter = InputMeterState::new();
+        meter.observe(&InputLevels {
+            input: "Mic".into(),
+            valid: true,
+            channels: vec![ChannelLevel {
+                magnitude_db: Decibels::new(-12.0),
+                peak_db: Decibels::new(-12.0),
+                input_peak_db: Decibels::new(-12.0),
+            }],
+        });
+        let mut drawn = Vec::new();
+        assert!(meter.sync_display(&mut drawn));
+        let capacity = drawn.capacity();
+        assert!(!meter.sync_display(&mut drawn));
+        assert_eq!(drawn.capacity(), capacity);
+        assert_eq!(drawn.len(), 1);
     }
 }

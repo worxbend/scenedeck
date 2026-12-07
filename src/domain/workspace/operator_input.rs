@@ -48,7 +48,7 @@ impl InputRead {
     }
 
     /// Multiple actions against one identity share their property reads.
-    pub(crate) fn merge_into(self, reads: &mut Vec<Self>) {
+    pub(crate) fn merge_into(&self, reads: &mut Vec<Self>) {
         if let Some(existing) = reads.iter_mut().find(|read| {
             self.target
                 .matches(&read.target.name, read.target.uuid.as_deref())
@@ -56,7 +56,7 @@ impl InputRead {
             existing.media |= self.media;
             existing.filters |= self.filters;
         } else {
-            reads.push(self);
+            reads.push(self.clone());
         }
     }
 }

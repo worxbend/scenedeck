@@ -344,17 +344,11 @@ impl ShowCuration {
             policy = policy.with_module_can_depend_on(module);
         }
         for [from_key, to_key] in forbidden_edges {
-            match (from_key.parse::<SceneRole>(), to_key.parse::<SceneRole>()) {
-                (Ok(from), Ok(to)) => {
-                    policy = policy.forbid(from, to);
-                }
-                _ => {
-                    tracing::warn!(
-                        from = from_key.as_str(),
-                        to = to_key.as_str(),
-                        "ignoring registry rule with unknown scene role"
-                    );
-                }
+            let site = Some((from_key.as_str(), to_key.as_str()));
+            let from = parse_role_key(from_key, site);
+            let to = from.and_then(|_| parse_role_key(to_key, site));
+            if let (Some(from), Some(to)) = (from, to) {
+                policy = policy.forbid(from, to);
             }
         }
         policy
@@ -374,10 +368,9 @@ fn unique_order(order: &[String]) -> Result<(), CurationDefect> {
 }
 
 fn index_scenes(drafts: Vec<SceneDraft>) -> Result<HashMap<SceneRef, StoredScene>, CurationDefect> {
-    let mut scenes = HashMap::with_capacity(drafts.len());
-    let mut names = HashSet::with_capacity(drafts.len());
+    let mut scenes: HashMap<SceneRef, StoredScene> = HashMap::with_capacity(drafts.len());
     for draft in drafts {
-        if !names.insert(draft.name.clone()) {
+        if scenes.keys().any(|scene| scene.name == draft.name) {
             return Err(CurationDefect::DuplicateScene { scene: draft.name });
         }
         let SceneDraft {
@@ -427,12 +420,26 @@ fn retain(drafts: Vec<RetainedDraft>) -> Result<Vec<RetainedCuration>, CurationD
 
 fn parse_role_list(keys: &[String]) -> Vec<SceneRole> {
     keys.iter()
-        .filter_map(|key| match key.parse::<SceneRole>() {
-            Ok(role) => Some(role),
-            Err(_) => {
-                tracing::warn!(key, "ignoring registry rule with unknown scene role");
-                None
-            }
-        })
+        .filter_map(|key| parse_role_key(key, None))
         .collect()
+}
+
+/// One parse for every stored role key. An unknown key is logged once and
+/// dropped. `pair` keeps the forbidden-edge `from` and `to` fields; a list
+/// key is logged as `key`.
+fn parse_role_key(key: &str, pair: Option<(&str, &str)>) -> Option<SceneRole> {
+    match key.parse::<SceneRole>() {
+        Ok(role) => Some(role),
+        Err(_) => {
+            match pair {
+                Some((from, to)) => {
+                    tracing::warn!(from, to, "ignoring registry rule with unknown scene role");
+                }
+                None => {
+                    tracing::warn!(key, "ignoring registry rule with unknown scene role");
+                }
+            }
+            None
+        }
+    }
 }

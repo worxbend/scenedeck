@@ -23,7 +23,8 @@ use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
 use crate::domain::{audio::input::AudioInput, kernel::identity::InputName};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
-use crate::presentation::{audio::mixer_mode_description, LocalizedLabel};
+use crate::presentation::audio::{mixer_mode_description, source_path_label};
+use crate::presentation::LocalizedLabel;
 use crate::ui::navigation::NavigationContext;
 use crate::ui::persist::persist_config;
 use crate::ui::presenters::audio::{fader_level_text, no_scenes_notice};
@@ -721,7 +722,7 @@ fn append_mixer_inputs(
                 for input in inputs {
                     groups
                         .entry(
-                            input.source_path_label().unwrap_or_else(|| {
+                            source_path_label(&input.parent_scene_path).unwrap_or_else(|| {
                                 fl!(LANGUAGE_LOADER, "mixer-group-global-fallback")
                             }),
                         )
@@ -837,8 +838,7 @@ fn filter_inputs(inputs: &[AudioInput], search: &str) -> Vec<AudioInput> {
         .iter()
         .filter(|input| {
             input.id.to_lowercase().contains(&needle)
-                || input
-                    .source_path_label()
+                || source_path_label(&input.parent_scene_path)
                     .unwrap_or_default()
                     .to_lowercase()
                     .contains(&needle)

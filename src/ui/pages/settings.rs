@@ -17,8 +17,9 @@ use crate::domain::program::hotkey::{
     LeaderKey, LeaderTimeout, SceneHotkeyConfig, SceneHotkeyStyle,
 };
 use crate::infra::i18n::{self, LANGUAGE_LOADER};
+use crate::presentation::appearance::{language_display_name, theme_mode_label};
+use crate::presentation::hotkey::shortcut_label;
 use crate::presentation::LocalizedLabel;
-use crate::presentation::{appearance::language_display_name, hotkey::shortcut_label};
 use crate::storage::config::{AppConfig, OutputConfig};
 use crate::ui::persist::{persist_config, persist_config_with};
 use crate::ui::{markup, navigation::NavigationContext, theme::ThemeManager};
@@ -98,17 +99,17 @@ pub(crate) fn build(
 /// Colour scheme, motion, theme family, and custom CSS.
 /// The Colour Scheme row: follow the system, or force light or dark.
 fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
-    let theme_mode_strings: Vec<String> = vec![
-        fl!(LANGUAGE_LOADER, "settings-theme-mode-system"),
-        fl!(LANGUAGE_LOADER, "settings-theme-mode-light"),
-        fl!(LANGUAGE_LOADER, "settings-theme-mode-dark"),
-    ];
+    let theme_mode_strings: Vec<String> = ThemeMode::ALL
+        .iter()
+        .copied()
+        .map(theme_mode_label)
+        .collect();
     let theme_options = string_list(&theme_mode_strings);
-    let current_index = match nav.state.borrow().theme_mode() {
-        ThemeMode::System => 0u32,
-        ThemeMode::Light => 1,
-        ThemeMode::Dark => 2,
-    };
+    let current_mode = nav.state.borrow().theme_mode();
+    let current_index = ThemeMode::ALL
+        .iter()
+        .position(|mode| *mode == current_mode)
+        .unwrap_or(0) as u32;
     let theme_row = markup::plain_combo_row()
         .title(fl!(LANGUAGE_LOADER, "settings-color-scheme-title"))
         .subtitle(fl!(LANGUAGE_LOADER, "settings-color-scheme-subtitle"))
@@ -120,11 +121,10 @@ fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
     theme_row.connect_selected_notify({
         let nav = nav.clone();
         move |row| {
-            let mode = match row.selected() {
-                1 => ThemeMode::Light,
-                2 => ThemeMode::Dark,
-                _ => ThemeMode::System,
-            };
+            let mode = ThemeMode::ALL
+                .get(row.selected() as usize)
+                .copied()
+                .unwrap_or_default();
             nav.state.borrow_mut().set_theme_mode(mode);
             apply_color_scheme(&adw::StyleManager::default(), mode);
             // `set_theme_mode` has already updated the cached config, so this
@@ -787,9 +787,9 @@ fn save_custom_css_path(
 
 /// Report a failed config save in `row`.
 ///
-/// Every setting on this page writes to the same config file, so they all fail
-/// the same way and say so in the same words.
+/// The close barrier stays shut until the operator acknowledges the failure.
 fn report_save_failure(row: &ActionRow, err: &crate::storage::error::StorageError) {
+    crate::ui::background_io::record_failure();
     row.set_subtitle(&fl!(
         LANGUAGE_LOADER,
         "settings-failed-to-save",

@@ -77,12 +77,23 @@ fn visible_window(root: &gtk4::Stack) -> bool {
 
 fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
     let now = Instant::now();
-    let (enabled, scope, epoch, supported) = admission(handle, nav);
-    if !enabled || !supported || !scope.is_bound() {
+    let state = nav.state.borrow();
+    let (enabled, epoch, supported) = admission(handle, &state);
+    let bound = state.workflow_scope();
+    if !enabled || !supported || !bound.is_bound() {
+        drop(state);
         clear(handle, nav);
         return;
     }
-    if handle.previews.borrow().scope.as_ref() != Some(&(epoch, scope.clone())) {
+    let stale = handle
+        .previews
+        .borrow()
+        .scope
+        .as_ref()
+        .is_none_or(|(cached_epoch, cached_scope)| *cached_epoch != epoch || cached_scope != bound);
+    let scope = bound.clone();
+    drop(state);
+    if stale {
         clear(handle, nav);
         handle.previews.borrow_mut().scope = Some((epoch, scope.clone()));
     }
@@ -119,15 +130,13 @@ fn tick(handle: &LivePageHandle, nav: &NavigationContext) {
 
 fn admission(
     handle: &LivePageHandle,
-    nav: &NavigationContext,
-) -> (bool, ProductionScope, Generation, bool) {
-    let state = nav.state.borrow();
+    state: &crate::controller::state::AppState,
+) -> (bool, Generation, bool) {
     (
         state.config.live.scene_previews
             && visible_window(&handle.root)
             && handle.root.visible_child_name().as_deref() == Some("live")
             && matches!(state.obs_status, ObsStatus::Connected { .. }),
-        state.workflow_scope().clone(),
         state.workspace.epoch,
         state
             .capabilities

@@ -87,12 +87,8 @@ impl OutputAlerts {
         self.watches.get_mut(kind).expected_stop =
             (status.state == OutputRunState::Stopping).then_some(at);
     }
-    pub(super) fn failed(&mut self, kind: OutputKind, uncertain: bool) {
-        if !uncertain {
-            self.watches.get_mut(kind).expected_stop = None;
-        } else {
-            self.unobserved(kind);
-        }
+    pub(super) fn clear_expected_stop(&mut self, kind: OutputKind) {
+        self.watches.get_mut(kind).expected_stop = None;
     }
     pub(super) fn activity(&self, kind: OutputKind) -> Activity {
         self.watches.get(kind).activity

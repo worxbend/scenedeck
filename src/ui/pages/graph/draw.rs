@@ -34,8 +34,9 @@ pub(super) fn draw_canvas(ctx: &Context, width: i32, height: i32, model: &GraphM
         );
     }
 
+    let subtitles = program::RoleSubtitles::load();
     for node in &model.nodes {
-        draw_node(ctx, node, &palette);
+        draw_node(ctx, node, &palette, subtitles.for_role(node.role));
     }
 }
 
@@ -81,8 +82,18 @@ fn draw_edge(ctx: &Context, from: &GraphNode, to: &GraphNode, status: EdgeStatus
     ctx.curve_to(mid_x, start.1, mid_x, end.1, end.0, end.1);
     let _ = ctx.stroke();
 
-    let angle = (end.1 - start.1).atan2(end.0 - start.0);
-    draw_arrow(ctx, end, angle, color);
+    draw_arrow(ctx, end, arrival_angle(start, end), color);
+}
+
+/// The arrow follows the cubic's horizontal end tangent. A vertical pair has
+/// no tangent, so the straight chord is the direction there.
+fn arrival_angle(start: (f64, f64), end: (f64, f64)) -> f64 {
+    let tangent = end.0 - (start.0 + end.0) / 2.0;
+    if tangent.abs() < f64::EPSILON {
+        (end.1 - start.1).atan2(end.0 - start.0)
+    } else {
+        0.0_f64.atan2(tangent)
+    }
 }
 
 fn draw_arrow(ctx: &Context, tip: (f64, f64), angle: f64, color: Color) {
@@ -137,7 +148,7 @@ fn rect_edge_scale(dx: f64, dy: f64) -> f64 {
     x_scale.min(y_scale)
 }
 
-fn draw_node(ctx: &Context, node: &GraphNode, palette: &Palette) {
+fn draw_node(ctx: &Context, node: &GraphNode, palette: &Palette, subtitle: &str) {
     rounded_rect(ctx, node.x, node.y, NODE_WIDTH, NODE_HEIGHT, NODE_RADIUS);
     set_rgb(ctx, palette.node_fill);
     let _ = ctx.fill_preserve();
@@ -160,9 +171,8 @@ fn draw_node(ctx: &Context, node: &GraphNode, palette: &Palette) {
     ctx.select_font_face("Sans", FontSlant::Normal, FontWeight::Normal);
     ctx.set_font_size(12.0);
     set_rgb(ctx, palette.muted_text);
-    let role = program::role_label_or_unassigned(node.role);
     ctx.move_to(node.x + 20.0, node.y + 52.0);
-    let _ = ctx.show_text(&role);
+    let _ = ctx.show_text(subtitle);
 }
 
 fn rounded_rect(ctx: &Context, x: f64, y: f64, width: f64, height: f64, radius: f64) {
@@ -251,5 +261,31 @@ impl Palette {
                 muted_text: Color(0.42, 0.46, 0.52),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::arrival_angle;
+
+    #[test]
+    fn a_flat_arrival_between_rows_points_along_the_end_tangent() {
+        let angle = arrival_angle((0.0, 0.0), (270.0, 124.0));
+        assert!(angle.abs() < f64::EPSILON, "{angle}");
+    }
+
+    #[test]
+    fn a_vertical_pair_uses_the_chord() {
+        let angle = arrival_angle((10.0, 0.0), (10.0, 124.0));
+        assert!(
+            (angle - std::f64::consts::FRAC_PI_2).abs() < 1e-9,
+            "{angle}"
+        );
+    }
+
+    #[test]
+    fn a_leftward_flat_arrival_points_left() {
+        let angle = arrival_angle((270.0, 0.0), (0.0, 40.0));
+        assert!((angle - std::f64::consts::PI).abs() < 1e-9, "{angle}");
     }
 }

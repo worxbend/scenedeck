@@ -20,7 +20,9 @@ pub(crate) fn active_audio_notice(status: &ActiveAudioStatus) -> Option<String> 
             fl!(LANGUAGE_LOADER, "mixer-error-title"),
             error.message
         )),
-        _ => Some(fl!(LANGUAGE_LOADER, "mixer-loading-title")),
+        ActiveAudioStatus::Missing | ActiveAudioStatus::Loading => {
+            Some(fl!(LANGUAGE_LOADER, "mixer-loading-title"))
+        }
     }
 }
 

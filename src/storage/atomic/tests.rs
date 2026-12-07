@@ -227,3 +227,21 @@ fn the_sweep_recognises_the_names_this_writer_creates() {
     assert!(!temp.exists());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_symlink_to_a_directory_opens_and_a_symlink_to_a_file_does_not() {
+    let dir = temp_dir("parent-symlink");
+    let real = dir.join("real");
+    let file = dir.join("file");
+    create_dir_all(&real).unwrap();
+    std::fs::write(&file, b"x").unwrap();
+    let dir_link = dir.join("dir-link");
+    let file_link = dir.join("file-link");
+    std::os::unix::fs::symlink(&real, &dir_link).unwrap();
+    std::os::unix::fs::symlink(&file, &file_link).unwrap();
+
+    assert!(super::open_parent_directory(&dir_link).is_ok());
+    let error = super::open_parent_directory(&file_link).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::ENOTDIR));
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -149,43 +149,44 @@ pub(super) fn binding_entries(state: &AppState, now: Instant) -> Vec<Entry> {
         .filter(|entry| matches!(entry.action, CatalogAction::Operator(_)))
         .collect();
     for entry in choices.clone() {
-        let toggle = match &entry.action {
-            CatalogAction::Operator(OperatorAction::SetMuted { target, .. }) => {
-                Some(OperatorAction::ToggleMuted {
-                    target: target.clone(),
-                })
-            }
-            CatalogAction::Operator(OperatorAction::SetFilterEnabled {
-                target, filter, ..
-            }) => Some(OperatorAction::ToggleFilter {
-                target: target.clone(),
-                filter: filter.clone(),
-            }),
-            _ => None,
-        };
-        if let Some(toggle) = toggle {
-            choices.push(operator_entry(&context, &toggle));
-        }
-        let opposite = match entry.action {
+        match &entry.action {
             CatalogAction::Operator(OperatorAction::SetMuted { target, muted }) => {
-                Some(OperatorAction::SetMuted {
-                    target,
-                    muted: !muted,
-                })
+                choices.push(operator_entry(
+                    &context,
+                    &OperatorAction::ToggleMuted {
+                        target: target.clone(),
+                    },
+                ));
+                choices.push(operator_entry(
+                    &context,
+                    &OperatorAction::SetMuted {
+                        target: target.clone(),
+                        muted: !muted,
+                    },
+                ));
             }
             CatalogAction::Operator(OperatorAction::SetFilterEnabled {
                 target,
                 filter,
                 enabled,
-            }) => Some(OperatorAction::SetFilterEnabled {
-                target,
-                filter,
-                enabled: !enabled,
-            }),
-            _ => None,
-        };
-        if let Some(action) = opposite {
-            choices.push(operator_entry(&context, &action));
+            }) => {
+                choices.push(operator_entry(
+                    &context,
+                    &OperatorAction::ToggleFilter {
+                        target: target.clone(),
+                        filter: filter.clone(),
+                    },
+                ));
+                choices.push(operator_entry(
+                    &context,
+                    &OperatorAction::SetFilterEnabled {
+                        target: target.clone(),
+                        filter: filter.clone(),
+                        enabled: !enabled,
+                    },
+                ));
+            }
+            _ => {}
         }
     }
     choices

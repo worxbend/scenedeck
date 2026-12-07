@@ -79,14 +79,16 @@ fn catalog(source: &str) -> Result<Catalog, Vec<String>> {
             .map(|error| format!("{}: {error}", line_of(source, error.pos.start)))
             .collect::<Vec<_>>()
     })?;
-    let messages: BTreeMap<&str, &ast::Message<&str>> = resource
-        .body
-        .iter()
-        .filter_map(|entry| match entry {
-            ast::Entry::Message(message) => Some((message.id.name, message)),
-            _ => None,
-        })
-        .collect();
+    let mut messages: BTreeMap<&str, &ast::Message<&str>> = BTreeMap::new();
+    for entry in &resource.body {
+        let ast::Entry::Message(message) = entry else {
+            continue;
+        };
+        let id = message.id.name;
+        if messages.insert(id, message).is_some() {
+            return Err(vec![duplicate_message(source, id)]);
+        }
+    }
     let mut catalog = Catalog::default();
     for id in messages.keys() {
         let reads = message_reads(id, &messages);
@@ -98,6 +100,22 @@ fn catalog(source: &str) -> Result<Catalog, Vec<String>> {
 
 fn line_of(source: &str, byte_offset: usize) -> usize {
     source[..byte_offset].matches('\n').count() + 1
+}
+
+fn duplicate_message(source: &str, id: &str) -> String {
+    let lines: Vec<usize> = message_definition_lines(source, id).collect();
+    match lines.as_slice() {
+        [first, second, ..] => format!("{first}: duplicate message `{id}` also on line {second}"),
+        [only] => format!("{only}: duplicate message `{id}`"),
+        [] => format!("duplicate message `{id}`"),
+    }
+}
+
+fn message_definition_lines<'a>(source: &'a str, id: &'a str) -> impl Iterator<Item = usize> + 'a {
+    source.lines().enumerate().filter_map(move |(index, line)| {
+        let rest = line.strip_prefix(id)?;
+        rest.trim_start().starts_with('=').then_some(index + 1)
+    })
 }
 
 /// What one message's value reads.

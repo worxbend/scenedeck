@@ -10,7 +10,7 @@ use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
 use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::storage::config::{read_config, AppConfig, ConfigStartupNotice, LoadedConfig};
-use crate::storage::secret::KeyringCredentialStore;
+use crate::storage::secret::ResilientCredentialStore;
 
 pub trait AppConfigProvider: Send + Sync {
     fn load_config(&self) -> Result<AppConfig, AppError>;
@@ -57,7 +57,7 @@ impl Default for ControllerDependencies {
     fn default() -> Self {
         Self::new(
             Arc::new(FileAppConfigProvider),
-            Arc::new(KeyringCredentialStore),
+            Arc::new(ResilientCredentialStore::system()),
         )
     }
 }

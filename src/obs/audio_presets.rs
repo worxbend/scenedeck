@@ -1,4 +1,5 @@
 //! Exact linear gain and directional mute for identity-bound preset steps.
+use super::client::identity::{input_id, target_identity};
 use super::client::ObsClient;
 use super::error::{from_gate, static_cause};
 use crate::{
@@ -8,7 +9,7 @@ use crate::{
     },
     infra::error::AppError,
 };
-use obws::requests::inputs::{InputId, Volume};
+use obws::requests::inputs::Volume;
 
 impl ObsClient {
     pub(crate) async fn read_preset_input(
@@ -36,14 +37,10 @@ impl ObsClient {
         property: PresetProperty,
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<(), AppError> {
-        let id = input
-            .target
-            .uuid
-            .as_deref()
-            .map(|value| value.parse().map(InputId::Uuid))
-            .transpose()
-            .map_err(|error| super::error::protocol("identity", error))?
-            .unwrap_or(InputId::Name(&input.target.name));
+        let id = input_id(
+            target_identity(input.target.uuid.as_deref())?,
+            &input.target.name,
+        );
         let request = match property {
             PresetProperty::Gain => "SetInputVolume",
             PresetProperty::Mute => "SetInputMute",

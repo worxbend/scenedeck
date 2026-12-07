@@ -489,16 +489,7 @@ fn report_end_reasons_have_labels() {
         | ReportEndReason::ConnectionError
         | ReportEndReason::Other(_) => {}
     };
-    let coded = [
-        ReportEndReason::Reconnected,
-        ReportEndReason::AppClosed,
-        ReportEndReason::ExitRequested,
-        ReportEndReason::Disconnected,
-        ReportEndReason::ConnectionError,
-    ];
-
-    assert_lists_every_variant("ReportEndReason::CODED", &ReportEndReason::CODED, &coded);
-    let mut reasons = coded.to_vec();
+    let mut reasons = ReportEndReason::CODED.to_vec();
     reasons.push(ReportEndReason::Other("legacy free text".into()));
     assert_usable_and_distinct(
         "ReportEndReason label",

@@ -1,10 +1,7 @@
 //! Application shortcut normalization, dispatch and scoped configuration UI.
 
 use crate::controller::state::AppState;
-use crate::domain::{
-    kernel::keystroke::Modifiers,
-    workspace::action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict},
-};
+use crate::domain::workspace::action_shortcut::{ActionBinding, ActionShortcut, ShortcutConflict};
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::ui::markup;
@@ -63,12 +60,7 @@ fn captured_chord(
         .or_else(|| key.name().map(|name| name.to_string()))?;
     Some(ActionShortcut::new(
         key,
-        Modifiers {
-            ctrl: state.contains(gdk::ModifierType::CONTROL_MASK),
-            alt: state.contains(gdk::ModifierType::ALT_MASK),
-            shift: state.contains(gdk::ModifierType::SHIFT_MASK),
-            logo: state.contains(gdk::ModifierType::SUPER_MASK),
-        },
+        super::hotkeys::modifiers_from_state(state),
     ))
 }
 
@@ -105,12 +97,14 @@ fn label(shortcut: &ActionShortcut) -> String {
 }
 
 /// Conflicting bindings stay inactive; the existing application/slot keys win.
-pub(super) fn matching(state: &AppState, shortcut: &ActionShortcut) -> Option<ActionBinding> {
+pub(super) fn matching<'a>(
+    state: &'a AppState,
+    shortcut: &ActionShortcut,
+) -> Option<&'a ActionBinding> {
     state
         .registry
         .action_bindings
         .matching(shortcut, &state.config.hotkeys)
-        .cloned()
 }
 
 fn binding_conflict(state: &AppState, binding: &ActionBinding) -> Option<ShortcutConflict> {

@@ -117,7 +117,8 @@ health and session-report tools use their own scoped models; they do not import
 retired setup expectations. Existing `workflows.json` files remain untouched.
 Connection/collection curation lives in `show-workspaces.json`, with one-time
 adoption of the legacy `registry.json`. Preferences and saved connections live
-in `config.json`; per-connection passwords stay in Secret Service. Bookmarks and
+in `config.json`; per-connection passwords stay in Secret Service when it is
+running, otherwise in private `credentials.json`. Bookmarks and
 optional report history have separate stores. See [configuration](configuration.md)
 and the [user guide](user-guide.md) for the complete show workflow.
 

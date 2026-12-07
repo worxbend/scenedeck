@@ -57,25 +57,50 @@ pub enum ConfigStartupNotice {
 // and the error text, which is what the notice carries.
 impl PartialEq for ConfigStartupNotice {
     fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::FirstLaunch, Self::FirstLaunch) | (Self::Symlinked, Self::Symlinked) => true,
-            (Self::NewerVersion { version: left }, Self::NewerVersion { version: right }) => {
-                left == right
-            }
-            (Self::ReadFailed(left), Self::ReadFailed(right)) => {
-                left.kind() == right.kind() && left.to_string() == right.to_string()
-            }
-            (
+        match self {
+            Self::FirstLaunch => match other {
+                Self::FirstLaunch => true,
+                Self::ReadFailed(_)
+                | Self::Symlinked
+                | Self::ParseFailed { .. }
+                | Self::NewerVersion { .. } => false,
+            },
+            Self::Symlinked => match other {
+                Self::Symlinked => true,
+                Self::FirstLaunch
+                | Self::ReadFailed(_)
+                | Self::ParseFailed { .. }
+                | Self::NewerVersion { .. } => false,
+            },
+            Self::NewerVersion { version } => match other {
+                Self::NewerVersion {
+                    version: other_version,
+                } => version == other_version,
+                Self::FirstLaunch
+                | Self::ReadFailed(_)
+                | Self::Symlinked
+                | Self::ParseFailed { .. } => false,
+            },
+            Self::ReadFailed(error) => match other {
+                Self::ReadFailed(other_error) => {
+                    error.kind() == other_error.kind()
+                        && error.to_string() == other_error.to_string()
+                }
+                Self::FirstLaunch
+                | Self::Symlinked
+                | Self::ParseFailed { .. }
+                | Self::NewerVersion { .. } => false,
+            },
+            Self::ParseFailed { source, backup } => match other {
                 Self::ParseFailed {
-                    source: left,
-                    backup: left_backup,
-                },
-                Self::ParseFailed {
-                    source: right,
-                    backup: right_backup,
-                },
-            ) => left.to_string() == right.to_string() && left_backup == right_backup,
-            _ => false,
+                    source: other_source,
+                    backup: other_backup,
+                } => source.to_string() == other_source.to_string() && backup == other_backup,
+                Self::FirstLaunch
+                | Self::ReadFailed(_)
+                | Self::Symlinked
+                | Self::NewerVersion { .. } => false,
+            },
         }
     }
 }

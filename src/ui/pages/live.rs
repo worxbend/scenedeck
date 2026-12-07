@@ -168,17 +168,6 @@ pub(crate) fn build(nav: NavigationContext) -> LivePageHandle {
         .build();
     let scene_content = GtkBox::new(Orientation::Vertical, 12);
     let (quick_actions, quick_actions_refresh) = crate::ui::quick_actions::build(nav.clone());
-    let checks = FlowBox::builder()
-        .selection_mode(gtk4::SelectionMode::None)
-        .min_children_per_line(1)
-        .max_children_per_line(2)
-        .column_spacing(8)
-        .row_spacing(8)
-        .build();
-    crate::ui::insert_compact_flow_child(&checks, &crate::ui::preflight::button(nav.clone()));
-    crate::ui::insert_compact_flow_child(&checks, &crate::ui::health_alerts::button(nav.clone()));
-    crate::ui::insert_compact_flow_child(&checks, &crate::ui::bookmarks::button(nav.clone()));
-    scene_content.append(&checks);
     scene_content.append(&quick_actions);
     scene_content.append(&scenes_box);
     let scene_scroll = ScrolledWindow::builder()
@@ -598,9 +587,8 @@ pub(crate) fn rebuild_scene_cards(
     if deck_owner_changed {
         crate::ui::clear_children(&handle.deck_controls);
         if availability.is_none() {
-            handle
-                .deck_controls
-                .append(&crate::ui::widgets::deck_controls::build(nav, || {}));
+            let controls = crate::ui::widgets::deck_controls::build_favorites(nav, || {});
+            handle.deck_controls.append(&controls);
         }
     } else if let Some(controls) = handle.deck_controls.first_child() {
         crate::ui::widgets::deck_controls::sync(&controls);

@@ -3,6 +3,7 @@
 use super::super::bookmark::Bookmark;
 use super::super::redaction::{Matching, Scrubber, REDACTED};
 use super::{ReportEndReason, ReportEvent, SessionReport};
+use crate::domain::connection::endpoint::ObsEndpoint;
 use crate::domain::outputs::output_result::OutputResult;
 use serde::{Deserialize, Serialize};
 
@@ -22,10 +23,25 @@ impl ReportDocument {
     /// quotes the host or connection name no longer matches once those are
     /// scrubbed, and the rest of the path would leak.
     pub(crate) fn redact_endpoint(&mut self) {
-        let scrubber = Scrubber::new(self.connection_identifiers(), Matching::WholeToken);
-        self.scrub_free_text(&scrubber);
+        let mut identifiers = Vec::new();
+        identifiers.push(std::mem::take(&mut self.report.endpoint));
+        for result in self.output_results_mut() {
+            identifiers.push(std::mem::take(&mut result.scope.endpoint));
+        }
+        for note in &mut self.bookmarks {
+            identifiers.push(std::mem::take(&mut note.endpoint));
+        }
+        let connection_name = self.report.connection_name.take();
+        let had_connection_name = connection_name.is_some();
+        let hosts: Vec<String> = identifiers
+            .iter()
+            .filter_map(|endpoint| quoted_host(endpoint))
+            .collect();
+        identifiers.extend(hosts);
+        identifiers.extend(connection_name);
+        self.scrub_free_text(&Scrubber::new(identifiers, Matching::WholeToken));
         self.report.endpoint = REDACTED.into();
-        if self.report.connection_name.is_some() {
+        if had_connection_name {
             self.report.connection_name = Some(REDACTED.into());
         }
         for result in self.output_results_mut() {
@@ -38,46 +54,20 @@ impl ReportDocument {
 
     /// Leave out every OBS host path, including paths quoted in free text.
     pub(crate) fn redact_host_paths(&mut self) {
-        let paths: Vec<String> = self
-            .output_results()
-            .filter_map(|result| result.path.clone())
-            .collect();
-        self.scrub_free_text(&Scrubber::new(paths, Matching::Anywhere));
-        for path in self
-            .output_results_mut()
-            .filter_map(|result| result.path.as_mut())
-        {
-            *path = REDACTED.into();
+        let mut paths = Vec::new();
+        let mut had_path = Vec::new();
+        for result in self.output_results_mut() {
+            had_path.push(result.path.is_some());
+            if let Some(path) = result.path.take() {
+                paths.push(path);
+            }
         }
-    }
-
-    /// Every endpoint the report recorded, the bare host of each, and the
-    /// connection name: the values that identify where OBS runs.
-    fn connection_identifiers(&self) -> Vec<String> {
-        let endpoints: Vec<String> = std::iter::once(&self.report.endpoint)
-            .chain(self.output_results().map(|result| &result.scope.endpoint))
-            .chain(self.bookmarks.iter().map(|note| &note.endpoint))
-            .cloned()
-            .collect();
-        let hosts: Vec<String> = endpoints
-            .iter()
-            .filter_map(|key| quoted_host(key))
-            .collect();
-        endpoints
-            .into_iter()
-            .chain(hosts)
-            .chain(self.report.connection_name.clone())
-            .collect()
-    }
-
-    fn output_results(&self) -> impl Iterator<Item = &OutputResult> {
-        self.report
-            .events
-            .iter()
-            .filter_map(|record| match &record.event {
-                ReportEvent::Output(result) => Some(result),
-                _ => None,
-            })
+        self.scrub_free_text(&Scrubber::new(paths, Matching::Anywhere));
+        for (result, had_path) in self.output_results_mut().zip(had_path) {
+            if had_path {
+                result.path = Some(REDACTED.into());
+            }
+        }
     }
 
     fn output_results_mut(&mut self) -> impl Iterator<Item = &mut OutputResult> {
@@ -115,10 +105,5 @@ impl ReportDocument {
 /// The host of a stored `host:port` endpoint key, without the brackets an
 /// IPv6 host carries there, because OBS errors quote it either way.
 fn quoted_host(endpoint: &str) -> Option<String> {
-    let (host, _port) = endpoint.rsplit_once(':')?;
-    let unbracketed = host
-        .strip_prefix('[')
-        .and_then(|inner| inner.strip_suffix(']'))
-        .unwrap_or(host);
-    Some(unbracketed.to_owned())
+    ObsEndpoint::stored_host(endpoint).map(str::to_owned)
 }

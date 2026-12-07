@@ -3,13 +3,12 @@
 use obws::requests::inputs::InputId;
 
 use crate::domain::audio::command::AudioCommand;
-use crate::domain::control::ControlAction;
 use crate::infra::error::AppError;
 
 use super::super::client::identity::input_id;
 use super::super::client::ObsClient;
+use super::super::error::{audio_request, from_gate};
 use super::super::mapper;
-use super::gate_failure;
 
 impl ObsClient {
     pub(in crate::obs) async fn execute_audio(
@@ -78,6 +77,6 @@ impl ObsClient {
                 .await
             }
         };
-        sent.map_err(|error| gate_failure(ControlAction::Audio(command.clone()), error))
+        sent.map_err(|error| from_gate(audio_request(command), error))
     }
 }

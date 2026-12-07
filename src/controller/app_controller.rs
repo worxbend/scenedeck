@@ -261,9 +261,6 @@ impl AppController {
     }
 
     fn select_scene_collection(&mut self, name: CollectionName) {
-        self.thumbnails.cancel();
-        self.workspace.cancel_preset();
-        self.workspace.cancel();
         let dependencies = self.dependencies.clone();
         let admission = self.spawn_with_client(|c, tx| async move {
             let result = c.set_current_scene_collection(&name).await;
@@ -272,6 +269,13 @@ impl AppController {
                 .map(|config| config.live.audio_inputs);
             refresh_after_collection_change(result, &c, &tx, audio_filter).await;
         });
+        // A refused spawn leaves the collection where it is, so work that
+        // belonged to that collection stays admitted.
+        if admission.is_ok() {
+            self.thumbnails.cancel();
+            self.workspace.cancel_preset();
+            self.workspace.cancel();
+        }
         self.publish_refused(admission, FailedOperation::Collection);
     }
 

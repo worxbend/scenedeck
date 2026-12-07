@@ -177,8 +177,24 @@ impl InputMeterState {
     }
 
     /// Values to draw, one per channel.
+    #[cfg(test)]
     pub(crate) fn display(&self) -> Vec<MeterChannelDisplay> {
         self.channels.iter().map(|state| state.display()).collect()
+    }
+
+    /// Write the current channel values into `drawn`. False when nothing changed,
+    /// so a settled meter does not build a new buffer on the next tick.
+    pub(crate) fn sync_display(&self, drawn: &mut Vec<MeterChannelDisplay>) -> bool {
+        let mut changed = drawn.len() != self.channels.len();
+        drawn.resize(self.channels.len(), MeterChannelDisplay::EMPTY);
+        for (shown, state) in drawn.iter_mut().zip(&self.channels) {
+            let next = state.display();
+            if *shown != next {
+                *shown = next;
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// Test-only. True when every channel would draw as empty.

@@ -302,11 +302,14 @@ signatures to be `AppError` or `ObsRequestError`.
 `src/controller/` owns orchestration. It translates commands into async work and
 events into GTK-side updates. Runtime dependencies such as config loading and
 OBS password retrieval are injected through `controller::dependencies`; the
-default production adapters still use local storage and the system keyring.
-Passwords have one port, `domain::connection::credential::CredentialStore`,
-implemented once by `storage::secret::KeyringCredentialStore`. The port
-returns `CredentialError`; `ControllerDependencies::obs_password` and the
-Settings editor wrap that as `AppError`. The window
+default production adapters still use local storage and the password store.
+Passwords have one port, `domain::connection::credential::CredentialStore`.
+`storage::secret::KeyringCredentialStore` talks to Secret Service.
+`ResilientCredentialStore` is what production builds: it uses the keyring
+when the service answers, and a private unencrypted file when the service
+cannot start. The port returns `CredentialError`;
+`ControllerDependencies::obs_password` and the Settings editor wrap that as
+`AppError`. The window
 hands the controller's store to the Settings page builder, so the editor
 writes the password that Connect reads.
 The password travels as `domain::connection::credential::ObsPassword`, whose

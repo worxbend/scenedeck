@@ -5,8 +5,10 @@
 //! while controller cancellation/join and persistence draining run explicitly.
 
 use std::cell::RefCell;
+use std::io;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc};
 
 use adw::prelude::*;
 
@@ -35,28 +37,47 @@ struct StartupData {
 impl StartupData {
     fn read() -> Self {
         Self {
-            config: read_startup_config(),
-            registry: read_registry().map_err(StartupReadError::store),
-            bookmarks: crate::storage::bookmarks::read(&crate::storage::xdg::bookmarks_path())
-                .map_err(StartupReadError::store),
-            history: crate::storage::report_history::read(
-                &crate::storage::xdg::report_history_path(),
-            )
-            .map_err(StartupReadError::store),
+            config: catch_config(read_startup_config),
+            registry: catch_store(read_registry),
+            bookmarks: catch_store(|| {
+                crate::storage::bookmarks::read(&crate::storage::xdg::bookmarks_path())
+            }),
+            history: catch_store(|| {
+                crate::storage::report_history::read(&crate::storage::xdg::report_history_path())
+            }),
         }
     }
 
     fn reader_panicked() -> Self {
         Self {
-            config: LoadedConfig {
-                config: Default::default(),
-                startup_notice: None,
-                pending_repair: None,
-            },
+            config: panicked_config(),
             registry: Err(StartupReadError::ReaderPanicked),
             bookmarks: Err(StartupReadError::ReaderPanicked),
             history: Err(StartupReadError::ReaderPanicked),
         }
+    }
+}
+
+fn catch_config(read: impl FnOnce() -> LoadedConfig) -> LoadedConfig {
+    catch_unwind(AssertUnwindSafe(read)).unwrap_or_else(|_| panicked_config())
+}
+
+fn panicked_config() -> LoadedConfig {
+    LoadedConfig {
+        config: Default::default(),
+        startup_notice: Some(ConfigStartupNotice::ReadFailed(Arc::new(io::Error::other(
+            "startup config read panicked",
+        )))),
+        pending_repair: None,
+    }
+}
+
+fn catch_store<T, E: std::fmt::Display>(
+    read: impl FnOnce() -> Result<T, E>,
+) -> Result<T, StartupReadError> {
+    match catch_unwind(AssertUnwindSafe(read)) {
+        Ok(result) => result.map_err(StartupReadError::store),
+        Err(_) => Err(StartupReadError::ReaderPanicked),
     }
 }
 
@@ -568,3 +589,33 @@ fn persist_startup_migration(loaded: &LoadedConfig) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod startup_read_isolation {
+    use super::{
+        catch_config, catch_store, panicked_config, ConfigStartupNotice, StartupReadError,
+    };
+
+    #[test]
+    fn a_panicked_config_read_is_a_read_failure_not_a_loaded_file() {
+        let loaded = catch_config(|| panic!("config read"));
+        let fallback = panicked_config();
+        assert!(loaded.pending_repair.is_none());
+        assert_eq!(loaded.startup_notice, fallback.startup_notice);
+        assert!(matches!(
+            loaded.startup_notice,
+            Some(ConfigStartupNotice::ReadFailed(_))
+        ));
+    }
+
+    #[test]
+    fn one_store_panic_does_not_decide_another_read() {
+        let kept: Result<&str, StartupReadError> = catch_store(|| Ok::<&str, &str>("registry"));
+        assert!(matches!(kept, Ok("registry")));
+        let panicked: Result<(), StartupReadError> =
+            catch_store(|| -> Result<(), &str> { panic!("history") });
+        assert!(matches!(panicked, Err(StartupReadError::ReaderPanicked)));
+        let failed: Result<(), StartupReadError> = catch_store(|| Err("disk"));
+        assert!(matches!(failed, Err(StartupReadError::Store(_))));
+    }
+}

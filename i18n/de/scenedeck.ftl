@@ -472,6 +472,7 @@ settings-password-title = Passwort (optional)
 settings-obs-status-title = OBS-Status
 settings-saved = Einstellungen gespeichert.
 settings-password-saved = Passwort im Schlüsselbund gespeichert.
+settings-password-local = Kein Secret Service läuft. Gespeicherte Passwörter liegen in einer privaten lokalen Datei, unverschlüsselt.
 settings-keyring-error = Schlüsselbund-Fehler: { $err }
 settings-output-safety-title = Ausgabesicherheit
 settings-output-safety-description = Optionale Bestätigungen für kritische Stream- und Aufnahmeaktionen.
@@ -610,7 +611,7 @@ help-connect-local-subtitle = Der Standardfall — Host 127.0.0.1, Port 4455
 help-connect-local-body =
     127.0.0.1 ist die Adresse, über die ein Computer mit sich selbst spricht. Sie ist daher der richtige Host, wenn OBS und SceneDeck nebeneinander laufen.
     Der Port muss dem Serverport in den WebSocket-Servereinstellungen von OBS entsprechen. OBS verwendet 4455, sofern Sie ihn nicht geändert haben.
-    Wenn in OBS „Authentifizierung aktivieren“ gewählt ist, fügen Sie das Passwort unter Einstellungen → Passwort ein. SceneDeck speichert es im Schlüsselbund Ihres Desktops (dort, wo auch Ihr Browser gespeicherte Anmeldedaten ablegt), niemals in der unverschlüsselten Konfigurationsdatei.
+    Wenn in OBS „Authentifizierung aktivieren“ gewählt ist, fügen Sie das Passwort unter Einstellungen → Passwort ein. SceneDeck speichert es im Secret Service des Desktops (GNOME Keyring oder KWallet), wenn dieser Dienst läuft, niemals in config.json. Wenn kein Secret Service starten kann, bleibt das Passwort optional und eine Kopie liegt in einer privaten lokalen Datei. Diese Datei ist nicht verschlüsselt.
     Klicken Sie in der Seitenleiste auf Verbinden oder drücken Sie jederzeit Strg+R, um die Verbindung erneut herzustellen.
 
 help-connect-remote-title = Verbindung mit OBS auf einem anderen Computer
@@ -744,7 +745,7 @@ help-files-subtitle = Einstellungen, gespeicherte Organisation und Ihr OBS-Passw
 help-files-body =
     config.json speichert Einstellungen und Verbindungen unter $XDG_CONFIG_HOME/scenedeck (meist ~/.config/scenedeck). show-workspaces.json speichert die Arbeitsbereiche; die alte registry.json bleibt erhalten und wird einmalig übernommen.
     bookmarks.json speichert Notizen. Die optionale session-history.json liegt unter $XDG_STATE_HOME/scenedeck (meist ~/.local/state/scenedeck).
-    Passwörter bleiben je Verbindung getrennt im Secret Service. JSON/YAML-Exporte enthalten keine Zugangsdaten. Sichern Sie die benötigten Dateien und übertragen Sie Passwörter separat.
+    Passwörter bleiben je Verbindung im Secret Service, solange dieser Dienst läuft. Wenn er nicht starten kann, liegen sie in einer privaten unverschlüsselten Datei neben config.json. JSON/YAML-Exporte enthalten keine Zugangsdaten. Sichern Sie die benötigten Dateien und übertragen Sie Passwörter separat.
 
 help-shortcuts-title = Tastenkürzel
 help-shortcuts-subtitle = Die vollständige Liste

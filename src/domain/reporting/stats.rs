@@ -71,6 +71,11 @@ impl Default for StatsHistory {
     }
 }
 
+/// Zero when there is no previous sample, or when the counter moved backwards.
+fn skipped_delta(current: u32, previous: Option<u32>) -> u32 {
+    previous.map_or(0, |previous| current.saturating_sub(previous))
+}
+
 impl StatsHistory {
     /// Create a history that keeps at most `capacity` samples. A zero capacity
     /// is treated as one so the latest sample is always retrievable.
@@ -101,16 +106,14 @@ impl StatsHistory {
             stats,
             bitrate_kbps,
             stream,
-            render_skipped_delta: previous.map_or(0, |previous| {
-                stats
-                    .render_skipped_frames
-                    .saturating_sub(previous.render_skipped_frames)
-            }),
-            output_skipped_delta: previous.map_or(0, |previous| {
-                stats
-                    .output_skipped_frames
-                    .saturating_sub(previous.output_skipped_frames)
-            }),
+            render_skipped_delta: skipped_delta(
+                stats.render_skipped_frames,
+                previous.map(|previous| previous.render_skipped_frames),
+            ),
+            output_skipped_delta: skipped_delta(
+                stats.output_skipped_frames,
+                previous.map(|previous| previous.output_skipped_frames),
+            ),
         };
 
         if self.samples.len() == self.capacity {

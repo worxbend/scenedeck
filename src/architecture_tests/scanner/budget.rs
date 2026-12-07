@@ -36,6 +36,7 @@ macro_rules! count_test_only {
 
 impl<'ast> Visit<'ast> for TestOnlyLines {
     count_test_only! {
+        visit_file(File),
         visit_item_const(ItemConst), visit_item_enum(ItemEnum),
         visit_item_extern_crate(ItemExternCrate), visit_item_fn(ItemFn),
         visit_item_foreign_mod(ItemForeignMod), visit_item_impl(ItemImpl),
@@ -47,6 +48,30 @@ impl<'ast> Visit<'ast> for TestOnlyLines {
         visit_impl_item_macro(ImplItemMacro), visit_impl_item_type(ImplItemType),
         visit_trait_item_const(TraitItemConst), visit_trait_item_fn(TraitItemFn),
         visit_trait_item_macro(TraitItemMacro), visit_trait_item_type(TraitItemType),
+        visit_foreign_item_fn(ForeignItemFn), visit_foreign_item_macro(ForeignItemMacro),
+        visit_foreign_item_static(ForeignItemStatic), visit_foreign_item_type(ForeignItemType),
+        visit_field(Field), visit_variant(Variant), visit_arm(Arm),
+        visit_local(Local), visit_stmt_macro(StmtMacro), visit_field_value(FieldValue),
+        visit_expr_array(ExprArray), visit_expr_assign(ExprAssign),
+        visit_expr_async(ExprAsync), visit_expr_await(ExprAwait),
+        visit_expr_binary(ExprBinary), visit_expr_block(ExprBlock),
+        visit_expr_break(ExprBreak), visit_expr_call(ExprCall),
+        visit_expr_cast(ExprCast), visit_expr_closure(ExprClosure),
+        visit_expr_const(ExprConst), visit_expr_continue(ExprContinue),
+        visit_expr_field(ExprField), visit_expr_for_loop(ExprForLoop),
+        visit_expr_group(ExprGroup), visit_expr_if(ExprIf),
+        visit_expr_index(ExprIndex), visit_expr_infer(ExprInfer),
+        visit_expr_let(ExprLet), visit_expr_lit(ExprLit),
+        visit_expr_loop(ExprLoop), visit_expr_macro(ExprMacro),
+        visit_expr_match(ExprMatch), visit_expr_method_call(ExprMethodCall),
+        visit_expr_paren(ExprParen),
+        visit_expr_path(ExprPath), visit_expr_range(ExprRange),
+        visit_expr_raw_addr(ExprRawAddr), visit_expr_reference(ExprReference),
+        visit_expr_repeat(ExprRepeat), visit_expr_return(ExprReturn),
+        visit_expr_struct(ExprStruct), visit_expr_try(ExprTry),
+        visit_expr_try_block(ExprTryBlock), visit_expr_tuple(ExprTuple),
+        visit_expr_unary(ExprUnary), visit_expr_unsafe(ExprUnsafe),
+        visit_expr_while(ExprWhile), visit_expr_yield(ExprYield),
     }
 }
 

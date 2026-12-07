@@ -3,8 +3,9 @@
 //! `obws` opens its own socket. The handshake, including the OBS password,
 //! runs on this loopback `ws://` only after the relay leaf has been accepted.
 
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::num::NonZeroU16;
+use std::path::Path;
 use std::sync::Arc;
 
 use obws::Client;
@@ -77,11 +78,138 @@ fn server_name(host: &ObsHost) -> Result<ServerName<'static>, AppError> {
 }
 
 async fn splice(listener: TcpListener, mut remote: tokio_rustls::client::TlsStream<TcpStream>) {
-    let Ok((mut local, _)) = listener.accept().await else {
+    loop {
+        let Ok((mut local, _)) = listener.accept().await else {
+            return;
+        };
+        // The listen port is visible from bind until accept. Copy bytes only
+        // for the socket this process opened; close every other peer first.
+        if !connecting_socket_is_ours(&local) {
+            drop(local);
+            continue;
+        }
+        let _ = local.set_nodelay(true);
+        let _ = tokio::io::copy_bidirectional(&mut local, &mut remote).await;
+        let _ = local.shutdown().await;
+        let _ = remote.shutdown().await;
         return;
+    }
+}
+
+/// `/proc` reports these files as empty, then returns the bytes. Past this
+/// the owner check fails closed instead of reading an unbounded table.
+const PROC_READ_LIMIT: usize = 1024 * 1024;
+
+/// True when `/proc/net/tcp` records this process as the owner of the socket
+/// that connected to `stream`. Unreadable proc data is not a match.
+fn connecting_socket_is_ours(stream: &TcpStream) -> bool {
+    let (Ok(SocketAddr::V4(connector)), Ok(SocketAddr::V4(listener))) =
+        (stream.peer_addr(), stream.local_addr())
+    else {
+        return false;
     };
-    let _ = local.set_nodelay(true);
-    let _ = tokio::io::copy_bidirectional(&mut local, &mut remote).await;
-    let _ = local.shutdown().await;
-    let _ = remote.shutdown().await;
+    let (Ok(table), Ok(status)) = (
+        crate::storage::small_file::read_to_string(Path::new("/proc/net/tcp"), PROC_READ_LIMIT),
+        crate::storage::small_file::read_to_string(Path::new("/proc/self/status"), PROC_READ_LIMIT),
+    ) else {
+        return false;
+    };
+    let Some(uid) = proc_status_fsuid(&status) else {
+        return false;
+    };
+    proc_tcp_connector_uid(&table, connector, listener) == Some(uid)
+}
+
+/// Filesystem uid, the owner `/proc/net/tcp` stores for a socket.
+fn proc_status_fsuid(status: &str) -> Option<u32> {
+    let line = status.lines().find(|line| line.starts_with("Uid:"))?;
+    line.split_whitespace().nth(4)?.parse().ok()
+}
+
+/// Uid of the TCP row whose local address is `connector` and whose remote
+/// address is `listener`. That row is the connecting socket, not the accepted one.
+fn proc_tcp_connector_uid(
+    table: &str,
+    connector: SocketAddrV4,
+    listener: SocketAddrV4,
+) -> Option<u32> {
+    let want_local = proc_tcp_address(connector);
+    let want_remote = proc_tcp_address(listener);
+    let mut found = None;
+    for line in table.lines().skip(1) {
+        let mut fields = line.split_whitespace();
+        let (Some(_index), Some(local), Some(remote)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if !local.eq_ignore_ascii_case(&want_local) || !remote.eq_ignore_ascii_case(&want_remote) {
+            continue;
+        }
+        let uid = fields.nth(4)?.parse().ok()?;
+        if found.is_some_and(|seen: u32| seen != uid) {
+            return None;
+        }
+        found = Some(uid);
+    }
+    found
+}
+
+/// `/proc/net/tcp` prints an IPv4 address little-endian.
+fn proc_tcp_address(addr: SocketAddrV4) -> String {
+    let ip = u32::from(*addr.ip()).swap_bytes();
+    format!("{ip:08X}:{:04X}", addr.port())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn proc_tcp_uid_is_the_connecting_socket_and_fsuid_is_the_fourth_field() {
+        let connector: SocketAddrV4 = "127.0.0.1:40000".parse().unwrap();
+        let listener: SocketAddrV4 = "127.0.0.1:4455".parse().unwrap();
+        let local = proc_tcp_address(connector);
+        let remote = proc_tcp_address(listener);
+        let table = format!(
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   \
+             0: {local} {remote} 01 00000000:00000000 00:00000000 00000000  1000        0 1 1 0 100 0 0 10 0\n   \
+             1: {remote} {local} 01 00000000:00000000 00:00000000 00000000  2000        0 2 1 0 100 0 0 10 0\n"
+        );
+        assert_eq!(
+            proc_tcp_connector_uid(&table, connector, listener),
+            Some(1000)
+        );
+        assert_eq!(
+            proc_status_fsuid("Uid:\t1000\t1000\t1000\t1000\n"),
+            Some(1000)
+        );
+        assert_eq!(
+            proc_status_fsuid("Uid:\t1\t2\t3\t4\n"),
+            Some(4),
+            "the kernel stores fsuid"
+        );
+        let swapped = format!(
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   \
+             0: {remote} {local} 01 00000000:00000000 00:00000000 00000000  2000        0 2\n"
+        );
+        assert_eq!(proc_tcp_connector_uid(&swapped, connector, listener), None);
+    }
+
+    #[test]
+    fn proc_owner_tables_fit_the_bounded_read() {
+        let status = crate::storage::small_file::read_to_string(
+            Path::new("/proc/self/status"),
+            PROC_READ_LIMIT,
+        )
+        .unwrap();
+        let table =
+            crate::storage::small_file::read_to_string(Path::new("/proc/net/tcp"), PROC_READ_LIMIT)
+                .unwrap();
+        assert!(status.lines().any(|line| line.starts_with("Uid:")));
+        assert!(table
+            .lines()
+            .next()
+            .is_some_and(|line| line.contains("local_address")));
+    }
 }

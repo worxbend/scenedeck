@@ -16,6 +16,33 @@ pub(crate) struct RetainedScene {
     pub order: Option<usize>,
 }
 
+/// The fields [`SceneRegistry::reconcile_scenes`] writes. The rest of the
+/// registry stays out of the before/after compare.
+struct IdentityFields {
+    scenes: HashMap<String, SceneEntry>,
+    scene_uuids: HashMap<String, String>,
+    retained_scenes: Vec<RetainedScene>,
+    scene_order: Vec<String>,
+}
+
+impl IdentityFields {
+    fn capture(registry: &SceneRegistry) -> Self {
+        Self {
+            scenes: registry.scenes.clone(),
+            scene_uuids: registry.scene_uuids.clone(),
+            retained_scenes: registry.retained_scenes.clone(),
+            scene_order: registry.scene_order.clone(),
+        }
+    }
+
+    fn differs(&self, registry: &SceneRegistry) -> bool {
+        self.scenes != registry.scenes
+            || self.scene_uuids != registry.scene_uuids
+            || self.retained_scenes != registry.retained_scenes
+            || self.scene_order != registry.scene_order
+    }
+}
+
 impl SceneRegistry {
     /// Stage all moves together, so swaps cannot overwrite one another. Missing
     /// UUIDs preserve name-based behavior; duplicate identities prove nothing.
@@ -37,7 +64,7 @@ impl SceneRegistry {
         if live.is_empty() {
             return false;
         }
-        let before = self.clone();
+        let before = IdentityFields::capture(self);
         let mut candidates: BTreeMap<String, Vec<RetainedScene>> = BTreeMap::new();
         let mut source_names: Vec<_> = self
             .scenes
@@ -109,7 +136,7 @@ impl SceneRegistry {
         }
         ordered.sort();
         self.scene_order = ordered.into_iter().map(|(_, name)| name).collect();
-        *self != before
+        before.differs(self)
     }
 
     fn install_identity_record(

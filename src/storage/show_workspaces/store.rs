@@ -176,8 +176,7 @@ fn commit<T>(
     mut saved: WorkspaceStore,
     edit: impl FnOnce(&mut WorkspaceStore) -> T,
 ) -> Result<T, StorageError> {
-    let reads = shows.pending_reads(path);
-    saved.mark_used(&reads);
+    let reads = stamp_pending_reads(shows, path, &mut saved);
     let outcome = edit(&mut saved);
     file::write_store(path, &saved)?;
     shows.forget_reads(&reads);
@@ -206,9 +205,8 @@ pub(super) fn replace_workspace(
                 .find(|entry| &entry.key == key)
                 .ok_or_else(StorageError::missing_show_workspace)?;
             entry.curation = curation.clone();
-            entry.last_used_unix_ms = now;
-            applied = shows.pending_reads(path);
-            saved.mark_used(&applied);
+            entry.last_used_unix_ms = entry.last_used_unix_ms.max(now);
+            applied = stamp_pending_reads(shows, path, &mut saved);
             Ok(saved)
         },
         file::encode_store,
@@ -216,6 +214,16 @@ pub(super) fn replace_workspace(
     )?;
     shows.forget_reads(&applied);
     Ok(())
+}
+
+fn stamp_pending_reads(
+    shows: &ShowWorkspaceStore,
+    path: &Path,
+    saved: &mut WorkspaceStore,
+) -> Vec<RecentRead> {
+    let reads = shows.pending_reads(path);
+    saved.mark_used(&reads);
+    reads
 }
 
 pub(super) fn validate(store: &WorkspaceStore) -> Result<(), StorageError> {

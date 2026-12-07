@@ -69,7 +69,7 @@ fn populate(root: &GtkBox, entries: Vec<crate::domain::outputs::output_result::O
         .ok()
         .and_then(|time| time.format("%H:%M:%S").ok())
         .map(|time| time.to_string())
-        .unwrap_or_default();
+        .unwrap_or_else(|| fl!(LANGUAGE_LOADER, "stats-value-placeholder"));
         let title = Label::builder()
             .label(format!("{time} · {kind} · {status}"))
             .wrap(true)

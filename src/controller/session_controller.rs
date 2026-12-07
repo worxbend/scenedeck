@@ -109,18 +109,19 @@ impl SessionController {
     pub(crate) fn connect(&mut self) {
         let retired = self.scope.clone();
         self.scope = self.scope.next();
-        self.clear_bitrate_sample();
         self.disconnecting = false;
         let previous = self.task.take();
         let scope = self.scope.clone();
         let tx = self.event_tx.scoped(&scope);
         let runner = self.runner.clone();
+        let bitrate_sample = self.bitrate_sample.clone();
         self.task = Some(self.runtime.spawn(async move {
             if let Some(previous) = previous {
                 previous.abort();
                 let _ = previous.await;
             }
             retired.quiesce().await;
+            *crate::infra::sync::lock_or_recover(bitrate_sample.as_ref()) = None;
             if tx.send(AppEvent::Connecting).await.is_err() {
                 return;
             }
@@ -176,7 +177,7 @@ impl SessionController {
                         stop_active_outputs_before_disconnect(&OutputCommandClient::Obs(
                             shutdown.clone(),
                         ))
-                        .await;
+                        .await?;
                         let stream = shutdown.get_stream_status().await?;
                         let record = shutdown.get_record_status().await?;
                         if stream.active || record.active {
@@ -189,7 +190,7 @@ impl SessionController {
                     }
                     #[cfg(test)]
                     Some(client @ OutputCommandClient::Fake(_)) => {
-                        stop_active_outputs_before_disconnect(client).await;
+                        stop_active_outputs_before_disconnect(client).await?;
                         Ok(())
                     }
                     None => Ok(()),
@@ -228,13 +229,29 @@ impl SessionController {
     }
 
     pub(crate) fn shutdown(&mut self) -> JoinHandle<()> {
-        self.scope.retire();
+        let disconnecting = self.disconnecting;
         let previous = self.task.take();
         let scope = self.scope.clone();
+        if !disconnecting {
+            self.scope.retire();
+        }
         self.runtime.spawn(async move {
-            if let Some(previous) = previous {
-                previous.abort();
-                let _ = previous.await;
+            if let Some(mut previous) = previous {
+                if disconnecting {
+                    tokio::select! {
+                        result = &mut previous => resume_task_panic(result),
+                        () = tokio::time::sleep(DISCONNECT_BUDGET) => {
+                            previous.abort();
+                            resume_task_panic(previous.await);
+                        }
+                    }
+                    scope.retire();
+                } else {
+                    previous.abort();
+                    resume_task_panic(previous.await);
+                }
+            } else if disconnecting {
+                scope.retire();
             }
             scope.quiesce().await;
         })
@@ -242,6 +259,14 @@ impl SessionController {
 
     fn clear_bitrate_sample(&self) {
         *crate::infra::sync::lock_or_recover(self.bitrate_sample.as_ref()) = None;
+    }
+}
+
+fn resume_task_panic(result: Result<(), tokio::task::JoinError>) {
+    if let Err(error) = result {
+        if error.is_panic() {
+            std::panic::resume_unwind(error.into_panic());
+        }
     }
 }
 

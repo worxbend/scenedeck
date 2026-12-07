@@ -240,12 +240,12 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                     .collect::<Vec<_>>()
                     .join("\n\n")
             };
-            let audio = health
-                .audio
-                .states(Instant::now())
+            let now = Instant::now();
+            let audio_states = health.audio_states(now);
+            let audio = audio_states
                 .into_iter()
                 .map(|(name, status)| {
-                    use crate::domain::diagnostics::health::audio_alerts::AudioState;
+                    use crate::domain::diagnostics::health::AudioState;
                     let status = match status {
                         AudioState::Disabled => fl!(LANGUAGE_LOADER, "health-audio-disabled"),
                         AudioState::Unavailable => fl!(LANGUAGE_LOADER, "health-unobserved"),

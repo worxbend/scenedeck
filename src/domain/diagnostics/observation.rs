@@ -19,6 +19,14 @@ pub(crate) const STATS_SAMPLE_MAX_AGE: Duration = STATS_POLL_INTERVAL.saturating
 /// A new preflight plan starts with the same minimum.
 pub(crate) const LOW_DISK_FLOOR_MIB: u64 = 1024;
 
+/// Free space a check may compare with a minimum.
+///
+/// `None` when the reading is missing, not finite, or negative. Zero is a
+/// real empty volume, not a missing sample.
+pub(crate) fn usable_free_mib(free_mib: f64) -> Option<f64> {
+    (free_mib.is_finite() && free_mib >= 0.0).then_some(free_mib)
+}
+
 /// Frames skipped (`current`) and frames handled (`total`) since a counter
 /// started. `current` is the skipped count, not which sample this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

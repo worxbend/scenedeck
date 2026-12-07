@@ -267,6 +267,26 @@ fn eviction_skips_the_legacy_owner_and_a_target_stamped_behind_a_skewed_clock() 
 }
 
 #[test]
+fn an_earlier_save_does_not_forget_a_later_last_used_stamp() {
+    let (dir, _) = fixture();
+    let path = dir.join("shows.json");
+    let mut store = full_store(&path, |_| NOW + 50);
+    store.entries[0].last_used_unix_ms = NOW + 100;
+    write_store(&path, &store).unwrap();
+    let shows = ShowWorkspaceStore::new();
+
+    workspace(&path, "Show 0")
+        .write(&SceneRegistry::default(), &shows, NOW)
+        .unwrap();
+    let loaded = workspace(&path, "New")
+        .load_or_create(None, &shows, NOW)
+        .unwrap();
+
+    assert_eq!(loaded.evicted, [key_of(&workspace(&path, "Show 1"))]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn reading_or_writing_a_workspace_protects_it_from_the_next_eviction() {
     let (dir, _) = fixture();
     let path = dir.join("shows.json");

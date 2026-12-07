@@ -345,6 +345,17 @@ fn requested_locales_negotiate_to_the_bundles_they_load_today() {
     assert!(mismatches.is_empty(), "{mismatches:#?}");
 }
 
+#[test]
+fn select_drops_cached_argument_free_messages() {
+    let loader = Loader::new();
+    let english = loader.get(SMOKE_MESSAGE);
+    let german: LanguageIdentifier = "de".parse().expect("tag");
+    loader.select(&[german]);
+    let translated = loader.get(SMOKE_MESSAGE);
+    assert_ne!(translated, english);
+    assert_eq!(loader.get(SMOKE_MESSAGE), translated);
+}
+
 const DESKTOP_VARIABLES: [&str; 4] = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"];
 
 /// What `init(None)` loads for a desktop environment today, in fallback

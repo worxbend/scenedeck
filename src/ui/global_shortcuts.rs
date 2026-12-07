@@ -3,7 +3,7 @@
 mod portal;
 pub(crate) use portal::PortalError;
 
-use super::{action_catalog, action_shortcuts, navigation::NavigationContext};
+use super::{action_catalog, navigation::NavigationContext};
 use crate::fl;
 use crate::{
     controller::state::AppState, domain::workspace::action_shortcut::ActionBinding,
@@ -50,20 +50,19 @@ struct Spec {
     binding: ActionBinding,
 }
 
-fn eligible(state: &AppState) -> Vec<ActionBinding> {
-    state
-        .registry
-        .action_bindings
-        .iter()
-        .filter(|b| action_shortcuts::matching(state, &b.shortcut).as_ref() == Some(*b))
-        .cloned()
-        .collect()
+fn eligible(state: &AppState) -> impl Iterator<Item = &ActionBinding> + '_ {
+    state.registry.action_bindings.iter().filter(|binding| {
+        state
+            .registry
+            .action_bindings
+            .matching(&binding.shortcut, &state.config.hotkeys)
+            == Some(*binding)
+    })
 }
 
 fn specs(state: &AppState) -> Vec<Spec> {
     let now = Instant::now();
     eligible(state)
-        .into_iter()
         .map(|binding| {
             // IDs depend on workspace + intention, never display order or key choice.
             // Drop a known UUID's renameable display name from its stable identity.
@@ -85,7 +84,7 @@ fn specs(state: &AppState) -> Vec<Spec> {
             Spec {
                 id,
                 label: action_catalog::binding_entry(state, &binding.action, now).label,
-                binding,
+                binding: binding.clone(),
             }
         })
         .collect()
@@ -131,7 +130,7 @@ impl Context {
             && self.parent.upgrade().is_some_and(|w| w.is_visible())
             && self.nav.is_current()
             && self.nav.registry_is_current()
-            && eligible(&self.nav.state.borrow()) == self.bindings
+            && eligible(&self.nav.state.borrow()).eq(self.bindings.iter())
     }
 }
 
@@ -186,7 +185,7 @@ fn start(nav: &NavigationContext) {
         manager.generation
     };
     let context = Rc::new(Context {
-        bindings: eligible(&nav.state.borrow()),
+        bindings: eligible(&nav.state.borrow()).cloned().collect(),
         nav: nav.clone(),
         parent: parent.downgrade(),
         generation,
@@ -374,7 +373,7 @@ pub(super) fn controls(nav: &NavigationContext) -> gtk4::Box {
             ) else {
                 return false;
             };
-            let count = eligible(&nav.state.borrow()).len();
+            let count = eligible(&nav.state.borrow()).count();
             let manager = nav.global_shortcuts.borrow();
             start_button.set_sensitive(
                 manager.abort.is_none()

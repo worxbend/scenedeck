@@ -374,3 +374,33 @@ async fn session_stats_sends_stats_and_stream_before_either_replies() {
     let _ = read.await;
     let _ = tokio::time::timeout(Duration::from_secs(2), server).await;
 }
+
+#[tokio::test]
+async fn disconnect_returns_shutdown_while_an_image_request_is_unanswered() {
+    let (client, mut seen, server) = unresponsive_client().await;
+    let image = {
+        let client = client.clone();
+        tokio::spawn(async move { client.get_thumbnail_collection().await })
+    };
+    let frame = tokio::time::timeout(Duration::from_secs(2), seen.recv())
+        .await
+        .expect("image request")
+        .expect("socket");
+    assert_eq!(frame["d"]["requestType"], "GetSceneCollectionList");
+    client.begin_disconnect();
+    let shutdown = tokio::time::timeout(Duration::from_millis(200), client.disconnect_client())
+        .await
+        .expect("shutdown handle must not wait out the unanswered image request")
+        .expect("disconnect");
+    let stop = tokio::spawn(async move { shutdown.set_streaming_if(false, &|| true).await });
+    let frame = tokio::time::timeout(Duration::from_secs(2), seen.recv())
+        .await
+        .expect("StopStream")
+        .expect("socket");
+    assert_eq!(frame["d"]["requestType"], "StopStream");
+    stop.abort();
+    let _ = stop.await;
+    image.abort();
+    drop(client);
+    let _ = tokio::time::timeout(Duration::from_secs(2), server).await;
+}

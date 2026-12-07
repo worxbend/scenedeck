@@ -7,7 +7,19 @@ use super::LocalizedLabel;
 use crate::domain::audio::input::AudioSourceScope;
 use crate::domain::audio::mixer::{MixerGrouping, MixerMode};
 use crate::domain::audio::preset::{PresetOutcome, PresetPhase};
+use crate::domain::kernel::identity::SceneName;
 use crate::infra::i18n::LANGUAGE_LOADER;
+
+/// Joined parent-scene names for a mixer group title, search text, or tooltip.
+///
+/// An empty path is a global source and has no scene path to show.
+pub(crate) fn source_path_label(parent_scene_path: &[SceneName]) -> Option<String> {
+    if parent_scene_path.is_empty() {
+        None
+    } else {
+        Some(parent_scene_path.join(" / "))
+    }
+}
 
 impl LocalizedLabel for AudioSourceScope {
     fn label(&self) -> String {
@@ -138,6 +150,15 @@ pub(crate) fn preset_activity_line(preset: &str, input: &str, outcome: &PresetOu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_path_label_joins_parent_scenes_and_omits_an_empty_path() {
+        assert_eq!(source_path_label(&[]), None);
+        assert_eq!(
+            source_path_label(&["Studio".into(), "Guest".into()]).as_deref(),
+            Some("Studio / Guest")
+        );
+    }
 
     #[test]
     fn channel_labels_follow_the_reported_channel_count() {

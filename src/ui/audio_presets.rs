@@ -86,7 +86,8 @@ fn value(input: &PresetInput) -> String {
     let db = if gain == 0.0 {
         "−∞".into()
     } else {
-        format!("{:.2}", 20.0 * gain.log10())
+        let db = f64::from(crate::domain::audio::gain::LinearGain::new(gain).to_db());
+        format!("{db:.2}")
     };
     format!("{mute} · {db} dB")
 }

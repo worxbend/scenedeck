@@ -478,10 +478,10 @@ mod tests {
             &AppEvent::OutputStatusUpdated(
                 OutputKind::Record,
                 OutputStatus {
-                    active: true,
                     state: OutputRunState::Paused,
                     detail: None,
                     duration_ms: Some(42_000),
+                    ..OutputStatus::active()
                 },
                 now.instant,
             ),

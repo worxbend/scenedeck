@@ -28,7 +28,7 @@ SceneDeck connects with:
 
 - Host from config, default `127.0.0.1`.
 - Port from config, default `4455`.
-- Optional password from the system keyring.
+- Optional password from the secret service, or from the private file when no secret service is running.
 
 The transport is plain `ws://`. obs-websocket has no native TLS, and the `obws`
 `tls` feature is not enabled, so the authentication exchange and every request

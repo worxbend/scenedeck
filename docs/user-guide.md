@@ -38,8 +38,10 @@ Open Settings and configure:
 
 - Host: OBS WebSocket host, usually `127.0.0.1`.
 - Port: OBS WebSocket port, usually `4455`.
-- Password: optional OBS WebSocket password. It is stored in the system keyring,
-  not in the JSON config file.
+- Password: optional OBS WebSocket password. A running secret service (GNOME
+  Keyring or KWallet) stores it. When no secret service can start, a saved
+  password stays in a private unencrypted file next to the JSON config. It is
+  never written into the JSON config file.
 - Color scheme: System, Light, or Dark.
 
 Use the Connect control at the bottom of the sidebar. The Live page shows a
@@ -49,8 +51,8 @@ disconnected view until OBS is connected.
 
 In Settings, use **Add connection** to create a separate setup, such as
 “Streaming PC” or “Event laptop”. Edit its name, host and port with their Apply
-controls, then save its password separately. Each connection has its own keyring
-entry. New setups begin without a password.
+controls, then save its password separately. Each connection has its own
+password entry. New setups begin without a password.
 
 The host is an IP address or a host name; an IPv6 address such as `::1` works
 with or without brackets. Settings saves a host name exactly as you type it,
@@ -344,7 +346,7 @@ show workspace’s curation.
 On upgrade, the legacy registry is adopted once by the original connection’s
 first confirmed collection, and the original file is retained. Other collections
 start without assigned roles; organize them in Inventory. Manage named connections
-in Settings, and use the Decks menu on Inventory or Live for saved views.
+in Settings.
 
 ### Stream and Record
 
@@ -400,13 +402,6 @@ letter case. Each word must match somewhere in the name or tags. **Favorites
 only** narrows the view further; Live shows matching favorites before other
 cards. **Show all** clears both filters. Inventory keeps the full saved order
 and enables reordering when the filters are clear.
-
-Use **Save view as deck** to give the current search and favorites filter a
-unique name, such as “Interview” or “Gaming”. The **Decks** menu applies or removes
-saved views. Removing a deck leaves the current view and scene metadata intact.
-Decks and the current view are saved separately for each connection/collection;
-they are also included in YAML exports. A deck is a dynamic filtered view, so
-new scenes with matching names or tags appear automatically.
 
 Inventory also lists **Scenes no longer in OBS**: saved curation for a scene
 that no longer exists in OBS. You can remove it from this page.
@@ -513,7 +508,7 @@ or, if `XDG_CONFIG_HOME` is not set:
 $HOME/.config/scenedeck/config.json
 ```
 
-The OBS password is stored separately in the system Secret Service keyring.
+The OBS password is stored in the desktop secret service (GNOME Keyring or KWallet) when that service is running. When no secret service can start, the password is optional and a copy is kept in a private unencrypted file, `credentials.json`, next to `config.json`. It is never written into `config.json`.
 
 Output safety controls whether SceneDeck asks before starting or stopping OBS
 streaming and recording. The four toggles are Confirm stream start, Confirm
@@ -627,7 +622,7 @@ The strip wraps on narrow windows and scrolls with the scene area.
 
 ### Preflight Check
 
-Open **Preflight check** in Live's scene area before a production. Use **Configure
+Open **Preflight check** on the Doctor page before a production. Use **Configure
 preflight** to save an expected scene collection, required scenes, a microphone,
 minimum recording space, and a manual checklist. Plans belong to the actual
 connected saved connection and endpoint. Selecting another connection in Settings
@@ -661,12 +656,10 @@ connection or collection retires the pending start.
 
 ### Live Health Alerts
 
-A warning area above the page content stays visible across Live, Mixer, Sources
-and Stats when an incident needs attention. It shows the first warning and a count
-of any others. Use its warning button to read every incident and its suggested
-checks, or open Stats for more detail. The detached Stats window has the same
-warning area. **Live health alerts** on Live and Stats opens the report even when
-there are no active incidents.
+The Stats page, and its detached window, show a warning area when an incident
+needs attention. It shows the first warning and a count of any others. Use its
+warning button to read every incident and its suggested checks. **Live health
+alerts** on Stats opens the report even when there are no active incidents.
 
 Network frame loss, rendering skips and encoder skips are separate conditions.
 Each requires at least 1% missed frames in consecutive recent intervals for five
@@ -763,7 +756,7 @@ If profile or collection selectors are missing:
 
 ## Timestamp bookmarks
 
-Open **Bookmarks** from Live, Stats, or the command palette. Enter a name and
+Open **Bookmarks** from Stats or the command palette. Enter a name and
 choose **Add bookmark** (or press Enter); an empty name gets a numbered default.
 The note records the instant you add it, the connection and collection, and the
 last observed scene. Rename or remove notes in the same window. Existing notes

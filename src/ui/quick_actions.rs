@@ -36,6 +36,21 @@ struct Card {
     displayed: Rc<RefCell<(Entry, Option<String>)>>,
 }
 
+fn signature_changed<Owner, Pins>(
+    signature: &RefCell<Option<(Owner, Pins)>>,
+    owner: &Owner,
+    pins: &Pins,
+) -> bool
+where
+    Owner: PartialEq,
+    Pins: PartialEq,
+{
+    signature
+        .borrow()
+        .as_ref()
+        .is_none_or(|(stored_owner, stored_pins)| stored_owner != owner || stored_pins != pins)
+}
+
 /// Rebuild only for changed pins/ownership; ordinary observations keep widgets.
 pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
     let root = GtkBox::new(Orientation::Vertical, 6);
@@ -121,7 +136,7 @@ pub(crate) fn build(nav: NavigationContext) -> (GtkBox, Rc<dyn Fn()>) {
             } else {
                 fl!(LANGUAGE_LOADER, "quick-empty")
             });
-            let changed = signature.borrow().as_ref() != Some(&(owner.clone(), pins.clone()));
+            let changed = signature_changed(&signature, &owner, &pins);
             if changed {
                 cards.borrow_mut().clear();
                 super::rebuild_page(&rows, |rows| {

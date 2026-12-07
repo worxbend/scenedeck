@@ -28,7 +28,7 @@ pub(in crate::obs) fn map_event(event: Event) -> ObsEvent {
             path,
         )),
         Event::RecordFileChanged { path } => {
-            ObsEvent::RecordStatusUpdated(OutputStatus::active_with_detail(path))
+            ObsEvent::RecordStatusUpdated(OutputStatus::path_update(path))
         }
         Event::CurrentProgramSceneChanged { id } => {
             ObsEvent::CurrentProgramSceneChanged(obs_ref(id.name, id.uuid))

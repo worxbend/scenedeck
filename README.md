@@ -65,7 +65,9 @@ for capabilities, freshness rules and feature limits.
 - The Rust toolchain pinned in `rust-toolchain.toml` for development builds.
 - `glib-compile-resources` (`libglib2.0-bin`) and `xmllint` (`libxml2-utils`)
   to embed the GTK resources.
-- Secret Service compatible keyring for storing OBS passwords.
+- A Secret Service keyring (GNOME Keyring or KWallet) for OBS passwords.
+  Without one, a saved password stays in a private unencrypted file and a
+  missing password stays optional.
 
 SceneDeck refuses to connect to an older OBS Studio or obs-websocket. The
 default SceneDeck connection target is `127.0.0.1:4455`.

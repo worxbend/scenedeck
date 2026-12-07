@@ -242,6 +242,37 @@ impl Controls {
     }
 }
 
+/// Search and the favorites check. Live and Inventory both use this.
+pub(crate) fn build_favorites(nav: &NavigationContext, changed: impl Fn() + 'static) -> gtk4::Box {
+    let root = build(nav, changed);
+    for name in ["deck-menu", "deck-save"] {
+        let Some(widget) = named_child(root.upcast_ref(), name) else {
+            continue;
+        };
+        let Some(wrapper) = widget.parent() else {
+            continue;
+        };
+        if let Some(flow) = wrapper.parent().and_downcast::<gtk4::FlowBox>() {
+            flow.remove(&wrapper);
+        }
+    }
+    root
+}
+
+fn named_child(root: &gtk4::Widget, name: &str) -> Option<gtk4::Widget> {
+    if root.widget_name() == name {
+        return Some(root.clone());
+    }
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if let Some(found) = named_child(&widget, name) {
+            return Some(found);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
 pub(crate) fn build(nav: &NavigationContext, changed: impl Fn() + 'static) -> gtk4::Box {
     let root = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
     root.set_widget_name("scene-deck-controls");

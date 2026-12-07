@@ -129,3 +129,62 @@ async fn a_worker_holds_its_place_under_the_cap_until_its_task_ends() {
     queue.offer(job(mute("Late mic")), late_worker);
     assert_eq!(taken.recv().await, Some(mute("Late mic")));
 }
+
+#[tokio::test]
+async fn a_stale_audio_write_is_finished_without_being_acknowledged() {
+    use std::sync::atomic::AtomicU64;
+    use std::sync::{Arc, Mutex};
+
+    use crate::controller::event::AppEvent;
+    use crate::controller::event_sender::EventSender;
+    use crate::controller::lifecycle::SessionScope;
+    use crate::controller::test_support::events::recv_event;
+    use crate::domain::kernel::scope::ProductionScope;
+    use crate::obs::testing::stateful::{Request, StatefulObs};
+
+    use super::AudioWorker;
+
+    let mock = StatefulObs::default().connect().await;
+    let scope = SessionScope::initial(Arc::new(Mutex::new(None)));
+    assert!(scope.install(mock.client.clone()));
+    let (tx, rx) = std::sync::mpsc::sync_channel(8);
+    let events = EventSender::new(tx);
+    let sender = events.scoped(&scope);
+    // Retirement is published on the unscoped queue. A sender still bound to
+    // the scope discards the audit once that scope is no longer active.
+    let publish = tokio::spawn({
+        let scope = scope.clone();
+        async move { scope.publish_retirements(events).await }
+    });
+    AudioWorker {
+        client: mock.client.clone(),
+        cancellation: Arc::new(AtomicU64::new(1)),
+    }
+    .run(AudioJob {
+        command: mute("Mic"),
+        scope: ProductionScope {
+            endpoint: mock.client.endpoint().to_owned(),
+            collection: "Show".into(),
+        },
+        ticket: 0,
+        tx: sender,
+    })
+    .await;
+    assert!(
+        matches!(rx.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)),
+        "an unsent audio write must not report a failure"
+    );
+    scope.retire();
+    let AppEvent::SessionRetired(terminal) = recv_event(&rx).await else {
+        panic!("expected the session retirement");
+    };
+    assert_eq!(terminal.operations.len(), 1);
+    let operation = &terminal.operations[0];
+    assert!(!operation.dispatched);
+    assert!(!operation.acknowledged);
+    assert!(operation.completed);
+    assert!(operation.failure.is_none());
+    publish.abort();
+    let log = mock.stop().await;
+    assert_eq!(log.count(Request::SetInputMute), 0);
+}

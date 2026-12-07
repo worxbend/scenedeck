@@ -3,7 +3,17 @@
 use crate::fl;
 
 use crate::domain::appearance::language::Language;
+use crate::domain::appearance::theme::ThemeMode;
 use crate::infra::i18n::LANGUAGE_LOADER;
+
+/// Colour-scheme names in declaration order, the same order as [`ThemeMode::ALL`].
+pub(crate) fn theme_mode_label(mode: ThemeMode) -> String {
+    match mode {
+        ThemeMode::System => fl!(LANGUAGE_LOADER, "settings-theme-mode-system"),
+        ThemeMode::Light => fl!(LANGUAGE_LOADER, "settings-theme-mode-light"),
+        ThemeMode::Dark => fl!(LANGUAGE_LOADER, "settings-theme-mode-dark"),
+    }
+}
 
 /// Name shown in the Settings language picker: the language's own
 /// autonym so a user can find their language regardless of the UI's

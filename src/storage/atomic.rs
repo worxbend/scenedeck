@@ -76,16 +76,21 @@ pub(crate) fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
     // this point, and a failed directory sync is no reason to tell the caller
     // the write did not happen.
     if let Some(dir) = path.parent() {
-        if let Ok(dir_handle) = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_DIRECTORY | libc::O_NONBLOCK | libc::O_NOFOLLOW)
-            .open(dir)
-        {
+        if let Ok(dir_handle) = open_parent_directory(dir) {
             let _ = dir_handle.sync_all();
         }
     }
 
     Ok(())
+}
+
+/// Open `dir` for a directory fsync. `O_DIRECTORY` still rejects a non-directory
+/// after a symlink is followed, so a symlink to the store directory can be synced.
+pub(super) fn open_parent_directory(dir: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NONBLOCK)
+        .open(dir)
 }
 
 /// Sibling path used while the new contents are being written.

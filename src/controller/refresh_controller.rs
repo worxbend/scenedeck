@@ -29,16 +29,34 @@ pub(crate) async fn publish_profiles_after(
     client: &ObsClient,
     tx: &EventSender,
 ) {
-    let event = match operation {
-        Ok(()) => match client.get_profiles().await {
-            Ok(profiles) => AppEvent::ProfilesUpdated(profiles),
-            Err(error) => AppEvent::CommandFailed {
-                operation: FailedOperation::ProfileReadback,
+    if let Err(error) = operation {
+        let _ = tx
+            .send(AppEvent::CommandFailed {
+                operation: FailedOperation::Profile,
                 error,
-            },
-        },
+            })
+            .await;
+        return;
+    }
+    publish_list(
+        client.get_profiles().await,
+        tx,
+        AppEvent::ProfilesUpdated,
+        FailedOperation::ProfileReadback,
+    )
+    .await;
+}
+
+async fn publish_list<T>(
+    read: Result<T, AppError>,
+    tx: &EventSender,
+    success: impl FnOnce(T) -> AppEvent,
+    failed: FailedOperation,
+) {
+    let event = match read {
+        Ok(value) => success(value),
         Err(error) => AppEvent::CommandFailed {
-            operation: FailedOperation::Profile,
+            operation: failed,
             error,
         },
     };
@@ -76,35 +94,20 @@ pub(crate) async fn refresh_after_collection_change(
 }
 
 pub(crate) async fn refresh_profile_and_collection_lists(client: &ObsClient, tx: &EventSender) {
-    match client.get_profiles().await {
-        Ok(profiles) => {
-            let _ = tx.send(AppEvent::ProfilesUpdated(profiles)).await;
-        }
-        Err(error) => {
-            let _ = tx
-                .send(AppEvent::CommandFailed {
-                    operation: FailedOperation::ProfileReadback,
-                    error,
-                })
-                .await;
-        }
-    }
-
-    match client.get_scene_collections().await {
-        Ok(collections) => {
-            let _ = tx
-                .send(AppEvent::SceneCollectionsUpdated(collections))
-                .await;
-        }
-        Err(error) => {
-            let _ = tx
-                .send(AppEvent::CommandFailed {
-                    operation: FailedOperation::CollectionReadback,
-                    error,
-                })
-                .await;
-        }
-    }
+    publish_list(
+        client.get_profiles().await,
+        tx,
+        AppEvent::ProfilesUpdated,
+        FailedOperation::ProfileReadback,
+    )
+    .await;
+    publish_list(
+        client.get_scene_collections().await,
+        tx,
+        AppEvent::SceneCollectionsUpdated,
+        FailedOperation::CollectionReadback,
+    )
+    .await;
 }
 
 pub(crate) async fn refresh_live_data(
@@ -132,16 +135,14 @@ async fn refresh_live_data_if(
     audio_filter: &[String],
     valid: &(impl Fn() -> bool + Sync),
 ) {
-    let revision = client.next_observation();
-    if let Some(scope) = tx.session_scope() {
-        scope.observe_graph_revision(revision);
-    }
-    let _ = tx
-        .send(AppEvent::Observation {
-            revision,
-            event: Box::new(AppEvent::GraphInvalidated),
-        })
-        .await;
+    let invalidated = invalidate_graph(client, tx);
+    let revision = if let AppEvent::Observation { revision, .. } = &invalidated {
+        *revision
+    } else {
+        let _ = tx.send(invalidated).await;
+        return;
+    };
+    let _ = tx.send(invalidated).await;
     let graph_is_current = || {
         valid()
             && tx.accepts_current_scope()
@@ -370,7 +371,7 @@ pub(crate) async fn run_event_loop(
         };
         let event = match step {
             StreamStep::Event(event) => event,
-            StreamStep::Closed => break,
+            StreamStep::Closed(error) => break remember_closed(&tx, error),
             StreamStep::Lagged(_) => {
                 if !resynchronize(&client, &tx, &pending, &dirty) {
                     break;
@@ -531,6 +532,12 @@ fn resynchronize(
         dirty.invalidate();
     }
     queued
+}
+
+fn remember_closed(tx: &EventSender, error: Option<AppError>) {
+    if let Some(error) = error {
+        tx.terminal_reason(user_message(&error));
+    }
 }
 
 fn ended_because(client: &ObsClient) -> String {

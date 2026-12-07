@@ -9,6 +9,18 @@ fn offenders(source: &str, english: &str, translations: &[(&str, &str)]) -> Vec<
 }
 
 #[test]
+fn a_repeated_message_id_names_both_definition_lines() {
+    let source = "greeting = Hello { $user }\n\ngreeting = Hallo\n";
+    let Err(errors) = catalog(source) else {
+        panic!("duplicate id parsed");
+    };
+    let error = errors.join("\n");
+    assert!(error.contains("greeting"), "{error}");
+    assert!(error.contains("1:"), "{error}");
+    assert!(error.contains("3"), "{error}");
+}
+
+#[test]
 fn a_call_that_matches_every_locale_passes() {
     let source = r#"fn f() { fl!(LANGUAGE_LOADER, "greeting", user = name,); }"#;
     let problems = offenders(

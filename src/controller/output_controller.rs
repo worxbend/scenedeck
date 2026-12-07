@@ -121,8 +121,8 @@ impl OutputController {
                     if !scope.is_active() {
                         return false;
                     }
-                    evidence.dispatch();
-                    true
+                    // The command is sent only when the journal entry is still there.
+                    evidence.dispatch()
                 })
                 .await
             {
@@ -237,6 +237,7 @@ fn pending_status(active: bool) -> OutputStatus {
             OutputRunState::Stopping
         },
         detail: None,
+        path_only: false,
     }
 }
 
@@ -269,10 +270,6 @@ impl OutputCommandClient {
         }
     }
 
-    async fn set_streaming(&self, active: bool) -> Result<(), AppError> {
-        self.set_streaming_if(active, &|| true).await
-    }
-
     async fn set_streaming_if(
         &self,
         active: bool,
@@ -293,10 +290,6 @@ impl OutputCommandClient {
             }
         };
         self.with_deadline(operation).await
-    }
-
-    async fn set_recording(&self, active: bool) -> Result<Option<String>, AppError> {
-        self.set_recording_if(active, &|| true).await
     }
 
     async fn set_recording_if(
@@ -468,25 +461,22 @@ fn operation_kind(kind: OutputKind) -> super::lifecycle::OperationKind {
     }
 }
 
-pub(crate) async fn stop_active_outputs_before_disconnect(client: &OutputCommandClient) {
-    match client.read_stream_status().await {
-        Ok(status) if status.active => {
-            if let Err(error) = client.set_streaming(false).await {
-                tracing::warn!(%error, "failed to stop active stream before disconnect");
-            }
-        }
-        Ok(_) => {}
-        Err(error) => tracing::warn!(%error, "could not read stream status before disconnect"),
+pub(crate) async fn stop_active_outputs_before_disconnect(
+    client: &OutputCommandClient,
+) -> Result<(), AppError> {
+    stop_if_active(client, OutputKind::Stream).await?;
+    stop_if_active(client, OutputKind::Record).await
+}
+
+async fn stop_if_active(client: &OutputCommandClient, kind: OutputKind) -> Result<(), AppError> {
+    let status = match kind {
+        OutputKind::Stream => client.read_stream_status().await?,
+        OutputKind::Record => client.read_record_status().await?,
+    };
+    if status.active {
+        client.set_output_if(kind, false, &|| true).await?;
     }
-    match client.read_record_status().await {
-        Ok(status) if status.active => {
-            if let Err(error) = client.set_recording(false).await {
-                tracing::warn!(%error, "failed to stop active recording before disconnect");
-            }
-        }
-        Ok(_) => {}
-        Err(error) => tracing::warn!(%error, "could not read recording status before disconnect"),
-    }
+    Ok(())
 }
 
 #[must_use = "publish readback failures, or the UI keeps showing the last known output state"]
@@ -528,12 +518,39 @@ pub(crate) async fn refresh_output_statuses(
     client: &impl OutputStatusReader,
     tx: &EventSender,
 ) -> OutputReadbackErrors {
-    let stream_at = std::time::Instant::now();
-    let stream_revision = client.next_observation();
-    let stream = match tokio::time::timeout(REQUEST_BUDGET, client.read_stream_status()).await {
+    let stream = refresh_output_status(
+        client,
+        tx,
+        OutputKind::Stream,
+        "stream status refresh failed",
+    )
+    .await;
+    let record = refresh_output_status(
+        client,
+        tx,
+        OutputKind::Record,
+        "record status refresh failed",
+    )
+    .await;
+    OutputReadbackErrors { stream, record }
+}
+
+async fn refresh_output_status(
+    client: &impl OutputStatusReader,
+    tx: &EventSender,
+    kind: OutputKind,
+    warning: &'static str,
+) -> Option<(AppError, std::time::Instant)> {
+    let observed_at = std::time::Instant::now();
+    let revision = client.next_observation();
+    let read = match kind {
+        OutputKind::Stream => client.read_stream_status(),
+        OutputKind::Record => client.read_record_status(),
+    };
+    let error = match tokio::time::timeout(REQUEST_BUDGET, read).await {
         Ok(Ok(status)) => {
-            let status = AppEvent::OutputStatusUpdated(OutputKind::Stream, status, stream_at);
-            let event = match stream_revision {
+            let status = AppEvent::OutputStatusUpdated(kind, status, observed_at);
+            let event = match revision {
                 Some(revision) => AppEvent::Observation {
                     revision,
                     event: Box::new(status),
@@ -544,7 +561,7 @@ pub(crate) async fn refresh_output_statuses(
             None
         }
         Ok(Err(error)) => {
-            tracing::warn!(%error, "stream status refresh failed");
+            tracing::warn!(%error, "{warning}");
             Some(error)
         }
         Err(error) => {
@@ -552,34 +569,7 @@ pub(crate) async fn refresh_output_statuses(
             Some(AppError::request(error))
         }
     };
-    let record_at = std::time::Instant::now();
-    let record_revision = client.next_observation();
-    let record = match tokio::time::timeout(REQUEST_BUDGET, client.read_record_status()).await {
-        Ok(Ok(status)) => {
-            let status = AppEvent::OutputStatusUpdated(OutputKind::Record, status, record_at);
-            let event = match record_revision {
-                Some(revision) => AppEvent::Observation {
-                    revision,
-                    event: Box::new(status),
-                },
-                None => status,
-            };
-            let _ = tx.send(event).await;
-            None
-        }
-        Ok(Err(error)) => {
-            tracing::warn!(%error, "record status refresh failed");
-            Some(error)
-        }
-        Err(error) => {
-            client.retire_after_timeout();
-            Some(AppError::request(error))
-        }
-    };
-    OutputReadbackErrors {
-        stream: stream.map(|error| (error, stream_at)),
-        record: record.map(|error| (error, record_at)),
-    }
+    error.map(|error| (error, observed_at))
 }
 
 #[cfg(test)]

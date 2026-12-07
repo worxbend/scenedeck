@@ -13,6 +13,7 @@ const CONFIG_FILE: &str = "config.json";
 const REGISTRY_FILE: &str = "registry.json";
 const SHOW_WORKSPACES_FILE: &str = "show-workspaces.json";
 const BOOKMARKS_FILE: &str = "bookmarks.json";
+const CREDENTIALS_FILE: &str = "credentials.json";
 const REPORT_HISTORY_FILE: &str = "session-history.json";
 
 /// Path to the application settings file, `config.json`.
@@ -32,6 +33,11 @@ pub(crate) fn show_workspaces_path() -> PathBuf {
 
 pub(crate) fn bookmarks_path() -> PathBuf {
     config_dir().join(BOOKMARKS_FILE)
+}
+
+/// Unencrypted password file used only when no Secret Service is running.
+pub(crate) fn credentials_path() -> PathBuf {
+    config_dir().join(CREDENTIALS_FILE)
 }
 
 pub(crate) fn report_history_path() -> PathBuf {

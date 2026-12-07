@@ -265,7 +265,7 @@ where
     let text = String::deserialize(deserializer)?;
     text.parse().map_err(|error: EndpointError| {
         DeserializeError::custom(format!(
-            "preflight endpoint is not an OBS endpoint: {error:?}"
+            "preflight endpoint {text:?} is not an OBS endpoint: {error:?}"
         ))
     })
 }

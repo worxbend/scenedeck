@@ -558,3 +558,30 @@ fn deadline_reason_wins_regardless_of_order() {
         Some(super::RetirementReason::Deadline)
     );
 }
+
+#[tokio::test]
+async fn a_ready_request_is_kept_when_retirement_is_also_ready() {
+    let gate = super::RequestGate::default();
+    let (release, answer) = oneshot::channel();
+    let request = gate.run(async move {
+        answer.await.expect("answer");
+        Ok::<u8, obws::error::Error>(7)
+    });
+    tokio::pin!(request);
+    assert!(futures_util::poll!(request.as_mut()).is_pending());
+    assert!(release.send(()).is_ok());
+    gate.retire();
+    assert_eq!(request.await.expect("request"), 7);
+}
+
+#[tokio::test]
+async fn shutdown_drain_reports_a_deadline_as_timeout() {
+    let gate = super::RequestGate::default();
+    gate.close();
+    let pending = gate.run(std::future::pending::<obws::error::Result<()>>());
+    tokio::pin!(pending);
+    assert!(futures_util::poll!(pending.as_mut()).is_pending());
+    gate.retire_with_reason(super::RetirementReason::Deadline);
+    let error = gate.drain_for_shutdown().await.expect_err("draining");
+    assert!(matches!(error, super::GateError::Timeout), "{error}");
+}

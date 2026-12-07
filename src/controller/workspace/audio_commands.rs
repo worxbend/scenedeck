@@ -136,24 +136,19 @@ impl AudioWorker {
         let write = async {
             validate_scope(&self.client, &scope).await?;
             if !is_current() {
-                return Ok(());
+                return Ok(false);
             }
             self.client
-                .execute_control_if(&action, &|| {
-                    let valid = is_current();
-                    if valid {
-                        evidence.dispatch();
-                    }
-                    valid
-                })
+                .execute_control_if(&action, &|| is_current() && evidence.dispatch())
                 .await
-                .map_err(|error| crate::presentation::error::user_message(&error))
+                .map_err(|error| crate::presentation::error::user_message(&error))?;
+            Ok(true)
         };
         let result = bounded_workspace_read(&self.client, write).await;
-        if result.is_ok() {
+        if matches!(result, Ok(true)) {
             evidence.acknowledge();
         }
-        evidence.finish(result.clone());
+        evidence.finish(result.clone().map(|_| ()));
         if let Err(error) = result {
             if self.cancellation.load(Ordering::Acquire) == ticket {
                 // Refused only once the scope went stale or GTK stopped

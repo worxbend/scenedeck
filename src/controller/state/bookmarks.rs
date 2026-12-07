@@ -1,8 +1,10 @@
 //! Local bookmark admission; recording evidence is sampled, never extrapolated.
 
+use std::time::Instant;
+
 use super::AppState;
 use crate::domain::{
-    outputs::output::OutputRunState,
+    outputs::output::{OutputRunState, OutputStatus},
     reporting::{
         bookmark::{
             Bookmark, RecordingTime, BOOKMARK_LIMIT, NAME_POLICY, RECORDING_SAMPLE_MAX_AGE,
@@ -80,6 +82,11 @@ impl BookmarksState {
 }
 
 impl AppState {
+    pub(super) fn commit_record_status(&mut self, status: OutputStatus, now: Instant) {
+        super::update_active_since(status.active, &mut self.record_active_since, now);
+        self.record_status = status;
+    }
+
     /// Load failure leaves the original file untouched and local edits disabled.
     pub fn load_bookmarks(&mut self, result: Result<BookmarkArchive, String>, now: Now) {
         self.bookmarks.loading = false;
@@ -199,7 +206,7 @@ mod tests {
                     active: true,
                     state: run,
                     duration_ms,
-                    detail: None,
+                    ..OutputStatus::new(true, run)
                 },
                 at,
             ),

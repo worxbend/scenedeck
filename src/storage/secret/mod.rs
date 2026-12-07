@@ -1,12 +1,19 @@
-//! OBS WebSocket password storage via the Linux Secret Service (D-Bus keyring).
+//! OBS WebSocket password storage.
 //!
-//! Passwords are stored in the system keyring (GNOME Keyring / KWallet), never
-//! in `config.json`. Entries are keyed by app ID and immutable connection ID.
-//! The migrated default connection retains the original username.
+//! The desktop Secret Service (GNOME Keyring, KWallet) is the store when it
+//! answers `org.freedesktop.secrets`. Passwords are never written to
+//! `config.json`. When that service cannot start, [`resilient`] keeps the
+//! password in a private unencrypted file instead, and a missing password
+//! stays optional.
 //!
-//! Items are found by their `service` and `username` attributes in every
-//! collection. Items saved by keyring 3 also carry `target` and
-//! `application`; the extra attributes do not stop the search matching them.
+//! Entries are keyed by app ID and immutable connection ID. The migrated
+//! default connection retains the original username. Items are found by their
+//! `service` and `username` attributes in every collection. Items saved by
+//! keyring 3 also carry `target` and `application`; the extra attributes do
+//! not stop the search matching them.
+
+mod local_file;
+mod resilient;
 
 use std::sync::Arc;
 
@@ -18,9 +25,11 @@ use crate::domain::connection::credential::{CredentialStore, ObsPassword};
 use crate::domain::connection::id::ConnectionId;
 use crate::infra::error::CredentialError;
 
+pub(crate) use resilient::ResilientCredentialStore;
+
 const SECRET_USER: &str = "obs-websocket";
 
-fn secret_user(connection_id: &ConnectionId) -> Result<String, CredentialError> {
+pub(super) fn secret_user(connection_id: &ConnectionId) -> Result<String, CredentialError> {
     if connection_id.as_str().is_empty() {
         return Err(CredentialError::InvalidIdentity);
     }
@@ -55,7 +64,7 @@ fn entry(connection_id: &ConnectionId) -> Result<Entry, CredentialError> {
     Entry::new_in_store(&store, APP_ID, &user).map_err(classify_keyring)
 }
 
-/// The production [`CredentialStore`]: the Linux Secret Service.
+/// The Secret Service half of the production store.
 pub struct KeyringCredentialStore;
 
 impl CredentialStore for KeyringCredentialStore {

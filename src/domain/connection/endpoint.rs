@@ -135,6 +135,20 @@ impl ObsEndpoint {
     pub(crate) fn key(&self) -> EndpointKey {
         EndpointKey(self.to_string())
     }
+
+    /// Host text of a stored `host:port` key, with one bracket pair removed.
+    ///
+    /// Any stored string is accepted, including one [`FromStr`] rejects. The
+    /// split is the same last colon [`FromStr`] uses, and the brackets are
+    /// the ones [`ObsHost`]'s parse and [`Display`] own.
+    pub(crate) fn stored_host(text: &str) -> Option<&str> {
+        let (host, _) = text.rsplit_once(':')?;
+        Some(
+            host.strip_prefix('[')
+                .and_then(|inner| inner.strip_suffix(']'))
+                .unwrap_or(host),
+        )
+    }
 }
 
 /// `host:port`, with an IPv6 host in brackets.
@@ -188,6 +202,18 @@ mod tests {
     /// is never proven local.
     fn is_loopback(host: &str) -> bool {
         host.parse::<ObsHost>().is_ok_and(|host| host.is_loopback())
+    }
+
+    #[test]
+    fn stored_host_keeps_the_text_before_the_last_colon() {
+        assert_eq!(ObsEndpoint::stored_host("studio:4455"), Some("studio"));
+        assert_eq!(ObsEndpoint::stored_host("[::1]:4455"), Some("::1"));
+        assert_eq!(
+            ObsEndpoint::stored_host("not a host:4455"),
+            Some("not a host")
+        );
+        assert_eq!(ObsEndpoint::stored_host("[::1:4455"), Some("[::1"));
+        assert_eq!(ObsEndpoint::stored_host("studio"), None);
     }
 
     #[test]

@@ -253,11 +253,11 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext, start: Option<Rc<StartRe
         dialog.connect_response(None, {
             let start = start.clone();
             move |dialog, response| {
-                let proceed = start.continue_once.borrow_mut().take();
-                if response == "continue" && start.valid() {
-                    dialog.close();
-                    if let Some(proceed) = proceed {
-                        proceed();
+                if response != "continue" || start.valid() {
+                    let proceed = start.continue_once.borrow_mut().take();
+                    if response == "continue" {
+                        dialog.close();
+                        proceed.into_iter().for_each(|proceed| proceed());
                     }
                 }
             }

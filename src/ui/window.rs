@@ -161,9 +161,6 @@ pub fn build_main_window(
     let content_toolbar = adw::ToolbarView::new();
     content_toolbar.add_css_class("scenedeck-content-toolbar");
     content_toolbar.add_top_bar(&content_header);
-    let (health_alerts, health_source) = super::health_alerts::build(nav.clone());
-    content_toolbar.add_top_bar(&health_alerts);
-    sources.track(health_source);
     content_toolbar.set_content(Some(&content_stack));
 
     content_toolbar.add_bottom_bar(&crate::ui::widgets::transport_bar::build(nav.clone()));

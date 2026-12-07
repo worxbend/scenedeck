@@ -245,10 +245,11 @@ fn every_way_of_naming_current_exe_is_a_re_exec() {
                   use std::env::current_exe;\n\
                   fn a() { std::env::current_exe(); }\n\
                   fn b() { assert!(env::current_exe().is_ok()); }\n\
-                  fn c() { let _ = \"current_exe()\"; }\n}";
+                  fn c() { let _ = \"current_exe()\"; }\n\
+                  fn d() { info!(target: \"test\", std::env::current_exe()); }\n}";
     assert_eq!(
         layout_of("ui/page.rs", source).test_binary_re_execs,
-        BTreeSet::from([3, 4, 5])
+        BTreeSet::from([3, 4, 5, 7])
     );
 }
 
@@ -271,6 +272,7 @@ fn naming_another_modules_tests_is_borrowing() {
         ("ui/workspace.rs", "#[cfg(test)]\nmod tests { fn f() { action_catalog::tests::connected(); } }"),
         ("ui/workspace.rs", "#[cfg(test)]\nmod tests { fn f() { assert!(crate::ui::preflight::tests::ready()); } }"),
         ("controller/refresh_controller/ingress_tests.rs", "use super::event_loop_tests::fixture;"),
+        ("controller/refresh_controller/ingress_tests.rs", "use super::event_loop_tests;"),
         ("controller/state/mixer/tests.rs", "use crate::controller::state::tests::fixtures::*;"),
     ] {
         let found = layout_of(file, source).borrowed_fixtures;
@@ -300,6 +302,10 @@ fn a_suite_and_its_owner_may_name_the_suite() {
         (
             "ui/navigation.rs",
             "fn f() { NavigationContext::for_borrow_tests(); }",
+        ),
+        (
+            "controller/refresh_controller.rs",
+            "use self::event_loop_tests;",
         ),
     ] {
         let found = layout_of(file, source).borrowed_fixtures;

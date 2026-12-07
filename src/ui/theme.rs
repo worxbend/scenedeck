@@ -60,39 +60,66 @@ impl BuiltInTheme {
 
     /// Localized display name shown in the Settings theme picker.
     pub(crate) fn localized_name(&self) -> String {
-        match self.id {
-            "adwaita-default" => fl!(LANGUAGE_LOADER, "theme-adwaita-default-name"),
-            "scenedeck-dark" => fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-name"),
-            "scenedeck-light" => fl!(LANGUAGE_LOADER, "theme-scenedeck-light-name"),
-            "obs" => fl!(LANGUAGE_LOADER, "theme-obs-name"),
-            "obsidian" => fl!(LANGUAGE_LOADER, "theme-obsidian-name"),
-            "nord" => fl!(LANGUAGE_LOADER, "theme-nord-name"),
-            "dracula-inspired" => fl!(LANGUAGE_LOADER, "theme-dracula-inspired-name"),
-            "solarized-dark" => fl!(LANGUAGE_LOADER, "theme-solarized-dark-name"),
-            "high-contrast" => fl!(LANGUAGE_LOADER, "theme-high-contrast-name"),
-            "stream-red" => fl!(LANGUAGE_LOADER, "theme-stream-red-name"),
-            "studio-purple" => fl!(LANGUAGE_LOADER, "theme-studio-purple-name"),
-            "ubuntu-violet" => fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-name"),
-            _ => self.name.to_string(),
-        }
+        self.localized_text().0
     }
 
     /// Localized description shown alongside the theme in the Settings picker.
     pub(crate) fn localized_description(&self) -> String {
+        self.localized_text().1
+    }
+
+    /// Name and description from one id, so a typo cannot mix the two languages.
+    fn localized_text(&self) -> (String, String) {
         match self.id {
-            "adwaita-default" => fl!(LANGUAGE_LOADER, "theme-adwaita-default-desc"),
-            "scenedeck-dark" => fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-desc"),
-            "scenedeck-light" => fl!(LANGUAGE_LOADER, "theme-scenedeck-light-desc"),
-            "obs" => fl!(LANGUAGE_LOADER, "theme-obs-desc"),
-            "obsidian" => fl!(LANGUAGE_LOADER, "theme-obsidian-desc"),
-            "nord" => fl!(LANGUAGE_LOADER, "theme-nord-desc"),
-            "dracula-inspired" => fl!(LANGUAGE_LOADER, "theme-dracula-inspired-desc"),
-            "solarized-dark" => fl!(LANGUAGE_LOADER, "theme-solarized-dark-desc"),
-            "high-contrast" => fl!(LANGUAGE_LOADER, "theme-high-contrast-desc"),
-            "stream-red" => fl!(LANGUAGE_LOADER, "theme-stream-red-desc"),
-            "studio-purple" => fl!(LANGUAGE_LOADER, "theme-studio-purple-desc"),
-            "ubuntu-violet" => fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-desc"),
-            _ => self.description.to_string(),
+            "adwaita-default" => (
+                fl!(LANGUAGE_LOADER, "theme-adwaita-default-name"),
+                fl!(LANGUAGE_LOADER, "theme-adwaita-default-desc"),
+            ),
+            "scenedeck-dark" => (
+                fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-name"),
+                fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-desc"),
+            ),
+            "scenedeck-light" => (
+                fl!(LANGUAGE_LOADER, "theme-scenedeck-light-name"),
+                fl!(LANGUAGE_LOADER, "theme-scenedeck-light-desc"),
+            ),
+            "obs" => (
+                fl!(LANGUAGE_LOADER, "theme-obs-name"),
+                fl!(LANGUAGE_LOADER, "theme-obs-desc"),
+            ),
+            "obsidian" => (
+                fl!(LANGUAGE_LOADER, "theme-obsidian-name"),
+                fl!(LANGUAGE_LOADER, "theme-obsidian-desc"),
+            ),
+            "nord" => (
+                fl!(LANGUAGE_LOADER, "theme-nord-name"),
+                fl!(LANGUAGE_LOADER, "theme-nord-desc"),
+            ),
+            "dracula-inspired" => (
+                fl!(LANGUAGE_LOADER, "theme-dracula-inspired-name"),
+                fl!(LANGUAGE_LOADER, "theme-dracula-inspired-desc"),
+            ),
+            "solarized-dark" => (
+                fl!(LANGUAGE_LOADER, "theme-solarized-dark-name"),
+                fl!(LANGUAGE_LOADER, "theme-solarized-dark-desc"),
+            ),
+            "high-contrast" => (
+                fl!(LANGUAGE_LOADER, "theme-high-contrast-name"),
+                fl!(LANGUAGE_LOADER, "theme-high-contrast-desc"),
+            ),
+            "stream-red" => (
+                fl!(LANGUAGE_LOADER, "theme-stream-red-name"),
+                fl!(LANGUAGE_LOADER, "theme-stream-red-desc"),
+            ),
+            "studio-purple" => (
+                fl!(LANGUAGE_LOADER, "theme-studio-purple-name"),
+                fl!(LANGUAGE_LOADER, "theme-studio-purple-desc"),
+            ),
+            "ubuntu-violet" => (
+                fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-name"),
+                fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-desc"),
+            ),
+            _ => (self.name.to_owned(), self.description.to_owned()),
         }
     }
 }

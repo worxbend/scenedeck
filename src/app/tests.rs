@@ -680,8 +680,8 @@ fn native_bookmark_write_error_close_retry_recovers() {
             state.scene_inventory.current_id = Some("Camera".into());
         }
         let (_app, window) = fixture(Rc::downgrade(&nav.state));
-        let live = ui::pages::live::build(nav.clone());
-        window.set_content(Some(&live.root));
+        let (stats, _refresh, _popout) = ui::pages::stats::build(nav.clone());
+        window.set_content(Some(&stats));
         let path = crate::storage::xdg::bookmarks_path();
         std::fs::create_dir_all(&path).unwrap();
         ui::test_support::expect_named::<gtk4::Button>(window.upcast_ref(), "bookmarks-open")

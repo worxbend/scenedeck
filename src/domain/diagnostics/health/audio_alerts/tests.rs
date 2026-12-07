@@ -252,7 +252,7 @@ fn uuid_renames_follow_current_names_but_name_reuse_and_ambiguity_are_missing() 
     f.feed(1, 0.1, 0.1);
     assert_eq!(
         f.monitor.states(f.start + Duration::from_secs(1))[0],
-        ("Renamed".into(), AudioState::Monitoring)
+        ("Renamed", AudioState::Monitoring)
     );
     f.inputs[0].target.name = "Mic".into();
     f.inputs[0].target.uuid = ObsUuid::parse("replacement");

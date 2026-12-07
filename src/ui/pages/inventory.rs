@@ -391,7 +391,7 @@ fn populate(
     let description = inventory_label(&fl!(LANGUAGE_LOADER, "inventory-scenes-group-description"));
     description.add_css_class("dim-label");
     page.append(&description);
-    page.append(&crate::ui::widgets::deck_controls::build(nav, {
+    page.append(&crate::ui::widgets::deck_controls::build_favorites(nav, {
         let container = container.downgrade();
         let nav = nav.clone();
         move || {

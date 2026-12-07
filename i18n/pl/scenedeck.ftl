@@ -478,6 +478,7 @@ settings-password-title = Hasło (opcjonalne)
 settings-obs-status-title = Stan OBS
 settings-saved = Zapisano ustawienia.
 settings-password-saved = Hasło zapisano w bazie kluczy (keyring).
+settings-password-local = Usługa haseł nie działa. Zapisane hasła zostają w prywatnym pliku lokalnym, bez szyfrowania.
 settings-keyring-error = Błąd bazy kluczy (keyring): { $err }
 settings-output-safety-title = Bezpieczeństwo wyjść
 settings-output-safety-description = Opcjonalne potwierdzenia krytycznych działań transmisji i nagrywania.
@@ -621,7 +622,7 @@ help-connect-local-subtitle = Typowy przypadek — host 127.0.0.1, port 4455
 help-connect-local-body =
     127.0.0.1 to adres, którego komputer używa do komunikacji z samym sobą, dlatego jest właściwym Hostem, gdy OBS i SceneDeck działają obok siebie.
     Port musi odpowiadać Portowi serwera w Ustawieniach serwera WebSocket OBS. OBS używa portu 4455, o ile go nie zmieniono.
-    Jeśli w OBS zaznaczono „Włącz uwierzytelnianie”, wklej hasło w Ustawienia → Hasło. SceneDeck przechowuje je w pęku kluczy pulpitu (tam, gdzie przeglądarka przechowuje zapisane loginy), nigdy w zwykłym pliku tekstowym konfiguracji.
+    Jeśli w OBS zaznaczono „Włącz uwierzytelnianie”, wklej hasło w Ustawienia → Hasło. SceneDeck przechowuje je w usłudze haseł pulpitu (GNOME Keyring lub KWallet), gdy ta usługa działa, nigdy w config.json. Gdy żadna usługa haseł nie może wystartować, hasło pozostaje opcjonalne, a kopia leży w prywatnym pliku lokalnym. Ten plik nie jest szyfrowany.
     Naciśnij Połącz na pasku bocznym albo w dowolnej chwili naciśnij Ctrl+R, aby połączyć się ponownie.
 
 help-connect-remote-title = Łączenie z OBS na innym komputerze
@@ -759,7 +760,7 @@ help-files-subtitle = Konfiguracja, zapisane ustawienia i hasło OBS
 help-files-body =
     config.json zapisuje ustawienia i połączenia w $XDG_CONFIG_HOME/scenedeck (zwykle ~/.config/scenedeck). show-workspaces.json zapisuje obszary; stary registry.json jest zachowany i przejmowany jednokrotnie.
     bookmarks.json zapisuje notatki. Opcjonalny session-history.json znajduje się w $XDG_STATE_HOME/scenedeck (zwykle ~/.local/state/scenedeck).
-    Hasła pozostają w Secret Service, oddzielnie dla każdego połączenia. Eksport JSON/YAML nie zawiera danych dostępu. Skopiuj potrzebne pliki i przenieś hasła osobno.
+    Hasła pozostają w usłudze haseł pulpitu, gdy ta działa, oddzielnie dla każdego połączenia. Gdy nie może wystartować, zostają w prywatnym nieszyfrowanym pliku obok config.json. Eksport JSON/YAML nie zawiera danych dostępu. Skopiuj potrzebne pliki i przenieś hasła osobno.
 
 help-shortcuts-title = Skróty klawiaturowe
 help-shortcuts-subtitle = Pełna lista

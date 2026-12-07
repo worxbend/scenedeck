@@ -89,14 +89,16 @@ impl RequestGate {
         let mut retirement = self.retired.subscribe();
         loop {
             changed.borrow_and_update();
-            if retirement.borrow().is_some() {
-                return Err(GateError::Retired);
+            if let Some(reason) = *retirement.borrow() {
+                return Err(shutdown_retirement(reason));
             }
             if self.slots.available_permits() == self.capacity {
                 return Ok(());
             }
             tokio::select! {
-                _ = retirement.changed() => return Err(GateError::Retired),
+                _ = retirement.changed() => {
+                    return Err(shutdown_retirement_after(&retirement));
+                }
                 _ = changed.changed() => {}
             }
         }
@@ -228,7 +230,6 @@ impl RequestGate {
         };
         let response = tokio::select! {
             biased;
-            _ = retirement.changed() => return Err(GateError::Retired),
             response = async {
                 // Check only in the selected request branch, immediately before
                 // the first upstream poll can register/transmit a mutation.
@@ -240,6 +241,7 @@ impl RequestGate {
                     None => Ok(Admission::Answered(request.await)),
                 }
             } => response,
+            _ = retirement.changed() => return Err(GateError::Retired),
         };
         let Ok(admission) = response else {
             self.retire_with_reason(RetirementReason::Deadline);
@@ -284,6 +286,21 @@ impl<'a> WriteWaiter<'a> {
 impl Drop for WriteWaiter<'_> {
     fn drop(&mut self) {
         self.left.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
+}
+
+fn shutdown_retirement(reason: RetirementReason) -> GateError {
+    match reason {
+        RetirementReason::Deadline => GateError::Timeout,
+        RetirementReason::Cancelled => GateError::Retired,
+    }
+}
+
+/// A closed watch has no reason left. That is still a retire, not a deadline.
+fn shutdown_retirement_after(retirement: &watch::Receiver<Option<RetirementReason>>) -> GateError {
+    match *retirement.borrow() {
+        Some(reason) => shutdown_retirement(reason),
+        None => GateError::Retired,
     }
 }
 

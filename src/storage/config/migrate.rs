@@ -25,6 +25,10 @@ pub(in crate::storage::config) fn apply_migrations(config: &mut AppConfig) -> bo
     version_changed || custom_css_changed || connections_changed
 }
 
+/// The last named arm writes 5. Raising `CURRENT_VERSION` fails this until
+/// that arm and its step move with it.
+const _: [(); 5] = [(); CURRENT_VERSION as usize];
+
 /// Upgrade an older config in place.  Returns `true` if anything changed
 /// (so the caller can re-persist).  Each arm handles one version step.
 fn migrate(config: &mut AppConfig) -> bool {
@@ -58,10 +62,9 @@ fn migrate(config: &mut AppConfig) -> bool {
                 config.version = 5;
                 changed = true;
             }
-            _ => {
-                config.version = CURRENT_VERSION;
-                changed = true;
-            }
+            // A version this build does not know how to step stays put.
+            // Returning, rather than bumping, keeps the loop from spinning.
+            _ => return changed,
         }
     }
     changed

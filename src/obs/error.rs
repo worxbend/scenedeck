@@ -10,8 +10,6 @@ use std::sync::Arc;
 use obws::responses::StatusCode;
 
 use crate::domain::audio::command::AudioCommand;
-use crate::domain::control::ControlAction;
-use crate::domain::outputs::command::OutputCommand;
 use crate::domain::program::command::ProgramCommand;
 use crate::domain::workspace::command::SourceCommand;
 use crate::domain::workspace::source::SourceReadWarning;
@@ -142,52 +140,39 @@ pub(super) fn advanced_audio(error: &GateError) -> SourceReadWarning {
     }
 }
 
-/// The obs-websocket request a control sends, for the failure that carries it.
-pub(super) fn control_request(action: &ControlAction) -> &'static str {
-    match action {
-        ControlAction::Program(ProgramCommand::ActivateScene { .. })
-        | ControlAction::Program(ProgramCommand::SetProgram(_)) => "SetCurrentProgramScene",
-        ControlAction::Program(ProgramCommand::SetStudioMode(_)) => "SetStudioModeEnabled",
-        ControlAction::Program(ProgramCommand::Take) => "TriggerStudioModeTransition",
-        ControlAction::Program(ProgramCommand::SetTransition(_)) => "SetCurrentSceneTransition",
-        ControlAction::Program(ProgramCommand::SetTransitionDuration(_)) => {
-            "SetCurrentSceneTransitionDuration"
+/// The obs-websocket request a program command sends.
+pub(super) fn program_request(command: &ProgramCommand) -> &'static str {
+    match command {
+        ProgramCommand::ActivateScene { .. } | ProgramCommand::SetProgram(_) => {
+            "SetCurrentProgramScene"
         }
-        ControlAction::Output(OutputCommand::SetRecordingPaused(paused)) => {
-            if *paused {
-                "PauseRecord"
-            } else {
-                "ResumeRecord"
-            }
-        }
-        ControlAction::Output(OutputCommand::SplitRecording) => "SplitRecordFile",
-        ControlAction::Output(OutputCommand::RecordChapter(_)) => "CreateRecordChapter",
-        ControlAction::Output(OutputCommand::SetReplayActive(active)) => {
-            if *active {
-                "StartReplayBuffer"
-            } else {
-                "StopReplayBuffer"
-            }
-        }
-        ControlAction::Output(OutputCommand::SaveReplay) => "SaveReplayBuffer",
-        ControlAction::Output(OutputCommand::SetVirtualCamera(active)) => {
-            if *active {
-                "StartVirtualCam"
-            } else {
-                "StopVirtualCam"
-            }
-        }
-        ControlAction::Source(SourceCommand::SetItemEnabled { .. }) => "SetSceneItemEnabled",
-        ControlAction::Source(SourceCommand::Media { .. }) => "TriggerMediaInputAction",
-        ControlAction::Source(SourceCommand::SeekMedia { .. }) => "SetMediaInputCursor",
-        ControlAction::Source(SourceCommand::SetFilterEnabled { .. }) => "SetSourceFilterEnabled",
-        ControlAction::Source(SourceCommand::SetText { .. }) => "SetInputSettings",
-        ControlAction::Audio(AudioCommand::Mute { .. }) => "SetInputMute",
-        ControlAction::Audio(AudioCommand::Volume { .. }) => "SetInputVolume",
-        ControlAction::Audio(AudioCommand::Monitoring { .. }) => "SetInputAudioMonitorType",
-        ControlAction::Audio(AudioCommand::SyncOffset { .. }) => "SetInputAudioSyncOffset",
-        ControlAction::Audio(AudioCommand::Balance { .. }) => "SetInputAudioBalance",
-        ControlAction::Audio(AudioCommand::Tracks { .. }) => "SetInputAudioTracks",
+        ProgramCommand::SetStudioMode(_) => "SetStudioModeEnabled",
+        ProgramCommand::Take => "TriggerStudioModeTransition",
+        ProgramCommand::SetTransition(_) => "SetCurrentSceneTransition",
+        ProgramCommand::SetTransitionDuration(_) => "SetCurrentSceneTransitionDuration",
+    }
+}
+
+/// The obs-websocket request a source command sends.
+pub(super) fn source_request(command: &SourceCommand) -> &'static str {
+    match command {
+        SourceCommand::SetItemEnabled { .. } => "SetSceneItemEnabled",
+        SourceCommand::Media { .. } => "TriggerMediaInputAction",
+        SourceCommand::SeekMedia { .. } => "SetMediaInputCursor",
+        SourceCommand::SetFilterEnabled { .. } => "SetSourceFilterEnabled",
+        SourceCommand::SetText { .. } => "SetInputSettings",
+    }
+}
+
+/// The obs-websocket request an audio command sends.
+pub(super) fn audio_request(command: &AudioCommand) -> &'static str {
+    match command {
+        AudioCommand::Mute { .. } => "SetInputMute",
+        AudioCommand::Volume { .. } => "SetInputVolume",
+        AudioCommand::Monitoring { .. } => "SetInputAudioMonitorType",
+        AudioCommand::SyncOffset { .. } => "SetInputAudioSyncOffset",
+        AudioCommand::Balance { .. } => "SetInputAudioBalance",
+        AudioCommand::Tracks { .. } => "SetInputAudioTracks",
     }
 }
 

@@ -8,16 +8,7 @@ use crate::storage::error::{ForFile, StorageError, StoreFile};
 use crate::storage::small_file::WORKSPACE_STORE_LIMIT;
 
 pub(super) fn decode_store(read: io::Result<String>) -> Result<WorkspaceStore, StorageError> {
-    let raw = match read {
-        Ok(raw) => raw,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Ok(WorkspaceStore::default())
-        }
-        Err(error) => return Err(StorageError::io(StoreFile::ShowWorkspaces, error)),
-    };
-    let store: WorkspaceStore = serde_json::from_str(&raw).for_file(StoreFile::ShowWorkspaces)?;
-    validate(&store)?;
-    Ok(store)
+    crate::storage::store::decode_or_default(StoreFile::ShowWorkspaces, read, validate)
 }
 
 pub(super) fn read_store(path: &Path) -> Result<WorkspaceStore, StorageError> {

@@ -3,13 +3,12 @@
 use obws::requests::inputs::InputId;
 use obws::requests::scenes::SceneId;
 
-use crate::domain::control::ControlAction;
 use crate::domain::program::command::ProgramCommand;
 use crate::infra::error::AppError;
 
 use super::super::client::identity::scene_id;
 use super::super::client::ObsClient;
-use super::gate_failure;
+use super::super::error::{from_gate, program_request};
 
 impl ObsClient {
     pub(in crate::obs) async fn execute_program(
@@ -58,6 +57,6 @@ impl ObsClient {
                 .await
             }
         };
-        sent.map_err(|error| gate_failure(ControlAction::Program(command.clone()), error))
+        sent.map_err(|error| from_gate(program_request(command), error))
     }
 }

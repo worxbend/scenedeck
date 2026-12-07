@@ -6,7 +6,7 @@ use super::{
 };
 use crate::domain::{
     audio::meter::{InputLevelSnapshot, MeterEvidence, METER_SAMPLE_MAX_AGE},
-    diagnostics::observation::STATS_SAMPLE_MAX_AGE,
+    diagnostics::observation::{usable_free_mib, STATS_SAMPLE_MAX_AGE},
     kernel::{
         identity::{resolve, InputRef, Resolution, SceneRef},
         observation::fresh_within,
@@ -75,14 +75,13 @@ pub(super) fn disk(
     let Some(sample) = data.disk else {
         return CheckStatus::Unknown;
     };
-    if !data.session.connected()
-        || !sample.free_mib.is_finite()
-        || sample.free_mib < 0.0
-        || !fresh_within(sample.observed_at, now, STATS_SAMPLE_MAX_AGE)
-    {
+    let Some(free_mib) = usable_free_mib(sample.free_mib) else {
+        return CheckStatus::Unknown;
+    };
+    if !data.session.connected() || !fresh_within(sample.observed_at, now, STATS_SAMPLE_MAX_AGE) {
         return CheckStatus::Unknown;
     }
-    outcome(sample.free_mib >= minimum.get() as f64)
+    outcome(free_mib >= minimum.get() as f64)
 }
 
 /// One trusted meter reading of the unmuted microphone.

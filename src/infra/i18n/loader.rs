@@ -76,6 +76,10 @@ pub(crate) struct Loader {
     /// Indices into `catalogs`, most preferred first. Lookups clone the
     /// `Arc` and format without holding the lock.
     selected: Mutex<Arc<[usize]>>,
+    /// Argument-free messages for the current selection. [`Loader::select`]
+    /// clears it while holding `selected`, so a lookup that starts after
+    /// `select` returns cannot reuse the previous locale.
+    argument_free: Mutex<HashMap<String, String>>,
 }
 
 impl Loader {
@@ -85,6 +89,7 @@ impl Loader {
         let loader = Self {
             catalogs,
             selected: Mutex::new(Arc::from([])),
+            argument_free: Mutex::new(HashMap::new()),
         };
         loader.select(&[]);
         loader
@@ -102,7 +107,9 @@ impl Loader {
                     .position(|candidate| std::ptr::eq(candidate, catalog))
             })
             .collect();
-        *lock_or_recover(&self.selected) = indices;
+        let mut selected = lock_or_recover(&self.selected);
+        *selected = indices;
+        lock_or_recover(&self.argument_free).clear();
     }
 
     /// The message `id`, formatted without arguments.
@@ -155,14 +162,31 @@ impl Loader {
     /// catalog defines renders a marker naming it, so the gap is visible in
     /// the UI and in the log.
     fn format(&self, id: &str, args: Option<&FluentArgs<'_>>) -> String {
-        let selection = self.selection();
+        let selection = if args.is_none() {
+            let selected = lock_or_recover(&self.selected);
+            if let Some(cached) = lock_or_recover(&self.argument_free).get(id).cloned() {
+                return cached;
+            }
+            let selection = Arc::clone(&selected);
+            drop(selected);
+            selection
+        } else {
+            self.selection()
+        };
         let text = self
             .catalogs_in(&selection)
             .find_map(|catalog| catalog.format(id, args));
-        text.unwrap_or_else(|| {
+        let Some(text) = text else {
             tracing::error!(id, "no catalog defines this message");
-            format!("No localization for id: \"{id}\"")
-        })
+            return format!("No localization for id: \"{id}\"");
+        };
+        if args.is_none() {
+            let selected = lock_or_recover(&self.selected);
+            if Arc::ptr_eq(&selection, &selected) {
+                lock_or_recover(&self.argument_free).insert(id.to_owned(), text.clone());
+            }
+        }
+        text
     }
 
     /// The selection at this moment. A concurrent [`Loader::select`]

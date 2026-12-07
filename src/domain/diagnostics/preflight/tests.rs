@@ -533,3 +533,16 @@ fn stored_flags_round_trip_and_an_empty_object_uses_field_defaults() {
         Some(LOW_DISK_FLOOR_MIB)
     );
 }
+
+#[test]
+fn a_bad_endpoint_names_the_rejected_text_and_the_reason() {
+    let value = serde_json::json!({
+        "connection": "show",
+        "endpoint": "not a host",
+        "plan": {}
+    });
+    let error = serde_json::from_value::<SavedPreflight>(value).unwrap_err();
+    let text = error.to_string();
+    assert!(text.contains("not a host"), "{text}");
+    assert!(text.contains("InvalidPort"), "{text}");
+}

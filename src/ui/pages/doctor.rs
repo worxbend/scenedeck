@@ -85,8 +85,7 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
         .vexpand(true)
         .build();
     page.add_css_class("app-preferences-page");
-
-    // ── Summary / re-run ──────────────────────────────────────────────────────
+    append_preflight(container, nav);
     let summary_group = markup::literal_group(&fl!(LANGUAGE_LOADER, "doctor-structural-title"));
     let summary_row = markup::plain_action_row()
         .title(fl!(LANGUAGE_LOADER, "doctor-summary-row-title"))
@@ -187,6 +186,15 @@ fn populate(container: &GtkBox, nav: &NavigationContext) {
     }
 
     container.append(&page);
+}
+
+fn append_preflight(container: &GtkBox, nav: &NavigationContext) {
+    let row = GtkBox::new(gtk4::Orientation::Horizontal, 8);
+    row.set_margin_start(12);
+    row.set_margin_end(12);
+    row.set_margin_top(12);
+    row.append(&crate::ui::preflight::button(nav.clone()));
+    container.append(&row);
 }
 
 fn begin_topology_refresh(state: &mut AppState) -> Option<AppCommand> {

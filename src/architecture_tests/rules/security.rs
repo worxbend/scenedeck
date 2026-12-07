@@ -10,25 +10,25 @@ const KEYRING_API: &[Forbidden] = &[
 
 /// OBS passwords go through one port.
 ///
-/// `CredentialStore` is the only way to read or write a password, and
-/// `storage::secret::KeyringCredentialStore` is its only implementation,
-/// built once by the controller's dependencies. The controller and the
-/// Settings editor once had a keyring trait each, so a fix to one path
-/// missed the other.
+/// `CredentialStore` is the only way to read or write a password. The
+/// keyring crates stay in `storage::secret`. The controller's dependencies
+/// build the one production store. The controller and the Settings editor
+/// once had a keyring trait each, so a fix to one path missed the other.
 #[test]
 fn the_keyring_is_reached_only_through_the_credential_store() {
-    let mut offenders = violations("", KEYRING_API, &["storage/secret.rs"]);
+    let mut offenders = violations("", KEYRING_API, &["storage/secret"]);
     offenders.extend(violations(
         "",
         &[Forbidden::PathPrefix("crate::storage::secret")],
-        &["controller/dependencies.rs"],
+        &["controller/dependencies.rs", "storage/secret"],
     ));
 
     assert!(
         offenders.is_empty(),
         "Read and write OBS passwords through `CredentialStore`; only \
-         src/storage/secret.rs uses the keyring crates, and only \
-         src/controller/dependencies.rs builds its store:\n{}",
+         src/storage/secret uses the keyring crates, and only \
+         src/controller/dependencies.rs builds the production store \
+         (`src/storage/secret` may name itself):\n{}",
         offenders.join("\n")
     );
 }
@@ -56,7 +56,7 @@ const PASSWORD_TEXT: &[Forbidden] = &[
 /// The places the password must leave as text: the keyring, the OBS
 /// handshake and the Settings password field.
 const PASSWORD_TEXT_READERS: &[&str] = &[
-    "storage/secret.rs",
+    "storage/secret",
     "obs/connect.rs",
     "ui/pages/settings/connections.rs",
 ];

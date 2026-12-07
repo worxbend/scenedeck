@@ -2,7 +2,8 @@
 //!
 //! Stored at `$XDG_CONFIG_HOME/scenedeck/config.json`.
 //! Scene curation lives in `show-workspaces.json` (see `storage::show_workspaces`).
-//! OBS passwords live in the Secret Service (see `storage::secret`).
+//! OBS passwords live in the Secret Service when it is running, and otherwise
+//! in a private file (see `storage::secret`). They are not written here.
 
 mod appearance_dto;
 mod certificate;

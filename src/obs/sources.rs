@@ -110,6 +110,13 @@ impl ScanWarnings {
             self.omitted += 1;
         }
     }
+
+    fn container_unavailable(&mut self, path: &[SceneName], error: &AppError) {
+        self.push(InventoryReadWarning::ContainerUnavailable {
+            path: path.join(" / "),
+            detail: error.to_string(),
+        });
+    }
     fn finish(mut self) -> Vec<InventoryReadWarning> {
         if self.omitted > 0 {
             self.samples
@@ -120,28 +127,16 @@ impl ScanWarnings {
 }
 
 impl ObsClient {
-    pub(super) async fn list_container(
-        &self,
-        owner: &str,
-        group: bool,
-    ) -> Result<Vec<SceneItem>, AppError> {
-        let items = self.inner.scene_items();
-        if group {
-            self.request(items.list_group(SceneId::Name(owner))).await
-        } else {
-            self.request(items.list(SceneId::Name(owner))).await
-        }
-        .map_err(|error| {
-            from_gate_about(
-                if group {
-                    "GetGroupSceneItemList"
-                } else {
-                    "GetSceneItemList"
-                },
-                owner,
-                error,
-            )
-        })
+    pub(super) async fn list_scene(&self, owner: &str) -> Result<Vec<SceneItem>, AppError> {
+        self.request(self.inner.scene_items().list(SceneId::Name(owner)))
+            .await
+            .map_err(|error| from_gate_about("GetSceneItemList", owner, error))
+    }
+
+    pub(super) async fn list_group(&self, owner: &str) -> Result<Vec<SceneItem>, AppError> {
+        self.request(self.inner.scene_items().list_group(SceneId::Name(owner)))
+            .await
+            .map_err(|error| from_gate_about("GetGroupSceneItemList", owner, error))
     }
 
     /// Structural scene edges include disabled groups, flattened into the owning
@@ -180,16 +175,14 @@ impl ObsClient {
         }
         // Own each container inside its future. A future that borrows the
         // wave item is not one type, so the scan cannot be spawned.
-        let client = self.clone();
         collect_bounded_ordered(
             wave.iter().cloned(),
             SCENE_GRAPH_LIST_CONCURRENCY,
-            move |container| {
-                let client = client.clone();
-                async move {
-                    client
-                        .list_container(&container.owner, container.group)
-                        .await
+            |container| async move {
+                if container.group {
+                    self.list_group(&container.owner).await
+                } else {
+                    self.list_scene(&container.owner).await
                 }
             },
         )
@@ -209,6 +202,7 @@ impl ObsClient {
         (items, warnings.finish())
     }
 
+    /// Path-local ancestors preserve repeated usages without following cycles.
     async fn scan_source_paths(
         &self,
         scene: &str,
@@ -216,7 +210,6 @@ impl ObsClient {
         warnings: &mut ScanWarnings,
     ) -> Vec<SourceItem> {
         let mut result = Vec::new();
-        // Path-local ancestors preserve repeated usages without following cycles.
         let mut pending = vec![PathVisit::start(scene)];
         while let Some(PathVisit {
             owner,
@@ -229,13 +222,14 @@ impl ObsClient {
                 warnings.push(InventoryReadWarning::InventoryTruncated);
                 break;
             }
-            let items = match self.list_container(&owner, group).await {
+            let items = match if group {
+                self.list_group(&owner).await
+            } else {
+                self.list_scene(&owner).await
+            } {
                 Ok(items) => items,
                 Err(error) => {
-                    warnings.push(InventoryReadWarning::ContainerUnavailable {
-                        path: path.join(" / "),
-                        detail: error.to_string(),
-                    });
+                    warnings.container_unavailable(&path, &error);
                     continue;
                 }
             };

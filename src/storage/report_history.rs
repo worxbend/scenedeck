@@ -65,15 +65,10 @@ impl HistoryArchive {
                 || !valid_number(report.peak_cpu_percent())
                 || !valid_number(report.minimum_fps())
                 || report.samples().iter().any(|sample| {
-                    [
-                        sample.cpu_percent,
-                        sample.fps,
-                        sample.render_ms,
-                        sample.free_disk_mib,
-                        sample.bitrate_kbps,
-                    ]
-                    .into_iter()
-                    .any(|value| !valid_number(value))
+                    sample
+                        .measured_numbers()
+                        .into_iter()
+                        .any(|value| !valid_number(value))
                 })
             {
                 return Err(StorageError::rejected(
@@ -116,17 +111,7 @@ impl HistoryArchive {
 }
 
 fn decode(read: io::Result<String>) -> Result<HistoryArchive, StorageError> {
-    let text = match read {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Ok(HistoryArchive::default())
-        }
-        Err(error) => return Err(StorageError::io(StoreFile::SessionHistory, error)),
-    };
-    let archive: HistoryArchive =
-        serde_json::from_str(&text).for_file(StoreFile::SessionHistory)?;
-    archive.validate()?;
-    Ok(archive)
+    super::store::decode_or_default(StoreFile::SessionHistory, read, HistoryArchive::validate)
 }
 
 pub(crate) fn read(path: &Path) -> Result<HistoryArchive, StorageError> {

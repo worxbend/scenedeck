@@ -7,6 +7,8 @@
 use std::io;
 use std::path::Path;
 
+use serde::de::DeserializeOwned;
+
 use super::error::{ForFile, StorageError, StoreFile};
 
 /// The file a [`transact`] locks, and the byte cap of the read under that lock.
@@ -41,6 +43,27 @@ where
     let value = mutate(loaded)?;
     let bytes = encode(&value)?;
     replace(target.path, target.file, &bytes, cap)
+}
+
+/// `NotFound` is `T::default()`. Any other read error, bad JSON, or a failed
+/// `validate` refuses `file`.
+pub(crate) fn decode_or_default<T, V>(
+    file: StoreFile,
+    read: io::Result<String>,
+    validate: V,
+) -> Result<T, StorageError>
+where
+    T: Default + DeserializeOwned,
+    V: FnOnce(&T) -> Result<(), StorageError>,
+{
+    let raw = match read {
+        Ok(raw) => raw,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(T::default()),
+        Err(error) => return Err(StorageError::io(file, error)),
+    };
+    let value = serde_json::from_str(&raw).for_file(file)?;
+    validate(&value)?;
+    Ok(value)
 }
 
 /// Refuse `bytes` when they exceed `limit`.

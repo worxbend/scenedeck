@@ -20,12 +20,12 @@ const PRODUCTION_LINE_CAP: usize = 800;
 const OVERSIZED_FILES: &[(&str, usize)] = &[
     ("controller/state.rs", 1006),
     ("ui/pages/inventory.rs", 1493),
-    ("ui/pages/live.rs", 850),
+    ("ui/pages/live.rs", 838),
     ("ui/pages/mixer.rs", 1159),
     ("ui/pages/settings.rs", 804),
-    ("ui/pages/stats.rs", 837),
+    ("ui/pages/stats.rs", 833),
     ("ui/widgets/operating_panel.rs", 1459),
-    ("ui/window.rs", 1486),
+    ("ui/window.rs", 1483),
 ];
 
 /// Production files stay small enough to read in one sitting.
@@ -99,16 +99,16 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
         "ui/operator_picker.rs::ActionPicker::refresh_with_selection",
         105,
     ),
-    ("ui/pages/doctor.rs::populate", 118),
+    ("ui/pages/doctor.rs::populate", 117),
     ("ui/pages/graph.rs::populate", 116),
     ("ui/pages/inventory.rs::build_scene_options", 142),
     ("ui/pages/inventory.rs::build_scene_row", 98),
     ("ui/pages/inventory.rs::build_stale_group", 85),
     ("ui/pages/inventory.rs::populate", 127),
     ("ui/pages/inventory.rs::update_rows", 106),
-    ("ui/pages/live.rs::build", 191),
+    ("ui/pages/live.rs::build", 180),
     ("ui/pages/live.rs::rebuild_audio_cards", 127),
-    ("ui/pages/live.rs::rebuild_scene_cards", 147),
+    ("ui/pages/live.rs::rebuild_scene_cards", 146),
     ("ui/pages/mixer.rs::populate", 196),
     ("ui/pages/settings.rs::build_appearance_group", 93),
     ("ui/pages/settings.rs::build_custom_css_rows", 86),
@@ -140,7 +140,7 @@ const OVERSIZED_FUNCTIONS: &[(&str, usize)] = &[
     ("ui/widgets/transport_bar.rs::update", 149),
     ("ui/window.rs::add_pages", 124),
     ("ui/window.rs::apply_event", 555),
-    ("ui/window.rs::build_main_window", 211),
+    ("ui/window.rs::build_main_window", 208),
 ];
 
 /// Production functions stay short enough to hold in one's head.

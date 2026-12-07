@@ -12,7 +12,7 @@ use adw::{prelude::*, ActionRow, ComboRow, EntryRow, PasswordEntryRow, Preferenc
 use crate::{
     controller::command::AppCommand,
     domain::connection::{
-        credential::{CredentialStore, ObsPassword},
+        credential::{CredentialHome, CredentialStore, ObsPassword},
         endpoint::{EndpointError, ObsEndpoint, ObsHost},
         id::{check_profile_name, ConnectionId},
         tls::ConnectionSecurity,
@@ -147,19 +147,21 @@ impl Editor {
         let editor = self.clone();
         crate::ui::background_io::run_serialized(
             crate::ui::background_io::SerialLane::Secret,
-            move || credentials.read(&destination).map_err(AppError::credential),
+            move || {
+                credentials
+                    .read_with_home(&destination)
+                    .map_err(AppError::credential)
+            },
             move |result| {
                 if !editor.current(generation, &id) {
                     return;
                 }
                 match result {
-                    Ok(password) => {
+                    Ok((password, home)) => {
                         if let Some(row) = editor.password.upgrade() {
                             row.set_text(password.as_ref().map_or("", ObsPassword::expose));
                         }
-                        if let Some(status) = editor.password_status.upgrade() {
-                            status.set_subtitle("");
-                        }
+                        editor.show_loaded_home(home);
                     }
                     Err(error) => {
                         editor.report_secret(Err(error));
@@ -179,16 +181,37 @@ impl Editor {
         }
     }
 
-    fn report_secret(&self, result: Result<(), AppError>) {
-        if let Some(status) = self.password_status.upgrade() {
-            match result {
-                Ok(()) => status.set_subtitle(&fl!(LANGUAGE_LOADER, "settings-password-saved")),
-                Err(error) => status.set_subtitle(&fl!(
-                    LANGUAGE_LOADER,
-                    "settings-keyring-error",
-                    err = error.to_string()
-                )),
+    fn show_loaded_home(&self, home: CredentialHome) {
+        let subtitle = match home {
+            CredentialHome::SecretService => String::new(),
+            CredentialHome::LocalFile => {
+                fl!(LANGUAGE_LOADER, "settings-password-local").to_string()
             }
+        };
+        self.set_password_subtitle(&subtitle);
+    }
+
+    fn report_secret(&self, result: Result<CredentialHome, AppError>) {
+        let subtitle = match result {
+            Ok(CredentialHome::SecretService) => {
+                fl!(LANGUAGE_LOADER, "settings-password-saved").to_string()
+            }
+            Ok(CredentialHome::LocalFile) => {
+                fl!(LANGUAGE_LOADER, "settings-password-local").to_string()
+            }
+            Err(error) => fl!(
+                LANGUAGE_LOADER,
+                "settings-keyring-error",
+                err = error.to_string()
+            )
+            .to_string(),
+        };
+        self.set_password_subtitle(&subtitle);
+    }
+
+    fn set_password_subtitle(&self, subtitle: &str) {
+        if let Some(status) = self.password_status.upgrade() {
+            status.set_subtitle(subtitle);
         }
     }
 
@@ -262,8 +285,8 @@ impl Editor {
             password,
             move |password| {
                 match password {
-                    Some(password) => credentials.write(&destination, password),
-                    None => credentials.delete(&destination),
+                    Some(password) => credentials.write_with_home(&destination, password),
+                    None => credentials.delete_with_home(&destination),
                 }
                 .map_err(AppError::credential)
             },

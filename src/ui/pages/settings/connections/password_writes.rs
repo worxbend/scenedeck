@@ -13,15 +13,16 @@ pub(super) struct PasswordWrites {
 }
 
 impl PasswordWrites {
-    pub(super) fn submit<E, Work, Complete>(
+    pub(super) fn submit<T, E, Work, Complete>(
         &self,
         password: Option<ObsPassword>,
         work: Work,
         complete: Complete,
     ) where
+        T: Send + 'static,
         E: Send + 'static,
-        Work: FnOnce(&Option<ObsPassword>) -> Result<(), E> + Send + 'static,
-        Complete: FnOnce(Result<(), E>) + 'static,
+        Work: FnOnce(&Option<ObsPassword>) -> Result<T, E> + Send + 'static,
+        Complete: FnOnce(Result<T, E>) + 'static,
     {
         let generation = self.latest.get().wrapping_add(1);
         self.latest.set(generation);

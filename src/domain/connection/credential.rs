@@ -6,16 +6,27 @@ use std::fmt;
 use super::id::ConnectionId;
 use crate::infra::error::CredentialError;
 
+/// Which store currently holds this connection's password.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CredentialHome {
+    /// GNOME Keyring, KWallet, or another `org.freedesktop.secrets` service.
+    SecretService,
+    /// A private unencrypted file. Used only when no secret service can run.
+    LocalFile,
+}
+
 /// Where each saved connection's OBS password is kept, keyed by its
 /// immutable connection ID.
 ///
 /// The controller reads through it at connect time and the Settings
 /// connection editor reads and writes through it, so both see the same
-/// store. Calls block on D-Bus: make them only from Tokio's blocking pool or
-/// the Secret lane, never from the GTK thread or an async task.
+/// store. Calls block on D-Bus or the local file: make them only from
+/// Tokio's blocking pool or the Secret lane, never from the GTK thread or
+/// an async task.
 ///
 /// A failure is a [`CredentialError`]: a keyring kind, or an identity that
-/// cannot name an entry. It is not a file-storage or OBS failure.
+/// cannot name an entry. It is not an OBS failure. A missing password is
+/// `Ok(None)`, including when no secret service is running.
 pub(crate) trait CredentialStore: Send + Sync {
     /// The stored password, or `None` when the connection has none.
     fn read(&self, connection_id: &ConnectionId) -> Result<Option<ObsPassword>, CredentialError>;
@@ -29,6 +40,37 @@ pub(crate) trait CredentialStore: Send + Sync {
 
     /// Remove the stored password. Removing one that does not exist succeeds.
     fn delete(&self, connection_id: &ConnectionId) -> Result<(), CredentialError>;
+
+    /// [`read`](Self::read) plus the store the password came from.
+    ///
+    /// The default reports the secret service. The production store overrides
+    /// it when the password is in the local file.
+    fn read_with_home(
+        &self,
+        connection_id: &ConnectionId,
+    ) -> Result<(Option<ObsPassword>, CredentialHome), CredentialError> {
+        self.read(connection_id)
+            .map(|password| (password, CredentialHome::SecretService))
+    }
+
+    /// [`write`](Self::write) plus the store that kept the password.
+    fn write_with_home(
+        &self,
+        connection_id: &ConnectionId,
+        password: &ObsPassword,
+    ) -> Result<CredentialHome, CredentialError> {
+        self.write(connection_id, password)
+            .map(|()| CredentialHome::SecretService)
+    }
+
+    /// [`delete`](Self::delete) plus the store later saves will use.
+    fn delete_with_home(
+        &self,
+        connection_id: &ConnectionId,
+    ) -> Result<CredentialHome, CredentialError> {
+        self.delete(connection_id)
+            .map(|()| CredentialHome::SecretService)
+    }
 }
 
 /// An OBS WebSocket password.

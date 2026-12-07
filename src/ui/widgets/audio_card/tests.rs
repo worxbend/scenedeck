@@ -329,6 +329,32 @@ fn recorded_gain_dispatches() -> usize {
 
 #[test]
 #[ignore = "requires a native GTK display"]
+fn native_rejected_echo_is_not_the_level_restored_when_the_card_greys_out() {
+    crate::ui::native_test!(|| {
+        use super::*;
+        use crate::domain::connection::status::ObsStatus;
+        use crate::ui::test_support::{navigation, pump};
+
+        let (nav, _stack, _runtime, _events) = navigation();
+        nav.state.borrow_mut().obs_status = ObsStatus::Connected {
+            obs_version: "fixture".into(),
+        };
+        nav.state.borrow_mut().scope.set_collection(Some("Fixture"));
+        let card = build(&observed_input("Mic", false, 1.0, 0.0), nav);
+        card.vol_scale.set_value(-6.0);
+        pump(VOLUME_SLIDER_DEBOUNCE + std::time::Duration::from_millis(30));
+        card.vol_scale.set_value(-9.0);
+        let sent = f64::from(f64::from(VolumeDb::clamped(-6.0).to_gain()) as f32);
+        card.update_volume(LinearGain::new(sent), LinearGain::new(sent).to_db());
+        assert_eq!(card.vol_scale.value(), -9.0);
+        card.set_available(false);
+        assert_eq!(card.vol_scale.value(), 0.0);
+        assert_eq!(card.db_label.text(), "0.0 dB");
+    });
+}
+
+#[test]
+#[ignore = "requires a native GTK display"]
 fn native_locked_mixer_card_fine_controls_send_no_volume() {
     crate::ui::native_test!(|| {
         use super::*;

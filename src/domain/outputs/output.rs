@@ -60,6 +60,9 @@ pub(crate) struct OutputStatus {
     /// OBS-reported output duration from a status read, never a file offset.
     /// Transport events and command fallbacks do not supply timing evidence.
     pub(crate) duration_ms: Option<u64>,
+    /// A recording-file split. Applying it replaces `detail` and leaves the
+    /// stored active flag, run state, and duration in place.
+    pub(crate) path_only: bool,
 }
 
 impl Default for OutputStatus {
@@ -76,6 +79,7 @@ impl OutputStatus {
             state,
             detail: None,
             duration_ms: None,
+            path_only: false,
         }
     }
 
@@ -99,6 +103,7 @@ impl OutputStatus {
             state,
             detail: self.detail.clone(),
             duration_ms: None,
+            path_only: false,
         }
     }
 
@@ -120,6 +125,32 @@ impl OutputStatus {
     /// Build an active output status with a detail string.
     pub(crate) fn active_with_detail(detail: impl Into<String>) -> Self {
         Self::active().with_detail(detail)
+    }
+
+    /// A new recording path that must not replace the stored run.
+    pub(crate) fn path_update(detail: impl Into<String>) -> Self {
+        Self {
+            path_only: true,
+            ..Self::active_with_detail(detail)
+        }
+    }
+
+    /// This status when it is a full observation, or `stored` with this path.
+    pub(crate) fn kept_over(self, stored: &Self) -> Self {
+        if self.path_only {
+            Self {
+                detail: self.detail,
+                path_only: false,
+                ..stored.clone()
+            }
+        } else {
+            self
+        }
+    }
+
+    /// Whether applying this status changes the run, ignoring a path split.
+    pub(crate) fn reports_run_change(&self, previous: &Self) -> bool {
+        !self.path_only && !previous.same_run_state(self)
     }
 
     /// Attach a non-empty detail string, such as a completed recording path.
@@ -260,5 +291,25 @@ mod tests {
         assert!(OutputRunState::Reconnecting.is_transitioning());
         assert!(!OutputRunState::Active.is_transitioning());
         assert!(!OutputRunState::Inactive.is_transitioning());
+    }
+
+    #[test]
+    fn path_update_keeps_pause_and_duration() {
+        let stored = OutputStatus {
+            active: true,
+            state: OutputRunState::Paused,
+            detail: Some("/rec/part-1.mkv".into()),
+            duration_ms: Some(42_000),
+            path_only: false,
+        };
+        let update = OutputStatus::path_update("/rec/part-2.mkv");
+
+        assert!(!update.reports_run_change(&stored));
+        let next = update.kept_over(&stored);
+        assert!(next.active);
+        assert_eq!(next.state, OutputRunState::Paused);
+        assert_eq!(next.duration_ms, Some(42_000));
+        assert_eq!(next.detail.as_deref(), Some("/rec/part-2.mkv"));
+        assert!(!next.path_only);
     }
 }

@@ -64,19 +64,14 @@ struct PresetRecord {
     inputs: Vec<PresetInput>,
 }
 
-const INVALID_PRESETS: &str = "Invalid or excessive audio presets";
-
 /// A preset name round-trips exactly, so one visible name is one preset.
 pub(crate) const NAME_POLICY: LabelPolicy = LabelPolicy::Exact { max_chars: 80 };
 
 impl AudioPreset {
     pub(crate) fn try_new(inputs: Vec<PresetInput>) -> Result<Self, &'static str> {
         let targets: Vec<&InputRef> = inputs.iter().map(|input| &input.target).collect();
-        if valid_targets(&targets) {
-            Ok(Self { inputs })
-        } else {
-            Err(INVALID_PRESETS)
-        }
+        valid_targets(&targets)?;
+        Ok(Self { inputs })
     }
 
     pub(crate) fn inputs(&self) -> &[PresetInput] {
@@ -92,11 +87,20 @@ impl TryFrom<PresetRecord> for AudioPreset {
 }
 
 /// The input targets one preset, or one reviewed plan of it, may hold.
-fn valid_targets(targets: &[&InputRef]) -> bool {
-    !targets.is_empty()
-        && targets.len() <= INPUT_LIMIT
-        && targets.iter().all(|target| !target.name.is_empty())
-        && targets_distinct(targets)
+fn valid_targets(targets: &[&InputRef]) -> Result<(), &'static str> {
+    if targets.is_empty() {
+        return Err("audio preset needs an input");
+    }
+    if targets.len() > INPUT_LIMIT {
+        return Err("audio preset has too many inputs");
+    }
+    if targets.iter().any(|target| target.name.is_empty()) {
+        return Err("audio preset input name is blank");
+    }
+    if !targets_distinct(targets) {
+        return Err("audio preset inputs collide");
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -153,8 +157,38 @@ mod tests {
         let mut empty = valid;
         empty["audio_presets"]["Show"]["inputs"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SceneRegistry>(empty).is_err());
-        assert!(AudioPreset::try_new(Vec::new()).is_err());
+        assert_eq!(
+            AudioPreset::try_new(Vec::new()).unwrap_err(),
+            "audio preset needs an input"
+        );
         assert_eq!(NAME_POLICY.admit(" "), None);
         assert_eq!(NAME_POLICY.admit("Show\nOther"), None);
+    }
+
+    #[test]
+    fn try_new_names_each_failed_input_check() {
+        let input = |name: &str| PresetInput {
+            target: InputRef {
+                name: name.into(),
+                uuid: ObsUuid::parse("id"),
+            },
+            muted: false,
+            gain: PresetGain::try_from(1.0).unwrap(),
+        };
+        assert_eq!(
+            AudioPreset::try_new(vec![input("")]).unwrap_err(),
+            "audio preset input name is blank"
+        );
+        let crowded: Vec<_> = (0..=INPUT_LIMIT)
+            .map(|index| input(&format!("in-{index}")))
+            .collect();
+        assert_eq!(
+            AudioPreset::try_new(crowded).unwrap_err(),
+            "audio preset has too many inputs"
+        );
+        assert_eq!(
+            AudioPreset::try_new(vec![input("Mic"), input("Mic")]).unwrap_err(),
+            "audio preset inputs collide"
+        );
     }
 }

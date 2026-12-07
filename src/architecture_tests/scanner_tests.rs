@@ -584,3 +584,17 @@ mod tests { const FIXTURE: &str = "Banned"; }
     assert_eq!(lines, [3, 4, 5]);
     assert!(source_violations(source, &prefixes(&["Banned"])).is_empty());
 }
+#[test]
+fn scanner_checks_string_literals_that_only_the_macro_dsl_sees() {
+    let source = "fn f() { info!(target: \"obs\", \"Banned\"); }\n";
+    let lines: Vec<_> = source_violations(source, &[Forbidden::Literal(|value| value == "Banned")])
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect();
+    assert_eq!(lines, [1]);
+}
+#[test]
+fn production_lines_skip_a_test_only_arm() {
+    let source = "fn f(v: bool) {\nmatch v {\n#[cfg(test)]\ntrue => {}\n_ => {}\n}\n}";
+    assert_eq!(production_line_count(source), 5);
+}

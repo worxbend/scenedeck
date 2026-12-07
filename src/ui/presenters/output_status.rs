@@ -62,6 +62,7 @@ mod tests {
             active,
             state,
             detail: None,
+            path_only: false,
         }
     }
 

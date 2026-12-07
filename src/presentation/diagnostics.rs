@@ -39,7 +39,7 @@ pub(crate) fn alert_title(kind: &AlertKind) -> String {
 /// A report stores the input beside the kind. `None` is the unavailable
 /// label, which is what a report shows when the recorded input is missing.
 pub(crate) fn health_alert_title(kind: HealthAlertKind, input: Option<&str>) -> String {
-    let missing = fl!(LANGUAGE_LOADER, "media-time-unavailable");
+    let missing = super::time::unavailable();
     let input = input.unwrap_or(missing.as_str());
     match kind {
         HealthAlertKind::ConnectionLost => fl!(LANGUAGE_LOADER, "health-connection-lost"),

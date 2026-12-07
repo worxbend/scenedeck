@@ -52,8 +52,8 @@ impl<'a> BoundaryVisitor<'a> {
 
     /// Walk macro tokens that are not Rust. Paths are recovered with syn's
     /// grammar, and a one-segment path called right after a method dot
-    /// counts as a method call. Literals stay opaque and groups keep their
-    /// spans.
+    /// counts as a method call. A string literal is checked by value. Other
+    /// literals stay opaque and groups keep their spans.
     fn scan_macro_dsl(&mut self, input: ParseStream<'_>) -> syn::Result<()> {
         let mut last: Option<proc_macro2::TokenTree> = None;
         let mut before_last = None;
@@ -75,6 +75,9 @@ impl<'a> BoundaryVisitor<'a> {
                 (last, before_last) = (None, None);
             } else {
                 let token: proc_macro2::TokenTree = input.parse()?;
+                if let proc_macro2::TokenTree::Literal(literal) = &token {
+                    self.note_string_literal(literal);
+                }
                 if let proc_macro2::TokenTree::Group(group) = &token {
                     self.check_macro_tokens(group.stream());
                 }
@@ -82,6 +85,23 @@ impl<'a> BoundaryVisitor<'a> {
             }
         }
         Ok(())
+    }
+
+    fn note_string_literal(&mut self, literal: &proc_macro2::Literal) {
+        let stream = std::iter::once(proc_macro2::TokenTree::Literal(literal.clone())).collect();
+        let Ok(text) = syn::parse2::<syn::LitStr>(stream) else {
+            return;
+        };
+        self.note_literal_value(&text.value(), text.span().start().line);
+    }
+
+    fn note_literal_value(&mut self, value: &str, line: usize) {
+        if self
+            .active()
+            .any(|forbidden| forbidden.matches_literal(value))
+        {
+            self.lines.insert(line);
+        }
     }
 
     fn check_path(&mut self, segments: &[String], span: proc_macro2::Span) {
@@ -208,13 +228,7 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
     }
 
     fn visit_lit_str(&mut self, literal: &'ast syn::LitStr) {
-        let value = literal.value();
-        if self
-            .active()
-            .any(|forbidden| forbidden.matches_literal(&value))
-        {
-            self.lines.insert(literal.span().start().line);
-        }
+        self.note_literal_value(&literal.value(), literal.span().start().line);
     }
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {

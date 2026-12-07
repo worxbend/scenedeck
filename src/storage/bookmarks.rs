@@ -53,16 +53,7 @@ impl BookmarkArchive {
 }
 
 fn decode(read: io::Result<String>) -> Result<BookmarkArchive, StorageError> {
-    let raw = match read {
-        Ok(raw) => raw,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Ok(BookmarkArchive::default())
-        }
-        Err(error) => return Err(StorageError::io(StoreFile::Bookmarks, error)),
-    };
-    let archive: BookmarkArchive = serde_json::from_str(&raw).for_file(StoreFile::Bookmarks)?;
-    archive.validate()?;
-    Ok(archive)
+    super::store::decode_or_default(StoreFile::Bookmarks, read, BookmarkArchive::validate)
 }
 
 pub(crate) fn read(path: &Path) -> Result<BookmarkArchive, StorageError> {

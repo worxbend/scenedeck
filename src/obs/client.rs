@@ -102,6 +102,9 @@ impl ObsClient {
 
     /// Drain admitted controls, then issue one private shutdown handle. The
     /// closed ordinary lane can never be reopened or used to replay commands.
+    ///
+    /// Image admission is left alone. A screenshot has no deadline, and waiting
+    /// for it spends the disconnect budget before StopStream can run.
     pub(crate) async fn disconnect_client(&self) -> Result<Self, AppError> {
         self.requests
             .drain_for_shutdown()

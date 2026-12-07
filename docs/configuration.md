@@ -505,12 +505,18 @@ actually using. A failed save does not trigger reconnect.
 
 ## Secrets
 
-Each connection’s OBS password is stored through the system Secret Service keyring. It is not
-written to configuration, show workspaces, or YAML exports.
+Each connection’s OBS password is stored through the system Secret Service
+(GNOME Keyring, KWallet, or any service that owns `org.freedesktop.secrets`).
+It is not written to configuration, show workspaces, or YAML exports. When no
+secret service can start, the password stays optional. A saved password is
+then kept in `$XDG_CONFIG_HOME/scenedeck/credentials.json`, mode `0600`,
+unencrypted. A locked secret service is not bypassed: SceneDeck waits for the
+unlock instead of writing a second copy. A password saved in the file moves
+into the secret service the next time that service accepts a write.
 
-Startup does not read the keyring. Settings reads the selected connection's
-password in the background, and the connection fields stay disabled until that
-read answers. Connecting reads the password from the keyring again.
+Startup does not read the password store. Settings reads the selected
+connection's password in the background, and the connection fields stay
+disabled until that read answers. Connecting reads the password again.
 
 The default connection keeps the existing `obs-websocket` keyring username.
 Other connections use `obs-websocket:<connection-id>` under the same application
@@ -550,7 +556,7 @@ identity across renames; a known UUID never falls back to a reused name. Portabl
 YAML imports retain targets and warning choices but force `enabled: false` for
 review. Rules are separate from `preflight_plans`.
 
-Live or Stats → Live health alerts → Audio monitoring manages these rules. The
+Stats → Live health alerts → Audio monitoring manages these rules. The
 editor preserves missing targets, uses the actual connected show workspace
 rather than the profile selected in Settings, and saves on the ordered curation
 lane. Save failures retain their intended writes for retry. Scope or external

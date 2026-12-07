@@ -133,7 +133,7 @@ impl PresetPlan {
         let targets: Vec<&InputRef> = self.inputs.iter().map(|row| &row.desired.target).collect();
         NAME_POLICY.admit(&self.name).is_some()
             && self.scope.has_collection()
-            && valid_targets(&targets)
+            && valid_targets(&targets).is_ok()
             && self.inputs.iter().all(|row| {
                 row.before.as_ref().is_none_or(|before| {
                     row.desired
@@ -311,7 +311,7 @@ impl PresetRun {
             if self.outcomes[index].phase.done() {
                 continue;
             }
-            let mut outcome = self.outcomes[index].clone();
+            let mut outcome = std::mem::take(&mut self.outcomes[index]);
             outcome.phase = if outcome.phase == PresetPhase::Pending {
                 PresetPhase::Cancelled
             } else {

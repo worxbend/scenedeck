@@ -5,7 +5,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use syn::parse::Parser;
+use syn::parse::discouraged::Speculative;
+use syn::parse::{ParseStream, Parser};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
@@ -75,19 +76,39 @@ impl TestLayoutVisitor {
         self.module.starts_with(suite) || self.module == owner
     }
 
-    /// Visit the paths in macro arguments that parse as items or as
-    /// expressions. Other macro grammars, such as `clone!`, stay unread.
+    /// Visit the paths in macro arguments. Items and expressions use the
+    /// Rust walk. Any other grammar is walked for paths the same way as
+    /// the boundary scanner.
     fn visit_macro_tokens(&mut self, tokens: proc_macro2::TokenStream) {
         if let Ok(syntax) = syn::parse2::<syn::File>(tokens.clone()) {
             self.visit_file(&syntax);
         } else if let Ok(expressions) =
             syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
-                .parse2(tokens)
+                .parse2(tokens.clone())
         {
             for expression in &expressions {
                 self.visit_expr(expression);
             }
+        } else {
+            let scan = |input: ParseStream<'_>| self.scan_macro_paths(input);
+            scan.parse2(tokens).expect("token stream can be traversed");
         }
+    }
+
+    fn scan_macro_paths(&mut self, input: ParseStream<'_>) -> syn::Result<()> {
+        while !input.is_empty() {
+            let fork = input.fork();
+            if let Ok(path) = fork.parse::<syn::Path>() {
+                input.advance_to(&fork);
+                self.visit_path(&path);
+            } else {
+                let token: proc_macro2::TokenTree = input.parse()?;
+                if let proc_macro2::TokenTree::Group(group) = &token {
+                    self.visit_macro_tokens(group.stream());
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -140,8 +161,9 @@ enum NamedTests {
 ///
 /// `self::` and `super::` resolve against `module`, and a path that starts
 /// at a tests module names the child of `module`. A `<topic>_tests` segment
-/// names a module only when more of the path follows it, so a function
-/// such as `for_borrow_tests` is not a suite.
+/// names a module when more of the path follows it, or when the path has
+/// another segment and is rooted at `crate`, `self` or `super`. A one-segment
+/// name such as `for_borrow_tests` is not a suite.
 fn named_tests_module(module: &[String], segments: &[String]) -> NamedTests {
     let resolved = if names_tests_module_at(segments, 0) {
         std::iter::once("crate".to_string())
@@ -164,7 +186,21 @@ fn named_tests_module(module: &[String], segments: &[String]) -> NamedTests {
 
 /// Whether segment `index` of `segments` is a tests module.
 fn names_tests_module_at(segments: &[String], index: usize) -> bool {
-    segments.get(index).is_some_and(|segment| {
-        segment == "tests" || (is_tests_module(segment) && index + 1 < segments.len())
-    })
+    let Some(segment) = segments.get(index) else {
+        return false;
+    };
+    if segment == "tests" {
+        return true;
+    }
+    if !is_tests_module(segment) || segments.len() < 2 {
+        return false;
+    }
+    index + 1 < segments.len() || rooted_module_path(segments)
+}
+
+fn rooted_module_path(segments: &[String]) -> bool {
+    matches!(
+        segments.first().map(String::as_str),
+        Some("crate" | "self" | "super")
+    )
 }

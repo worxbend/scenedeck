@@ -478,6 +478,7 @@ settings-password-title = Palavra-passe (opcional)
 settings-obs-status-title = Estado do OBS
 settings-saved = Definições guardadas.
 settings-password-saved = Palavra-passe guardada no chaveiro.
+settings-password-local = Não há um serviço de segredos em execução. As palavras-passe guardadas ficam num ficheiro local privado, sem encriptação.
 settings-keyring-error = Erro no chaveiro: { $err }
 settings-output-safety-title = Segurança de saída
 settings-output-safety-description = Confirmações opcionais para ações críticas de emissão e gravação.
@@ -621,7 +622,7 @@ help-connect-local-subtitle = O caso predefinido: anfitrião 127.0.0.1, porta 44
 help-connect-local-body =
     127.0.0.1 é o endereço que um computador utiliza para comunicar consigo próprio, pelo que é o Anfitrião correto quando o OBS e o SceneDeck são executados lado a lado.
     A porta tem de corresponder à porta do servidor nas Definições do servidor WebSocket do OBS. O OBS utiliza 4455, a menos que a tenha alterado.
-    Se «Ativar autenticação» estiver selecionado no OBS, cole a palavra-passe em Definições → Palavra-passe. O SceneDeck guarda-a no chaveiro do ambiente de trabalho (o mesmo local onde o navegador guarda os inícios de sessão), nunca no ficheiro de configuração em texto simples.
+    Se «Ativar autenticação» estiver selecionado no OBS, cole a palavra-passe em Definições → Palavra-passe. O SceneDeck guarda-a no serviço de segredos do ambiente de trabalho (GNOME Keyring ou KWallet) quando esse serviço está em execução, nunca no config.json. Quando nenhum serviço de segredos pode arrancar, a palavra-passe continua opcional e uma cópia fica num ficheiro local privado. Esse ficheiro não está encriptado.
     Prima Ligar na barra lateral ou prima Ctrl+R em qualquer momento para voltar a ligar.
 
 help-connect-remote-title = Ligação ao OBS noutro computador
@@ -759,7 +760,7 @@ help-files-subtitle = Configuração, organização guardada e palavra-passe do 
 help-files-body =
     config.json guarda definições e ligações em $XDG_CONFIG_HOME/scenedeck (normalmente ~/.config/scenedeck). show-workspaces.json guarda os espaços; o antigo registry.json é preservado e adotado uma vez.
     bookmarks.json guarda notas. O histórico opcional session-history.json fica em $XDG_STATE_HOME/scenedeck (normalmente ~/.local/state/scenedeck).
-    As palavras-passe ficam no Secret Service, separadas por ligação. Exportações JSON/YAML não incluem credenciais. Copie os ficheiros necessários e transfira as palavras-passe separadamente.
+    As palavras-passe ficam no serviço de segredos do ambiente de trabalho quando está em execução, separadas por ligação. Quando não pode arrancar, ficam num ficheiro local privado sem encriptação, ao lado de config.json. Exportações JSON/YAML não incluem credenciais. Copie os ficheiros necessários e transfira as palavras-passe separadamente.
 
 help-shortcuts-title = Atalhos de teclado
 help-shortcuts-subtitle = A lista completa

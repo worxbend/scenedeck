@@ -418,7 +418,9 @@ fn native_preflight_start_review_is_opt_in_explicit_and_scope_bound() {
         nav.state.borrow_mut().record_status = OutputStatus::active();
         report.response("continue");
         assert_eq!(count.get(), 1);
-        report.close();
+        nav.state.borrow_mut().record_status = OutputStatus::inactive();
+        report.response("continue");
+        assert_eq!(count.get(), 2);
         parent.close();
         assert!(nav.state.borrow().workspace.activity.entries.is_empty());
     });

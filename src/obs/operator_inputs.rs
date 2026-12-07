@@ -15,7 +15,7 @@ impl ObsClient {
     ) -> Vec<InputObservation> {
         let mut merged = Vec::new();
         for read in reads {
-            read.clone().merge_into(&mut merged);
+            read.merge_into(&mut merged);
         }
         let selected: Vec<_> = merged
             .iter()
@@ -38,18 +38,18 @@ impl ObsClient {
                         Ok(id) => id.and_then(|id| id.as_uuid()),
                         Err(error) => {
                             return Ok::<_, std::convert::Infallible>(InputObservation {
-                                target: input.target.clone(),
+                                target: input.target,
                                 media: read.media.then(|| Err(error.to_string())),
                                 filters: read.filters.then(|| Err(error.to_string())),
                             })
                         }
                     };
-                    let name = &input.target.name;
+                    let name = input.target.name.clone();
                     let media =
                         if read.media {
                             Some(
                                 self.request(self.inner.media_inputs().status(
-                                    uuid.map(InputId::Uuid).unwrap_or(InputId::Name(name)),
+                                    uuid.map(InputId::Uuid).unwrap_or(InputId::Name(&name)),
                                 ))
                                 .await
                                 .map(super::mapper::map_media_status)
@@ -62,7 +62,7 @@ impl ObsClient {
                         if read.filters {
                             Some(
                                 self.request(self.inner.filters().list(
-                                    uuid.map(SourceId::Uuid).unwrap_or(SourceId::Name(name)),
+                                    uuid.map(SourceId::Uuid).unwrap_or(SourceId::Name(&name)),
                                 ))
                                 .await
                                 .map(|filters| {
@@ -77,7 +77,7 @@ impl ObsClient {
                             None
                         };
                     Ok::<_, std::convert::Infallible>(InputObservation {
-                        target: input.target.clone(),
+                        target: input.target,
                         media,
                         filters,
                     })

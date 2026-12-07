@@ -104,7 +104,7 @@ fn cases() -> Vec<(&'static str, Value, ObsEvent)> {
         (
             "RecordFileChanged",
             json!({"newOutputPath":"/rec/part-2.mkv"}),
-            ObsEvent::RecordStatusUpdated(OutputStatus::active_with_detail("/rec/part-2.mkv")),
+            ObsEvent::RecordStatusUpdated(OutputStatus::path_update("/rec/part-2.mkv")),
         ),
         (
             "CurrentProgramSceneChanged",

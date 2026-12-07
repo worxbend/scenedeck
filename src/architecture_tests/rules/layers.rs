@@ -93,9 +93,15 @@ const LAYER_RULES: &[LayerRule] = &[
     // The OBS adapter translates the protocol into domain types. Reaching up
     // would let the protocol layer decide application policy, and no fake
     // OBS could stand in for it without dragging that policy along.
+    // `storage::small_file` is only the bounded `/proc` reader the file
+    // ratchet requires. The rest of storage stays out.
     LayerRule {
         layer: "crate::obs",
-        may_import: &["crate::domain", "crate::infra"],
+        may_import: &[
+            "crate::domain",
+            "crate::infra",
+            "crate::storage::small_file",
+        ],
         may_use_gtk: false,
         remedy: "Map to a domain type and let the controller decide what to do with it",
     },

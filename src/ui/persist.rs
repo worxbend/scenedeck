@@ -314,8 +314,8 @@ pub(crate) fn reconcile_registry(nav: &NavigationContext) {
         if state.show_registry.status != crate::controller::state::RegistryStatus::Ready {
             return;
         }
-        let inventory = state.scene_inventory.clone();
-        if !state.registry.reconcile_scenes(&inventory) {
+        let state = &mut *state;
+        if !state.registry.reconcile_scenes(&state.scene_inventory) {
             return;
         }
         state.show_registry.generation.advance();

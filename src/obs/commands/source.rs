@@ -2,16 +2,13 @@
 
 use obws::requests::inputs::InputId;
 
-use crate::domain::control::ControlAction;
-use crate::domain::kernel::identity::InputName;
 use crate::domain::workspace::command::SourceCommand;
 use crate::infra::error::{AppError, ObsRequestError};
 
 use super::super::client::identity::{input_id, source_id};
 use super::super::client::ObsClient;
-use super::super::error::{from_gate, refused};
+use super::super::error::{from_gate, refused, source_request};
 use super::super::mapper;
-use super::gate_failure;
 
 impl ObsClient {
     pub(in crate::obs) async fn execute_source(
@@ -48,8 +45,8 @@ impl ObsClient {
                 )
                 .await
             }
-            SourceCommand::SeekMedia { input, position_ms } => {
-                return self.seek_media(input, *position_ms, target, valid).await;
+            SourceCommand::SeekMedia { .. } => {
+                return self.seek_media(command, target, valid).await;
             }
             SourceCommand::SetFilterEnabled {
                 input,
@@ -68,25 +65,27 @@ impl ObsClient {
                 )
                 .await
             }
-            SourceCommand::SetText { input, text } => {
-                return self.set_text(input, text, target, valid).await;
+            SourceCommand::SetText { .. } => {
+                return self.set_text(command, target, valid).await;
             }
         };
-        sent.map_err(|error| gate_failure(ControlAction::Source(command.clone()), error))
+        sent.map_err(|error| from_gate(source_request(command), error))
     }
 
     async fn seek_media(
         &self,
-        input: &InputName,
-        position_ms: i64,
+        command: &SourceCommand,
         target: Option<InputId<'_>>,
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<(), AppError> {
+        let SourceCommand::SeekMedia { input, position_ms } = command else {
+            return Err(refused(source_request(command)));
+        };
         let status = self
             .request(self.inner.media_inputs().status(input_id(target, input)))
             .await
             .map_err(|error| from_gate("GetMediaInputStatus", error))?;
-        let cursor = mapper::map_media_cursor(position_ms, status.duration)?;
+        let cursor = mapper::map_media_cursor(*position_ms, status.duration)?;
         self.mutation(
             valid,
             self.inner.media_inputs().set_cursor(
@@ -95,24 +94,18 @@ impl ObsClient {
             ),
         )
         .await
-        .map_err(|error| {
-            gate_failure(
-                ControlAction::Source(SourceCommand::SeekMedia {
-                    input: input.clone(),
-                    position_ms,
-                }),
-                error,
-            )
-        })
+        .map_err(|error| from_gate(source_request(command), error))
     }
 
     async fn set_text(
         &self,
-        input: &InputName,
-        text: &str,
+        command: &SourceCommand,
         target: Option<InputId<'_>>,
         valid: &(impl Fn() -> bool + Sync),
     ) -> Result<(), AppError> {
+        let SourceCommand::SetText { input, text } = command else {
+            return Err(refused(source_request(command)));
+        };
         let settings = self
             .request(
                 self.inner
@@ -146,14 +139,6 @@ impl ObsClient {
                 }),
         )
         .await
-        .map_err(|error| {
-            gate_failure(
-                ControlAction::Source(SourceCommand::SetText {
-                    input: input.clone(),
-                    text: text.to_owned(),
-                }),
-                error,
-            )
-        })
+        .map_err(|error| from_gate(source_request(command), error))
     }
 }

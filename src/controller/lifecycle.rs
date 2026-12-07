@@ -128,20 +128,17 @@ pub(crate) struct OperationLease {
 }
 
 impl OperationLease {
-    fn update(&self, update: impl FnOnce(&mut OperationEvidence)) {
-        if let Some(entry) = self
-            .journal
-            .lock()
-            .expect("operation evidence")
-            .entries
-            .iter_mut()
-            .find(|entry| entry.id == self.id)
-        {
-            update(entry);
-        }
+    fn update(&self, update: impl FnOnce(&mut OperationEvidence)) -> bool {
+        let mut journal = self.journal.lock().expect("operation evidence");
+        let Some(entry) = journal.entries.iter_mut().find(|entry| entry.id == self.id) else {
+            return false;
+        };
+        update(entry);
+        true
     }
-    pub(crate) fn dispatch(&self) {
-        self.update(|entry| entry.dispatched = true);
+    /// False when the journal entry is already gone, so the command was not sent.
+    pub(crate) fn dispatch(&self) -> bool {
+        self.update(|entry| entry.dispatched = true)
     }
     pub(crate) fn acknowledge(&self) {
         self.update(|entry| entry.acknowledged = true);
@@ -593,5 +590,16 @@ mod tests {
         assert!(!wrote.load(Ordering::Acquire));
         assert!(current.is_active());
         assert!(!old.is_current());
+    }
+
+    #[test]
+    fn dispatch_is_false_once_retirement_takes_the_journal_entry() {
+        let scope = SessionScope::initial(Arc::new(Mutex::new(None)));
+        let lease = scope
+            .operation(OperationKind::Audio, "fixture".into())
+            .expect("an empty journal admits the operation");
+        assert!(lease.dispatch());
+        scope.retire();
+        assert!(!lease.dispatch());
     }
 }

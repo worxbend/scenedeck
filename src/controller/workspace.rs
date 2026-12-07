@@ -272,10 +272,10 @@ impl WorkspaceController {
                                                     )
                                                 ) || scope.scene_activation_revision()
                                                     == activation_revision);
-                                            if valid {
-                                                evidence.dispatch();
+                                            if !valid {
+                                                return false;
                                             }
-                                            valid
+                                            evidence.dispatch()
                                         },
                                     )
                                     .await
