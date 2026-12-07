@@ -18,7 +18,7 @@ pub(crate) const CSS_LIMIT: usize = 1024 * 1024;
 /// O_NONBLOCK prevents a FIFO open from waiting for a writer; fstat on that
 /// same handle rejects it before any read. The byte cap also covers growth
 /// after fstat, including sparse files and a concurrently modified inode.
-pub(crate) fn read_to_string(path: &Path, limit: usize) -> io::Result<String> {
+pub(crate) fn read(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
@@ -38,6 +38,11 @@ pub(crate) fn read_to_string(path: &Path, limit: usize) -> io::Result<String> {
     if bytes.len() > limit {
         return Err(too_large());
     }
+    Ok(bytes)
+}
+
+pub(crate) fn read_to_string(path: &Path, limit: usize) -> io::Result<String> {
+    let bytes = read(path, limit)?;
     String::from_utf8(bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 

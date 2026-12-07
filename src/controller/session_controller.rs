@@ -17,10 +17,12 @@ use crate::controller::output_controller::{
 };
 use crate::controller::refresh_controller::{run_event_loop, BitrateSample};
 use crate::controller::runtime::budgets::REQUEST_BUDGET;
-use crate::domain::connection::endpoint::EndpointError;
+use crate::domain::connection::credential::ObsPassword;
+use crate::domain::connection::endpoint::{EndpointError, ObsEndpoint};
+use crate::domain::connection::tls::{ConnectionSecurity, LoadedClientCertificate};
 use crate::infra::error::{AppError, StorageError, StoreFile};
 use crate::obs::client::ObsClient;
-use crate::storage::config::AppConfig;
+use crate::storage::config::{load_client_certificate, AppConfig};
 
 const DISCONNECT_BUDGET: Duration = Duration::from_secs(3);
 
@@ -267,20 +269,8 @@ impl SessionRunner for ObsSessionRunner {
         let dependencies = self.dependencies.clone();
         let bitrate_sample = self.bitrate_sample.clone();
         Box::pin(async move {
-            let settings = tokio::task::spawn_blocking(move || {
-                // Connecting keeps its default endpoint so an unusable file
-                // cannot lock the operator out of OBS; the warning records
-                // why the stored endpoint was not used.
-                let config = dependencies.load_config().unwrap_or_else(|error| {
-                    tracing::warn!(%error, "connecting with default settings");
-                    AppConfig::default()
-                });
-                let endpoint = config.obs.endpoint().map_err(invalid_endpoint)?;
-                let password = dependencies.obs_password(&config.connection_id)?;
-                Ok::<_, AppError>((config, endpoint, password))
-            })
-            .await;
-            let (config, endpoint, password) = match settings {
+            let settings = tokio::task::spawn_blocking(move || load_dial(&dependencies)).await;
+            let dial = match settings {
                 Ok(Ok(settings)) => settings,
                 Ok(Err(error)) => {
                     let _ = tx.send(AppEvent::Error(error)).await;
@@ -298,7 +288,13 @@ impl SessionRunner for ObsSessionRunner {
             };
             let connected = tokio::time::timeout(
                 REQUEST_BUDGET,
-                ObsClient::connect(&endpoint, config.connection_id, password.as_ref()),
+                ObsClient::connect(
+                    &dial.endpoint,
+                    dial.config.connection_id.clone(),
+                    dial.password.as_ref(),
+                    &dial.security,
+                    dial.client_certificate.as_ref(),
+                ),
             )
             .await;
             let (client, events) = match connected {
@@ -321,9 +317,53 @@ impl SessionRunner for ObsSessionRunner {
                 return;
             }
             // Event ingress starts before version/bootstrap requests can block.
-            run_event_loop(client, events, tx, config.live.audio_inputs, bitrate_sample).await;
+            run_event_loop(
+                client,
+                events,
+                tx,
+                dial.config.live.audio_inputs,
+                bitrate_sample,
+            )
+            .await;
         })
     }
+}
+
+struct Dial {
+    config: AppConfig,
+    endpoint: ObsEndpoint,
+    password: Option<ObsPassword>,
+    security: ConnectionSecurity,
+    client_certificate: Option<LoadedClientCertificate>,
+}
+
+/// Load the selected connection. An unusable file keeps the default endpoint
+/// so the operator is not locked out of OBS.
+fn load_dial(dependencies: &ControllerDependencies) -> Result<Dial, AppError> {
+    let config = dependencies.load_config().unwrap_or_else(|error| {
+        tracing::warn!(%error, "connecting with default settings");
+        AppConfig::default()
+    });
+    let endpoint = config.obs.endpoint().map_err(invalid_endpoint)?;
+    let password = dependencies.obs_password(&config.connection_id)?;
+    let security = security_for(&config);
+    let client_certificate = load_client_certificate(&security)?;
+    Ok(Dial {
+        config,
+        endpoint,
+        password,
+        security,
+        client_certificate,
+    })
+}
+
+fn security_for(config: &AppConfig) -> ConnectionSecurity {
+    config
+        .connection_profiles()
+        .into_iter()
+        .find(|profile| profile.id == config.connection_id)
+        .map(|profile| profile.security)
+        .unwrap_or_default()
 }
 
 /// A stored endpoint that is not one stops the connect before the keyring

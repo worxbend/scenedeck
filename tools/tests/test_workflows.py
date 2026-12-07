@@ -223,8 +223,9 @@ class WorkflowContracts(unittest.TestCase):
         bans = policy["bans"]
         self.assertEqual(bans["multiple-versions"], "deny")
         banned = {entry["crate"] for entry in bans["deny"]}
-        tls = {"rustls", "tokio-rustls", "native-tls", "tokio-native-tls", "openssl", "openssl-sys"}
+        tls = {"native-tls", "tokio-native-tls", "openssl", "openssl-sys"}
         self.assertLessEqual(tls, banned)
+        self.assertTrue({"rustls", "tokio-rustls"}.isdisjoint(banned))
         for entry in bans["deny"] + bans["skip"]:
             self.assertTrue(entry.get("reason", "").strip(), entry["crate"])
 

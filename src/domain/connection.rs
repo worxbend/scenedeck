@@ -7,3 +7,4 @@ pub(crate) mod id;
 pub(crate) mod obs_lists;
 pub(crate) mod server_info;
 pub(crate) mod status;
+pub(crate) mod tls;

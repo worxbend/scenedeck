@@ -28,21 +28,20 @@ allow = [
     "MPL-2.0",
     "Unicode-3.0",
     "Unlicense",
+    "ISC",
+    "CDLA-Permissive-2.0",
 ]
 
 [bans]
 multiple-versions = "deny"
 wildcards = "deny"
 highlight = "all"
-# Maintainer decision: SceneDeck speaks plain ws:// to OBS and ships no TLS
-# stack, so none may enter the graph.
+# Maintainer decision: wss:// uses the rustls crates the obws tls feature pulls; native-tls and openssl stay out.
 deny = [
-    { crate = "rustls", reason = "maintainer decision: no TLS" },
-    { crate = "tokio-rustls", reason = "maintainer decision: no TLS" },
-    { crate = "native-tls", reason = "maintainer decision: no TLS" },
-    { crate = "tokio-native-tls", reason = "maintainer decision: no TLS" },
-    { crate = "openssl", reason = "maintainer decision: no TLS" },
-    { crate = "openssl-sys", reason = "maintainer decision: no TLS" },
+    { crate = "native-tls", reason = "maintainer decision: rustls only" },
+    { crate = "tokio-native-tls", reason = "maintainer decision: rustls only" },
+    { crate = "openssl", reason = "maintainer decision: rustls only" },
+    { crate = "openssl-sys", reason = "maintainer decision: rustls only" },
 ]
 # Each entry names the older major that an upstream crate still pins. Drop the
 # entry when that parent moves to the newer major. A new duplicate fails, and

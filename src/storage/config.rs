@@ -5,6 +5,7 @@
 //! OBS passwords live in the Secret Service (see `storage::secret`).
 
 mod appearance_dto;
+mod certificate;
 mod connections;
 mod load;
 mod migrate;
@@ -12,6 +13,7 @@ mod model;
 mod preflight;
 mod save;
 
+pub(crate) use certificate::load_client_certificate;
 pub(crate) use connections::SavedConnection;
 pub use load::{
     read_config, read_startup_config, ConfigStartupNotice, LoadedConfig, PendingRepair,

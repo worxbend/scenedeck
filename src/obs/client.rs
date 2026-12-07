@@ -11,6 +11,7 @@ use obws::Client;
 use crate::domain::connection::credential::ObsPassword;
 use crate::domain::connection::endpoint::{EndpointKey, ObsEndpoint};
 use crate::domain::connection::id::ConnectionId;
+use crate::domain::connection::tls::{ConnectionSecurity, LoadedClientCertificate};
 use crate::infra::error::{AppError, ObsRetirement};
 use crate::obs::event::ObsEventStream;
 
@@ -59,8 +60,10 @@ impl ObsClient {
         endpoint: &ObsEndpoint,
         connection_id: ConnectionId,
         password: Option<&ObsPassword>,
+        security: &ConnectionSecurity,
+        client_certificate: Option<&LoadedClientCertificate>,
     ) -> Result<(Self, ObsEventStream), AppError> {
-        let client = super::connect::open(endpoint, password).await?;
+        let client = super::connect::open(endpoint, password, security, client_certificate).await?;
 
         let events = client.events().map_err(AppError::connection)?;
 

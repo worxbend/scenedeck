@@ -15,6 +15,7 @@ use crate::{
         credential::{CredentialStore, ObsPassword},
         endpoint::{EndpointError, ObsEndpoint, ObsHost},
         id::{check_profile_name, ConnectionId},
+        tls::ConnectionSecurity,
     },
     infra::{error::AppError, i18n::LANGUAGE_LOADER},
     storage::{
@@ -209,11 +210,21 @@ impl Editor {
                 return;
             }
         };
-        let id = self.nav.state.borrow().config.connection_id.clone();
+        let state = self.nav.state.borrow();
+        let id = state.config.connection_id.clone();
+        let security = state
+            .config
+            .connection_profiles()
+            .into_iter()
+            .find(|profile| profile.id == id)
+            .map(|profile| profile.security)
+            .unwrap_or_default();
+        drop(state);
         let profile = SavedConnection {
             id: id.clone(),
             name,
             obs: ObsConfig::from(&endpoint),
+            security,
         };
         let generation = self.generation.get();
         self.busy(true);
@@ -304,6 +315,7 @@ impl Editor {
                 number = number
             ),
             obs: ObsConfig::default(),
+            security: ConnectionSecurity::default(),
         };
         let selected = id.clone();
         self.change_selection(id, move |config| {
@@ -514,6 +526,19 @@ fn unencrypted_remote_warning() -> ActionRow {
 pub(crate) use crate::infra::error::CredentialError;
 
 #[cfg(test)]
+fn event_connection(name: &str) -> SavedConnection {
+    SavedConnection {
+        id: "event".into(),
+        name: name.into(),
+        obs: ObsConfig {
+            host: "event.local".into(),
+            port: 4456,
+        },
+        security: ConnectionSecurity::default(),
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::{
@@ -682,16 +707,7 @@ mod tests {
                 ControllerDependencies::new(observed.clone(), observed.clone()),
             )));
             let mut config = AppConfig::default();
-            config
-                .save_connection(SavedConnection {
-                    id: "event".into(),
-                    name: "Event".into(),
-                    obs: ObsConfig {
-                        host: "event.local".into(),
-                        port: 4456,
-                    },
-                })
-                .unwrap();
+            config.save_connection(event_connection("Event")).unwrap();
             config.select_connection(&"event".into());
             let state = Rc::new(RefCell::new(AppState::new(
                 config,
@@ -851,14 +867,7 @@ mod tests {
             nav.state
                 .borrow_mut()
                 .config
-                .save_connection(SavedConnection {
-                    id: "event".into(),
-                    name: "Event laptop".into(),
-                    obs: ObsConfig {
-                        host: "event.local".into(),
-                        port: 4456,
-                    },
-                })
+                .save_connection(event_connection("Event laptop"))
                 .unwrap();
             let secrets = Arc::new(FakeSecrets::default());
             *secrets.passwords.lock().unwrap() = HashMap::from([

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{AppConfig, ObsConfig};
 use crate::domain::connection::id::{check_profile, check_profiles, ConnectionId, ProfileError};
+use crate::domain::connection::tls::ConnectionSecurity;
 
 /// Whether saving a connection changed the configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +18,8 @@ pub(crate) struct SavedConnection {
     pub id: ConnectionId,
     pub name: String,
     pub obs: ObsConfig,
+    #[serde(flatten, default)]
+    pub security: ConnectionSecurity,
 }
 
 impl AppConfig {
@@ -27,6 +30,7 @@ impl AppConfig {
                 id: self.connection_id.clone(),
                 name: "OBS".into(),
                 obs: self.obs.clone(),
+                security: ConnectionSecurity::default(),
             }]
         } else {
             self.connections.clone()
@@ -159,6 +163,7 @@ mod tests {
                 host: "event.local".into(),
                 port: 4455,
             },
+            security: ConnectionSecurity::default(),
         };
         assert_eq!(config.save_connection(guest), Ok(SaveOutcome::Changed));
         assert!(config.select_connection(&"guest-id".into()));
@@ -224,11 +229,26 @@ mod tests {
                     id: (*id).into(),
                     name: "OBS".into(),
                     obs: ObsConfig::default(),
+                    security: ConnectionSecurity::default(),
                 })
                 .collect();
             let mut raw = serde_json::to_value(AppConfig::default()).unwrap();
             raw["connections"] = serde_json::to_value(profiles).unwrap();
             assert!(serde_json::from_value::<AppConfig>(raw).is_err());
         }
+    }
+
+    #[test]
+    fn a_connection_that_omits_the_tls_keys_keeps_plain_websocket() {
+        let saved: SavedConnection = serde_json::from_str(
+            r#"{"id":"show","name":"Show","obs":{"host":"obs.example","port":4456}}"#,
+        )
+        .unwrap();
+        assert_eq!(saved.security, ConnectionSecurity::default());
+        let again = serde_json::to_string(&saved).unwrap();
+        assert!(!again.contains("tls"));
+        assert!(!again.contains("client_certificate_file"));
+        assert!(!again.contains("client_certificate_password_env"));
+        assert!(!again.contains("relay_fingerprints"));
     }
 }

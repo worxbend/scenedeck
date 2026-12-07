@@ -277,6 +277,7 @@ fn obs_status_text_names_the_saved_connection_and_its_endpoint() {
         id: "studio".into(),
         name: "Studio PC".into(),
         obs: ObsConfig::default(),
+        security: crate::domain::connection::tls::ConnectionSecurity::default(),
     }];
     state.scope.connect("studio.local:4455".into());
     state.connected_connection_id = Some("studio".into());
