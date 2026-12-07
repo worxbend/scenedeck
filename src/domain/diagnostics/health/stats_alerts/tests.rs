@@ -40,12 +40,7 @@ fn cumulative_history_and_short_bursts_do_not_create_current_incidents() {
 }
 #[test]
 fn sustained_incidents_remain_distinct_and_cool_down_only_on_healthy_samples() {
-    for kind in [
-        StatsAlert::NetworkDrops,
-        StatsAlert::RenderOverload,
-        StatsAlert::EncoderOverload,
-        StatsAlert::LowDisk,
-    ] {
+    for kind in stats_alert_kinds() {
         let start = Instant::now();
         let mut monitor = HealthMonitor::default();
         let (mut stats, mut stream) = raise(&mut monitor, kind, start);

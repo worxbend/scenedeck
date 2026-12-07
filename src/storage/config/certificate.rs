@@ -25,7 +25,7 @@ pub(crate) fn load_client_certificate(
         Path::new(&security.client_certificate_file),
         CERTIFICATE_LIMIT,
     )
-    .map_err(|_| AppError::connection(CERTIFICATE_ERROR))?;
+    .map_err(|error| AppError::connection(format!("{CERTIFICATE_ERROR}: {error}")))?;
     Ok(Some(LoadedClientCertificate::new(
         bytes,
         pkcs12_password(&security.client_certificate_password_env)?,
@@ -109,5 +109,21 @@ mod tests {
 
     fn same_text(left: &str, right: &str) -> bool {
         left == right
+    }
+
+    #[test]
+    fn a_missing_certificate_keeps_the_io_error() {
+        let path_text = format!(
+            "/tmp/scenedeck-missing-cert-{}-absent.p12",
+            std::process::id()
+        );
+        let missing = load_client_certificate(&security(&path_text, ""));
+        let Err(error) = missing else {
+            panic!("a missing certificate must fail");
+        };
+        let message = error.to_string();
+        assert!(message.contains(CERTIFICATE_ERROR), "{message}");
+        assert!(message.contains("os error"), "{message}");
+        assert!(!message.contains("absent.p12"), "{message}");
     }
 }

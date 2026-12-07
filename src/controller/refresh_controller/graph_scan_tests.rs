@@ -13,7 +13,7 @@ use crate::controller::test_support::events::{
 };
 use crate::controller::test_support::loopback::pump;
 use crate::controller::test_support::state::app_state;
-use crate::obs::testing::stateful::{Event, Request, StatefulObs, When};
+use crate::obs::testing::stateful::{Event, Request, Scene, StatefulObs, When};
 
 #[tokio::test]
 async fn manual_graph_scan_invalidated_midscan_cannot_publish_ready() {
@@ -198,5 +198,44 @@ async fn graph_invalidated_midscan_never_publishes_ready_before_followup_complet
     graph_ready(&rx).await;
     mock.client.retire();
     task.await.unwrap();
+    mock.stop().await;
+}
+
+#[tokio::test]
+async fn a_failed_program_scene_read_publishes_mixer_audio_failure() {
+    let mut mock = StatefulObs::default()
+        .refuse(Request::GetSceneList, When::AfterFirst)
+        .connect()
+        .await;
+    let (tx, rx) = mpsc::sync_channel(128);
+    let task = pump(&mut mock, tx);
+    graph_ready(&rx).await;
+    while rx.try_recv().is_ok() {}
+    mock.emit(Event::ItemEnabledChanged {
+        scene: Scene::A,
+        enabled: false,
+    })
+    .await;
+    let mut audio_failed = false;
+    let result = loop {
+        let event = match peel(recv_event(&rx).await) {
+            AppEvent::Observation { event, .. } => *event,
+            event => event,
+        };
+        if matches!(event, AppEvent::WorkspaceAudioFailed(_)) {
+            audio_failed = true;
+        }
+        if let AppEvent::ActiveAudioObserved {
+            scene: None,
+            result,
+        } = event
+        {
+            break result;
+        }
+    };
+    assert!(audio_failed);
+    assert!(result.is_err(), "{result:?}");
+    task.abort();
+    let _ = task.await;
     mock.stop().await;
 }

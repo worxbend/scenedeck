@@ -74,13 +74,14 @@ impl SceneRegistry {
             self.scenes.insert(new.to_owned(), metadata);
         }
         if ordered {
-            self.scene_order.retain(|name| name != new);
-            for name in &mut self.scene_order {
+            let mut order = std::mem::take(&mut self.scene_order);
+            order.retain(|name| name != new);
+            for name in &mut order {
                 if name == old {
                     *name = new.to_owned();
                 }
             }
-            self.set_scene_order(self.scene_order.clone());
+            self.set_scene_order(order);
         }
         if changed {
             SceneRenameResult::Renamed

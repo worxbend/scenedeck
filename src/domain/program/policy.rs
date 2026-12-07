@@ -154,7 +154,7 @@ impl GraphDependencyPolicy {
         let allow_list = match from {
             SceneRole::Primary => self.primary_can_depend_on(),
             SceneRole::Module => self.module_can_depend_on(),
-            _ => &[],
+            SceneRole::Secondary | SceneRole::Debug | SceneRole::Archive | SceneRole::Raw => &[],
         };
         if allow_list.is_empty() || allow_list.contains(&to) {
             EdgeStatus::Ok
@@ -264,13 +264,13 @@ mod tests {
     /// predicate cannot drift from the table Doctor and the Graph page share.
     fn shipped_status(from: SceneRole, to: SceneRole) -> EdgeStatus {
         use EdgeStatus::{Forbidden, Ok, Warning};
-        use SceneRole::{Debug, Module, Primary, Raw};
+        use SceneRole::{Archive, Debug, Module, Primary, Raw, Secondary};
         match (from, to) {
             (Raw, _) => Forbidden,
             (Primary, Debug) => Forbidden,
             (Primary, Raw) => Warning,
             (Module, Primary) => Forbidden,
-            _ => Ok,
+            (Secondary | Debug | Archive, _) | (Primary | Module, _) => Ok,
         }
     }
 }

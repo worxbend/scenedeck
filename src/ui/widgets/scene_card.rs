@@ -105,10 +105,10 @@ impl SceneCardHandle {
         self.pending.set_opacity(if pending { 1.0 } else { 0.0 });
         self.root
             .update_state(&[gtk4::accessible::State::Busy(pending)]);
-        self.root.set_sensitive(
-            nav.registry_is_current()
-                && state.workspace.scene_action(&self.scene_id, now).is_some(),
-        );
+        let actionable = state.workspace.scene_action(&self.scene_id, now).is_some();
+        drop(state);
+        self.root
+            .set_sensitive(nav.registry_is_current() && actionable);
         let hint = scene_action_hint(studio);
         self.root.set_tooltip_text(Some(&format!(
             "{}\n{}",

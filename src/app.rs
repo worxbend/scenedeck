@@ -9,6 +9,10 @@ use std::io;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::{mpsc, Arc};
+use std::time::Duration;
+
+/// How long Quit and window close wait for accepted writes before `TimedOut`.
+const PERSISTENCE_FLUSH_TIMEOUT: Duration = Duration::from_secs(5);
 
 use adw::prelude::*;
 
@@ -164,7 +168,7 @@ pub fn run() {
         // Shutdown can also be requested by the application Quit action, not
         // only window close. Iterate GTK until accepted writes publish results.
         let flush_loop = glib::MainLoop::new(None, false);
-        ui::background_io::flush_pending(std::time::Duration::from_secs(5), {
+        ui::background_io::flush_pending(PERSISTENCE_FLUSH_TIMEOUT, {
             let flush_loop = flush_loop.clone();
             move |outcome| {
                 if let Err(error) = outcome {
@@ -222,7 +226,8 @@ pub fn run() {
 
 /// App document windows can own the last accepted edits after the shell closes.
 fn document_window(window: &gtk4::Window) -> bool {
-    window.is::<gtk4::ApplicationWindow>() || window.is::<adw::Window>()
+    window.transient_for().is_none()
+        && (window.is::<gtk4::ApplicationWindow>() || window.is::<adw::Window>())
 }
 
 fn document_windows(app: &adw::Application) -> Vec<gtk4::Window> {
@@ -302,7 +307,7 @@ impl CloseGuard {
 
     fn drain(self: &Rc<Self>) {
         let guard = self.clone();
-        ui::background_io::flush_pending(std::time::Duration::from_secs(5), move |outcome| {
+        ui::background_io::flush_pending(PERSISTENCE_FLUSH_TIMEOUT, move |outcome| {
             let Some(window) = guard.window.upgrade() else {
                 return;
             };
@@ -327,7 +332,13 @@ impl CloseGuard {
                             app.quit();
                         }
                     } else {
+                        let last_document = guard.exiting();
                         window.close();
+                        if last_document {
+                            if let Some(app) = guard.app.upgrade() {
+                                app.quit();
+                            }
+                        }
                     }
                 }
                 Err(error) => {
@@ -422,9 +433,9 @@ fn show_persistence_close_failure(
             "app-persistence-drain-timeout"
         ),
         ui::background_io::FlushError::WorkerFailed => {
-            if let ui::persist::RegistrySaveStatus::Failed(detail) =
-                ui::persist::registry_save_status()
-            {
+            // Config text wins. The registry sentence applies only when every
+            // unresolved ticket belongs to that registry write.
+            if let Some(detail) = ui::persist::close_failure_detail() {
                 crate::fl!(
                     crate::infra::i18n::LANGUAGE_LOADER,
                     "settings-failed-to-save",
@@ -589,6 +600,9 @@ fn persist_startup_migration(loaded: &LoadedConfig) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod close_tests;
 
 #[cfg(test)]
 mod startup_read_isolation {

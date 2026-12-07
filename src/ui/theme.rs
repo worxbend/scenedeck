@@ -70,57 +70,7 @@ impl BuiltInTheme {
 
     /// Name and description from one id, so a typo cannot mix the two languages.
     fn localized_text(&self) -> (String, String) {
-        match self.id {
-            "adwaita-default" => (
-                fl!(LANGUAGE_LOADER, "theme-adwaita-default-name"),
-                fl!(LANGUAGE_LOADER, "theme-adwaita-default-desc"),
-            ),
-            "scenedeck-dark" => (
-                fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-name"),
-                fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-desc"),
-            ),
-            "scenedeck-light" => (
-                fl!(LANGUAGE_LOADER, "theme-scenedeck-light-name"),
-                fl!(LANGUAGE_LOADER, "theme-scenedeck-light-desc"),
-            ),
-            "obs" => (
-                fl!(LANGUAGE_LOADER, "theme-obs-name"),
-                fl!(LANGUAGE_LOADER, "theme-obs-desc"),
-            ),
-            "obsidian" => (
-                fl!(LANGUAGE_LOADER, "theme-obsidian-name"),
-                fl!(LANGUAGE_LOADER, "theme-obsidian-desc"),
-            ),
-            "nord" => (
-                fl!(LANGUAGE_LOADER, "theme-nord-name"),
-                fl!(LANGUAGE_LOADER, "theme-nord-desc"),
-            ),
-            "dracula-inspired" => (
-                fl!(LANGUAGE_LOADER, "theme-dracula-inspired-name"),
-                fl!(LANGUAGE_LOADER, "theme-dracula-inspired-desc"),
-            ),
-            "solarized-dark" => (
-                fl!(LANGUAGE_LOADER, "theme-solarized-dark-name"),
-                fl!(LANGUAGE_LOADER, "theme-solarized-dark-desc"),
-            ),
-            "high-contrast" => (
-                fl!(LANGUAGE_LOADER, "theme-high-contrast-name"),
-                fl!(LANGUAGE_LOADER, "theme-high-contrast-desc"),
-            ),
-            "stream-red" => (
-                fl!(LANGUAGE_LOADER, "theme-stream-red-name"),
-                fl!(LANGUAGE_LOADER, "theme-stream-red-desc"),
-            ),
-            "studio-purple" => (
-                fl!(LANGUAGE_LOADER, "theme-studio-purple-name"),
-                fl!(LANGUAGE_LOADER, "theme-studio-purple-desc"),
-            ),
-            "ubuntu-violet" => (
-                fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-name"),
-                fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-desc"),
-            ),
-            _ => (self.name.to_owned(), self.description.to_owned()),
-        }
+        theme_copy(self.id).unwrap_or_else(|| (self.name.to_owned(), self.description.to_owned()))
     }
 }
 
@@ -360,13 +310,13 @@ fn install_desktop_signals() {
     }
     adw::StyleManager::default().connect_dark_notify(|_| {
         if !UPDATING_NATIVE_COLOR_SCHEME.with(Cell::get) {
-            refresh_desktop_theme(true);
+            refresh_system_color();
         }
     });
     if let Some(settings) = gtk4::Settings::default() {
         settings.connect_gtk_enable_animations_notify(|_| {
             if !UPDATING_NATIVE_MOTION.with(Cell::get) {
-                refresh_desktop_theme(false);
+                refresh_desktop_motion();
             }
         });
     }
@@ -421,17 +371,28 @@ fn apply_native_motion(motion: MotionLevel) {
     UPDATING_NATIVE_MOTION.with(|updating| updating.set(false));
 }
 
-fn refresh_desktop_theme(color_changed: bool) {
-    let preference = ACTIVE_PREFERENCE.with(|active| active.borrow().clone());
-    if let Some(preference) = preference {
-        if !color_changed || preference.mode == ThemeMode::System {
-            ThemeManager::apply_async(preference, |report| {
-                for warning in report.warnings {
-                    tracing::warn!(%warning, "desktop theme change");
-                }
-            });
-        }
+fn refresh_system_color() {
+    let Some(preference) = ACTIVE_PREFERENCE.with(|active| active.borrow().clone()) else {
+        return;
+    };
+    if preference.mode == ThemeMode::System {
+        apply_desktop_preference(preference);
     }
+}
+
+fn refresh_desktop_motion() {
+    let Some(preference) = ACTIVE_PREFERENCE.with(|active| active.borrow().clone()) else {
+        return;
+    };
+    apply_desktop_preference(preference);
+}
+
+fn apply_desktop_preference(preference: ThemePreference) {
+    ThemeManager::apply_async(preference, |report| {
+        for warning in report.warnings {
+            tracing::warn!(%warning, "desktop theme change");
+        }
+    });
 }
 
 /// Every selector in `assets/scenedeck.css` that carries a looping animation.
@@ -563,92 +524,44 @@ fn install_css_provider(css: &str, label: &str, warnings: &mut Vec<String>) {
     ACTIVE_PROVIDERS.with(|providers| providers.borrow_mut().push(provider));
 }
 
-const BUILT_IN_THEMES: [BuiltInTheme; 12] = [
-    BuiltInTheme {
-        id: "adwaita-default",
-        name: "Adwaita Default",
-        description: "Neutral styling that follows GNOME defaults.",
-        light_css: include_str!("../../resources/themes/adwaita-default-light.css"),
-        dark_css: include_str!("../../resources/themes/adwaita-default-dark.css"),
-    },
-    BuiltInTheme {
-        id: "scenedeck-dark",
-        name: "SceneDeck Dark",
-        description: "A reserved dark console theme for live operation.",
-        light_css: include_str!("../../resources/themes/scenedeck-dark-light.css"),
-        dark_css: include_str!("../../resources/themes/scenedeck-dark-dark.css"),
-    },
-    BuiltInTheme {
-        id: "scenedeck-light",
-        name: "SceneDeck Light",
-        description: "A crisp light console theme with restrained contrast.",
-        light_css: include_str!("../../resources/themes/scenedeck-light-light.css"),
-        dark_css: include_str!("../../resources/themes/scenedeck-light-dark.css"),
-    },
-    BuiltInTheme {
-        id: "obs",
-        name: "OBS",
-        description: "OBS Studio's default look, read through libadwaita.",
-        light_css: include_str!("../../resources/themes/obs-light.css"),
-        dark_css: include_str!("../../resources/themes/obs-dark.css"),
-    },
-    BuiltInTheme {
-        id: "obsidian",
-        name: "Obsidian",
-        description: "High-legibility graphite surfaces with cool accents.",
-        light_css: include_str!("../../resources/themes/obsidian-light.css"),
-        dark_css: include_str!("../../resources/themes/obsidian-dark.css"),
-    },
-    BuiltInTheme {
-        id: "nord",
-        name: "Nord",
-        description: "Cool blue-gray surfaces with frost-toned accents.",
-        light_css: include_str!("../../resources/themes/nord-light.css"),
-        dark_css: include_str!("../../resources/themes/nord-dark.css"),
-    },
-    BuiltInTheme {
-        id: "dracula-inspired",
-        name: "Dracula Inspired",
-        description: "A dark expressive palette using original CSS.",
-        light_css: include_str!("../../resources/themes/dracula-inspired-light.css"),
-        dark_css: include_str!("../../resources/themes/dracula-inspired-dark.css"),
-    },
-    BuiltInTheme {
-        id: "solarized-dark",
-        name: "Solarized Dark",
-        description: "Low-glare contrast with teal and amber accents.",
-        light_css: include_str!("../../resources/themes/solarized-dark-light.css"),
-        dark_css: include_str!("../../resources/themes/solarized-dark-dark.css"),
-    },
-    BuiltInTheme {
-        id: "high-contrast",
-        name: "High Contrast",
-        description: "Stronger outlines and contrast for critical controls.",
-        light_css: include_str!("../../resources/themes/high-contrast-light.css"),
-        dark_css: include_str!("../../resources/themes/high-contrast-dark.css"),
-    },
-    BuiltInTheme {
-        id: "stream-red",
-        name: "Stream Red",
-        description: "Broadcast-oriented red accents for live states.",
-        light_css: include_str!("../../resources/themes/stream-red-light.css"),
-        dark_css: include_str!("../../resources/themes/stream-red-dark.css"),
-    },
-    BuiltInTheme {
-        id: "studio-purple",
-        name: "Studio Purple",
-        description: "Controlled purple accents without overpowering surfaces.",
-        light_css: include_str!("../../resources/themes/studio-purple-light.css"),
-        dark_css: include_str!("../../resources/themes/studio-purple-dark.css"),
-    },
-    BuiltInTheme {
-        id: "ubuntu-violet",
-        name: "Ubuntu Violet",
-        description: "Ubuntu-inspired violet surfaces with a warm live accent.",
-        light_css: include_str!("../../resources/themes/ubuntu-violet-light.css"),
-        dark_css: include_str!("../../resources/themes/ubuntu-violet-dark.css"),
-    },
-];
+macro_rules! built_in_themes {
+    ($($id:literal, $name:literal, $description:literal, $light:expr, $dark:expr, $label:expr, $detail:expr);+ $(;)?) => {
+        const THEME_COUNT: usize = [$($id),+].len();
+        const BUILT_IN_THEMES: [BuiltInTheme; THEME_COUNT] = [
+            $(
+                BuiltInTheme {
+                    id: $id,
+                    name: $name,
+                    description: $description,
+                    light_css: $light,
+                    dark_css: $dark,
+                },
+            )+
+        ];
+
+        fn theme_copy(id: &str) -> Option<(String, String)> {
+            match id {
+                $($id => Some(($label, $detail)),)+
+                _ => None,
+            }
+        }
+    };
+}
+
+built_in_themes! {
+    "adwaita-default", "Adwaita Default", "Neutral styling that follows GNOME defaults.", include_str!("../../resources/themes/adwaita-default-light.css"), include_str!("../../resources/themes/adwaita-default-dark.css"), fl!(LANGUAGE_LOADER, "theme-adwaita-default-name"), fl!(LANGUAGE_LOADER, "theme-adwaita-default-desc");
+    "scenedeck-dark", "SceneDeck Dark", "A reserved dark console theme for live operation.", include_str!("../../resources/themes/scenedeck-dark-light.css"), include_str!("../../resources/themes/scenedeck-dark-dark.css"), fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-name"), fl!(LANGUAGE_LOADER, "theme-scenedeck-dark-desc");
+    "scenedeck-light", "SceneDeck Light", "A crisp light console theme with restrained contrast.", include_str!("../../resources/themes/scenedeck-light-light.css"), include_str!("../../resources/themes/scenedeck-light-dark.css"), fl!(LANGUAGE_LOADER, "theme-scenedeck-light-name"), fl!(LANGUAGE_LOADER, "theme-scenedeck-light-desc");
+    "obs", "OBS", "OBS Studio's default look, read through libadwaita.", include_str!("../../resources/themes/obs-light.css"), include_str!("../../resources/themes/obs-dark.css"), fl!(LANGUAGE_LOADER, "theme-obs-name"), fl!(LANGUAGE_LOADER, "theme-obs-desc");
+    "obsidian", "Obsidian", "High-legibility graphite surfaces with cool accents.", include_str!("../../resources/themes/obsidian-light.css"), include_str!("../../resources/themes/obsidian-dark.css"), fl!(LANGUAGE_LOADER, "theme-obsidian-name"), fl!(LANGUAGE_LOADER, "theme-obsidian-desc");
+    "nord", "Nord", "Cool blue-gray surfaces with frost-toned accents.", include_str!("../../resources/themes/nord-light.css"), include_str!("../../resources/themes/nord-dark.css"), fl!(LANGUAGE_LOADER, "theme-nord-name"), fl!(LANGUAGE_LOADER, "theme-nord-desc");
+    "dracula-inspired", "Dracula Inspired", "A dark expressive palette using original CSS.", include_str!("../../resources/themes/dracula-inspired-light.css"), include_str!("../../resources/themes/dracula-inspired-dark.css"), fl!(LANGUAGE_LOADER, "theme-dracula-inspired-name"), fl!(LANGUAGE_LOADER, "theme-dracula-inspired-desc");
+    "solarized-dark", "Solarized Dark", "Low-glare contrast with teal and amber accents.", include_str!("../../resources/themes/solarized-dark-light.css"), include_str!("../../resources/themes/solarized-dark-dark.css"), fl!(LANGUAGE_LOADER, "theme-solarized-dark-name"), fl!(LANGUAGE_LOADER, "theme-solarized-dark-desc");
+    "high-contrast", "High Contrast", "Stronger outlines and contrast for critical controls.", include_str!("../../resources/themes/high-contrast-light.css"), include_str!("../../resources/themes/high-contrast-dark.css"), fl!(LANGUAGE_LOADER, "theme-high-contrast-name"), fl!(LANGUAGE_LOADER, "theme-high-contrast-desc");
+    "stream-red", "Stream Red", "Broadcast-oriented red accents for live states.", include_str!("../../resources/themes/stream-red-light.css"), include_str!("../../resources/themes/stream-red-dark.css"), fl!(LANGUAGE_LOADER, "theme-stream-red-name"), fl!(LANGUAGE_LOADER, "theme-stream-red-desc");
+    "studio-purple", "Studio Purple", "Controlled purple accents without overpowering surfaces.", include_str!("../../resources/themes/studio-purple-light.css"), include_str!("../../resources/themes/studio-purple-dark.css"), fl!(LANGUAGE_LOADER, "theme-studio-purple-name"), fl!(LANGUAGE_LOADER, "theme-studio-purple-desc");
+    "ubuntu-violet", "Ubuntu Violet", "Ubuntu-inspired violet surfaces with a warm live accent.", include_str!("../../resources/themes/ubuntu-violet-light.css"), include_str!("../../resources/themes/ubuntu-violet-dark.css"), fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-name"), fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-desc");
+}
 
 #[cfg(test)]
 mod tests;

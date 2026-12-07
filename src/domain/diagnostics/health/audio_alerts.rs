@@ -35,13 +35,14 @@ pub(super) struct AudioAlerts {
     evaluated: Option<(Generation, Instant)>,
 }
 impl AudioAlerts {
+    /// `true` when this call recorded evidence. A repeated meter sequence inside the quiet window does not.
     pub(crate) fn observe(
         &mut self,
         scope: Option<(u64, u64)>,
         rules: &[AudioRule],
         data: AudioSnapshot<'_>,
         now: Instant,
-    ) {
+    ) -> bool {
         let rules = if scope.is_some() { rules } else { &[] };
         if self.scope != scope || self.rules != rules {
             self.scope = scope;
@@ -52,12 +53,13 @@ impl AudioAlerts {
         }
         let sequence = data.levels.sequence();
         if self.evaluated_recently(sequence, now) {
-            return;
+            return false;
         }
         self.evaluated = Some((sequence, now));
         for (rule, watch) in rules.iter().zip(&mut self.watches) {
             watch.observe(rule, &data, self.started, now);
         }
+        true
     }
     /// The event-pump tick outpaces OBS meters, so a tick without a new
     /// reading only re-evaluates once enough time has passed to matter.
@@ -70,14 +72,17 @@ impl AudioAlerts {
         self.watches
             .iter()
             .map(|watch| {
-                let state = if matches!(watch.state, AudioState::Monitoring | AudioState::Muted)
-                    && watch
-                        .last_meter
-                        .is_none_or(|at| !fresh_within(at, now, METER_SAMPLE_MAX_AGE))
-                {
-                    AudioState::Unavailable
-                } else {
-                    watch.state
+                let stale = watch
+                    .last_meter
+                    .is_none_or(|at| !fresh_within(at, now, METER_SAMPLE_MAX_AGE));
+                // Only a live watch expires. A new state has to pick an arm.
+                let state = match watch.state {
+                    AudioState::Monitoring | AudioState::Muted if stale => AudioState::Unavailable,
+                    AudioState::Disabled
+                    | AudioState::Unavailable
+                    | AudioState::Missing
+                    | AudioState::Monitoring
+                    | AudioState::Muted => watch.state,
                 };
                 (watch.input.name.as_str(), state)
             })
@@ -102,6 +107,16 @@ impl AudioAlerts {
             }
         }
         alerts
+    }
+    /// When a raised or clearing watch next becomes unobserved, if that instant is still ahead.
+    pub(super) fn next_phase_change(&self, now: Instant) -> Option<Instant> {
+        self.watches.iter().fold(None, |earliest, watch| {
+            let boundary = super::sustained::earlier(
+                watch.silence.phase_boundary(now),
+                watch.clipping.phase_boundary(now),
+            );
+            super::sustained::earlier(earliest, boundary)
+        })
     }
 }
 

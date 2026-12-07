@@ -96,8 +96,8 @@ impl super::AppState {
         self.remember_registry();
         self.show_registry.generation.advance();
         self.show_registry.target = target;
-        if let Some(registry) = self.show_registry.cache.get(&self.show_registry.target) {
-            self.registry = registry.clone();
+        if let Some(registry) = self.show_registry.cache.remove(&self.show_registry.target) {
+            self.registry = registry;
             self.show_registry.status = RegistryStatus::Ready;
             None
         } else {

@@ -106,7 +106,12 @@ pub(super) fn complete_workspace(
                 state.workspace.output_results.acknowledge(id, now.unix_ms);
             }
             if !state.workspace.dirty {
-                use crate::domain::outputs::output::{OutputKind, OutputRunState, OutputStatus};
+                use crate::domain::outputs::output::OutputKind;
+                // A failed status read is not an unobserved output.
+                // Stream and Record keep the last successful status.
+                // The workspace observation itself stays Ok.
+                // Only an Ok status replaces the live output.
+                // A transport failure is not an Unknown sample.
                 for (kind, status, at) in [
                     (
                         OutputKind::Stream,
@@ -119,29 +124,24 @@ pub(super) fn complete_workspace(
                         observed.record_observed_at,
                     ),
                 ] {
+                    let Ok(status) = status else { continue };
                     if !state.accept_output_observation(kind, at) {
                         continue;
                     }
-                    if let Some(status) = status {
-                        state.health.observe_output(kind, status, at);
-                        match kind {
-                            OutputKind::Stream => update_active_since(
-                                status.active,
-                                &mut state.stream_active_since,
-                                now.instant,
-                            ),
-                            OutputKind::Record => update_active_since(
-                                status.active,
-                                &mut state.record_active_since,
-                                now.instant,
-                            ),
-                        }
-                    } else {
-                        state.health.output_unobserved(kind);
+                    state.health.observe_output(kind, status, at);
+                    match kind {
+                        OutputKind::Stream => update_active_since(
+                            status.active,
+                            &mut state.stream_active_since,
+                            now.instant,
+                        ),
+                        OutputKind::Record => update_active_since(
+                            status.active,
+                            &mut state.record_active_since,
+                            now.instant,
+                        ),
                     }
-                    let status = status
-                        .cloned()
-                        .unwrap_or_else(|| OutputStatus::new(false, OutputRunState::Unknown));
+                    let status = status.clone();
                     match kind {
                         OutputKind::Stream => state.set_stream_status(status),
                         OutputKind::Record => state.set_record_status(status),
@@ -219,6 +219,44 @@ pub(super) fn replay_saved(state: &mut AppState, path: String, now: Now) {
 }
 
 #[cfg(test)]
+fn observation() -> Box<WorkspaceObservation> {
+    Box::new(WorkspaceObservation {
+        audio_revision: crate::domain::revision::Revision::new(0),
+        input_catalog: Ok(Vec::new()),
+        operator_inputs: Vec::new(),
+        snapshot: Default::default(),
+        detail: None,
+        usage: vec![],
+        audio: vec![],
+        stream_observed_at: std::time::Instant::now(),
+        record_observed_at: std::time::Instant::now(),
+        stream_status: Ok(crate::domain::outputs::output::OutputStatus::new(
+            true,
+            crate::domain::outputs::output::OutputRunState::Active,
+        )),
+        record_status: Ok(crate::domain::outputs::output::OutputStatus::new(
+            true,
+            crate::domain::outputs::output::OutputRunState::Active,
+        )),
+        warnings: vec![crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated],
+        observed_at: std::time::Instant::now(),
+    })
+}
+
+#[cfg(test)]
+fn completion(state: &AppState) -> WorkspaceCompletion {
+    WorkspaceCompletion {
+        epoch: state.workspace.epoch,
+        sequence: state.workspace.sequence,
+        result_id: None,
+        acknowledged: false,
+        uncertain: false,
+        result: Ok(observation()),
+        action: false,
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::controller::test_support::state::app_state;
@@ -226,44 +264,6 @@ mod tests {
     use crate::domain::outputs::output::{OutputKind::Record, OutputStatus};
     use crate::domain::outputs::output_result::{OutputResultKind, OutputResultStatus};
     use std::time::Instant;
-
-    fn observation() -> Box<crate::domain::workspace::request::WorkspaceObservation> {
-        Box::new(crate::domain::workspace::request::WorkspaceObservation {
-            audio_revision: crate::domain::revision::Revision::new(0),
-            input_catalog: Ok(Vec::new()),
-            operator_inputs: Vec::new(),
-            snapshot: Default::default(),
-            detail: None,
-            usage: vec![],
-            audio: vec![],
-            stream_observed_at: Instant::now(),
-            record_observed_at: Instant::now(),
-            stream_status: Some(OutputStatus::new(
-                true,
-                crate::domain::outputs::output::OutputRunState::Active,
-            )),
-            record_status: Some(OutputStatus::new(
-                true,
-                crate::domain::outputs::output::OutputRunState::Active,
-            )),
-            warnings: vec![
-                crate::domain::workspace::source::InventoryReadWarning::InventoryTruncated,
-            ],
-            observed_at: Instant::now(),
-        })
-    }
-
-    fn completion(state: &AppState) -> WorkspaceCompletion {
-        WorkspaceCompletion {
-            epoch: state.workspace.epoch,
-            sequence: state.workspace.sequence,
-            result_id: None,
-            acknowledged: false,
-            uncertain: false,
-            result: Ok(observation()),
-            action: false,
-        }
-    }
 
     #[test]
     fn workspace_output_reads_share_event_fences_and_unknown_is_not_a_stop() {
@@ -286,11 +286,11 @@ mod tests {
             Now::fixture(0),
         );
         for (second, status) in [
-            (10, Some(OutputStatus::inactive())),
-            (11, None),
-            (30, None),
-            (25, Some(OutputStatus::inactive())),
-            (40, Some(OutputStatus::inactive())),
+            (10, Ok(OutputStatus::inactive())),
+            (11, Err("status unread".into())),
+            (30, Ok(OutputStatus::new(false, OutputRunState::Unknown))),
+            (25, Ok(OutputStatus::inactive())),
+            (40, Ok(OutputStatus::inactive())),
         ] {
             state.workspace.dirty = false;
             let mut event = completion(&state);
@@ -628,3 +628,6 @@ mod tests {
         )));
     }
 }
+
+#[cfg(test)]
+mod failed_status_read_tests;

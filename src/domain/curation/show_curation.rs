@@ -334,15 +334,13 @@ impl ShowCuration {
         module_can_depend_on: &[String],
         forbidden_edges: &[[String; 2]],
     ) -> GraphDependencyPolicy {
-        let mut policy = GraphDependencyPolicy::default();
-        let primary = parse_role_list(primary_can_depend_on);
-        if !primary.is_empty() {
-            policy = policy.with_primary_can_depend_on(primary);
-        }
-        let module = parse_role_list(module_can_depend_on);
-        if !module.is_empty() {
-            policy = policy.with_module_can_depend_on(module);
-        }
+        let policy = GraphDependencyPolicy::default();
+        let policy = replace_allow_list(policy, primary_can_depend_on, |policy, roles| {
+            policy.with_primary_can_depend_on(roles)
+        });
+        let mut policy = replace_allow_list(policy, module_can_depend_on, |policy, roles| {
+            policy.with_module_can_depend_on(roles)
+        });
         for [from_key, to_key] in forbidden_edges {
             let site = Some((from_key.as_str(), to_key.as_str()));
             let from = parse_role_key(from_key, site);
@@ -416,6 +414,20 @@ fn retain(drafts: Vec<RetainedDraft>) -> Result<Vec<RetainedCuration>, CurationD
             })
         })
         .collect()
+}
+
+/// An empty parse, including a list of only unknown keys, keeps the policy.
+fn replace_allow_list(
+    policy: GraphDependencyPolicy,
+    keys: &[String],
+    replace: impl FnOnce(GraphDependencyPolicy, Vec<SceneRole>) -> GraphDependencyPolicy,
+) -> GraphDependencyPolicy {
+    let parsed = parse_role_list(keys);
+    if parsed.is_empty() {
+        policy
+    } else {
+        replace(policy, parsed)
+    }
 }
 
 fn parse_role_list(keys: &[String]) -> Vec<SceneRole> {

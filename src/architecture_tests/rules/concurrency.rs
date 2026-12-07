@@ -219,8 +219,18 @@ const CONTROLLERS: &[&str] = &[
     "workspace",
 ];
 
+/// Front files whose inner modules other controllers import on purpose.
+const INNER_MODULE_EXCEPTIONS: &[&str] = &["state", "runtime"];
+
 /// The `crate::` paths of the production modules under
 /// `controller/<controller>/`.
+fn front_module_name(path: &Path) -> Option<&str> {
+    if path.parent() != Some(Path::new("controller")) {
+        return None;
+    }
+    path.file_stem().and_then(|stem| stem.to_str())
+}
+
 fn inner_modules(controller: &str) -> BTreeSet<String> {
     let directory = Path::new("controller").join(controller);
     source_files()
@@ -268,6 +278,19 @@ fn controllers_are_reached_only_through_their_front_module() {
     assert!(
         stale.is_empty(),
         "`CONTROLLERS` names controllers with no front module: {stale:?}"
+    );
+    let unlisted: Vec<&str> = files
+        .iter()
+        .filter_map(|path| front_module_name(path))
+        .filter(|name| !CONTROLLERS.contains(name))
+        .filter(|name| !INNER_MODULE_EXCEPTIONS.contains(name))
+        .filter(|name| !inner_modules(name).is_empty())
+        .collect();
+    assert!(
+        unlisted.is_empty(),
+        "A controller front file with inner modules must be in `CONTROLLERS` \
+         so siblings cannot import those modules. `state` and `runtime` are \
+         the only exceptions: {unlisted:?}"
     );
 
     let offenders: Vec<String> = CONTROLLERS

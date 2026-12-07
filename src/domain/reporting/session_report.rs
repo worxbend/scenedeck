@@ -474,8 +474,10 @@ impl SessionReport {
     }
 
     /// The collection later evidence is stamped with, before the scene event lands.
-    pub(crate) fn observe_collection(&mut self, collection: Option<String>) {
-        self.collection = collection;
+    pub(crate) fn observe_collection(&mut self, collection: Option<&str>) {
+        if self.collection.as_deref() != collection {
+            self.collection = collection.map(str::to_owned);
+        }
     }
 
     pub(crate) fn add_activity_gap(&mut self, missed: u64) {

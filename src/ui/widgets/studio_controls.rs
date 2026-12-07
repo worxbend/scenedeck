@@ -3,7 +3,13 @@ use crate::fl;
 use crate::{
     domain::connection::status::ObsStatus,
     domain::{
-        connection::capabilities::ObsCapability,
+        connection::capabilities::{
+            ObsCapabilities,
+            ObsCapability::{
+                self, SetCurrentSceneTransition, SetCurrentSceneTransitionDuration,
+                TriggerStudioModeTransition,
+            },
+        },
         outputs::command::GlobalToggle,
         program::{
             command::ProgramCommand,
@@ -25,6 +31,10 @@ pub(crate) fn ready(nav: &NavigationContext) -> bool {
     let state = nav.state.borrow();
     matches!(state.obs_status, ObsStatus::Connected { .. })
         && state.workspace.can_control(Instant::now())
+}
+
+fn advertised(capabilities: ObsCapabilities, capability: ObsCapability) -> bool {
+    capabilities.contains(capability)
 }
 
 fn mode_ready(nav: &NavigationContext) -> bool {
@@ -98,13 +108,11 @@ pub(crate) fn toggle(nav: NavigationContext) -> GtkBox {
                 switch.set_active(requested);
             }
         }
-        switch.set_sensitive(
-            observed.is_some()
-                && mode_ready(&nav)
-                && state
-                    .capabilities
-                    .contains(ObsCapability::SetStudioModeEnabled),
-        );
+        let can_set_studio = state
+            .capabilities
+            .contains(ObsCapability::SetStudioModeEnabled);
+        drop(state);
+        switch.set_sensitive(observed.is_some() && mode_ready(&nav) && can_set_studio);
         syncing.set(false);
         glib::ControlFlow::Continue
     });
@@ -196,8 +204,12 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
             return glib::ControlFlow::Break;
         };
         let state = nav.state.borrow();
-        let studio = state.workspace.snapshot.as_ref().map(|s| &s.studio);
-        root.set_visible(studio.is_some_and(|s| s.mode.is_on()));
+        let studio = state.workspace.snapshot.as_ref().map(|s| s.studio.clone());
+        let can_name = advertised(state.capabilities, SetCurrentSceneTransition);
+        let can_duration = advertised(state.capabilities, SetCurrentSceneTransitionDuration);
+        let can_take = advertised(state.capabilities, TriggerStudioModeTransition);
+        drop(state);
+        root.set_visible(studio.as_ref().is_some_and(|s| s.mode.is_on()));
         if let Some(studio) = studio {
             syncing.set(true);
             let current = studio.transition.as_ref();
@@ -226,13 +238,9 @@ pub(crate) fn transition_row(nav: NavigationContext) -> GtkBox {
                     .map_or(gtk4::INVALID_LIST_POSITION, |i| i as u32),
             );
             sync_duration(&duration, &units, current);
-            let supports = |capability| state.capabilities.contains(capability);
-            transitions
-                .set_sensitive(ready(&nav) && supports(ObsCapability::SetCurrentSceneTransition));
-            duration.set_sensitive(
-                ready(&nav) && supports(ObsCapability::SetCurrentSceneTransitionDuration),
-            );
-            take.set_sensitive(ready(&nav) && supports(ObsCapability::TriggerStudioModeTransition));
+            transitions.set_sensitive(ready(&nav) && can_name);
+            duration.set_sensitive(ready(&nav) && can_duration);
+            take.set_sensitive(ready(&nav) && can_take);
             syncing.set(false);
         }
         glib::ControlFlow::Continue

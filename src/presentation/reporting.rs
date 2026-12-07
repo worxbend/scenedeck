@@ -8,7 +8,7 @@ use super::LocalizedLabel;
 use crate::domain::connection::status::ObsStatus;
 use crate::domain::diagnostics::health::AlertPhase;
 use crate::domain::outputs::output::OutputKind;
-use crate::domain::outputs::output_result::OutputResult;
+use crate::domain::outputs::output_result::{OutputResult, OutputResultStatus};
 use crate::domain::reporting::activity::ActivityOrigin;
 use crate::domain::reporting::session_report::{HealthPhase, ReportEndReason, ReportEvent};
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -101,8 +101,6 @@ fn output_event(result: &OutputResult) -> String {
 }
 
 fn observed_host_path(result: &OutputResult) -> String {
-    use crate::domain::outputs::output_result::OutputResultStatus;
-
     result
         .path
         .as_deref()
@@ -115,7 +113,7 @@ fn acknowledged_line(kind: &OutputKind) -> String {
     fl!(
         LANGUAGE_LOADER,
         "reports-output-acknowledged",
-        status = fl!(LANGUAGE_LOADER, "output-results-acknowledged"),
+        status = OutputResultStatus::Acknowledged.label(),
         kind = kind.label()
     )
 }

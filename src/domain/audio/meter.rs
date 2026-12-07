@@ -63,14 +63,17 @@ impl MeterZone {
     }
 
     /// Zone a decibel level falls into.
+    ///
+    /// Walks [`Self::ALL`] from quiet to loud and keeps the last span whose low
+    /// bound the level meets. Below the floor, that is [`Self::Nominal`].
     pub(crate) fn for_db(db: f64) -> Self {
-        if db >= METER_ERROR_DB {
-            Self::Error
-        } else if db >= METER_WARNING_DB {
-            Self::Warning
-        } else {
-            Self::Nominal
+        let mut zone = Self::Nominal;
+        for candidate in Self::ALL {
+            if db >= candidate.span().0 {
+                zone = candidate;
+            }
         }
+        zone
     }
 }
 
@@ -166,12 +169,18 @@ impl InputLevelSnapshot {
     pub(crate) fn update_at(&mut self, levels: Vec<InputLevels>, observed_at: std::time::Instant) {
         self.observed_at = Some(observed_at);
         self.sequence.advance();
-        self.levels.clear();
+        let mut previous = std::mem::take(&mut self.levels);
         for mut entry in levels {
-            if self.levels.contains_key(&entry.input) {
+            if let Some((key, _)) = self.levels.remove_entry(entry.input.as_str()) {
                 entry.valid = false;
+                self.levels.insert(key, entry);
+                continue;
             }
-            self.levels.insert(entry.input.clone(), entry);
+            let key = match previous.remove_entry(entry.input.as_str()) {
+                Some((key, _)) => key,
+                None => entry.input.clone(),
+            };
+            self.levels.insert(key, entry);
         }
     }
 
@@ -338,10 +347,13 @@ mod tests {
         assert_eq!(spans.last().unwrap().1, METER_CEILING_DB);
         assert!(spans.windows(2).all(|pair| pair[0].1 == pair[1].0));
         assert!(spans.iter().all(|(low, high)| low < high));
-        // Each zone's own span must classify back to that zone.
-        assert!(MeterZone::ALL
-            .iter()
-            .all(|zone| MeterZone::for_db(zone.span().0) == *zone));
+        // The match names every variant, so one left out of ALL fails this test.
+        let _exhaustive: fn(MeterZone) = |zone| match zone {
+            MeterZone::Nominal | MeterZone::Warning | MeterZone::Error => {}
+        };
+        for zone in [MeterZone::Nominal, MeterZone::Warning, MeterZone::Error] {
+            assert!(MeterZone::ALL.contains(&zone) && MeterZone::for_db(zone.span().0) == zone);
+        }
     }
 
     #[test]

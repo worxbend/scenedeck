@@ -143,9 +143,10 @@ pub(super) fn advanced_audio(error: &GateError) -> SourceReadWarning {
 /// The obs-websocket request a program command sends.
 pub(super) fn program_request(command: &ProgramCommand) -> &'static str {
     match command {
-        ProgramCommand::ActivateScene { .. } | ProgramCommand::SetProgram(_) => {
-            "SetCurrentProgramScene"
+        ProgramCommand::ActivateScene { .. } => {
+            unreachable!("activate_scene_if names the activation request")
         }
+        ProgramCommand::SetProgram(_) => "SetCurrentProgramScene",
         ProgramCommand::SetStudioMode(_) => "SetStudioModeEnabled",
         ProgramCommand::Take => "TriggerStudioModeTransition",
         ProgramCommand::SetTransition(_) => "SetCurrentSceneTransition",
@@ -215,6 +216,7 @@ fn gate_notice(error: &GateError) -> &'static str {
         GateError::Timeout => ObsRequestError::GATE_TIMEOUT,
         GateError::Stale => ObsRequestError::STALE,
         GateError::Retired => ObsRequestError::CONNECTION_RETIRED,
+        GateError::UnknownMonitor => "",
         GateError::Upstream(_) => "",
     }
 }
@@ -224,6 +226,7 @@ fn kind_of(error: &GateError) -> ObsErrorKind {
         GateError::Timeout => ObsErrorKind::Timeout,
         GateError::Retired => ObsErrorKind::Disconnected,
         GateError::Stale => ObsErrorKind::Refused,
+        GateError::UnknownMonitor => ObsErrorKind::Protocol,
         GateError::Upstream(obws::error::Error::Timeout) => ObsErrorKind::Timeout,
         GateError::Upstream(obws::error::Error::Disconnected) => ObsErrorKind::Disconnected,
         GateError::Upstream(obws::error::Error::Api { code, .. }) => kind_of_status(*code),

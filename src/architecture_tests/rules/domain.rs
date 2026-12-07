@@ -52,6 +52,15 @@ const HAND_MEASURED_AGES: &[(&str, &[(&str, usize)])] = &[
         "saturating_duration_since",
         &[("domain/diagnostics/health/audio_alerts.rs", 1)],
     ),
+    (
+        "duration_since",
+        &[
+            ("domain/program/hotkey/resolver.rs", 1),
+            ("domain/diagnostics/health/sustained.rs", 3),
+            ("domain/kernel/observation.rs", 1),
+            ("domain/diagnostics/health/audio_alerts.rs", 1),
+        ],
+    ),
 ];
 
 /// Whether an observation is fresh enough to act on is decided in one place.

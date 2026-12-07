@@ -271,7 +271,12 @@ fn reload(state: &State) {
     let state = state.clone();
     background_io::run_serialized(
         SerialLane::ReportHistory,
-        move || crate::storage::report_history::read(&path).map_err(|error| error.to_string()),
+        move || {
+            std::panic::catch_unwind(|| {
+                crate::storage::report_history::read(&path).map_err(|error| error.to_string())
+            })
+            .unwrap_or_else(|_| Err(fl!(LANGUAGE_LOADER, "history-writer-failed")))
+        },
         move |result| {
             let allow_disabled = {
                 let mut model = state.borrow_mut();
@@ -296,7 +301,15 @@ fn save_settings(state: &State) {
     let state = state.clone();
     background_io::run_serialized(
         SerialLane::Config,
-        move || crate::storage::config::write_config(&config),
+        move || {
+            std::panic::catch_unwind(|| crate::storage::config::write_config(&config))
+                .unwrap_or_else(|_| {
+                    Err(StorageError::worker(
+                        crate::storage::error::StoreFile::Config,
+                        std::io::Error::other("writer stopped"),
+                    ))
+                })
+        },
         move |result| {
             let mut model = state.borrow_mut();
             model.report_history.settings_pending = false;

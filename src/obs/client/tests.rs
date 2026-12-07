@@ -296,6 +296,38 @@ async fn video_settings_are_read_once_per_ttl_window() {
     server.finish().await;
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_profile_change_during_the_video_settings_read_drops_that_ratio() {
+    let obs = ScriptedObs::by_type(stats_replies(Reply::Ok(video_body(60, 1))))
+        .delaying_replies(Duration::from_millis(50));
+    let counts = obs.counts();
+    let (client, server) = obs.connect().await;
+    let polling = client.clone();
+    let poll = tokio::spawn(async move { polling.get_session_stats().await });
+    loop {
+        if video_reads(&counts) >= 1 {
+            break;
+        }
+        tokio::task::yield_now().await;
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    client.invalidate_video_settings();
+    let Ok((stats, _)) = poll.await else {
+        panic!("stats poll did not finish");
+    };
+    let Ok(stats) = stats else {
+        panic!("stats counters failed");
+    };
+    assert_eq!(stats.configured_fps, None);
+    let (stats, _) = client.get_session_stats().await;
+    let Ok(stats) = stats else {
+        panic!("the next poll must read the new profile");
+    };
+    assert_eq!(stats.configured_fps, Some(60.0));
+    assert!(video_reads(&counts) >= 2);
+    server.finish().await;
+}
+
 #[tokio::test]
 async fn a_missed_video_settings_read_is_not_cached() {
     let obs = ScriptedObs::by_type(stats_replies(Reply::err(207)));

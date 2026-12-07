@@ -99,6 +99,56 @@ async fn missing_nested_scene_reports_partial_coverage_without_losing_other_item
 }
 
 #[tokio::test]
+async fn source_usage_walks_the_switcher_top_before_the_bottom() {
+    let (client, server) = ScriptedObs::ordered(vec![
+        (
+            "GetSceneList",
+            Reply::Ok(json!({
+                "scenes": [scene("Bottom"), scene("Top")],
+                "currentProgramSceneName": "Top",
+                "currentProgramSceneUuid": "00000000-0000-0000-0000-000000000001"
+            })),
+        ),
+        (
+            "GetSceneItemList",
+            Reply::Ok(json!({"sceneItems": [scene_item(1, "Mic")]})),
+        ),
+        (
+            "GetSceneItemEnabled",
+            Reply::Ok(json!({"sceneItemEnabled": true})),
+        ),
+        (
+            "GetSceneItemList",
+            Reply::Ok(json!({"sceneItems": [scene_item(2, "Mic")]})),
+        ),
+        (
+            "GetSceneItemEnabled",
+            Reply::Ok(json!({"sceneItemEnabled": true})),
+        ),
+    ])
+    .connect()
+    .await;
+    let Ok((items, warnings)) = client.source_usage_with_limit("Mic", 8).await else {
+        panic!("usage walk failed");
+    };
+    assert!(warnings.is_empty());
+    let requests = server.finish().await;
+    let listed: Vec<_> = requests
+        .iter()
+        .filter(|request| request["d"]["requestType"] == "GetSceneItemList")
+        .map(
+            |request| match request["d"]["requestData"]["sceneName"].as_str() {
+                Some(name) => name,
+                None => panic!("scene list names its scene"),
+            },
+        )
+        .collect();
+    assert_eq!(listed, ["Top", "Bottom"]);
+    assert_eq!(items[0].path, ["Top"]);
+    assert_eq!(items.len(), 2);
+}
+
+#[tokio::test]
 async fn source_usage_shares_attempts_across_failure_heavy_roots() {
     let (client, server) = ScriptedObs::ordered(vec![
         ("GetSceneList", Reply::Ok(json!({"scenes":[scene("A"),scene("B"),scene("C")],"currentProgramSceneName":"A","currentProgramSceneUuid":"00000000-0000-0000-0000-000000000001"}))),

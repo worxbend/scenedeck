@@ -22,6 +22,9 @@ pub(crate) struct BookmarksState {
     pub load_error: Option<String>,
     pub loading: bool,
     pub revision: u64,
+    /// Bumps when the archive itself changes. The open report skips an id walk
+    /// while this value, the session number, and the session epoch still match.
+    pub(super) archive_revision: u64,
     pub saved_revision: u64,
     pub pending: usize,
     pub save_error: Option<String>,
@@ -48,6 +51,7 @@ impl BookmarksState {
                     session = numbered;
                 }
                 self.archive.next_session = next;
+                self.note_archive_edit();
             }
         }
         self.session = Some(session);
@@ -68,6 +72,7 @@ impl BookmarksState {
             return false;
         };
         entry.name = name.to_owned();
+        self.note_archive_edit();
         true
     }
 
@@ -77,7 +82,34 @@ impl BookmarksState {
         }
         let before = self.archive.entries.len();
         self.archive.entries.retain(|entry| entry.id != id);
-        self.archive.entries.len() != before
+        let removed = self.archive.entries.len() != before;
+        if removed {
+            self.note_archive_edit();
+        }
+        removed
+    }
+
+    fn note_archive_edit(&mut self) {
+        self.archive_revision = self.archive_revision.saturating_add(1);
+    }
+
+    pub(super) fn bookmark_sync_key(&self, session: ObservationSession) -> (u64, u64, u64) {
+        (
+            self.archive_revision,
+            session.persisted_number(),
+            session.epoch(),
+        )
+    }
+
+    pub(super) fn ids_for(&self, session: ObservationSession) -> Vec<u64> {
+        let number = session.persisted_number();
+        let epoch = session.epoch();
+        self.archive
+            .entries
+            .iter()
+            .filter(|note| note.session_id == number && note.session_started_unix_ms == epoch)
+            .map(|note| note.id)
+            .collect()
     }
 }
 
@@ -93,6 +125,7 @@ impl AppState {
         match result {
             Ok(archive) => {
                 self.bookmarks.archive = archive;
+                self.bookmarks.note_archive_edit();
                 self.bookmarks.load_error = None;
                 if self.obs_status.is_connected() {
                     let session = self.bookmarks.session.map(ObservationSession::started);
@@ -171,6 +204,7 @@ impl AppState {
             recording,
         });
         self.bookmarks.archive.next_id = next_id;
+        self.bookmarks.note_archive_edit();
         Ok(id)
     }
 }

@@ -128,7 +128,7 @@ impl<'ast> Visit<'ast> for TestLayoutVisitor {
     }
 
     fn visit_item_use(&mut self, node: &'ast syn::ItemUse) {
-        for (path, span) in imported_paths(&node.tree) {
+        for (path, span, _) in imported_paths(&node.tree) {
             self.check_path(&path, span);
         }
     }

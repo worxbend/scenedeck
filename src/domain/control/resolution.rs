@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use crate::domain::audio::{command::AudioCommand, input::AudioInput};
 use crate::domain::connection::capabilities::{ObsCapabilities, ObsCapability};
 use crate::domain::control::ControlAction;
-use crate::domain::kernel::identity::{self, ActionTarget, InputName};
+use crate::domain::kernel::identity::{self, ActionTarget, InputName, SceneName};
 use crate::domain::outputs::command::OutputCommand;
 use crate::domain::program::{command::ProgramCommand, role::SceneRole, scene::Scene};
 use crate::domain::workspace::command::{MediaAction, SourceCommand};
@@ -113,14 +113,23 @@ impl OperatorAction {
     /// Re-evaluate identity, capability, scope readiness and freshness
     /// together; `None` means the action may not run now.
     pub(crate) fn resolve(&self, context: &ResolutionContext<'_>) -> Option<ResolvedAction> {
+        Some(self.plan(context)?.build())
+    }
+
+    /// Whether [`Self::resolve`] would admit this action, without building it.
+    pub(crate) fn available(&self, context: &ResolutionContext<'_>) -> bool {
+        self.plan(context).is_some()
+    }
+
+    fn plan<'a>(&'a self, context: &ResolutionContext<'a>) -> Option<ActionPlan<'a>> {
         if !context.readiness.has_collection() {
             return None;
         }
         match self {
-            Self::Scene { target } => resolve_scene(context, target),
+            Self::Scene { target } => scene_plan(context, target),
             _ if !context.observation_current => None,
-            Self::SaveReplay => save_replay(context),
-            source_action => resolve_source(context, source_action),
+            Self::SaveReplay => replay_ready(context).then_some(ActionPlan::SaveReplay),
+            source_action => source_plan(context, source_action),
         }
     }
 
@@ -142,7 +151,67 @@ impl OperatorAction {
     }
 }
 
-fn resolve_scene(context: &ResolutionContext<'_>, target: &ActionTarget) -> Option<ResolvedAction> {
+/// Admitted action before any owned name or control is built.
+enum ActionPlan<'a> {
+    ActivateScene {
+        scene: &'a SceneName,
+        studio_enabled: bool,
+    },
+    SaveReplay,
+    OpenSource(&'a str),
+    Mute {
+        name: &'a str,
+        muted: bool,
+    },
+    Filter {
+        name: &'a str,
+        filter: &'a FilterName,
+        enabled: bool,
+    },
+    RestartMedia(&'a str),
+}
+
+impl ActionPlan<'_> {
+    fn build(self) -> ResolvedAction {
+        match self {
+            Self::ActivateScene {
+                scene,
+                studio_enabled,
+            } => ResolvedAction::Control(ControlAction::Program(ProgramCommand::ActivateScene {
+                scene: scene.clone(),
+                studio_enabled,
+            })),
+            Self::SaveReplay => {
+                ResolvedAction::Control(ControlAction::Output(OutputCommand::SaveReplay))
+            }
+            Self::OpenSource(name) => ResolvedAction::OpenSource(InputName::from(name)),
+            Self::Mute { name, muted } => {
+                ResolvedAction::Control(ControlAction::Audio(AudioCommand::Mute {
+                    input: InputName::from(name),
+                    muted,
+                }))
+            }
+            Self::Filter {
+                name,
+                filter,
+                enabled,
+            } => {
+                ResolvedAction::Control(set_filter_enabled(InputName::from(name), filter, enabled))
+            }
+            Self::RestartMedia(name) => {
+                ResolvedAction::Control(ControlAction::Source(SourceCommand::Media {
+                    input: InputName::from(name),
+                    action: MediaAction::Restart,
+                }))
+            }
+        }
+    }
+}
+
+fn scene_plan<'a>(
+    context: &ResolutionContext<'a>,
+    target: &ActionTarget,
+) -> Option<ActionPlan<'a>> {
     if context.readiness != Readiness::Ready {
         return None;
     }
@@ -156,83 +225,100 @@ fn resolve_scene(context: &ResolutionContext<'_>, target: &ActionTarget) -> Opti
     } else {
         ObsCapability::SetCurrentProgramScene
     };
-    context.capabilities.contains(capability).then(|| {
-        ResolvedAction::Control(ControlAction::Program(ProgramCommand::ActivateScene {
-            scene: scene.id.clone(),
-            studio_enabled,
-        }))
-    })
-}
-
-fn save_replay(context: &ResolutionContext<'_>) -> Option<ResolvedAction> {
-    let active = context.snapshot?.replay_active == Some(true);
-    let supported = context
+    context
         .capabilities
-        .contains(ObsCapability::SaveReplayBuffer);
-    (active && supported).then_some(ResolvedAction::Control(ControlAction::Output(
-        OutputCommand::SaveReplay,
-    )))
+        .contains(capability)
+        .then_some(ActionPlan::ActivateScene {
+            scene: &scene.id,
+            studio_enabled,
+        })
 }
 
-fn resolve_source(
-    context: &ResolutionContext<'_>,
-    action: &OperatorAction,
-) -> Option<ResolvedAction> {
+fn replay_ready(context: &ResolutionContext<'_>) -> bool {
+    context
+        .snapshot
+        .is_some_and(|snapshot| snapshot.replay_active == Some(true))
+        && context
+            .capabilities
+            .contains(ObsCapability::SaveReplayBuffer)
+}
+
+fn source_plan<'a>(
+    context: &ResolutionContext<'a>,
+    action: &'a OperatorAction,
+) -> Option<ActionPlan<'a>> {
     let input = &resolve_input(context.inputs, action.target()?)?.target;
     if matches!(action, OperatorAction::OpenSource { .. }) {
-        return Some(ResolvedAction::OpenSource(InputName::from(
-            input.name.as_str(),
-        )));
+        return Some(ActionPlan::OpenSource(input.name.as_str()));
     }
-    source_control(context, action, input).map(ResolvedAction::Control)
+    source_plan_control(context, action, input)
 }
 
-/// The control for a source action on the resolved `input`. A toggle reads
-/// its direction from the observation; an explicit value only needs one.
-fn source_control(
+/// The admitted source control. A toggle reads its direction from the
+/// observation; an explicit value only needs one. Names stay borrowed.
+fn source_plan_control<'a>(
     context: &ResolutionContext<'_>,
-    action: &OperatorAction,
-    input: &ActionTarget,
-) -> Option<ControlAction> {
+    action: &'a OperatorAction,
+    input: &'a ActionTarget,
+) -> Option<ActionPlan<'a>> {
     let supports = |capability| context.capabilities.contains(capability);
     let filter_enabled =
         |filter: &FilterName| Some(context.observation(input)?.filter(filter)?.enabled);
-    let name = InputName::from(input.name.as_str());
-    let control = match action {
-        OperatorAction::SetMuted { muted, .. } if supports(ObsCapability::SetInputMute) => {
+    let name = input.name.as_str();
+    match action {
+        OperatorAction::SetMuted { muted, .. } => {
+            if !supports(ObsCapability::SetInputMute) {
+                return None;
+            }
             context.observed_mute(input)?;
-            ControlAction::Audio(AudioCommand::Mute {
-                input: name,
+            Some(ActionPlan::Mute {
+                name,
                 muted: *muted,
             })
         }
-        OperatorAction::ToggleMuted { .. } if supports(ObsCapability::SetInputMute) => {
-            ControlAction::Audio(AudioCommand::Mute {
-                input: name,
+        OperatorAction::ToggleMuted { .. } => {
+            if !supports(ObsCapability::SetInputMute) {
+                return None;
+            }
+            Some(ActionPlan::Mute {
+                name,
                 muted: !context.observed_mute(input)?,
             })
         }
         OperatorAction::SetFilterEnabled {
             filter, enabled, ..
-        } if supports(ObsCapability::SetSourceFilterEnabled) => {
+        } => {
+            if !supports(ObsCapability::SetSourceFilterEnabled) {
+                return None;
+            }
             filter_enabled(filter)?;
-            set_filter_enabled(name, filter, *enabled)
-        }
-        OperatorAction::ToggleFilter { filter, .. }
-            if supports(ObsCapability::SetSourceFilterEnabled) =>
-        {
-            set_filter_enabled(name, filter, !filter_enabled(filter)?)
-        }
-        OperatorAction::RestartMedia { .. } if supports(ObsCapability::TriggerMediaInputAction) => {
-            context.observation(input)?.media_status()?;
-            ControlAction::Source(SourceCommand::Media {
-                input: name,
-                action: MediaAction::Restart,
+            Some(ActionPlan::Filter {
+                name,
+                filter,
+                enabled: *enabled,
             })
         }
-        _ => return None,
-    };
-    Some(control)
+        OperatorAction::ToggleFilter { filter, .. } => {
+            if !supports(ObsCapability::SetSourceFilterEnabled) {
+                return None;
+            }
+            Some(ActionPlan::Filter {
+                name,
+                filter,
+                enabled: !filter_enabled(filter)?,
+            })
+        }
+        OperatorAction::RestartMedia { .. } => {
+            if !supports(ObsCapability::TriggerMediaInputAction) {
+                return None;
+            }
+            context.observation(input)?.media_status()?;
+            Some(ActionPlan::RestartMedia(name))
+        }
+        OperatorAction::Scene { .. }
+        | OperatorAction::OpenSource { .. }
+        | OperatorAction::SaveReplay => None,
+    }
 }
 
 fn set_filter_enabled(input: InputName, filter: &FilterName, enabled: bool) -> ControlAction {

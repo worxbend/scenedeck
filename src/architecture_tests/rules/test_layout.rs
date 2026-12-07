@@ -4,7 +4,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use crate::architecture_tests::scanner::{
-    count_ratchet, source_files, src_root, test_layout, test_source_files, TestLayout,
+    count_ratchet, rust_files_under, source_files, src_root, test_layout, test_source_files,
+    TestLayout,
 };
 
 /// Files that declare a tests module with more than private visibility,
@@ -175,27 +176,6 @@ fn test_sources_are_every_file_only_tests_compile() {
         "no `mod` declaration reaches these files, so no check reads them; \
          declare them or delete them: {unreached:?}"
     );
-}
-
-/// Every `.rs` file under `directory`, relative to `src/`.
-fn rust_files_under(directory: &Path) -> Vec<PathBuf> {
-    let entries = std::fs::read_dir(directory)
-        .unwrap_or_else(|error| panic!("cannot list {}: {error}", directory.display()));
-    entries
-        .map(|entry| entry.expect("directory entry is readable").path())
-        .flat_map(|path| {
-            if path.is_dir() {
-                rust_files_under(&path)
-            } else if path.extension().is_some_and(|extension| extension == "rs") {
-                vec![path
-                    .strip_prefix(src_root())
-                    .expect("file stays under src/")
-                    .to_path_buf()]
-            } else {
-                Vec::new()
-            }
-        })
-        .collect()
 }
 
 fn layout_of(file: &str, source: &str) -> TestLayout {

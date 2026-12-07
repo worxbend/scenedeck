@@ -155,6 +155,20 @@ pub(super) fn microphone(
     found
 }
 
+/// The meter sample for a microphone whose other checks are already known.
+pub(super) fn meter_signal(
+    name: Option<&str>,
+    unmuted: CheckStatus,
+    levels: &InputLevelSnapshot,
+    since: Instant,
+    now: Instant,
+) -> Option<SignalSample> {
+    if unmuted != CheckStatus::Passed {
+        return None;
+    }
+    signal_sample(name?, levels, since, now)
+}
+
 fn signal_sample(
     input: &str,
     levels: &InputLevelSnapshot,

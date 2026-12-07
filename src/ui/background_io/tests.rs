@@ -154,6 +154,10 @@ fn config_snapshot_error_requires_an_explicit_close_decision() {
         ))
     });
     drain(Err(super::FlushError::WorkerFailed));
+    assert_eq!(
+        super::unresolved_config_failure().as_deref(),
+        Some("final snapshot failed")
+    );
     let decision = super::failure_evidence();
 
     // Neither a later Config save nor an unrelated lane proves the failed
@@ -161,6 +165,10 @@ fn config_snapshot_error_requires_an_explicit_close_decision() {
     super::run_config_snapshot(|| Ok(()));
     super::run_serialized(super::SerialLane::Registry, || (), |()| {});
     drain(Err(super::FlushError::WorkerFailed));
+    assert_eq!(
+        super::unresolved_config_failure().as_deref(),
+        Some("final snapshot failed")
+    );
     super::run_config_snapshot(|| {
         Err(StorageError::io(
             StoreFile::Config,
@@ -201,6 +209,10 @@ fn config_snapshot_retry_resolves_only_snapshot_failures() {
         ))
     }));
     drain(Err(super::FlushError::WorkerFailed));
+    assert_eq!(
+        super::unresolved_config_failure().as_deref(),
+        Some("retry failed")
+    );
 
     let unrelated = super::record_failure();
     assert!(super::retry_config_snapshot(|| Ok(())));

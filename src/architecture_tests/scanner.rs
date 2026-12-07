@@ -15,7 +15,10 @@ pub(super) use budget::{
     Budget,
 };
 pub(super) use cfg::test_only;
-pub(super) use files::{file_module, module_files, source_files, src_root, test_source_files};
+pub(super) use files::{
+    file_module, module_files, read_regular_utf8, read_source, rust_files_under, source_files,
+    src_root, test_source_files, SOURCE_TEXT_LIMIT,
+};
 pub(super) use forbidden::Forbidden;
 pub(super) use functions::function_lines;
 pub(super) use test_layout::{test_layout, TestLayout};

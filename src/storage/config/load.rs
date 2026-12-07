@@ -239,7 +239,9 @@ fn load_newer_config(raw: &str, version: u32) -> LoadedConfig {
         Err(err) => LoadedConfig {
             config: AppConfig::default(),
             startup_notice: Some(ConfigStartupNotice::ParseFailed {
-                source: Arc::new(err),
+                source: Arc::new(serde_json::Error::io(io::Error::other(format!(
+                    "schema version {version}: {err}"
+                )))),
                 backup: None,
             }),
             pending_repair: None,

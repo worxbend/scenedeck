@@ -22,10 +22,22 @@ impl EdgeStatus {
     /// Index of this status in [`Self::SUMMARY_ORDER`].
     pub(crate) const fn summary_index(self) -> usize {
         match self {
-            Self::Ok => 0,
-            Self::Warning => 1,
-            Self::Forbidden => 2,
+            Self::Ok => Self::order_index(Self::Ok),
+            Self::Warning => Self::order_index(Self::Warning),
+            Self::Forbidden => Self::order_index(Self::Forbidden),
         }
+    }
+
+    /// Position of `status` in [`Self::SUMMARY_ORDER`].
+    const fn order_index(status: Self) -> usize {
+        let mut index = 0;
+        while index < Self::SUMMARY_ORDER.len() {
+            if Self::SUMMARY_ORDER[index] as u8 == status as u8 {
+                return index;
+            }
+            index += 1;
+        }
+        panic!("EdgeStatus missing from SUMMARY_ORDER")
     }
 }
 

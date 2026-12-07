@@ -14,9 +14,11 @@ use super::WorkspaceController;
 use crate::controller::event::AppEvent;
 use crate::controller::lifecycle::SessionScope;
 use crate::controller::runtime::budgets::AUDIO_TASK_CAPACITY;
-use crate::controller::test_support::events::TEST_DEADLINE;
+use crate::controller::test_support::events::{recv_event, TEST_DEADLINE};
 use crate::controller::test_support::workspace::{binding, request};
 use crate::domain::audio::command::AudioCommand;
+use crate::fl;
+use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 use crate::obs::testing::stateful::{Request, RequestLog, StatefulObs, StatefulSession, When};
 
@@ -94,7 +96,7 @@ async fn cancelling_audio_in_flight_does_not_free_the_task_cap() {
         })
         .connect()
         .await;
-    let (scope, mut workspace, _events) = connected_workspace(&mock.client);
+    let (scope, mut workspace, events) = connected_workspace(&mock.client);
     for input in 0..AUDIO_TASK_CAPACITY {
         workspace.audio(binding(&mock.client), mute(&format!("Mic {input}"), true));
     }
@@ -102,6 +104,13 @@ async fn cancelling_audio_in_flight_does_not_free_the_task_cap() {
 
     workspace.cancel();
     workspace.audio(binding(&mock.client), mute("Late mic", true));
+    let AppEvent::WorkspaceAudioFailed(detail) = recv_event(&events).await else {
+        panic!("a command past the audio cap must report a failure");
+    };
+    assert_eq!(
+        detail,
+        fl!(LANGUAGE_LOADER, "controller-command-capacity-full")
+    );
     release_until_quiet(&mock, &scope).await;
     scope.retire();
 

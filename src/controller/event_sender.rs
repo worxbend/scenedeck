@@ -47,6 +47,16 @@ impl EventSender {
         }
     }
 
+    /// The same queue with no session fence, so a refusal still reaches GTK
+    /// after the scope that admitted the command has retired.
+    pub(crate) fn detached(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+            scope: None,
+            collection: 0,
+        }
+    }
+
     pub(crate) fn fresh(&self) -> Self {
         self.scope
             .as_ref()

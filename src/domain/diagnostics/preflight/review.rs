@@ -10,6 +10,7 @@ use crate::domain::{
     program::scene::Scene,
     workspace::operator_input::InputIdentity,
 };
+use std::hash::{Hash, Hasher};
 use std::time::{Duration, Instant};
 
 /// How long a heard signal keeps the check passing while trusted meter
@@ -76,12 +77,28 @@ impl ManualItem {
 /// The review keeps the plan and the operating-read token it was opened for.
 /// [`PreflightReview::reset_unless`] is the one place a different plan or a
 /// new read clears the checkmarks and the signal latch.
+struct SceneHold {
+    collection: CheckStatus,
+    stamp: u64,
+    checks: Vec<super::report::SceneCheck>,
+}
+
+struct MicrophoneHold {
+    collection: CheckStatus,
+    inputs: u64,
+    audio: u64,
+    checks: MicrophoneChecks,
+    name: Option<String>,
+}
+
 pub(crate) struct PreflightReview {
     plan: PreflightPlan,
     epoch: u64,
     items: Vec<ManualItem>,
     started_at: Instant,
     signal_at: Option<Instant>,
+    scenes_held: Option<SceneHold>,
+    microphone_held: Option<MicrophoneHold>,
 }
 
 impl PreflightReview {
@@ -100,6 +117,8 @@ impl PreflightReview {
             items,
             started_at: now,
             signal_at: None,
+            scenes_held: None,
+            microphone_held: None,
         }
     }
 
@@ -139,21 +158,15 @@ impl PreflightReview {
         now: Instant,
     ) -> PreflightReport {
         let collection = checks::collection(&self.plan, &data);
-        let microphone = match &self.plan.microphone {
-            MicrophoneExpectation::Skip(_) => {
-                MicrophoneFinding::unresolved(MicrophoneChecks::uniform(CheckStatus::Skipped))
-            }
-            expectation => {
-                let target = expectation
-                    .target()
-                    .filter(|_| collection == CheckStatus::Passed);
-                checks::microphone(target, &data, self.started_at, now)
-            }
+        let microphone = if matches!(self.plan.microphone, MicrophoneExpectation::Skip(_)) {
+            MicrophoneFinding::unresolved(MicrophoneChecks::uniform(CheckStatus::Skipped))
+        } else {
+            self.microphone_finding(collection, &data, now)
         };
         self.record_signal(&microphone);
         PreflightReport {
             collection,
-            scenes: checks::scenes(&self.plan.required_scenes, data.scenes, collection),
+            scenes: self.scene_checks(collection, data.scenes),
             microphone: MicrophoneChecks {
                 signal: self.signal(&microphone, now),
                 ..microphone.checks
@@ -161,6 +174,68 @@ impl PreflightReview {
             microphone_name: microphone.name,
             disk: checks::disk(self.plan.disk, &data, now),
         }
+    }
+
+    fn scene_checks(
+        &mut self,
+        collection: CheckStatus,
+        scenes: &[Scene],
+    ) -> Vec<super::report::SceneCheck> {
+        let stamp = stamp_scenes(scenes);
+        if let Some(held) = &self.scenes_held {
+            if held.collection == collection && held.stamp == stamp {
+                return held.checks.clone();
+            }
+        }
+        let checks = checks::scenes(&self.plan.required_scenes, scenes, collection);
+        self.scenes_held = Some(SceneHold {
+            collection,
+            stamp,
+            checks: checks.clone(),
+        });
+        checks
+    }
+
+    fn microphone_finding(
+        &mut self,
+        collection: CheckStatus,
+        data: &PreflightSnapshot<'_>,
+        now: Instant,
+    ) -> MicrophoneFinding {
+        let inputs = stamp_inputs(data.inputs);
+        let audio = stamp_audio(data.audio);
+        if let Some(held) = &self.microphone_held {
+            if held.collection == collection && held.inputs == inputs && held.audio == audio {
+                let sample = checks::meter_signal(
+                    held.name.as_deref(),
+                    held.checks.unmuted,
+                    data.levels,
+                    self.started_at,
+                    now,
+                );
+                return MicrophoneFinding {
+                    checks: held.checks,
+                    name: held.name.clone(),
+                    sample,
+                };
+            }
+        }
+        let finding = {
+            let target = self
+                .plan
+                .microphone
+                .target()
+                .filter(|_| collection == CheckStatus::Passed);
+            checks::microphone(target, data, self.started_at, now)
+        };
+        self.microphone_held = Some(MicrophoneHold {
+            collection,
+            inputs,
+            audio,
+            checks: finding.checks,
+            name: finding.name.clone(),
+        });
+        finding
     }
 
     /// Latch the newest heard signal, and forget it once the microphone is
@@ -194,4 +269,41 @@ impl PreflightReview {
             .all(|status| matches!(status, CheckStatus::Passed | CheckStatus::Skipped))
             && self.items.iter().all(|item| item.checked)
     }
+}
+
+fn stamp_scenes(scenes: &[Scene]) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    scenes.len().hash(&mut hasher);
+    for scene in scenes {
+        scene.id.hash(&mut hasher);
+        scene.uuid.hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
+fn stamp_inputs(inputs: Option<&[InputIdentity]>) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    match inputs {
+        None => false.hash(&mut hasher),
+        Some(inputs) => {
+            true.hash(&mut hasher);
+            inputs.len().hash(&mut hasher);
+            for input in inputs {
+                input.target.name.hash(&mut hasher);
+                input.target.uuid.hash(&mut hasher);
+            }
+        }
+    }
+    hasher.finish()
+}
+
+fn stamp_audio(audio: &[AudioInput]) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    audio.len().hash(&mut hasher);
+    for input in audio {
+        input.id.hash(&mut hasher);
+        input.uuid.hash(&mut hasher);
+        input.muted.hash(&mut hasher);
+    }
+    hasher.finish()
 }

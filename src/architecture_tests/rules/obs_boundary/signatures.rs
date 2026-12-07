@@ -11,6 +11,8 @@ use syn::visit::{self, Visit};
 
 use crate::architecture_tests::scanner::{file_module, source_files, src_root, test_only};
 
+mod result_errors;
+
 /// One signature the adapter must not publish.
 struct Offence {
     line: usize,
@@ -62,6 +64,14 @@ fn a_pub_fn_returning_an_obws_type_fails_the_rule() {
         "pub(crate) fn load() -> std::io::Result<()> { unimplemented!() }",
         "pub(crate) const FAILED: Result<(), String> = Ok(());",
         "pub(crate) static FAILED: Result<(), String> = Ok(());",
+        "use obws as protocol;\npub(crate) use protocol::Client;",
+        "use obws::responses as scenes;\npub(crate) use scenes::List;",
+        "impl Shot { pub(crate) const FAILED: Result<(), String> = Ok(()); }",
+        "impl Shot { pub(crate) type Failed = Result<(), String>; }",
+        "impl Shot { pub(crate) const RAW: obws::Client = unimplemented!(); }",
+        "pub(crate) trait Shot { const FAILED: Result<(), String>; }",
+        "pub(crate) trait Shot { type Failed = Result<(), String>; }",
+        "pub(crate) trait Shot { const RAW: obws::Client; }",
     ] {
         assert!(
             !signature_offences(inside, source).is_empty(),
@@ -87,6 +97,13 @@ fn a_pub_fn_returning_an_obws_type_fails_the_rule() {
         "pub(crate) fn load() -> fn() -> Result<(), AppError> { unimplemented!() }",
         "pub(crate) const LOADED: Result<(), AppError> = Ok(());",
         "const FAILED: Result<(), String> = Ok(());",
+        "struct Shot { pub raw: obws::Client }",
+        "pub(in crate::obs) struct Shot { pub raw: obws::Client }",
+        "impl Shot { const FAILED: Result<(), String> = Ok(()); }",
+        "impl Shot { type Failed = Result<(), String>; }",
+        "trait Shot { const FAILED: Result<(), String>; }",
+        "pub(in crate::obs) trait Shot { const FAILED: Result<(), String>; }",
+        "use std::io;\npub(crate) use io::Error;",
     ] {
         assert!(
             signature_offences(inside, source).is_empty(),
@@ -162,7 +179,7 @@ fn check_item(
 ) {
     match item {
         syn::Item::Mod(item) => check_mod(module, item, offences),
-        syn::Item::Use(item) => check_use(module, item, offences),
+        syn::Item::Use(item) => check_use(module, item, imported, offences),
         syn::Item::Fn(item) => check_fn(module, item, imported, offences),
         syn::Item::Impl(item) => check_impl(module, item, imported, offences),
         syn::Item::Trait(item) => check_trait(module, item, imported, offences),
@@ -191,11 +208,16 @@ fn check_mod(module: &[String], item: &syn::ItemMod, offences: &mut Vec<Offence>
     check_items(&child, nested, offences);
 }
 
-fn check_use(module: &[String], item: &syn::ItemUse, offences: &mut Vec<Offence>) {
+fn check_use(
+    module: &[String],
+    item: &syn::ItemUse,
+    imported: &BTreeSet<String>,
+    offences: &mut Vec<Offence>,
+) {
     if test_only(&item.attrs) || !visible_outside_obs(&item.vis, module) {
         return;
     }
-    if use_publishes_protocol(&item.tree) {
+    if use_publishes_protocol(&item.tree, imported) {
         offences.push(Offence {
             line: item.span().start().line,
             reason: "re-exports obws or the mapper",
@@ -225,13 +247,31 @@ fn check_impl(
         return;
     }
     for impl_item in &item.items {
-        let syn::ImplItem::Fn(method) = impl_item else {
-            continue;
-        };
-        if test_only(&method.attrs) || !visible_outside_obs(&method.vis, module) {
-            continue;
+        match impl_item {
+            syn::ImplItem::Fn(method) => {
+                if test_only(&method.attrs) || !visible_outside_obs(&method.vis, module) {
+                    continue;
+                }
+                check_signature(&method.sig, imported, offences);
+            }
+            syn::ImplItem::Const(constant) => check_const(
+                module,
+                &constant.attrs,
+                &constant.vis,
+                &constant.ty,
+                imported,
+                offences,
+            ),
+            syn::ImplItem::Type(alias) => check_const(
+                module,
+                &alias.attrs,
+                &alias.vis,
+                &alias.ty,
+                imported,
+                offences,
+            ),
+            _ => {}
         }
-        check_signature(&method.sig, imported, offences);
     }
 }
 
@@ -245,14 +285,39 @@ fn check_trait(
         return;
     }
     for trait_item in &item.items {
-        let syn::TraitItem::Fn(method) = trait_item else {
-            continue;
-        };
-        if test_only(&method.attrs) {
-            continue;
+        match trait_item {
+            syn::TraitItem::Fn(method) => {
+                if test_only(&method.attrs) {
+                    continue;
+                }
+                check_signature(&method.sig, imported, offences);
+            }
+            syn::TraitItem::Const(constant) => {
+                if test_only(&constant.attrs) {
+                    continue;
+                }
+                note_obws_type(&constant.ty, imported, offences);
+                result_errors::note(&constant.ty, offences);
+            }
+            syn::TraitItem::Type(alias) => note_trait_type(alias, imported, offences),
+            _ => {}
         }
-        check_signature(&method.sig, imported, offences);
     }
+}
+
+fn note_trait_type(
+    alias: &syn::TraitItemType,
+    imported: &BTreeSet<String>,
+    offences: &mut Vec<Offence>,
+) {
+    if test_only(&alias.attrs) {
+        return;
+    }
+    let Some((_, ty)) = &alias.default else {
+        return;
+    };
+    note_obws_type(ty, imported, offences);
+    result_errors::note(ty, offences);
 }
 
 fn check_struct(
@@ -261,13 +326,13 @@ fn check_struct(
     imported: &BTreeSet<String>,
     offences: &mut Vec<Offence>,
 ) {
-    if test_only(&item.attrs) {
+    if test_only(&item.attrs) || !visible_outside_obs(&item.vis, module) {
         return;
     }
     for field in &item.fields {
         if visible_outside_obs(&field.vis, module) {
             note_obws_type(&field.ty, imported, offences);
-            note_result_errors(&field.ty, offences);
+            result_errors::note(&field.ty, offences);
         }
     }
 }
@@ -284,7 +349,7 @@ fn check_enum(
     for variant in &item.variants {
         for field in &variant.fields {
             note_obws_type(&field.ty, imported, offences);
-            note_result_errors(&field.ty, offences);
+            result_errors::note(&field.ty, offences);
         }
     }
 }
@@ -298,7 +363,7 @@ fn check_type_alias(
         return;
     }
     note_obws_type(&item.ty, imported, offences);
-    note_result_errors(&item.ty, offences);
+    result_errors::note(&item.ty, offences);
 }
 fn check_const(
     module: &[String],
@@ -312,7 +377,7 @@ fn check_const(
         return;
     }
     note_obws_type(ty, imported, offences);
-    note_result_errors(ty, offences);
+    result_errors::note(ty, offences);
 }
 fn check_signature(sig: &syn::Signature, imported: &BTreeSet<String>, offences: &mut Vec<Offence>) {
     if signature_names_obws(sig, imported) {
@@ -322,7 +387,7 @@ fn check_signature(sig: &syn::Signature, imported: &BTreeSet<String>, offences: 
         });
     }
     if let syn::ReturnType::Type(_, ty) = &sig.output {
-        note_result_errors(ty, offences);
+        result_errors::note(ty, offences);
     }
 }
 fn note_obws_type(ty: &syn::Type, imported: &BTreeSet<String>, offences: &mut Vec<Offence>) {
@@ -331,18 +396,6 @@ fn note_obws_type(ty: &syn::Type, imported: &BTreeSet<String>, offences: &mut Ve
             line: ty.span().start().line,
             reason: "signature names an obws type",
         });
-    }
-}
-fn note_result_errors(ty: &syn::Type, offences: &mut Vec<Offence>) {
-    let mut errors = Vec::new();
-    collect_result_errors(ty, &mut errors);
-    for error in errors {
-        if !error_type_is_allowed(error) {
-            offences.push(Offence {
-                line: error.span().start().line,
-                reason: "Result error is not AppError or ObsRequestError",
-            });
-        }
     }
 }
 fn signature_names_obws(sig: &syn::Signature, imported: &BTreeSet<String>) -> bool {
@@ -434,12 +487,33 @@ fn bind_names_under_obws(tree: &syn::UseTree, names: &mut BTreeSet<String>) {
         syn::UseTree::Name(_) | syn::UseTree::Glob(_) => {}
     }
 }
-fn use_publishes_protocol(tree: &syn::UseTree) -> bool {
+fn use_publishes_protocol(tree: &syn::UseTree, imported: &BTreeSet<String>) -> bool {
     match tree {
         syn::UseTree::Path(path) => {
-            path.ident == "obws" || path.ident == "mapper" || use_publishes_protocol(&path.tree)
+            protocol_name(&path.ident, imported) || protocol_tail(&path.tree)
         }
-        syn::UseTree::Group(group) => group.items.iter().any(use_publishes_protocol),
+        syn::UseTree::Group(group) => group
+            .items
+            .iter()
+            .any(|item| use_publishes_protocol(item, imported)),
+        syn::UseTree::Name(name) => protocol_name(&name.ident, imported),
+        syn::UseTree::Rename(rename) => protocol_name(&rename.ident, imported),
+        syn::UseTree::Glob(_) => false,
+    }
+}
+
+/// The first name of a public use: `obws`, `mapper`, or a name bound to either.
+fn protocol_name(ident: &syn::Ident, imported: &BTreeSet<String>) -> bool {
+    ident == "obws" || ident == "mapper" || imported.contains(&ident.to_string())
+}
+
+/// `obws` or `mapper` later in the path. A bound alias is only the first name.
+fn protocol_tail(tree: &syn::UseTree) -> bool {
+    match tree {
+        syn::UseTree::Path(path) => {
+            path.ident == "obws" || path.ident == "mapper" || protocol_tail(&path.tree)
+        }
+        syn::UseTree::Group(group) => group.items.iter().any(protocol_tail),
         syn::UseTree::Name(name) => name.ident == "obws" || name.ident == "mapper",
         syn::UseTree::Rename(rename) => rename.ident == "obws" || rename.ident == "mapper",
         syn::UseTree::Glob(_) => false,
@@ -484,117 +558,5 @@ fn visibility_scope(restricted: &syn::VisRestricted, module: &[String]) -> Vec<S
             .chain(segments[1..].iter().cloned())
             .collect(),
         _ => Vec::new(),
-    }
-}
-fn error_type_is_allowed(ty: &syn::Type) -> bool {
-    let mut current = ty;
-    loop {
-        current = match current {
-            syn::Type::Reference(reference) => &reference.elem,
-            syn::Type::Paren(paren) => &paren.elem,
-            syn::Type::Group(group) => &group.elem,
-            _ => break,
-        };
-    }
-    let syn::Type::Path(path) = current else {
-        return false;
-    };
-    let Some(segment) = path.path.segments.last() else {
-        return false;
-    };
-    matches!(segment.arguments, syn::PathArguments::None)
-        && (segment.ident == "AppError" || segment.ident == "ObsRequestError")
-}
-fn collect_result_errors<'a>(ty: &'a syn::Type, errors: &mut Vec<&'a syn::Type>) {
-    match ty {
-        syn::Type::Path(path) => {
-            if result_has_no_error_type(path) {
-                errors.push(ty);
-            }
-            collect_segment_errors(&path.path, errors);
-        }
-        syn::Type::Tuple(tuple) => {
-            for element in &tuple.elems {
-                collect_result_errors(element, errors);
-            }
-        }
-        syn::Type::Reference(reference) => collect_result_errors(&reference.elem, errors),
-        syn::Type::Paren(paren) => collect_result_errors(&paren.elem, errors),
-        syn::Type::Group(group) => collect_result_errors(&group.elem, errors),
-        syn::Type::Slice(slice) => collect_result_errors(&slice.elem, errors),
-        syn::Type::Array(array) => collect_result_errors(&array.elem, errors),
-        syn::Type::Ptr(pointer) => collect_result_errors(&pointer.elem, errors),
-        syn::Type::ImplTrait(impl_trait) => collect_bounds(&impl_trait.bounds, errors),
-        syn::Type::TraitObject(trait_object) => collect_bounds(&trait_object.bounds, errors),
-        syn::Type::FnPtr(function) => {
-            if let syn::ReturnType::Type(_, output) = &function.output {
-                collect_result_errors(output, errors);
-            }
-        }
-        _ => {}
-    }
-}
-fn collect_bounds<'a>(
-    bounds: &'a syn::punctuated::Punctuated<syn::TypeParamBound, syn::token::Plus>,
-    errors: &mut Vec<&'a syn::Type>,
-) {
-    for bound in bounds {
-        if let syn::TypeParamBound::Trait(bound) = bound {
-            collect_segment_errors(&bound.path, errors);
-        }
-    }
-}
-fn result_has_no_error_type(path: &syn::TypePath) -> bool {
-    let Some(segment) = path.path.segments.last() else {
-        return false;
-    };
-    if segment.ident != "Result" {
-        return false;
-    }
-    let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
-        return true;
-    };
-    arguments
-        .args
-        .iter()
-        .filter(|argument| {
-            matches!(
-                argument,
-                syn::GenericArgument::Type(_) | syn::GenericArgument::AssocType(_)
-            )
-        })
-        .nth(1)
-        .is_none()
-}
-fn collect_segment_errors<'a>(path: &'a syn::Path, errors: &mut Vec<&'a syn::Type>) {
-    let Some(segment) = path.segments.last() else {
-        return;
-    };
-    match &segment.arguments {
-        syn::PathArguments::AngleBracketed(arguments) => {
-            let mut type_args = Vec::new();
-            for argument in &arguments.args {
-                match argument {
-                    syn::GenericArgument::Type(ty) => type_args.push(ty),
-                    syn::GenericArgument::AssocType(binding) => type_args.push(&binding.ty),
-                    syn::GenericArgument::Constraint(constraint) => {
-                        collect_bounds(&constraint.bounds, errors);
-                    }
-                    _ => {}
-                }
-            }
-            if segment.ident == "Result" {
-                errors.extend(type_args.get(1).copied());
-            }
-            for ty in type_args {
-                collect_result_errors(ty, errors);
-            }
-        }
-        syn::PathArguments::Parenthesized(arguments) => {
-            if let syn::ReturnType::Type(_, ty) = &arguments.output {
-                collect_result_errors(ty, errors);
-            }
-        }
-        syn::PathArguments::None => {}
     }
 }

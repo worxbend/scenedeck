@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::architecture_tests::scanner::{
-    source_files, src_root, test_source_files, text_match_count,
+    read_source, source_files, test_source_files, text_match_count,
 };
 
 /// Tokens that render a catalog sentence. The loader module owns both.
@@ -25,8 +25,7 @@ fn storage_and_infra_return_values_not_text() {
         if !in_scope || is_loader(&path) {
             continue;
         }
-        let source = std::fs::read_to_string(src_root().join(&path))
-            .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+        let source = read_source(&path);
         for token in TEXT_TOKENS {
             if text_match_count(&source, token) > 0 {
                 offenders.push(format!("  {}: {token}", path.display()));

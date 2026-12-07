@@ -90,6 +90,16 @@ impl MixerPreference {
             )),
         }
     }
+
+    /// Record the scene the operator picked. Pinned mode also moves the pin.
+    ///
+    /// Clearing the selection leaves the previous pin in place.
+    pub(crate) fn select_scene(&mut self, scene: Option<SceneName>) {
+        if self.mode == MixerMode::PinnedScene && scene.is_some() {
+            self.pinned_scene = scene.clone();
+        }
+        self.selected_scene = scene;
+    }
 }
 
 fn scene_target(
@@ -147,6 +157,26 @@ mod tests {
                 .unwrap(),
             MixerPreference::default()
         );
+    }
+
+    #[test]
+    fn select_scene_moves_the_pin_only_while_pinned_and_a_scene_is_chosen() {
+        let mut preference = MixerPreference {
+            mode: MixerMode::PinnedScene,
+            selected_scene: Some("Old".into()),
+            pinned_scene: Some("Pinned".into()),
+            grouping: MixerGrouping::None,
+        };
+        preference.select_scene(Some("Guest".into()));
+        assert_eq!(preference.selected_scene.as_deref(), Some("Guest"));
+        assert_eq!(preference.pinned_scene.as_deref(), Some("Guest"));
+        preference.select_scene(None);
+        assert_eq!(preference.selected_scene, None);
+        assert_eq!(preference.pinned_scene.as_deref(), Some("Guest"));
+        preference.mode = MixerMode::SelectedScene;
+        preference.select_scene(Some("Main".into()));
+        assert_eq!(preference.selected_scene.as_deref(), Some("Main"));
+        assert_eq!(preference.pinned_scene.as_deref(), Some("Guest"));
     }
 
     /// The scenes a mixer target can come from.

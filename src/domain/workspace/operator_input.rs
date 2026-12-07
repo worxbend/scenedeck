@@ -43,7 +43,11 @@ impl InputRead {
                 media: false,
                 filters: true,
             }),
-            _ => None,
+            OperatorAction::Scene { .. }
+            | OperatorAction::OpenSource { .. }
+            | OperatorAction::SetMuted { .. }
+            | OperatorAction::ToggleMuted { .. }
+            | OperatorAction::SaveReplay => None,
         }
     }
 

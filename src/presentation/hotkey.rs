@@ -36,16 +36,31 @@ impl LocalizedLabel for LeaderKey {
 }
 
 /// Modifier prefix shown in shortcut labels, e.g. `Ctrl+`.
+///
+/// Built from [`SceneHotkeyStyle::modifiers`] in ctrl, alt, shift, logo order.
+/// Plain and Leader contribute nothing. Each catalog word already ends in `+`,
+/// and every shipped locale's combined prefix is that concatenation.
 fn modifier_prefix(style: SceneHotkeyStyle) -> String {
-    match style {
-        SceneHotkeyStyle::Plain | SceneHotkeyStyle::Leader => String::new(),
-        SceneHotkeyStyle::Ctrl => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl"),
-        SceneHotkeyStyle::Alt => fl!(LANGUAGE_LOADER, "hotkey-modifier-alt"),
-        SceneHotkeyStyle::Shift => fl!(LANGUAGE_LOADER, "hotkey-modifier-shift"),
-        SceneHotkeyStyle::Super => fl!(LANGUAGE_LOADER, "hotkey-modifier-super"),
-        SceneHotkeyStyle::CtrlAlt => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-alt"),
-        SceneHotkeyStyle::CtrlShift => fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-shift"),
-    }
+    let Some(modifiers) = style.modifiers() else {
+        return String::new();
+    };
+    [
+        modifiers
+            .ctrl
+            .then(|| fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl")),
+        modifiers
+            .alt
+            .then(|| fl!(LANGUAGE_LOADER, "hotkey-modifier-alt")),
+        modifiers
+            .shift
+            .then(|| fl!(LANGUAGE_LOADER, "hotkey-modifier-shift")),
+        modifiers
+            .logo
+            .then(|| fl!(LANGUAGE_LOADER, "hotkey-modifier-super")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Label printed on a scene card's shortcut badge.
@@ -133,6 +148,31 @@ mod tests {
             shortcut_label(&leader, DeckSlot::FIRST).as_deref(),
             Some("Space then 1")
         );
+
+        let ctrl_alt = SceneHotkeyConfig {
+            style: SceneHotkeyStyle::CtrlAlt,
+            ..SceneHotkeyConfig::default()
+        };
+        assert_eq!(
+            shortcut_label(&ctrl_alt, DeckSlot::FIRST).as_deref(),
+            Some("Ctrl+Alt+1")
+        );
+        let ctrl_shift = SceneHotkeyConfig {
+            style: SceneHotkeyStyle::CtrlShift,
+            ..SceneHotkeyConfig::default()
+        };
+        assert_eq!(
+            shortcut_label(&ctrl_shift, DeckSlot::FIRST).as_deref(),
+            Some("Ctrl+Shift+1")
+        );
+        assert_eq!(
+            modifier_prefix(SceneHotkeyStyle::CtrlAlt),
+            fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-alt")
+        );
+        assert_eq!(
+            modifier_prefix(SceneHotkeyStyle::CtrlShift),
+            fl!(LANGUAGE_LOADER, "hotkey-modifier-ctrl-shift")
+        );
     }
 
     #[test]
@@ -164,6 +204,14 @@ mod tests {
         assert_eq!(
             hint(SceneHotkeyStyle::Alt, LeaderKey::Space),
             "Press Alt+1 … 0"
+        );
+        assert_eq!(
+            hint(SceneHotkeyStyle::CtrlAlt, LeaderKey::Space),
+            "Press Ctrl+Alt+1 … 0"
+        );
+        assert_eq!(
+            hint(SceneHotkeyStyle::CtrlShift, LeaderKey::Space),
+            "Press Ctrl+Shift+1 … 0"
         );
         assert_eq!(
             hint(SceneHotkeyStyle::Leader, LeaderKey::Comma),

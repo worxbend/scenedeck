@@ -55,7 +55,7 @@ pub(super) fn entries(state: &AppState, now: Instant) -> Vec<Entry> {
         entries.push(Entry {
             label: action_label(&context, &action, display_name),
             keywords,
-            available: action.resolve(&context).is_some(),
+            available: action.available(&context),
             action: CatalogAction::Operator(action),
         });
     };
@@ -202,7 +202,7 @@ fn operator_entry(context: &ResolutionContext<'_>, action: &OperatorAction) -> E
         action: CatalogAction::Operator(action.clone()),
         label: action_label(context, action, &current_display_name(context, action)),
         keywords: String::new(),
-        available: action.resolve(context).is_some(),
+        available: action.available(context),
     }
 }
 

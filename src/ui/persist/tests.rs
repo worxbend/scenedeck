@@ -495,3 +495,31 @@ fn import_gates_every_edit_until_commit_and_cache_publication() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_later_failure_does_not_keep_the_registry_close_sentence() {
+    let isolated = crate::infra::isolated_test!();
+    if !isolated.is_child() {
+        isolated.run_child();
+        return;
+    }
+    submit_registry_write(
+        "accent",
+        true,
+        std::sync::Arc::new(|| {
+            Err(StorageError::io(
+                StoreFile::ShowCuration,
+                std::io::Error::other("old registry"),
+            ))
+        }),
+    );
+    drain_expect(Err(crate::ui::background_io::FlushError::WorkerFailed));
+    assert_eq!(close_failure_detail().as_deref(), Some("old registry"));
+    crate::ui::background_io::acknowledge_failures(crate::ui::background_io::failure_evidence());
+    crate::ui::background_io::record_failure();
+    assert_eq!(
+        registry_save_status(),
+        RegistrySaveStatus::Failed("old registry".to_owned())
+    );
+    assert_eq!(close_failure_detail(), None);
+}

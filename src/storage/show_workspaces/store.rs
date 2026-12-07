@@ -122,13 +122,13 @@ pub(super) fn read_workspace(
 fn read_hit(
     path: &Path,
     key: &WorkspaceKey,
-    saved: &WorkspaceStore,
+    saved: &mut WorkspaceStore,
     shows: &ShowWorkspaceStore,
     now: u64,
 ) -> Option<SceneRegistry> {
-    let entry = saved.entries.iter().find(|entry| &entry.key == key)?;
+    let index = saved.entries.iter().position(|entry| &entry.key == key)?;
     shows.remember_read(path, key, now);
-    Some(entry.curation.clone())
+    Some(saved.entries.swap_remove(index).curation)
 }
 
 pub(super) fn load_or_create(
@@ -138,12 +138,13 @@ pub(super) fn load_or_create(
     shows: &ShowWorkspaceStore,
     now: u64,
 ) -> Result<LoadedWorkspace, StorageError> {
-    if let Some(registry) = read_hit(path, key, &read_store(path)?, shows, now) {
+    let mut saved = read_store(path)?;
+    if let Some(registry) = read_hit(path, key, &mut saved, shows, now) {
         return Ok(LoadedWorkspace::kept(registry));
     }
     let _lock = crate::storage::lock::lock_store(path).for_file(StoreFile::ShowWorkspaces)?;
     let mut saved = read_store(path)?;
-    if let Some(registry) = read_hit(path, key, &saved, shows, now) {
+    if let Some(registry) = read_hit(path, key, &mut saved, shows, now) {
         return Ok(LoadedWorkspace::kept(registry));
     }
     let registry = match legacy.filter(|_| saved.legacy_owner.is_none()) {

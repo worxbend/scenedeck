@@ -215,14 +215,31 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 return;
             };
             let state = nav.state.borrow();
-            let health = &state.health;
-            let alerts = health.alerts(Instant::now());
+            let alerts = state.health.alerts(Instant::now());
+            let audio = state
+                .health
+                .audio_states(Instant::now())
+                .into_iter()
+                .map(|(name, status)| {
+                    use crate::domain::diagnostics::health::AudioState;
+                    let status = match status {
+                        AudioState::Disabled => fl!(LANGUAGE_LOADER, "health-audio-disabled"),
+                        AudioState::Unavailable => fl!(LANGUAGE_LOADER, "health-unobserved"),
+                        AudioState::Missing => fl!(LANGUAGE_LOADER, "health-audio-missing"),
+                        AudioState::Monitoring => fl!(LANGUAGE_LOADER, "health-audio-monitoring"),
+                        AudioState::Muted => fl!(LANGUAGE_LOADER, "health-audio-muted"),
+                    };
+                    format!("{name} — {status}")
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            let registry_matches =
+                state.desired_registry_target().as_ref() == Some(&state.show_registry.target);
+            // Copy the report first. registry_is_current borrows this state too.
+            // The settings button is already parented, so the check can run after.
+            drop(state);
             if let Some(button) = audio_settings.upgrade() {
-                button.set_sensitive(
-                    nav.registry_is_current()
-                        && state.desired_registry_target().as_ref()
-                            == Some(&state.show_registry.target),
-                );
+                button.set_sensitive(nav.registry_is_current() && registry_matches);
             }
             *displayed.borrow_mut() = alerts.clone();
             if let Some(dialog) = dialog.upgrade() {
@@ -240,23 +257,6 @@ fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                     .collect::<Vec<_>>()
                     .join("\n\n")
             };
-            let now = Instant::now();
-            let audio_states = health.audio_states(now);
-            let audio = audio_states
-                .into_iter()
-                .map(|(name, status)| {
-                    use crate::domain::diagnostics::health::AudioState;
-                    let status = match status {
-                        AudioState::Disabled => fl!(LANGUAGE_LOADER, "health-audio-disabled"),
-                        AudioState::Unavailable => fl!(LANGUAGE_LOADER, "health-unobserved"),
-                        AudioState::Missing => fl!(LANGUAGE_LOADER, "health-audio-missing"),
-                        AudioState::Monitoring => fl!(LANGUAGE_LOADER, "health-audio-monitoring"),
-                        AudioState::Muted => fl!(LANGUAGE_LOADER, "health-audio-muted"),
-                    };
-                    format!("{name} — {status}")
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
             label.set_text(&format!("{report}\n\n{audio}"));
         }
     };

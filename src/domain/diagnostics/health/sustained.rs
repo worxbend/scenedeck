@@ -72,6 +72,19 @@ impl Sustained {
             }
         }
     }
+    /// Receipt time plus the freshness gap, while this condition is still fresh.
+    ///
+    /// Past that instant the phase is unobserved and stays there until a new observation.
+    pub(super) fn phase_boundary(&self, now: Instant) -> Option<Instant> {
+        match self.state {
+            SustainedState::Idle | SustainedState::Raising { .. } => None,
+            SustainedState::Raised { .. } | SustainedState::Clearing { .. } => {
+                let last = self.last?;
+                let until = last.checked_add(self.max_gap)?;
+                (self.condition.is_some() && fresh_within(last, now, self.max_gap)).then_some(until)
+            }
+        }
+    }
     fn drop_open_window(&mut self, at: Instant) {
         self.state = match self.state {
             SustainedState::Raising { .. } => SustainedState::Idle,
@@ -135,6 +148,13 @@ impl Sustained {
         } else {
             AlertPhase::Active
         }
+    }
+}
+
+pub(super) fn earlier(left: Option<Instant>, right: Option<Instant>) -> Option<Instant> {
+    match (left, right) {
+        (Some(left), Some(right)) => Some(left.min(right)),
+        (left, right) => left.or(right),
     }
 }
 

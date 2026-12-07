@@ -24,19 +24,20 @@ impl ObsClient {
         if authoritative != studio_enabled {
             return Err(refused(ObsRequestError::SCENE_MODE));
         }
-        let request = if authoritative {
-            "SetCurrentPreviewScene"
+        let (request, sent) = if authoritative {
+            (
+                "SetCurrentPreviewScene",
+                self.mutation(valid, self.inner.scenes().set_current_preview_scene(scene))
+                    .await,
+            )
         } else {
-            "SetCurrentProgramScene"
+            (
+                "SetCurrentProgramScene",
+                self.mutation(valid, self.inner.scenes().set_current_program_scene(scene))
+                    .await,
+            )
         };
-        if authoritative {
-            self.mutation(valid, self.inner.scenes().set_current_preview_scene(scene))
-                .await
-        } else {
-            self.mutation(valid, self.inner.scenes().set_current_program_scene(scene))
-                .await
-        }
-        .map_err(|error| from_gate(request, error))
+        sent.map_err(|error| from_gate(request, error))
     }
 }
 

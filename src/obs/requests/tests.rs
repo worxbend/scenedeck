@@ -283,6 +283,17 @@ async fn retired_admission_reports_retired_without_polling_the_request() {
 }
 
 #[tokio::test]
+async fn an_in_flight_request_reports_a_deadline_retirement_as_timeout() {
+    let gate = super::RequestGate::default();
+    let pending = gate.run(std::future::pending::<obws::error::Result<()>>());
+    tokio::pin!(pending);
+    assert!(futures_util::poll!(pending.as_mut()).is_pending());
+
+    gate.retire_with_reason(super::RetirementReason::Deadline);
+    assert!(matches!(pending.await, Err(super::GateError::Timeout)));
+}
+
+#[tokio::test]
 async fn retiring_during_an_admitted_request_reports_retired() {
     let gate = super::RequestGate::default();
     let request = gate.run(std::future::pending::<obws::error::Result<()>>());

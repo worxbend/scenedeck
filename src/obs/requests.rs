@@ -40,6 +40,9 @@ pub(super) enum GateError {
     /// OBS or the socket reported the failure.
     #[error(transparent)]
     Upstream(obws::error::Error),
+    /// OBS sent a monitor type this build does not know. It is not Off.
+    #[error("OBS reported an audio monitor type this version does not recognize")]
+    UnknownMonitor,
 }
 
 pub(super) struct RequestGate {
@@ -241,7 +244,7 @@ impl RequestGate {
                     None => Ok(Admission::Answered(request.await)),
                 }
             } => response,
-            _ = retirement.changed() => return Err(GateError::Retired),
+            _ = retirement.changed() => return Err(shutdown_retirement_after(&retirement)),
         };
         let Ok(admission) = response else {
             self.retire_with_reason(RetirementReason::Deadline);

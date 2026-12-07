@@ -106,6 +106,21 @@ fn request(client: &ObsClient, sequence: Generation) -> WorkspaceRequest {
     }
 }
 
+#[test]
+fn a_retired_scope_is_not_described_as_a_full_queue() {
+    use crate::controller::lifecycle::AdmissionRefused;
+    use crate::fl;
+    use crate::infra::i18n::LANGUAGE_LOADER;
+    assert_eq!(
+        admission_detail(&AdmissionRefused::JournalFull),
+        fl!(LANGUAGE_LOADER, "controller-workspace-admission-full")
+    );
+    assert_eq!(
+        admission_detail(&AdmissionRefused::Inactive),
+        fl!(LANGUAGE_LOADER, "controller-workspace-action-cancelled")
+    );
+}
+
 #[tokio::test]
 async fn bootstrap_scan_does_not_stop_the_obs_event_pump() {
     let mock = mock_connection("GetSceneList").await;

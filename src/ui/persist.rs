@@ -68,6 +68,19 @@ pub(crate) enum RegistrySaveStatus {
     Failed(String),
 }
 
+/// Detail for the close dialog. Config text wins. The registry sentence is
+/// used only when every unresolved ticket is a registry write.
+pub(crate) fn close_failure_detail() -> Option<String> {
+    if let Some(detail) = crate::ui::background_io::unresolved_config_failure() {
+        return Some(detail);
+    }
+    let RegistrySaveStatus::Failed(detail) = registry_save_status() else {
+        return None;
+    };
+    let known = REGISTRY_WRITES.with(|writes| writes.borrow().failures.clone());
+    crate::ui::background_io::unresolved_failures_are_among(&known).then_some(detail)
+}
+
 pub(crate) fn registry_save_status() -> RegistrySaveStatus {
     REGISTRY_WRITES.with(|writes| {
         let writes = writes.borrow();

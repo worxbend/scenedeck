@@ -34,6 +34,22 @@ fn save(nav: &NavigationContext) {
     write_snapshot(&nav.state);
 }
 
+fn read_bookmarks(
+    path: &std::path::Path,
+) -> Result<crate::storage::bookmarks::BookmarkArchive, String> {
+    std::panic::catch_unwind(|| {
+        crate::storage::bookmarks::read(path).map_err(|error| error.to_string())
+    })
+    .unwrap_or_else(|_| Err(bookmark_writer_stopped().to_string()))
+}
+
+fn bookmark_writer_stopped() -> crate::storage::error::StorageError {
+    crate::storage::error::StorageError::worker(
+        crate::storage::error::StoreFile::Bookmarks,
+        std::io::Error::other("writer stopped"),
+    )
+}
+
 fn write_snapshot(state: &Rc<RefCell<AppState>>) {
     let (archive, revision) = {
         let mut state = state.borrow_mut();
@@ -49,7 +65,10 @@ fn write_snapshot(state: &Rc<RefCell<AppState>>) {
     let state = state.clone();
     background_io::run_serialized(
         SerialLane::Bookmarks,
-        move || crate::storage::bookmarks::write(&path, &archive),
+        move || {
+            std::panic::catch_unwind(|| crate::storage::bookmarks::write(&path, &archive))
+                .unwrap_or_else(|_| Err(bookmark_writer_stopped()))
+        },
         move |result| {
             let mut state = state.borrow_mut();
             let notes = &mut state.bookmarks;
@@ -340,7 +359,7 @@ pub(super) fn show(parent: &gtk4::Window, nav: &NavigationContext) {
                 background_io::run_serialized(
                     SerialLane::Bookmarks,
                     move || {
-                        crate::storage::bookmarks::read(&path).map_err(|error| error.to_string())
+                        read_bookmarks(&path) // a panic still reaches load_bookmarks
                     },
                     move |result| {
                         nav.state

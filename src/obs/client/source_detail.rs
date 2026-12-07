@@ -15,6 +15,12 @@ use super::super::error::{
 };
 use super::super::requests::GateError;
 
+pub(super) fn monitor_setting(
+    monitor: Option<AudioMonitoring>,
+) -> Result<AudioMonitoring, GateError> {
+    monitor.ok_or(GateError::UnknownMonitor)
+}
+
 impl super::ObsClient {
     pub(crate) async fn get_source_detail(
         &self,
@@ -105,7 +111,7 @@ impl super::ObsClient {
                 Ok::<_, GateError>(AudioSettings::observed(
                     balance,
                     offset.whole_milliseconds() as i64,
-                    mapper::map_monitor_type(monitor).unwrap_or(AudioMonitoring::Off),
+                    monitor_setting(mapper::map_monitor_type(monitor))?,
                     tracks,
                 ))
             }
@@ -116,5 +122,23 @@ impl super::ObsClient {
             }
         }
         Ok(detail)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unknown_monitor_type_is_not_stored_as_off() {
+        assert!(monitor_setting(None).is_err());
+        assert_eq!(
+            monitor_setting(Some(AudioMonitoring::Off)).ok(),
+            Some(AudioMonitoring::Off)
+        );
+        assert_eq!(
+            monitor_setting(Some(AudioMonitoring::MonitorOnly)).ok(),
+            Some(AudioMonitoring::MonitorOnly)
+        );
     }
 }

@@ -246,6 +246,32 @@ fn disconnect_captures_unconfirmed_results_and_old_terminal_audit_stays_with_its
 }
 
 #[test]
+fn a_missing_report_leaves_the_retirement_line_for_the_next_collection() {
+    let mut state = state();
+    connect(&mut state, "first");
+    state.reports.bind_generation(41);
+    state.reset_obs_session(ObsStatus::Disconnected, Now::fixture(0));
+    connect(&mut state, "second");
+    state.apply_terminal_evidence(
+        crate::controller::lifecycle::SessionRetirement {
+            generation: 99,
+            reason: "socket lost before its report".into(),
+            operations: Vec::new(),
+            omitted_sessions: 0,
+        },
+        false,
+        Now::fixture(0),
+    );
+    assert!(!state.reports.entries[1].events().iter().any(|record| {
+        matches!(&record.event, ReportEvent::Activity(activity) if activity.description.contains("socket lost before its report"))
+    }));
+    collect(&mut state);
+    assert!(state.reports.entries[1].events().iter().any(|record| {
+        matches!(&record.event, ReportEvent::Activity(activity) if activity.description.contains("socket lost before its report"))
+    }));
+}
+
+#[test]
 fn samples_use_source_time_and_gaps_are_explicit() {
     let mut state = state();
     connect(&mut state, "podcast");

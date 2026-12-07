@@ -41,25 +41,23 @@ impl ObsClient {
             target_identity(input.target.uuid.as_deref())?,
             &input.target.name,
         );
-        let request = match property {
-            PresetProperty::Gain => "SetInputVolume",
-            PresetProperty::Mute => "SetInputMute",
-        };
-        match property {
-            PresetProperty::Gain => {
+        let (request, sent) = match property {
+            PresetProperty::Gain => (
+                "SetInputVolume",
                 self.mutation(
                     valid,
                     self.inner
                         .inputs()
                         .set_volume(id, Volume::Mul(f64::from(input.gain) as f32)),
                 )
-                .await
-            }
-            PresetProperty::Mute => {
+                .await,
+            ),
+            PresetProperty::Mute => (
+                "SetInputMute",
                 self.mutation(valid, self.inner.inputs().set_muted(id, input.muted))
-                    .await
-            }
-        }
-        .map_err(|error| from_gate(request, error))
+                    .await,
+            ),
+        };
+        sent.map_err(|error| from_gate(request, error))
     }
 }

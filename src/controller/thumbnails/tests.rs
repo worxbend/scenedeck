@@ -304,28 +304,16 @@ async fn cancelled_capture_publishes_no_late_image() {
 }
 
 #[tokio::test]
-async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
+async fn a_stalled_capture_publishes_the_image_when_the_receiver_drains() {
     let mock = mock_obs("Expected", "Expected", false).await;
     let (mut controller, events) = controller(&mock.client);
     controller.request(request(&mock.client));
     mock.capture_started.await.unwrap();
-    let timeout_event = timeout(Duration::from_secs(3), async {
-        loop {
-            if let Ok(event) = events.try_recv() {
-                break event;
-            }
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(
-        matches!(timeout_event, AppEvent::ThumbnailLoaded {result: Err(error), ..} if error.contains("timed out"))
-    );
+    tokio::time::sleep(Duration::from_millis(2_100)).await;
+    assert!(events.try_recv().is_err());
     assert!(!controller.task.as_ref().unwrap().is_finished());
-    // Repeated timeouts/page hides cannot enqueue new protocol transactions.
+    // The in-flight receiver stays singular, so later stills wait for it.
     for token in 4..68 {
-        controller.cancel();
         let mut retry = request(&mock.client);
         retry.generation = generation(token);
         controller.request(retry);
@@ -334,8 +322,6 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
             .unwrap_err()
             .contains("still awaiting OBS"));
     }
-    // The image remains unanswered beyond the ordinary request deadline.
-    // Optional work must neither retire controls nor reopen image admission.
     tokio::time::sleep(Duration::from_secs(9)).await;
     assert!(!controller.task.as_ref().unwrap().is_finished());
     controller.request(request(&mock.client));
@@ -343,7 +329,6 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
         .1
         .unwrap_err()
         .contains("still awaiting OBS"));
-    // An independent control read can finish while the image reply is held.
     timeout(Duration::from_secs(3), mock.client.get_version())
         .await
         .unwrap()
@@ -353,7 +338,10 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
         .await
         .unwrap()
         .unwrap();
-    assert!(events.try_recv().is_err());
+    assert_eq!(
+        result(&events).1.unwrap(),
+        crate::obs::client::png_data_uri(1, 1).1
+    );
     controller.request(request(&mock.client));
     timeout(Duration::from_secs(3), controller.task.take().unwrap())
         .await
@@ -378,7 +366,7 @@ async fn a_stalled_capture_times_out_without_waiting_for_the_image() {
             .iter()
             .filter(|name| name.as_str() == "GetSceneCollectionList")
             .count(),
-        3,
-        "cancelled/timed-out captures do not start a follow-up collection read"
+        4,
+        "a drained still reads the collection again, then the next still reads it twice"
     );
 }

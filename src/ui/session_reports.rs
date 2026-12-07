@@ -429,7 +429,8 @@ fn export_to_path(
     background_io::run_serialized(
         background_io::SerialLane::ReportExports,
         move || {
-            let result = crate::storage::report_export::write(&path, &document, format);
+            let result =
+                caught_export(|| crate::storage::report_export::write(&path, &document, format));
             (result, path, document)
         },
         move |(result, path, document)| {
@@ -457,6 +458,12 @@ fn export_to_path(
             }
         },
     );
+}
+
+/// A panic in the export job is an error the completion closure can record.
+fn caught_export(write: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<()> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(write))
+        .unwrap_or_else(|_| Err(std::io::Error::other("writer stopped")))
 }
 
 #[cfg(test)]
@@ -676,3 +683,6 @@ mod tests {
         });
     }
 }
+
+#[cfg(test)]
+mod export_panic_tests;

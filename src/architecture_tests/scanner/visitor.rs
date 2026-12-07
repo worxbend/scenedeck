@@ -121,9 +121,13 @@ impl<'a> BoundaryVisitor<'a> {
     }
 
     fn check_import(&mut self, tree: &syn::UseTree) {
-        for (path, span) in imported_paths(tree) {
+        for (path, span, glob) in imported_paths(tree) {
             let resolved = self.resolve(&path);
+            let suffixes = fs_glob_suffixes(glob, &resolved, self.active());
             self.check_path(&resolved, span);
+            for segments in suffixes {
+                self.check_path(&segments, span);
+            }
         }
     }
 }
@@ -248,7 +252,8 @@ impl<'ast> Visit<'ast> for BoundaryVisitor<'_> {
 /// Every path a `use` tree imports, with the span of its last name, as
 /// written: groups expanded, a trailing `self` folded into its parent, a
 /// rename kept under its original name and a glob ending at its parent.
-pub(super) fn imported_paths(tree: &syn::UseTree) -> Vec<(Vec<String>, proc_macro2::Span)> {
+/// The bool is true only for a glob.
+pub(super) fn imported_paths(tree: &syn::UseTree) -> Vec<(Vec<String>, proc_macro2::Span, bool)> {
     let mut paths = Vec::new();
     collect_imports(Vec::new(), tree, &mut paths);
     paths
@@ -257,7 +262,7 @@ pub(super) fn imported_paths(tree: &syn::UseTree) -> Vec<(Vec<String>, proc_macr
 fn collect_imports(
     mut prefix: Vec<String>,
     tree: &syn::UseTree,
-    paths: &mut Vec<(Vec<String>, proc_macro2::Span)>,
+    paths: &mut Vec<(Vec<String>, proc_macro2::Span, bool)>,
 ) {
     match tree {
         syn::UseTree::Path(path) => {
@@ -273,16 +278,45 @@ fn collect_imports(
             if name.ident != "self" {
                 prefix.push(name.ident.to_string());
             }
-            paths.push((prefix, name.ident.span()));
+            paths.push((prefix, name.ident.span(), false));
         }
         syn::UseTree::Rename(rename) => {
             if rename.ident != "self" {
                 prefix.push(rename.ident.to_string());
             }
-            paths.push((prefix, rename.ident.span()));
+            paths.push((prefix, rename.ident.span(), false));
         }
-        syn::UseTree::Glob(glob) => paths.push((prefix, glob.star_token.span)),
+        syn::UseTree::Glob(glob) => paths.push((prefix, glob.star_token.span, true)),
     }
+}
+
+/// `std::fs::*` and `tokio::fs::*` name every `fs::` suffix the active rules
+/// already refuse on a qualified path. Other globs, and a non-glob `use`,
+/// contribute nothing here.
+fn fs_glob_suffixes<'a>(
+    glob: bool,
+    path: &[String],
+    active: impl Iterator<Item = Forbidden<'a>>,
+) -> Vec<Vec<String>> {
+    if !glob || !is_fs_module(path) {
+        return Vec::new();
+    }
+    active
+        .filter_map(|forbidden| match forbidden {
+            Forbidden::PathSuffix(suffix) if suffix.starts_with("fs::") => {
+                Some(suffix.split("::").map(str::to_string).collect())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn is_fs_module(path: &[String]) -> bool {
+    path_is(path, &["std", "fs"]) || path_is(path, &["tokio", "fs"])
+}
+
+fn path_is(path: &[String], expected: &[&str]) -> bool {
+    path.len() == expected.len() && path.iter().zip(expected).all(|(got, want)| got == want)
 }
 
 /// Rewrite a leading `self::` or `super::` in a path written inside
@@ -388,4 +422,53 @@ pub(in crate::architecture_tests) fn violations(
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::source_violations;
+    use crate::architecture_tests::scanner::Forbidden;
+
+    fn lines(source: &str, forbidden: &[Forbidden<'_>]) -> Vec<usize> {
+        source_violations(source, forbidden)
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect()
+    }
+
+    #[test]
+    fn fs_glob_imports_match_the_same_suffixes_as_a_qualified_path() {
+        let reads = [
+            Forbidden::PathSuffix("fs::read"),
+            Forbidden::PathSuffix("fs::read_to_string"),
+        ];
+        let writes = [
+            Forbidden::PathSuffix("fs::write"),
+            Forbidden::PathSuffix("fs::rename"),
+            Forbidden::PathSuffix("fs::copy"),
+            Forbidden::PathSuffix("fs::remove_dir_all"),
+        ];
+        for source in [
+            "use std::fs::*;\n",
+            "use tokio::fs::*;\n",
+            "use std::{fs::*};\n",
+        ] {
+            assert_eq!(lines(source, &reads), vec![1], "{source}");
+            assert_eq!(lines(source, &writes), vec![1], "{source}");
+        }
+        assert_eq!(lines("use std::fs::read;\n", &reads), vec![1]);
+        for source in [
+            "use std::fs;\n",
+            "use std::path::*;\n",
+            "use std::os::unix::fs::OpenOptionsExt;\n",
+        ] {
+            assert!(lines(source, &reads).is_empty(), "{source}");
+            assert!(lines(source, &writes).is_empty(), "{source}");
+        }
+        assert!(lines(
+            "use std::fs::*;\n",
+            &[Forbidden::PathSuffix("File::create")]
+        )
+        .is_empty());
+    }
 }

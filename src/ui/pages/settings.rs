@@ -98,7 +98,7 @@ pub(crate) fn build(
 
 /// Colour scheme, motion, theme family, and custom CSS.
 /// The Colour Scheme row: follow the system, or force light or dark.
-fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
+fn build_color_scheme_row(nav: &NavigationContext, theme_status: &ActionRow) -> ComboRow {
     let theme_mode_strings: Vec<String> = ThemeMode::ALL
         .iter()
         .copied()
@@ -120,6 +120,7 @@ fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
 
     theme_row.connect_selected_notify({
         let nav = nav.clone();
+        let theme_status = theme_status.clone();
         move |row| {
             let mode = ThemeMode::ALL
                 .get(row.selected() as usize)
@@ -130,7 +131,8 @@ fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
             // `set_theme_mode` has already updated the cached config, so this
             // only needs to write it out.
             persist_config(&nav, |_| {});
-            apply_theme_logging(nav.state.borrow().config.appearance.clone());
+            let appearance = nav.state.borrow().config.appearance.clone();
+            apply_theme_with_status(appearance, theme_status.clone());
         }
     });
 
@@ -141,7 +143,11 @@ fn build_color_scheme_row(nav: &NavigationContext) -> ComboRow {
 ///
 /// Motion sits directly under the colour scheme because it is the same kind of
 /// choice: how the app should look, not what it should do.
-fn build_motion_row(nav: &NavigationContext, cfg: &AppConfig) -> ComboRow {
+fn build_motion_row(
+    nav: &NavigationContext,
+    cfg: &AppConfig,
+    theme_status: &ActionRow,
+) -> ComboRow {
     let motion_strings: Vec<String> = vec![
         fl!(LANGUAGE_LOADER, "settings-motion-full"),
         fl!(LANGUAGE_LOADER, "settings-motion-reduced"),
@@ -162,6 +168,7 @@ fn build_motion_row(nav: &NavigationContext, cfg: &AppConfig) -> ComboRow {
 
     motion_row.connect_selected_notify({
         let nav = nav.clone();
+        let theme_status = theme_status.clone();
         move |row| {
             let motion = MotionLevel::ALL
                 .get(row.selected() as usize)
@@ -171,7 +178,8 @@ fn build_motion_row(nav: &NavigationContext, cfg: &AppConfig) -> ComboRow {
             // Motion is enforced by a stylesheet layer, so re-applying the
             // theme is what actually starts or stops the animations. The change
             // is visible immediately, with no restart.
-            apply_theme_logging(nav.state.borrow().config.appearance.clone());
+            let appearance = nav.state.borrow().config.appearance.clone();
+            apply_theme_with_status(appearance, theme_status.clone());
         }
     });
 
@@ -284,11 +292,16 @@ fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferenc
         &fl!(LANGUAGE_LOADER, "settings-appearance-description"),
     );
 
-    let theme_row = build_color_scheme_row(nav);
+    let theme_status_row = markup::plain_action_row()
+        .title(fl!(LANGUAGE_LOADER, "settings-theme-status-title"))
+        .subtitle(fl!(LANGUAGE_LOADER, "settings-theme-status-initial"))
+        .build();
+
+    let theme_row = build_color_scheme_row(nav, &theme_status_row);
     with_icon(&theme_row, "nf-md-theme-light-dark-symbolic");
     appearance_group.add(&theme_row);
 
-    let motion_row = build_motion_row(nav, cfg);
+    let motion_row = build_motion_row(nav, cfg, &theme_status_row);
     with_icon(&motion_row, "nf-md-motion-play-outline-symbolic");
     appearance_group.add(&motion_row);
 
@@ -313,11 +326,6 @@ fn build_appearance_group(nav: &NavigationContext, cfg: &AppConfig) -> Preferenc
         .selected(selected_theme_index)
         .build();
     family_row.add_css_class("scenedeck-combo-row");
-
-    let theme_status_row = markup::plain_action_row()
-        .title(fl!(LANGUAGE_LOADER, "settings-theme-status-title"))
-        .subtitle(fl!(LANGUAGE_LOADER, "settings-theme-status-initial"))
-        .build();
 
     family_row.connect_selected_notify({
         let theme_status_row = theme_status_row.clone();
@@ -738,14 +746,6 @@ fn apply_theme_with_status(
 ) {
     ThemeManager::apply_async(preference, move |report| {
         status_row.set_subtitle(&theme_report_text(&report));
-    });
-}
-
-fn apply_theme_logging(preference: crate::domain::appearance::preference::ThemePreference) {
-    ThemeManager::apply_async(preference, |report| {
-        for warning in report.warnings {
-            tracing::warn!(%warning, "theme warning");
-        }
     });
 }
 

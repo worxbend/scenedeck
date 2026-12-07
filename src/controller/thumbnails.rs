@@ -130,11 +130,13 @@ impl ThumbnailController {
                     }
                 }
                 _ = tokio::time::sleep(THUMBNAIL_BUDGET) => {
-                    if !cancelled.swap(true, Ordering::Relaxed) {
-                        publisher.publish(request.clone(), Err("Thumbnail timed out".into()));
+                    // Drain this receiver. An Ok still stays uncancelled so the card can take it.
+                    let result = capture.await;
+                    let publish = (result.is_ok() && !cancelled.load(Ordering::Relaxed))
+                        || (result.is_err() && !cancelled.swap(true, Ordering::Relaxed));
+                    if publish {
+                        publisher.publish(request.clone(), result);
                     }
-                    // Drain this one transaction; retries must not accumulate obws receivers.
-                    let _ = capture.await;
                 }
             }
         }));

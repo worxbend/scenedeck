@@ -50,13 +50,15 @@ impl VideoSettingsCache {
         (state.generation, fresh.then_some(state.fps))
     }
 
-    fn store(&self, generation: u64, fps: Option<f64>, now: Instant) {
+    /// `false` when a newer generation retired this read before it was stored.
+    fn store(&self, generation: u64, fps: Option<f64>, now: Instant) -> bool {
         let mut state = lock_or_recover(&self.state);
         if state.generation != generation {
-            return;
+            return false;
         }
         state.fps = fps;
         state.fresh_until = Some(now + VIDEO_SETTINGS_TTL);
+        true
     }
 
     fn invalidate(&self) {
@@ -107,8 +109,10 @@ impl super::ObsClient {
         match self.request(self.inner.config().video_settings()).await {
             Ok(settings) => {
                 let fps = mapper::configured_fps(&settings);
-                self.video_settings.store(generation, fps, Instant::now());
-                fps
+                self.video_settings
+                    .store(generation, fps, Instant::now())
+                    .then_some(fps)
+                    .flatten()
             }
             Err(error) => {
                 // The counters are still valid. Leave the target unknown and

@@ -22,6 +22,8 @@ use crate::controller::runtime::single_flight::{Admission, SingleFlight, Worker}
 use crate::domain::audio::command::{AudioCommand, InputAudioSetting};
 use crate::domain::control::ControlAction;
 use crate::domain::kernel::scope::ProductionScope;
+use crate::fl;
+use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::obs::client::ObsClient;
 
 /// One audio command and the context it was sent in.
@@ -63,13 +65,13 @@ pub(super) struct AudioCommandQueue {
 impl AudioCommandQueue {
     /// Queues `job` behind the command its setting is running, in place of
     /// one still waiting there. An idle setting gets a worker from `spawn`
-    /// while the cap has room; past the cap the command is dropped with a
-    /// warning, not queued.
+    /// while the cap has room. Past the cap, or when `spawn` refuses the
+    /// worker, the job is returned so the caller can publish the failure.
     pub(super) fn offer(
         &mut self,
         job: AudioJob,
         spawn: impl FnOnce(Worker<AudioJob>) -> Option<JoinHandle<()>>,
-    ) {
+    ) -> Option<AudioJob> {
         self.settings.retain(|_, queue| queue.is_running());
         let setting = job.command.input_setting();
         let others = self
@@ -82,18 +84,20 @@ impl AudioCommandQueue {
             .entry(setting)
             .or_insert_with(SettingQueue::idle);
         let Admission::Started(worker) = queue.jobs.offer(job) else {
-            return;
+            return None;
         };
         if others >= AUDIO_TASK_CAPACITY {
             tracing::warn!("audio command admission full");
             drop(worker);
-            queue.jobs.discard_pending();
-            return;
+            return queue.jobs.take_pending();
         }
         match spawn(worker) {
-            Some(task) => queue.worker = Some(task),
-            // The refused task dropped its worker; the job goes with it.
-            None => queue.jobs.discard_pending(),
+            Some(task) => {
+                queue.worker = Some(task);
+                None
+            }
+            // The refused task dropped its worker. Hand the job back.
+            None => queue.jobs.take_pending(),
         }
     }
 
@@ -127,8 +131,12 @@ impl AudioWorker {
             ticket,
             tx,
         } = job;
-        let Some(evidence) = self.admit(&tx) else {
-            return;
+        let evidence = match self.admit(&tx) {
+            Ok(evidence) => evidence,
+            Err(refusal) => {
+                self.publish_refusal(&tx, refusal).await;
+                return;
+            }
         };
         let action = ControlAction::Audio(command);
         let is_current =
@@ -158,19 +166,43 @@ impl AudioWorker {
         }
     }
 
-    /// Journals one command, or `None` when the session refuses it. Like a
-    /// full cap, a full journal drops the command with a warning instead of
-    /// reporting it to the operator.
-    fn admit(&self, tx: &EventSender) -> Option<OperationLease> {
+    /// Journals one command. A refusal names the sentence the operator sees.
+    fn admit(&self, tx: &EventSender) -> Result<OperationLease, AudioRefusal> {
         match tx.operation(OperationKind::Audio, self.client.endpoint().into()) {
-            Ok(evidence) => Some(evidence),
+            Ok(evidence) => Ok(evidence),
             Err(AdmissionRefused::JournalFull) => {
                 tracing::warn!("audio command admission refused (journal full)");
-                None
+                Err(AudioRefusal::Scoped(fl!(
+                    LANGUAGE_LOADER,
+                    "controller-workspace-admission-full"
+                )))
             }
-            Err(AdmissionRefused::Inactive) => None,
+            Err(AdmissionRefused::Inactive) => Err(AudioRefusal::Unscoped(fl!(
+                LANGUAGE_LOADER,
+                "controller-not-connected"
+            ))),
         }
     }
+
+    async fn publish_refusal(&self, tx: &EventSender, refusal: AudioRefusal) {
+        match refusal {
+            AudioRefusal::Scoped(detail) => {
+                let _ = tx.send(AppEvent::WorkspaceAudioFailed(detail)).await;
+            }
+            // A scoped send drops this once the session is gone.
+            AudioRefusal::Unscoped(detail) => {
+                tx.detached().publish_refusal(
+                    &tokio::runtime::Handle::current(),
+                    AppEvent::WorkspaceAudioFailed(detail),
+                );
+            }
+        }
+    }
+}
+
+enum AudioRefusal {
+    Scoped(String),
+    Unscoped(String),
 }
 
 #[cfg(test)]

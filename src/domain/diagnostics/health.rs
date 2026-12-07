@@ -9,6 +9,7 @@ mod sustained;
 pub(crate) use alert::{Alert, AlertKind, AlertPhase, AudioAlert, OutputAlert, StatsAlert};
 pub(crate) use audio_alerts::AudioState;
 
+use std::cell::RefCell;
 use std::time::Instant;
 
 use crate::domain::{
@@ -67,29 +68,42 @@ impl Activity {
     }
 }
 
+#[derive(Debug, Clone)]
+struct CachedAlerts {
+    built_at: Instant,
+    /// `None` once every raised phase has already become unobserved.
+    valid_until: Option<Instant>,
+    alerts: Vec<Alert>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HealthMonitor {
     audio: AudioAlerts,
     stats: StatsAlerts,
     outputs: OutputAlerts,
+    alert_cache: RefCell<Option<CachedAlerts>>,
 }
 impl HealthMonitor {
     pub(crate) fn connection_requested(&mut self) {
         self.outputs.connection_requested();
+        self.invalidate_alerts();
     }
     pub(crate) fn connected(&mut self) {
         self.audio = Default::default();
         self.stats.clear();
         self.outputs.connected();
+        self.invalidate_alerts();
     }
     pub(crate) fn disconnected(&mut self) {
         self.audio = Default::default();
         self.stats.clear();
         self.outputs.disconnected();
+        self.invalidate_alerts();
     }
     /// Called only after the controller admits an output command, not on a click.
     pub(crate) fn output_pending(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
         self.outputs.pending(kind, status, at);
+        self.invalidate_alerts();
     }
     pub(crate) fn output_failed(&mut self, kind: OutputKind, uncertain: bool) {
         if uncertain {
@@ -97,12 +111,14 @@ impl HealthMonitor {
         } else {
             self.outputs.clear_expected_stop(kind);
         }
+        self.invalidate_alerts();
     }
     pub(crate) fn output_activity(&self, kind: OutputKind) -> Activity {
         self.outputs.activity(kind)
     }
     pub(crate) fn output_unobserved(&mut self, kind: OutputKind) {
         self.outputs.unobserved(kind);
+        self.invalidate_alerts();
     }
     /// Only actual output observations may establish a stopped-output incident.
     pub(crate) fn observe_output(&mut self, kind: OutputKind, status: &OutputStatus, at: Instant) {
@@ -111,10 +127,12 @@ impl HealthMonitor {
         if self.outputs.seen_active(kind) != was_running {
             self.stats.invalidate_baseline(kind);
         }
+        self.invalidate_alerts();
     }
     /// A stale UI callback cannot acknowledge a different, newer incident.
     pub(crate) fn acknowledge(&mut self, alert: Alert) {
         self.outputs.acknowledge(alert);
+        self.invalidate_alerts();
     }
     /// A statistics sample read under the output activity this monitor observed.
     pub(crate) fn stats_observation(
@@ -139,7 +157,9 @@ impl HealthMonitor {
         }
     }
     pub(crate) fn observe_stats(&mut self, observation: StatsObservation, now: Instant) {
-        self.stats.observe(observation, now);
+        if self.stats.observe(observation, now) {
+            self.invalidate_alerts();
+        }
     }
     /// Meter evidence enters with the snapshot pieces. Callers cannot replace
     /// the audio monitor or skip the reset `connected` and `disconnected` do.
@@ -152,7 +172,7 @@ impl HealthMonitor {
         levels: &crate::domain::audio::meter::InputLevelSnapshot,
         now: Instant,
     ) {
-        self.audio.observe(
+        if self.audio.observe(
             scope,
             rules,
             audio_alerts::AudioSnapshot {
@@ -161,19 +181,56 @@ impl HealthMonitor {
                 levels,
             },
             now,
-        );
+        ) {
+            self.invalidate_alerts();
+        }
     }
     pub(crate) fn audio_states(&self, now: Instant) -> Vec<(&str, AudioState)> {
         self.audio.states(now)
     }
     pub(crate) fn clear_samples(&mut self) {
         self.stats.clear();
+        self.invalidate_alerts();
     }
     pub(crate) fn alerts(&self, now: Instant) -> Vec<Alert> {
+        if let Some(cached) = self.cached_alerts(now) {
+            return cached;
+        }
+        let alerts = self.gather_alerts(now);
+        self.remember_alerts(alerts.clone(), now);
+        alerts
+    }
+    fn gather_alerts(&self, now: Instant) -> Vec<Alert> {
         let mut alerts: Vec<_> = self.stats.alerts(now).collect();
         alerts.extend(self.outputs.alerts());
         alerts.extend(self.audio.alerts(now));
         alerts.sort_by(|left, right| left.kind.cmp(&right.kind));
         alerts
+    }
+    fn cached_alerts(&self, now: Instant) -> Option<Vec<Alert>> {
+        let cache = self.alert_cache.try_borrow().ok()?;
+        let cached = cache.as_ref()?;
+        let fresh = now >= cached.built_at && cached.valid_until.is_none_or(|until| now <= until);
+        fresh.then(|| cached.alerts.clone())
+    }
+    fn remember_alerts(&self, alerts: Vec<Alert>, now: Instant) {
+        let valid_until = self.next_phase_change(now);
+        let Ok(mut cache) = self.alert_cache.try_borrow_mut() else {
+            return;
+        };
+        *cache = Some(CachedAlerts {
+            built_at: now,
+            valid_until,
+            alerts,
+        });
+    }
+    fn next_phase_change(&self, now: Instant) -> Option<Instant> {
+        sustained::earlier(
+            self.stats.next_phase_change(now),
+            self.audio.next_phase_change(now),
+        )
+    }
+    fn invalidate_alerts(&mut self) {
+        self.alert_cache.borrow_mut().take();
     }
 }

@@ -147,6 +147,8 @@ struct ConfigBatch {
     // Sticky until GTK publication: later successful snapshots are not an
     // explicit recovery decision for an earlier failed operation.
     failed: bool,
+    /// The storage error behind `failed`. A panic leaves this empty.
+    error: Option<StorageError>,
     #[cfg(test)]
     on_idle: Option<Job>,
 }
@@ -182,7 +184,9 @@ fn run_config_batch(slot: Arc<ConfigSlot>) {
             Ok(Ok(())) => {}
             Ok(Err(error)) => {
                 tracing::warn!(%error, "failed to save configuration");
-                crate::infra::sync::lock_or_recover(slot.as_ref()).failed = true;
+                let mut batch = crate::infra::sync::lock_or_recover(slot.as_ref());
+                batch.failed = true;
+                batch.error = Some(error);
             }
             Err(_) => {
                 tracing::error!("config snapshot worker panicked");
@@ -213,6 +217,7 @@ pub(crate) fn run_config_snapshot(
         latest: Some(Box::new(work)),
         running: true,
         failed: false,
+        error: None,
         #[cfg(test)]
         on_idle: None,
     }));
@@ -226,11 +231,18 @@ pub(crate) fn run_config_snapshot(
         if batch.running {
             return glib::ControlFlow::Continue;
         }
-        if batch.failed {
-            let evidence = record_failure();
-            CONFIG_SNAPSHOT_FAILURES.with(|failures| failures.borrow_mut().push(evidence));
-        }
+        let failed = batch.failed;
+        let error = batch.error.clone();
         drop(batch);
+        if failed {
+            let evidence = record_failure();
+            let detail = match &error {
+                Some(error) => crate::ui::presenters::save_error::save_error_text(error),
+                None => String::new(),
+            };
+            CONFIG_SNAPSHOT_FAILURES
+                .with(|failures| failures.borrow_mut().push((evidence, detail)));
+        }
         // The worker can still own its Arc after marking this batch idle.
         // Retire admission with the publication ticket, not with Arc lifetime;
         // otherwise a later edit can revive a batch with no poller or ticket.
@@ -254,7 +266,13 @@ pub(crate) fn run_config_snapshot(
 pub(crate) fn retry_config_snapshot(
     work: impl FnOnce() -> Result<(), StorageError> + Send + 'static,
 ) -> bool {
-    let retried = CONFIG_SNAPSHOT_FAILURES.with(|failures| failures.borrow().clone());
+    let retried = CONFIG_SNAPSHOT_FAILURES.with(|failures| {
+        failures
+            .borrow()
+            .iter()
+            .map(|(evidence, _)| *evidence)
+            .collect::<Vec<_>>()
+    });
     if retried.is_empty() {
         return false;
     }
@@ -263,12 +281,23 @@ pub(crate) fn retry_config_snapshot(
             CONFIG_SNAPSHOT_FAILURES.with(|failures| {
                 failures
                     .borrow_mut()
-                    .retain(|kept| !retried.iter().any(|done| done.0 == kept.0))
+                    .retain(|(kept, _)| !retried.iter().any(|done| done.0 == kept.0))
             });
             retried.into_iter().for_each(resolve_failure);
         }
-        // The unresolved tickets keep the close barrier failing.
-        Err(error) => tracing::warn!(%error, "retrying the configuration save failed"),
+        // A later success is not recovery. A later error replaces the sentence
+        // and the ticket stays until retry succeeds or the user abandons it.
+        Err(error) => {
+            let detail = crate::ui::presenters::save_error::save_error_text(&error);
+            tracing::warn!(%error, "retrying the configuration save failed");
+            CONFIG_SNAPSHOT_FAILURES.with(|failures| {
+                for (evidence, text) in failures.borrow_mut().iter_mut() {
+                    if retried.iter().any(|done| done.0 == evidence.0) {
+                        *text = detail.clone();
+                    }
+                }
+            });
+        }
     });
     true
 }
@@ -278,7 +307,8 @@ thread_local! {
     // A successful later save cannot establish that a failed operation persisted.
     static WORKER_FAILURES: Cell<u64> = const { Cell::new(0) };
     static UNRESOLVED_FAILURES: RefCell<std::collections::BTreeSet<u64>> = const { RefCell::new(std::collections::BTreeSet::new()) };
-    static CONFIG_SNAPSHOT_FAILURES: RefCell<Vec<FailureEvidence>> = const { RefCell::new(Vec::new()) };
+    static CONFIG_SNAPSHOT_FAILURES: RefCell<Vec<(FailureEvidence, String)>> =
+        const { RefCell::new(Vec::new()) };
 }
 
 #[derive(Clone, Copy)]
@@ -299,6 +329,27 @@ pub(crate) fn record_failure() -> FailureEvidence {
 /// Resolve one failure only after an explicit retry has confirmed its data.
 pub(crate) fn resolve_failure(evidence: FailureEvidence) {
     UNRESOLVED_FAILURES.with(|failures| failures.borrow_mut().remove(&evidence.0));
+}
+
+/// Save text for the newest unresolved config snapshot failure.
+pub(crate) fn unresolved_config_failure() -> Option<String> {
+    let unresolved = UNRESOLVED_FAILURES.with(|failures| failures.borrow().clone());
+    CONFIG_SNAPSHOT_FAILURES.with(|failures| {
+        failures.borrow().iter().rev().find_map(|(evidence, text)| {
+            (unresolved.contains(&evidence.0) && !text.is_empty()).then(|| text.clone())
+        })
+    })
+}
+
+/// Whether every unresolved failure ticket is one of `known`.
+pub(crate) fn unresolved_failures_are_among(known: &[FailureEvidence]) -> bool {
+    UNRESOLVED_FAILURES.with(|failures| {
+        let failures = failures.borrow();
+        !failures.is_empty()
+            && failures
+                .iter()
+                .all(|id| known.iter().any(|evidence| evidence.0 == *id))
+    })
 }
 
 /// Snapshot only the failures described by an informed close decision.

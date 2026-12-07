@@ -31,8 +31,27 @@ pub(crate) static LANGUAGE_LOADER: LazyLock<Loader> = LazyLock::new(Loader::new)
 /// selected, so a message missing from a translation still resolves to
 /// English.
 pub(crate) fn init(locale_tag: Option<&str>) {
-    let requested = negotiate::requested_locales(locale_tag, |name| std::env::var(name).ok());
+    let requested = negotiate::requested_locales(locale_tag, locale_variable);
     LANGUAGE_LOADER.select(&requested);
+}
+
+fn locale_variable(name: &str) -> Option<String> {
+    locale_value(name, std::env::var(name))
+}
+
+/// `NotPresent` stays quiet. A non-Unicode value is skipped after a warning.
+fn locale_value(name: &str, value: Result<String, std::env::VarError>) -> Option<String> {
+    match value {
+        Ok(value) => Some(value),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(std::env::VarError::NotUnicode(_)) => {
+            tracing::warn!(
+                variable = name,
+                "locale environment variable is not Unicode"
+            );
+            None
+        }
+    }
 }
 
 /// `(locale, .ftl text)` for every shipped catalog, the `en` fallback first.

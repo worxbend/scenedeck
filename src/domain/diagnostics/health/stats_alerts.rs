@@ -33,14 +33,32 @@ pub(crate) struct StatsObservation {
     pub(crate) at: Instant,
 }
 
+/// One list of every [`StatsAlert`]. The match has no wildcard, so a new
+/// alert fails here until `observe` samples it.
+macro_rules! each_stats_alert {
+    ($($kind:ident),+ $(,)?) => {{
+        let _exhaustive: fn(StatsAlert) = |kind| match kind {
+            $(StatsAlert::$kind)|+ => {}
+        };
+        [$(StatsAlert::$kind),+]
+    }};
+}
+
+fn stats_alert_kinds() -> [StatsAlert; 4] {
+    each_stats_alert!(NetworkDrops, RenderOverload, EncoderOverload, LowDisk)
+}
+
 impl StatsObservation {
     fn conditions(&self, previous: Option<Self>) -> [(StatsAlert, Option<bool>); 4] {
-        [
-            (StatsAlert::NetworkDrops, self.network(previous)),
-            (StatsAlert::RenderOverload, self.render(previous)),
-            (StatsAlert::EncoderOverload, self.encoder(previous)),
-            (StatsAlert::LowDisk, self.low_disk()),
-        ]
+        stats_alert_kinds().map(|kind| (kind, self.condition(kind, previous)))
+    }
+    fn condition(&self, kind: StatsAlert, previous: Option<Self>) -> Option<bool> {
+        match kind {
+            StatsAlert::NetworkDrops => self.network(previous),
+            StatsAlert::RenderOverload => self.render(previous),
+            StatsAlert::EncoderOverload => self.encoder(previous),
+            StatsAlert::LowDisk => self.low_disk(),
+        }
     }
     fn render(&self, previous: Option<Self>) -> Option<bool> {
         let previous = previous?.stats;
@@ -98,10 +116,11 @@ pub(super) struct StatsAlerts {
 }
 
 impl StatsAlerts {
-    pub(super) fn observe(&mut self, observation: StatsObservation, now: Instant) {
+    /// `true` when this sample was newer than the one already recorded.
+    pub(super) fn observe(&mut self, observation: StatsObservation, now: Instant) -> bool {
         let at = observation.at;
         if self.previous.is_some_and(|previous| at <= previous.at) {
-            return;
+            return false;
         }
         let previous = self.previous.filter(|previous| fresh(previous.at, at));
         let valid = fresh(at, now);
@@ -115,6 +134,13 @@ impl StatsAlerts {
                 .observe(condition.filter(|_| valid), at);
         }
         self.previous = valid.then_some(observation);
+        true
+    }
+    /// When a raised or clearing condition next becomes unobserved, if that instant is still ahead.
+    pub(super) fn next_phase_change(&self, now: Instant) -> Option<Instant> {
+        self.conditions.values().fold(None, |earliest, condition| {
+            super::sustained::earlier(earliest, condition.phase_boundary(now))
+        })
     }
     /// An output started or stopped, so counters read before it are no baseline.
     pub(super) fn invalidate_baseline(&mut self, kind: OutputKind) {

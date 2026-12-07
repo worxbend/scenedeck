@@ -448,6 +448,52 @@ fn an_unparsable_locale_tag_requests_the_desktop_locales() {
 }
 
 #[test]
+fn a_non_unicode_locale_variable_is_warned_and_skipped() {
+    use std::os::unix::ffi::OsStringExt;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    use tracing_subscriber::layer::{Context, SubscriberExt};
+
+    struct SawLang(Arc<AtomicBool>);
+
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for SawLang {
+        fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+            event.record(&mut LangVisit(&self.0));
+        }
+    }
+
+    struct LangVisit<'a>(&'a AtomicBool);
+
+    impl tracing::field::Visit for LangVisit<'_> {
+        fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+            if field.name() == "variable" && value == "LANG" {
+                self.0.store(true, Ordering::Relaxed);
+            }
+        }
+
+        fn record_debug(&mut self, _field: &tracing::field::Field, _value: &dyn std::fmt::Debug) {}
+    }
+
+    let saw = Arc::new(AtomicBool::new(false));
+    let subscriber = tracing_subscriber::registry().with(SawLang(Arc::clone(&saw)));
+    let skipped = tracing::subscriber::with_default(subscriber, || {
+        super::locale_value(
+            "LANG",
+            Err(std::env::VarError::NotUnicode(
+                std::ffi::OsString::from_vec(vec![0xFF]),
+            )),
+        )
+    });
+    assert!(skipped.is_none());
+    assert!(saw.load(Ordering::Relaxed));
+    assert!(super::locale_value("LANG", Err(std::env::VarError::NotPresent)).is_none());
+    assert_eq!(
+        super::locale_value("LC_ALL", Ok("de".into())).as_deref(),
+        Some("de")
+    );
+}
+
+#[test]
 fn every_catalog_directory_is_embedded() {
     let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");
     let on_disk: BTreeSet<String> = std::fs::read_dir(&directory)

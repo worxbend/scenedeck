@@ -9,7 +9,6 @@ use super::{
     persist_mixer_selection, request_visible_mixer_scene_audio, MixerRefreshRequestIntent,
     MixerRefreshTracker,
 };
-use crate::domain::audio::mixer::MixerMode;
 use crate::domain::program::scene::Scene;
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
@@ -66,12 +65,7 @@ pub(super) fn build_scene_row(
             };
             {
                 let mut state = nav.state.borrow_mut();
-                if let (MixerMode::PinnedScene, Some(scene_id)) =
-                    (state.mixer.mode, &selected_scene)
-                {
-                    state.mixer.pinned_scene = Some(scene_id.clone());
-                }
-                state.mixer.selected_scene = selected_scene;
+                state.mixer.select_scene(selected_scene);
             }
             request_visible_mixer_scene_audio(
                 &nav,

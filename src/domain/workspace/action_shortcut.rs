@@ -107,24 +107,11 @@ impl ActionShortcut {
     }
 
     pub(crate) fn valid(&self) -> bool {
-        if self
-            .key
-            .strip_prefix('F')
-            .and_then(|key| key.parse::<u8>().ok())
-            .is_some_and(|number| (1..=24).contains(&number) && self.key == format!("F{number}"))
-        {
+        if function_key(&self.key) {
             return true;
         }
         let modified = self.modifiers.ctrl || self.modifiers.alt || self.modifiers.logo;
-        modified
-            && (self.key == "space" || {
-                let mut chars = self.key.chars();
-                chars.next().is_some_and(|c| {
-                    !c.is_control()
-                        && !c.is_whitespace()
-                        && c.to_lowercase().to_string() == self.key
-                }) && chars.next().is_none()
-            })
+        modified && (self.key == "space" || one_lowercase_char(&self.key))
     }
 
     /// Detect conflicts even after the positional shortcut settings change.
@@ -161,6 +148,34 @@ impl ActionShortcut {
             .iter()
             .any(|reserved| reserved.key == self.key && reserved.modifiers == self.modifiers)
     }
+}
+
+/// `F1`–`F24` in canonical decimal. `F01`, `F+1` and `F001` are not that form.
+fn function_key(key: &str) -> bool {
+    let Some(digits) = key.strip_prefix('F') else {
+        return false;
+    };
+    let Ok(number) = digits.parse::<u8>() else {
+        return false;
+    };
+    match number {
+        1..=9 => digits.len() == 1,
+        10..=24 => digits.len() == 2,
+        _ => false,
+    }
+}
+
+/// One character that is already its own lowercase expansion.
+fn one_lowercase_char(key: &str) -> bool {
+    let mut chars = key.chars();
+    let Some(c) = chars.next() else {
+        return false;
+    };
+    if chars.next().is_some() || c.is_control() || c.is_whitespace() {
+        return false;
+    }
+    let mut lower = c.to_lowercase();
+    lower.next() == Some(c) && lower.next().is_none()
 }
 
 impl ActionBindings {

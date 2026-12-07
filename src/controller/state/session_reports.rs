@@ -42,6 +42,8 @@ pub(crate) struct ReportsState {
     scene: Option<(Option<String>, Option<String>)>,
     sample_at: Option<Instant>,
     health: BTreeMap<HealthKey, HealthPhase>,
+    /// `(archive generation, session number, session epoch)` last copied in.
+    bookmark_stamp: Option<(u64, u64, u64)>,
     generations: BTreeMap<u64, String>,
     next_run: Generation,
 }
@@ -202,6 +204,7 @@ impl AppState {
             .unwrap_or(0);
         reports.outputs.clear();
         reports.scene = None;
+        reports.bookmark_stamp = None;
         reports.sample_at = None;
         reports.health.clear();
         reports.revision.advance();
@@ -236,8 +239,7 @@ impl AppState {
     /// Its connection generation, never its endpoint text, identifies its report.
     pub(super) fn report_terminal_audit(&mut self, generation: u64) {
         let reports = &mut self.reports;
-        reports.activity_after = self.workspace.activity.received();
-        let Some(id) = reports.generations.get(&generation) else {
+        let Some(id) = reports.generations.get(&generation).cloned() else {
             return;
         };
         let report = reports.entries.iter_mut().find(|report| report.id() == id);
@@ -263,6 +265,7 @@ impl AppState {
                 ReportEvent::Activity(record.clone()),
             );
             reports.revision.advance();
+            reports.activity_after = self.workspace.activity.received();
         }
     }
 
@@ -276,24 +279,29 @@ impl AppState {
         if reports.current().is_none() {
             return;
         }
-        let collection = self.scope.current_collection().map(String::from);
-        reports.current().unwrap().observe_collection(collection);
-        if let Some((first, _)) = self.workspace.activity.numbered().next() {
-            let missed = first.saturating_sub(reports.activity_after.saturating_add(1));
-            if missed > 0 {
-                reports.current().unwrap().add_activity_gap(missed);
-                reports.revision.advance();
+        reports
+            .current()
+            .unwrap()
+            .observe_collection(self.scope.current_collection());
+        let received = self.workspace.activity.received();
+        if reports.activity_after != received {
+            if let Some((first, _)) = self.workspace.activity.numbered().next() {
+                let missed = first.saturating_sub(reports.activity_after.saturating_add(1));
+                if missed > 0 {
+                    reports.current().unwrap().add_activity_gap(missed);
+                    reports.revision.advance();
+                }
             }
-        }
-        for (sequence, record) in self.workspace.activity.numbered() {
-            if sequence > reports.activity_after {
-                reports.push(
-                    record.timestamp_unix_ms,
-                    ReportEvent::Activity(record.clone()),
-                );
+            for (sequence, record) in self.workspace.activity.numbered() {
+                if sequence > reports.activity_after {
+                    reports.push(
+                        record.timestamp_unix_ms,
+                        ReportEvent::Activity(record.clone()),
+                    );
+                }
             }
+            reports.activity_after = received;
         }
-        reports.activity_after = self.workspace.activity.received();
         for entry in self.workspace.output_results.entries() {
             if entry.id > reports.output_baseline && reports.outputs.get(&entry.id) != Some(entry) {
                 reports.push(entry.updated_unix_ms, ReportEvent::Output(entry.clone()));
@@ -307,11 +315,10 @@ impl AppState {
                 .any(|entry| entry.id == *id)
         });
 
-        let scene = (
-            self.scope.current_collection().map(String::from),
-            self.scene_inventory.current_id.clone().map(String::from),
-        );
-        if reports.scene.as_ref() != Some(&scene) {
+        let collection = self.scope.current_collection();
+        let scene_name = self.scene_inventory.current_id.as_deref();
+        if scene_view_differs(&reports.scene, collection, scene_name) {
+            let scene = (collection.map(String::from), scene_name.map(String::from));
             reports.push(
                 unix_ms,
                 ReportEvent::Scene {
@@ -372,27 +379,34 @@ impl AppState {
                 },
             );
         }
-        reports.health = alerts;
+        if reports.health != alerts {
+            reports.health = alerts;
+        }
         // A failed bookmark archive load may be retried during this connection.
         // Its session number can then become available without changing the clock.
         if let Some(session) = self.bookmarks.session_context() {
-            let report = reports.current().unwrap();
-            if session.epoch() == report.started_unix_ms() {
-                let ids: Vec<_> = self
-                    .bookmarks
-                    .archive
-                    .entries
-                    .iter()
-                    .filter(|note| {
-                        note.session_id == session.persisted_number()
-                            && note.session_started_unix_ms == session.epoch()
-                    })
-                    .map(|note| note.id)
-                    .collect();
-                if report.sync_bookmarks(session.persisted_number(), ids) {
-                    reports.revision.advance();
+            let stamp = self.bookmarks.bookmark_sync_key(session);
+            if reports.bookmark_stamp != Some(stamp) {
+                let report = reports.current().unwrap();
+                if session.epoch() == report.started_unix_ms() {
+                    let changed = report.sync_bookmarks(stamp.1, self.bookmarks.ids_for(session));
+                    reports.bookmark_stamp = Some(stamp);
+                    if changed {
+                        reports.revision.advance();
+                    }
                 }
             }
         }
     }
+}
+
+fn scene_view_differs(
+    stored: &Option<(Option<String>, Option<String>)>,
+    collection: Option<&str>,
+    scene: Option<&str>,
+) -> bool {
+    stored
+        .as_ref()
+        .map(|(left, right)| (left.as_deref(), right.as_deref()))
+        != Some((collection, scene))
 }

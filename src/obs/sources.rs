@@ -338,7 +338,8 @@ impl ObsClient {
         let mut result = Vec::new();
         let mut warnings = ScanWarnings::default();
         let mut budget = ScanBudget::new(limit);
-        for (index, scene) in scenes.scenes.into_iter().enumerate() {
+        // Same order as map_scenes: sceneIndex 0 is the bottom of the switcher.
+        for (index, scene) in scenes.scenes.into_iter().rev().enumerate() {
             if index >= MAX_ROOT_SCENES || budget.remaining == 0 {
                 warnings.push(InventoryReadWarning::UsagePartial {
                     scenes: MAX_ROOT_SCENES,

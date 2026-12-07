@@ -362,16 +362,14 @@ struct Dial {
     client_certificate: Option<LoadedClientCertificate>,
 }
 
-/// Load the selected connection. An unusable file keeps the default endpoint
-/// so the operator is not locked out of OBS.
+/// Load the selected connection. A missing file is the default config.
+/// Read, parse, and symlink failures stop the dial, as does a selected id
+/// that the saved profiles do not contain.
 fn load_dial(dependencies: &ControllerDependencies) -> Result<Dial, AppError> {
-    let config = dependencies.load_config().unwrap_or_else(|error| {
-        tracing::warn!(%error, "connecting with default settings");
-        AppConfig::default()
-    });
+    let config = dependencies.load_config()?;
     let endpoint = config.obs.endpoint().map_err(invalid_endpoint)?;
+    let security = security_for(&config)?;
     let password = dependencies.obs_password(&config.connection_id)?;
-    let security = security_for(&config);
     let client_certificate = load_client_certificate(&security)?;
     Ok(Dial {
         config,
@@ -382,13 +380,24 @@ fn load_dial(dependencies: &ControllerDependencies) -> Result<Dial, AppError> {
     })
 }
 
-fn security_for(config: &AppConfig) -> ConnectionSecurity {
-    config
+fn security_for(config: &AppConfig) -> Result<ConnectionSecurity, AppError> {
+    match config
         .connection_profiles()
         .into_iter()
         .find(|profile| profile.id == config.connection_id)
-        .map(|profile| profile.security)
-        .unwrap_or_default()
+    {
+        Some(profile) => Ok(profile.security),
+        None => {
+            tracing::warn!(
+                connection_id = config.connection_id.as_str(),
+                "selected connection is not in the saved profiles"
+            );
+            Err(AppError::Connection(fl!(
+                LANGUAGE_LOADER,
+                "controller-endpoint-invalid"
+            )))
+        }
+    }
 }
 
 /// A stored endpoint that is not one stops the connect before the keyring
@@ -397,6 +406,9 @@ fn invalid_endpoint(error: EndpointError) -> AppError {
     tracing::warn!(?error, "the saved OBS endpoint is not valid");
     AppError::Connection(fl!(LANGUAGE_LOADER, "controller-endpoint-invalid"))
 }
+
+#[cfg(test)]
+mod load_dial_tests;
 
 #[cfg(test)]
 mod tests {

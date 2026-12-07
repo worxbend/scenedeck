@@ -6,7 +6,7 @@ use crate::controller::runtime::budgets::REQUEST_BUDGET;
 use crate::fl;
 use crate::infra::i18n::LANGUAGE_LOADER;
 use crate::infra::perf::{self, Counter};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::controller::event::{AppEvent, FailedOperation};
 use crate::domain::kernel::identity::SceneName;
@@ -217,12 +217,34 @@ async fn refresh_scene_audio(
         .await;
 }
 
+/// The Program scene could not be read. Do not publish an empty Ready mixer.
+async fn publish_program_audio_failure(client: &ObsClient, tx: &EventSender, message: &str) {
+    let _ = tx
+        .send(AppEvent::WorkspaceAudioFailed(message.to_string()))
+        .await;
+    let revision = client.next_observation();
+    let _ = tx
+        .send(AppEvent::Observation {
+            revision,
+            event: Box::new(AppEvent::ActiveAudioLoading { scene: None }),
+        })
+        .await;
+    let _ = tx
+        .send(AppEvent::Observation {
+            revision,
+            event: Box::new(AppEvent::ActiveAudioObserved {
+                scene: None,
+                result: Err(message.to_string()),
+            }),
+        })
+        .await;
+}
+
 // ── Session event loop ────────────────────────────────────────────────────────
 
-#[derive(Clone)]
 struct RefreshInvalidation {
     revision: tokio::sync::watch::Sender<u64>,
-    announced: Arc<std::sync::atomic::AtomicBool>,
+    announced: AtomicBool,
     audio_scene: tokio::sync::watch::Sender<Option<SceneName>>,
 }
 
@@ -230,7 +252,7 @@ impl Default for RefreshInvalidation {
     fn default() -> Self {
         Self {
             revision: tokio::sync::watch::channel(0).0,
-            announced: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            announced: AtomicBool::new(false),
             audio_scene: tokio::sync::watch::channel(None).0,
         }
     }
@@ -241,9 +263,7 @@ impl RefreshInvalidation {
         self.revision.send_modify(|revision| {
             *revision = revision.checked_add(1).expect("refresh revision exhausted");
         });
-        !self
-            .announced
-            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        !self.announced.swap(true, Ordering::AcqRel)
     }
 }
 
@@ -265,9 +285,7 @@ async fn refresh_worker(
         if full_refresh {
             let scan_revision = *revisions.borrow_and_update();
             audio_scenes.borrow_and_update();
-            dirty
-                .announced
-                .store(false, std::sync::atomic::Ordering::Release);
+            dirty.announced.store(false, Ordering::Release);
             refresh_profile_and_collection_lists(client, &scan_tx).await;
             refresh_output_statuses(client, &scan_tx)
                 .await
@@ -279,24 +297,28 @@ async fn refresh_worker(
             .await;
         } else {
             let scene = audio_scenes.borrow_and_update().clone();
-            let scene = match scene {
-                Some(scene) => Some(scene),
-                // Visibility can change in a nested scene. Read the current
-                // Program once, without invalidating/rebuilding topology.
+            // Visibility can change in a nested scene. Read the current
+            // Program once, without invalidating/rebuilding topology.
+            match scene {
+                Some(scene) => {
+                    refresh_scene_audio(client, &scan_tx, Some(&scene), audio_filter).await;
+                }
                 None => match client.get_scene_inventory().await {
-                    Ok(inventory) => inventory.current_id,
+                    Ok(inventory) => {
+                        refresh_scene_audio(
+                            client,
+                            &scan_tx,
+                            inventory.current_id.as_ref(),
+                            audio_filter,
+                        )
+                        .await;
+                    }
                     Err(error) => {
-                        let _ = scan_tx
-                            .send(AppEvent::WorkspaceAudioFailed(user_message(&error)))
+                        publish_program_audio_failure(client, &scan_tx, &user_message(&error))
                             .await;
-                        None
                     }
                 },
-            };
-            // Program changes do not change topology, profiles or outputs.
-            // Refresh only the new scene's audio; UI observation fences discard
-            // replies for scenes superseded during this read.
-            refresh_scene_audio(client, &scan_tx, scene.as_ref(), audio_filter).await;
+            }
         }
         // Every invalidation during the scan is folded into one follow-up scan.
         tokio::select! {

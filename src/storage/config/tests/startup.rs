@@ -101,14 +101,17 @@ fn an_unparsable_newer_config_is_left_in_place_rather_than_moved_aside() {
 
     let loaded = read_startup_config_from_path(&path);
 
-    assert!(
-        matches!(
-            loaded.startup_notice,
-            Some(ConfigStartupNotice::ParseFailed { backup: None, .. })
-        ),
-        "{:?}",
-        loaded.startup_notice
-    );
+    let Some(ConfigStartupNotice::ParseFailed {
+        source,
+        backup: None,
+    }) = loaded.startup_notice
+    else {
+        panic!("{:?}", loaded.startup_notice);
+    };
+    let detail = source.to_string();
+    assert!(detail.contains("schema version 999"), "{detail}");
+    assert!(detail.contains("invalid type"), "{detail}");
+    assert_eq!(loaded.pending_repair, None);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
     assert!(!dir.path().join("config.json.invalid").exists());
 }

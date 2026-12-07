@@ -117,8 +117,18 @@ impl WorkspaceController {
             cancellation: self.cancellation.clone(),
         };
         let (runtime, session) = (&self.runtime, &self.scope);
-        self.audio_commands
+        let refused = self
+            .audio_commands
             .offer(job, |jobs| session.spawn(runtime, worker.drain(jobs)));
+        if refused.is_some() {
+            let detail = if session.is_active() {
+                fl!(LANGUAGE_LOADER, "controller-command-capacity-full")
+            } else {
+                fl!(LANGUAGE_LOADER, "controller-not-connected")
+            };
+            self.tx
+                .publish_refusal(&self.runtime, AppEvent::WorkspaceAudioFailed(detail));
+        }
     }
 
     pub fn media(&mut self, request: WorkspaceRequest) {
@@ -198,10 +208,7 @@ impl WorkspaceController {
                 tx,
             }) = jobs.next()
             {
-                // Either refusal surfaces as `controller-workspace-admission-full`
-                // below, whose text already names both a full queue and a retired
-                // scope, so the reason itself is not needed.
-                let evidence = action.as_ref().and_then(|_| {
+                let evidence = action.as_ref().map(|_| {
                     tx.operation(
                         super::lifecycle::OperationKind::Workspace {
                             epoch: request.epoch,
@@ -210,7 +217,6 @@ impl WorkspaceController {
                         },
                         request.scope.endpoint.clone(),
                     )
-                    .ok()
                 });
                 let mut acknowledged = false;
                 let result = if let Some(client) = &client {
@@ -227,9 +233,13 @@ impl WorkspaceController {
                                 ));
                             }
                             if let Some(action) = &action {
-                                let evidence = evidence.as_ref().ok_or_else(|| {
-                                    fl!(LANGUAGE_LOADER, "controller-workspace-admission-full")
-                                })?;
+                                // A missing lease is still a full queue, not a retired scope.
+                                // Inactive names the cancelled action instead.
+                                let evidence = match evidence.as_ref() {
+                                    Some(Ok(lease)) => lease,
+                                    Some(Err(refused)) => return Err(admission_detail(refused)),
+                                    None => return Err(journal_full_detail()),
+                                };
                                 if let ControlAction::Source(SourceCommand::SetText {
                                     input, ..
                                 }) = action
@@ -286,7 +296,7 @@ impl WorkspaceController {
                         bounded_workspace_read(client, mutation).await?;
                         if action.is_some() {
                             acknowledged = true;
-                            if let Some(evidence) = &evidence {
+                            if let Some(Ok(evidence)) = &evidence {
                                 evidence.acknowledge();
                             }
                             let _ = tx
@@ -303,7 +313,7 @@ impl WorkspaceController {
                 } else {
                     Err("OBS is disconnected".into())
                 };
-                if let Some(evidence) = &evidence {
+                if let Some(Ok(evidence)) = &evidence {
                     if !acknowledged
                         && client
                             .as_ref()
@@ -339,7 +349,26 @@ impl WorkspaceController {
             self.fail_refused_request();
         }
     }
+}
 
+/// JournalFull is a full queue. Inactive is a scope that retired while the
+/// cloned client can still pass `validate_scope`, so it is not a full queue.
+fn admission_detail(refused: &super::lifecycle::AdmissionRefused) -> String {
+    match refused {
+        super::lifecycle::AdmissionRefused::JournalFull => {
+            fl!(LANGUAGE_LOADER, "controller-workspace-admission-full")
+        }
+        super::lifecycle::AdmissionRefused::Inactive => {
+            fl!(LANGUAGE_LOADER, "controller-workspace-action-cancelled")
+        }
+    }
+}
+
+fn journal_full_detail() -> String {
+    admission_detail(&super::lifecycle::AdmissionRefused::JournalFull)
+}
+
+impl WorkspaceController {
     /// GTK waits for this request's result; a refused worker must still
     /// answer it.
     fn fail_refused_request(&self) {
@@ -461,9 +490,9 @@ async fn read_observation(
         }
     };
     let stream_observed_at = Instant::now();
-    let stream_status = client.get_stream_status().await.ok();
+    let stream_status = Result::map_err(client.get_stream_status().await, |e| user_message(&e));
     let record_observed_at = Instant::now();
-    let record_status = client.get_record_status().await.ok();
+    let record_status = Result::map_err(client.get_record_status().await, |e| user_message(&e));
     let collection = operator_text(client.get_scene_collections().await)?.current;
     if collection.as_deref() != Some(request.scope.collection.as_str()) {
         return Err(fl!(

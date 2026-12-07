@@ -131,6 +131,27 @@ async fn a_worker_holds_its_place_under_the_cap_until_its_task_ends() {
 }
 
 #[tokio::test]
+async fn a_command_past_the_worker_cap_is_handed_back() {
+    let mut queue = AudioCommandQueue::default();
+    let (taken_tx, mut taken) = unbounded_channel();
+    let mut releases = Vec::new();
+    for input in 0..AUDIO_TASK_CAPACITY {
+        let (release, worker) = held_worker(taken_tx.clone());
+        assert!(queue
+            .offer(job(mute(&format!("Mic {input}"))), worker)
+            .is_none());
+        releases.push(release);
+    }
+    for _ in 0..AUDIO_TASK_CAPACITY {
+        assert!(taken.recv().await.is_some());
+    }
+    let refused = queue.offer(job(mute("Late mic")), no_worker());
+    assert_eq!(refused.map(|job| job.command), Some(mute("Late mic")));
+    let refused = queue.offer(job(mute("Closed mic")), Box::new(|_| None));
+    assert_eq!(refused.map(|job| job.command), Some(mute("Closed mic")));
+}
+
+#[tokio::test]
 async fn a_stale_audio_write_is_finished_without_being_acknowledged() {
     use std::sync::atomic::AtomicU64;
     use std::sync::{Arc, Mutex};
@@ -187,4 +208,66 @@ async fn a_stale_audio_write_is_finished_without_being_acknowledged() {
     publish.abort();
     let log = mock.stop().await;
     assert_eq!(log.count(Request::SetInputMute), 0);
+}
+
+#[tokio::test]
+async fn a_refused_audio_command_names_journal_full_and_inactive() {
+    use std::sync::atomic::AtomicU64;
+    use std::sync::{Arc, Mutex};
+
+    use crate::controller::event::AppEvent;
+    use crate::controller::lifecycle::{OperationKind, SessionScope};
+    use crate::controller::runtime::budgets::JOURNAL_CAPACITY;
+    use crate::controller::test_support::events::recv_event;
+    use crate::domain::kernel::scope::ProductionScope;
+    use crate::fl;
+    use crate::infra::i18n::LANGUAGE_LOADER;
+    use crate::obs::testing::stateful::{Request, StatefulObs};
+
+    use super::AudioWorker;
+
+    let mock = StatefulObs::default().connect().await;
+    let scope = SessionScope::initial(Arc::new(Mutex::new(None)));
+    assert!(scope.install(mock.client.clone()));
+    let (tx, rx) = std::sync::mpsc::sync_channel(8);
+    let events = EventSender::new(tx);
+    let sender = events.scoped(&scope);
+    for _ in 0..JOURNAL_CAPACITY {
+        assert!(scope
+            .operation(OperationKind::Audio, "fixture".into())
+            .is_ok());
+    }
+
+    let run = |tx| async {
+        AudioWorker {
+            client: mock.client.clone(),
+            cancellation: Arc::new(AtomicU64::new(0)),
+        }
+        .run(AudioJob {
+            command: mute("Mic"),
+            scope: ProductionScope {
+                endpoint: mock.client.endpoint().to_owned(),
+                collection: "Show".into(),
+            },
+            ticket: 0,
+            tx,
+        })
+        .await;
+    };
+    run(sender.clone()).await;
+    let AppEvent::WorkspaceAudioFailed(detail) = recv_event(&rx).await else {
+        panic!("a full journal must report an audio failure");
+    };
+    assert_eq!(
+        detail,
+        fl!(LANGUAGE_LOADER, "controller-workspace-admission-full")
+    );
+
+    scope.retire();
+    run(sender).await;
+    let AppEvent::WorkspaceAudioFailed(detail) = recv_event(&rx).await else {
+        panic!("an inactive session must report an audio failure");
+    };
+    assert_eq!(detail, fl!(LANGUAGE_LOADER, "controller-not-connected"));
+    assert_eq!(mock.stop().await.count(Request::SetInputMute), 0);
 }

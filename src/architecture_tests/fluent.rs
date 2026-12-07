@@ -14,14 +14,17 @@
 //! `infra::i18n::tests`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
 use std::str::FromStr;
 
 use fluent_syntax::ast;
 use proc_macro2::{TokenStream, TokenTree};
 use syn::parse::{Parse, ParseStream};
 
-use super::scanner::src_root;
+use super::scanner::{
+    read_regular_utf8, read_source, rust_files_under, src_root, SOURCE_TEXT_LIMIT,
+};
 
 const SOURCE_LOCALE: &str = "en";
 const CATALOG_FILE: &str = "scenedeck.ftl";
@@ -373,47 +376,64 @@ fn file_offenders(label: &str, source: &str, catalogs: &Catalogs) -> (usize, Vec
     }
 }
 
-fn rust_sources(directory: &Path) -> Vec<PathBuf> {
-    let entries = std::fs::read_dir(directory)
-        .unwrap_or_else(|error| panic!("cannot list {}: {error}", directory.display()));
-    let mut files = Vec::new();
-    for entry in entries {
-        let path = entry
-            .unwrap_or_else(|error| panic!("cannot list {}: {error}", directory.display()))
-            .path();
-        if path.is_dir() {
-            files.extend(rust_sources(&path));
-        } else if path.extension().is_some_and(|extension| extension == "rs") {
-            files.push(path);
-        }
-    }
-    files.sort();
-    files
-}
-
 /// `(locale, .ftl text)` for every catalog directory under `i18n/`.
 fn shipped_catalog_sources() -> Vec<(String, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");
+    let canonical_root = std::fs::canonicalize(&root)
+        .unwrap_or_else(|error| panic!("cannot resolve {}: {error}", root.display()));
     let entries = std::fs::read_dir(&root)
         .unwrap_or_else(|error| panic!("cannot list {}: {error}", root.display()));
-    let mut sources: Vec<_> = entries
-        .map(|entry| {
-            let directory = entry
-                .unwrap_or_else(|error| panic!("cannot list {}: {error}", root.display()))
-                .path();
-            let locale = directory
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or_else(|| panic!("locale directory {} is not utf-8", directory.display()))
-                .to_string();
-            let path = directory.join(CATALOG_FILE);
-            let text = std::fs::read_to_string(&path)
-                .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-            (locale, text)
-        })
-        .collect();
+    let mut seen = BTreeSet::new();
+    let mut sources = Vec::new();
+    for entry in entries {
+        let directory = entry
+            .unwrap_or_else(|error| panic!("cannot list {}: {error}", root.display()))
+            .path();
+        if let Some(source) = catalog_text(&directory, &canonical_root, &mut seen) {
+            sources.push(source);
+        }
+    }
     sources.sort();
     sources
+}
+
+fn catalog_text(
+    directory: &Path,
+    canonical_root: &Path,
+    seen: &mut BTreeSet<(u64, u64)>,
+) -> Option<(String, String)> {
+    let metadata = std::fs::symlink_metadata(directory)
+        .unwrap_or_else(|error| panic!("cannot inspect {}: {error}", directory.display()));
+    if metadata.file_type().is_symlink() || !metadata.is_dir() || !seen.insert(inode_of(&metadata))
+    {
+        return None;
+    }
+    let locale = directory
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_else(|| panic!("locale directory {} is not utf-8", directory.display()))
+        .to_string();
+    let path = directory.join(CATALOG_FILE);
+    let file_metadata = std::fs::symlink_metadata(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    if file_metadata.file_type().is_symlink() || !file_metadata.is_file() {
+        return None;
+    }
+    if !seen.insert(inode_of(&file_metadata)) {
+        return None;
+    }
+    let canonical = std::fs::canonicalize(&path)
+        .unwrap_or_else(|error| panic!("cannot resolve {}: {error}", path.display()));
+    if !canonical.starts_with(canonical_root) {
+        return None;
+    }
+    let text = read_regular_utf8(&path, SOURCE_TEXT_LIMIT)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    Some((locale, text))
+}
+
+fn inode_of(metadata: &std::fs::Metadata) -> (u64, u64) {
+    (metadata.dev(), metadata.ino())
 }
 
 fn shipped_catalogs() -> Catalogs {
@@ -428,18 +448,11 @@ fn shipped_catalogs() -> Catalogs {
 
 /// `(path under src/, text)` for every Rust file under `src/`.
 fn shipped_rust_sources() -> Vec<(String, String)> {
-    let root = src_root();
-    rust_sources(&root)
+    rust_files_under(&src_root())
         .into_iter()
         .map(|path| {
-            let source = std::fs::read_to_string(&path)
-                .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-            let label = path
-                .strip_prefix(&root)
-                .unwrap_or(&path)
-                .display()
-                .to_string();
-            (label, source)
+            let source = read_source(&path);
+            (path.display().to_string(), source)
         })
         .collect()
 }
