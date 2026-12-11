@@ -32,11 +32,21 @@ has a light and dark CSS file. The current built-in theme families are:
 `obs` is a libadwaita reading of OBS Studio's own default look, so SceneDeck and
 OBS sit side by side without clashing. Its accent is OBS's selection blue,
 darkened slightly: OBS's `#3a7ebf` reaches only 4.27:1 against white, and the
-accent carries button and scope-tag text here.
+accent carries button and scope-tag text here. In the dark variant the accent
+(`#397aaa`) keeps 3:1 against the window and page surface but only 2.6:1 against
+the lighter card color: no blue that carries white text at 4.5:1 can also reach
+3:1 on that card. Checked boxes on cards still show a 4.6:1 white check mark.
 
 The built-in CSS is intentionally an overlay on top of libadwaita and the base
 SceneDeck CSS. It should not replace GTK fundamentals such as accessible focus
 rings or readable text contrast.
+
+Override only the `@scenedeck_*` colors. The base stylesheet maps libadwaita's
+own colors (`@accent_bg_color`, `@window_bg_color` and the rest) onto them, so
+check buttons, switches, dialogs and other stock widgets follow your palette.
+Do not define a palette color from one of those libadwaita names: it loops back
+through the mapping, and SceneDeck refuses the stylesheet. See
+[Theme CSS Reference](theme-css-reference.md#stock-widgets).
 
 ## User CSS
 

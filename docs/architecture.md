@@ -527,7 +527,12 @@ variant, and optional user CSS for the same effective side. `ThemeMode::System`
 continues to use libadwaita's system preference; custom themes must provide
 separate light and dark CSS paths when they need side-specific styling.
 Custom CSS file contents are read through `ui::background_io`; only CSS parsing
-and provider installation run on GTK.
+and provider installation run on GTK. The base CSS bridges libadwaita's named
+colors (`accent_bg_color`, `window_bg_color`, `card_bg_color` and the rest) to
+the `@scenedeck_*` palette, so stock widgets in every toplevel follow the
+family; `ThemeManager` also adds `.scenedeck-root` to each new GTK window.
+Custom CSS whose named colors form a loop through that bridge is refused,
+because GTK would render it white or black without a parse error.
 
 The Stats page lives in `src/ui/pages/stats.rs` and draws from
 `AppState::stats_history`, a bounded ring buffer filled by the session poll. Its

@@ -21,3 +21,6 @@
 @define-color scenedeck_image_scrim #111820;
 @define-color scenedeck_image_fallback #28323e;
 @define-color scenedeck_shadow #000000;
+
+/* Card equals window here, so outline boxed lists (preference groups, entry rows). */
+list.boxed-list { box-shadow: 0 0 0 1px @scenedeck_border; }

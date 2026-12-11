@@ -2,6 +2,7 @@ use super::{
     motion_css, MotionLevel, ThemeManager, ThemeVariant, BASE_CSS, MOTION_ANIMATED_SELECTORS,
     MOTION_TRANSITION_SELECTORS,
 };
+use crate::ui::test_support::contrast_ratio;
 
 const REQUIRED_THEME_COLORS: &[&str] = &[
     "scenedeck_fg",
@@ -72,7 +73,7 @@ fn base_css_uses_supported_gtk_properties() {
 
 #[test]
 fn suggested_action_buttons_use_theme_accent_foreground() {
-    assert!(BASE_CSS.contains("@define-color scenedeck_accent_fg @accent_fg_color;"));
+    assert!(BASE_CSS.contains("@define-color accent_fg_color @scenedeck_accent_fg;"));
     assert!(BASE_CSS.contains("color: @scenedeck_accent_fg;"));
 
     let high_contrast = ThemeManager::find_theme("high-contrast");
@@ -917,25 +918,4 @@ fn assert_contrast(
         ratio >= 4.5,
         "{theme_id} {variant:?} {foreground_name} on {background_name} contrast {ratio:.2}"
     );
-}
-
-fn contrast_ratio(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let a = relative_luminance(a);
-    let b = relative_luminance(b);
-    let (lighter, darker) = if a >= b { (a, b) } else { (b, a) };
-    (lighter + 0.05) / (darker + 0.05)
-}
-
-fn relative_luminance(rgb: [f64; 3]) -> f64 {
-    0.2126 * linear_channel(rgb[0])
-        + 0.7152 * linear_channel(rgb[1])
-        + 0.0722 * linear_channel(rgb[2])
-}
-
-fn linear_channel(channel: f64) -> f64 {
-    if channel <= 0.04045 {
-        channel / 12.92
-    } else {
-        ((channel + 0.055) / 1.055).powf(2.4)
-    }
 }

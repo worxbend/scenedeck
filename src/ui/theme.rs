@@ -14,11 +14,16 @@ use crate::infra::i18n::LANGUAGE_LOADER;
 
 const BASE_CSS: &str = include_str!("../../assets/scenedeck.css");
 
+/// The class the base stylesheet scopes app-wide rules to. Every SceneDeck
+/// toplevel carries it, dialogs and secondary windows included.
+const ROOT_CSS_CLASS: &str = "scenedeck-root";
+
 thread_local! {
     static ACTIVE_PROVIDERS: RefCell<Vec<CssProvider>> = const { RefCell::new(Vec::new()) };
     static ACTIVE_PREFERENCE: RefCell<Option<ThemePreference>> = const { RefCell::new(None) };
     static REQUEST_GENERATION: Cell<u64> = const { Cell::new(0) };
     static DESKTOP_SIGNALS_INSTALLED: Cell<bool> = const { Cell::new(false) };
+    static TOPLEVEL_THEMING_INSTALLED: Cell<bool> = const { Cell::new(false) };
     static NATIVE_MOTION_OFF: Cell<bool> = const { Cell::new(false) };
     static UPDATING_NATIVE_MOTION: Cell<bool> = const { Cell::new(false) };
     static NATIVE_COLOR_SCHEME_OVERRIDDEN: Cell<bool> = const { Cell::new(false) };
@@ -204,6 +209,7 @@ impl ThemeManager {
         custom_css: CustomCssLoad,
     ) -> ThemeApplyReport {
         apply_native_color_scheme(preference.mode);
+        install_toplevel_theming();
         let variant = effective_variant(preference.mode);
         let theme = Self::find_theme(preference.selected_theme_id());
 
@@ -229,16 +235,7 @@ impl ThemeManager {
                 None
             }
             CustomCssLoad::Loaded { path, css } => {
-                // Keep the boundary at installation too: preloaded callers must
-                // not bypass the off-thread file loader's dependency policy.
-                if validate_custom_css(&css).is_ok() {
-                    install_css_provider(&css, &path.display().to_string(), &mut warnings);
-                } else {
-                    warnings.push(fl!(
-                        LANGUAGE_LOADER,
-                        "theme-custom-css-dependencies-forbidden"
-                    ));
-                }
+                install_custom_css(&path, &css, theme.css_for(variant), &mut warnings);
                 Some(path)
             }
             CustomCssLoad::Failed { path, error } => {
@@ -258,6 +255,32 @@ impl ThemeManager {
             custom_css_path,
             warnings,
         }
+    }
+}
+
+/// Install a user stylesheet over the base and family CSS, unless it breaks a
+/// rule that GTK would only report as a silently wrong render.
+fn install_custom_css(
+    path: &std::path::Path,
+    css: &str,
+    family_css: &str,
+    warnings: &mut Vec<String>,
+) {
+    // Keep the boundary at installation too: preloaded callers must not
+    // bypass the off-thread file loader's dependency policy.
+    if validate_custom_css(css).is_err() {
+        warnings.push(fl!(
+            LANGUAGE_LOADER,
+            "theme-custom-css-dependencies-forbidden"
+        ));
+    } else if let Some(names) = color_loops::find_color_loop(&[BASE_CSS, family_css, css]) {
+        warnings.push(fl!(
+            LANGUAGE_LOADER,
+            "theme-custom-css-color-loop",
+            colors = names.join(" -> ")
+        ));
+    } else {
+        install_css_provider(css, &path.display().to_string(), warnings);
     }
 }
 
@@ -302,6 +325,30 @@ fn finish_css_read(
     REQUEST_GENERATION
         .with(|current| current.get() == generation)
         .then(|| ThemeManager::apply_with_custom_css(preference, css))
+}
+
+/// Give every GTK window the root class as it is created, so dialogs and
+/// secondary windows match the same `.scenedeck-root` rules as the main window
+/// without each call site having to remember it.
+fn install_toplevel_theming() {
+    use gtk4::prelude::*;
+    if TOPLEVEL_THEMING_INSTALLED.with(|installed| installed.replace(true)) {
+        return;
+    }
+    let toplevels = gtk4::Window::toplevels();
+    mark_toplevels(&toplevels, 0, toplevels.n_items());
+    toplevels.connect_items_changed(|toplevels, position, _removed, added| {
+        mark_toplevels(toplevels, position, added);
+    });
+}
+
+fn mark_toplevels(toplevels: &gio::ListModel, position: u32, count: u32) {
+    use gtk4::prelude::*;
+    for index in position..position.saturating_add(count) {
+        if let Some(window) = toplevels.item(index).and_downcast::<gtk4::Widget>() {
+            window.add_css_class(ROOT_CSS_CLASS);
+        }
+    }
 }
 
 fn install_desktop_signals() {
@@ -563,5 +610,9 @@ built_in_themes! {
     "ubuntu-violet", "Ubuntu Violet", "Ubuntu-inspired violet surfaces with a warm live accent.", include_str!("../../resources/themes/ubuntu-violet-light.css"), include_str!("../../resources/themes/ubuntu-violet-dark.css"), fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-name"), fl!(LANGUAGE_LOADER, "theme-ubuntu-violet-desc");
 }
 
+mod color_loops;
+
+#[cfg(test)]
+mod bridge_tests;
 #[cfg(test)]
 mod tests;

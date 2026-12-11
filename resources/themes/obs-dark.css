@@ -1,5 +1,5 @@
 /* obs: dark. Geometry and semantic states are owned by the base CSS. */
-@define-color scenedeck_accent #35729f;
+@define-color scenedeck_accent #397aaa;
 @define-color scenedeck_accent_fg #ffffff;
 @define-color scenedeck_fg #eff0f1;
 @define-color scenedeck_muted_fg #a6adb5;

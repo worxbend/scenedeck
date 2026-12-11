@@ -5,7 +5,9 @@ stable classes listed here.
 
 ## Stable Classes
 
-- `.scenedeck-root`: top-level application window. Native popover `contents`
+- `.scenedeck-root`: every SceneDeck window. `ThemeManager` adds it to each
+  GTK toplevel as it is created, so dialogs, secondary windows and the About
+  window match the same rules as the main window. Native popover `contents`
   and `arrow` descendants use `@scenedeck_card` and `@scenedeck_fg`, including
   the outer OBS profile/collection setup popup. This is separate from styling
   the dropdowns inside it. Explicit Light/Dark mode also sets libadwaita's
@@ -80,6 +82,8 @@ stable classes listed here.
   `.inventory-yaml-card` styles the import/export card. Rows reflow with the
   available width and text scale; there are no column headers or width controls.
 - `.sources-list`, `.sources-detail`: focused Sources list and detail surfaces.
+  `.source-item` is one row of the list; `.source-item-selected` tints the
+  inspected row with `@scenedeck_accent`.
 - `.diag-error`, `.diag-warning`, `.diag-info`, `.diag-ok`: Doctor status icons.
 
 ## Named colors and compatibility
@@ -100,6 +104,39 @@ longer matches the overlay layout. Ready/Last badges have been removed.
 | `program`, `program_fg`, `preview`, `preview_fg` | Independent tally fills/text |
 | `image_fg`, `image_scrim`, `image_fallback` | White image titles, shade and matte |
 | `shadow` | Restrained depth, never the sole state indicator |
+
+### Stock widgets
+
+The base stylesheet maps libadwaita's named colors onto the palette, for
+example `@define-color accent_bg_color @scenedeck_accent;`. Stock check
+buttons, radios, switches, suggested and destructive buttons, entries, sliders,
+progress bars, list selection, links, popovers, toasts and dialog surfaces
+therefore follow the family without per-widget rules, on libadwaita 1.4 and
+1.6+. Every combo row popover gets the accent-bordered list, with or without
+`.scenedeck-combo-row`. Keyboard focus rings use `@scenedeck_focus`, including
+the slider ring of scales. Destructive buttons use `@scenedeck_error`: on
+libadwaita 1.6+ as error-colored text on a tinted fill, on 1.4 as a solid fill
+with `@scenedeck_window` text. Links and selected text use `@scenedeck_focus`
+on libadwaita 1.4 and 1.5; 1.6+ derives them from `@scenedeck_accent` with its
+lightness adjusted for contrast.
+
+libadwaita paints a few parts from literal colors that the mapping cannot
+reach, so the base stylesheet themes them directly: the checked switch handle
+uses `@scenedeck_accent_fg` on the accent track, tooltips use
+`@scenedeck_header`, `@scenedeck_fg` and `@scenedeck_border`, and message
+dialogs keep the `@scenedeck_card` dialog surface. The audio card volume fader knob
+is drawn from `@scenedeck_card`, `@scenedeck_fg`, `@scenedeck_border` and
+`@scenedeck_shadow`. A family whose `card` equals its `window` outlines
+`list.boxed-list` with `@scenedeck_border`, because the list would otherwise
+have no visible edge.
+
+Define palette colors from literal values or from other `@scenedeck_*` colors.
+Never define them from libadwaita names such as `@window_bg_color` or
+`@accent_bg_color`: those now point back at the palette, and the loop renders
+every color white or black. SceneDeck refuses a custom stylesheet that forms
+such a loop and reports the colors involved. Keep to `@define-color`, `alpha()`,
+`mix()`, `shade()` and plain colors; `var()`, `color-mix()` and custom
+properties fail to parse on GTK before 4.16.
 
 New colors have base defaults, so older custom overlays still load without
 requiring extra definitions. SceneDeck never rewrites a user's CSS file. Broad

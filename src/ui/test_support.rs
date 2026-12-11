@@ -119,3 +119,25 @@ pub(crate) fn expect_named<T: IsA<gtk4::Widget>>(root: &gtk4::Widget, name: &str
         .downcast::<T>()
         .unwrap_or_else(|widget| panic!("{name} is a {}", widget.type_()))
 }
+
+/// WCAG 2.x contrast ratio between two sRGB colors with channels in 0..=1.
+pub(crate) fn contrast_ratio(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let a = relative_luminance(a);
+    let b = relative_luminance(b);
+    let (lighter, darker) = if a >= b { (a, b) } else { (b, a) };
+    (lighter + 0.05) / (darker + 0.05)
+}
+
+fn relative_luminance(rgb: [f64; 3]) -> f64 {
+    0.2126 * linear_channel(rgb[0])
+        + 0.7152 * linear_channel(rgb[1])
+        + 0.0722 * linear_channel(rgb[2])
+}
+
+fn linear_channel(channel: f64) -> f64 {
+    if channel <= 0.04045 {
+        channel / 12.92
+    } else {
+        ((channel + 0.055) / 1.055).powf(2.4)
+    }
+}

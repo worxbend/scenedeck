@@ -31,3 +31,5 @@
 }
 .audio-card { border: 2px solid @scenedeck_border; }
 .audio-card-controls button { border: 1px solid @scenedeck_border; }
+/* Card equals window here, so outline boxed lists (preference groups, entry rows). */
+list.boxed-list { box-shadow: 0 0 0 1px @scenedeck_border; }

@@ -943,6 +943,7 @@ app-persistence-drain-timeout = Oczekujące zapisy jeszcze się nie zakończyły
 app-persistence-drain-worker-failed = Operacja w tle nie powiodła się. Zmiany mogły nie zostać zapisane na dysku. „Anuluj” pozostawia aplikację otwartą, aby można było sprawdzić stan i zapisać ponownie. „Ponów” czeka na kolejne zapisy, ale nie przywróci nieudanej operacji. „Zamknij mimo to” potwierdza, że jej zmiany mogą zostać utracone; pozostałe oczekujące zapisy zostaną dokończone.
 app-persistence-close-anyway = Zamknij mimo to (zmiany mogą zostać utracone)
 theme-custom-css-dependencies-forbidden = Niestandardowy CSS musi być samowystarczalny: @import, zależności od obrazów przez url() oraz niepoprawne lub zbyt głęboko zagnieżdżone reguły są niedozwolone. Osadź style bezpośrednio i używaj gradientów lub kolorów zamiast zewnętrznych obrazów.
+theme-custom-css-color-loop = Niestandardowy CSS nie został zastosowany: jego nazwane kolory tworzą pętlę ({ $colors }), którą GTK wyświetliłby jako czystą biel lub czerń. Definiuj kolory palety SceneDeck za pomocą wartości dosłownych lub innych kolorów @scenedeck_*, a nie nazw libadwaita takich jak @window_bg_color.
 
 # Topology readiness: no structural verdict before a complete observation.
 topology-missing-title = Nie odczytano topologii scen

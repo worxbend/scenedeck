@@ -1,7 +1,9 @@
 /* Broadcast red as a tint, not as the accent. The Program tally is already
    red in every theme, so a red accent would make a focused or selected
-   control look on air. Pairs best with the adwaita-default family. */
-@define-color scenedeck_header mix(@headerbar_bg_color, #b51e35, 0.12);
-@define-color scenedeck_sidebar mix(@view_bg_color, #b51e35, 0.08);
+   control look on air. Pairs best with the adwaita-default family.
+   Tint the family's own surface: a palette color defined from a libadwaita
+   name such as @headerbar_bg_color loops back through the base bridge. */
+@define-color scenedeck_header mix(@scenedeck_surface, #b51e35, 0.12);
+@define-color scenedeck_sidebar mix(@scenedeck_surface, #b51e35, 0.08);
 @define-color scenedeck_accent #36597a;
 @define-color scenedeck_accent_fg #ffffff;

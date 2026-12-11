@@ -175,7 +175,7 @@ const TEST_FILE_LINES: &[(&str, usize)] = &[
     ("controller/state/tests/outputs.rs", 679),
     ("obs/testing/stateful.rs", 613),
     ("ui/pages/inventory/tests.rs", 1471),
-    ("ui/theme/tests.rs", 941),
+    ("ui/theme/tests.rs", 921),
     ("ui/widgets/operating_panel/tests.rs", 1273),
 ];
 

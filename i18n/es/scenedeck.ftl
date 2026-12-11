@@ -947,6 +947,7 @@ app-persistence-drain-timeout = Hay guardados pendientes que aún no han termina
 app-persistence-drain-worker-failed = Falló una operación en segundo plano. Es posible que los cambios no se hayan escrito en el disco. «Cancelar» mantiene la aplicación abierta para que puedas comprobar y volver a guardar. «Reintentar» espera a los guardados posteriores, pero no puede recuperar la operación fallida. «Cerrar de todos modos» acepta que sus cambios pueden perderse; los demás guardados pendientes se completarán igualmente.
 app-persistence-close-anyway = Cerrar de todos modos (pueden perderse cambios)
 theme-custom-css-dependencies-forbidden = El CSS personalizado debe ser autónomo: no se permiten @import, dependencias de imágenes con url() ni reglas mal formadas o con anidamiento excesivo. Incluye los estilos en línea y usa degradados o colores en lugar de imágenes externas.
+theme-custom-css-color-loop = No se aplicó el CSS personalizado: sus colores con nombre forman un bucle ({ $colors }) que GTK mostraría como blanco o negro puro. Define los colores de la paleta de SceneDeck con valores literales u otros colores @scenedeck_*, no con nombres de libadwaita como @window_bg_color.
 
 # Topology readiness: no structural verdict before a complete observation.
 topology-missing-title = Topología de escenas no observada

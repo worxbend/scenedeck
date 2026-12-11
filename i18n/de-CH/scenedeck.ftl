@@ -930,6 +930,7 @@ app-persistence-drain-timeout = Ausstehende Speichervorgänge sind noch nicht ab
 app-persistence-drain-worker-failed = Ein Hintergrundvorgang ist fehlgeschlagen. Änderungen wurden möglicherweise nicht auf den Datenträger geschrieben. „Abbrechen“ lässt die Anwendung geöffnet, damit Sie prüfen und erneut speichern können. „Erneut versuchen“ wartet auf spätere Speichervorgänge, kann den fehlgeschlagenen Vorgang aber nicht wiederherstellen. „Trotzdem schliessen“ bestätigt, dass dessen Änderungen verloren gehen können; andere ausstehende Speichervorgänge werden weiterhin abgeschlossen.
 app-persistence-close-anyway = Trotzdem schliessen (Änderungen können verloren gehen)
 theme-custom-css-dependencies-forbidden = Eigenes CSS muss in sich geschlossen sein: @import, Bildabhängigkeiten über url() sowie fehlerhafte oder zu tief verschachtelte Regeln sind nicht erlaubt. Binden Sie die Stile direkt ein und verwenden Sie Verläufe oder Farben statt externer Bilder.
+theme-custom-css-color-loop = Eigenes CSS wurde nicht angewendet: Seine benannten Farben bilden eine Schleife ({ $colors }), die GTK als reines Weiss oder Schwarz darstellen würde. Definieren Sie SceneDeck-Palettenfarben mit festen Werten oder anderen @scenedeck_*-Farben, nicht mit libadwaita-Namen wie @window_bg_color.
 
 # Topology readiness: no structural verdict before a complete observation.
 topology-missing-title = Szenentopologie nicht erfasst

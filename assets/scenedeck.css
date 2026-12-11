@@ -1,15 +1,20 @@
-@define-color scenedeck_window @window_bg_color;
-@define-color scenedeck_sidebar @view_bg_color;
-@define-color scenedeck_header @headerbar_bg_color;
-@define-color scenedeck_surface @view_bg_color;
-@define-color scenedeck_card @card_bg_color;
-@define-color scenedeck_fg @window_fg_color;
-@define-color scenedeck_muted_fg @dim_label_color;
-@define-color scenedeck_accent @accent_bg_color;
-@define-color scenedeck_accent_fg @accent_fg_color;
-@define-color scenedeck_success @success_color;
-@define-color scenedeck_warning @warning_color;
-@define-color scenedeck_error @error_color;
+/* Palette defaults. Every built-in family defines all of these, so they show
+   only if a family stylesheet fails to load. They are the adwaita-default light
+   palette and must stay literal: the libadwaita bridge below maps libadwaita's
+   named colors onto this palette, and a default pointing back at one of those
+   names would form a silent loop that renders every color white or black. */
+@define-color scenedeck_window #fafafa;
+@define-color scenedeck_sidebar #f6f5f4;
+@define-color scenedeck_header #ebebeb;
+@define-color scenedeck_surface #ffffff;
+@define-color scenedeck_card #ffffff;
+@define-color scenedeck_fg #1d1d1f;
+@define-color scenedeck_muted_fg #555a60;
+@define-color scenedeck_accent #3584e4;
+@define-color scenedeck_accent_fg #000000;
+@define-color scenedeck_success #0f6b2f;
+@define-color scenedeck_warning #7a4a00;
+@define-color scenedeck_error #b00020;
 
 /* Semantic state colors stay independent of the interaction accent. */
 @define-color scenedeck_border alpha(@scenedeck_fg, 0.22);
@@ -17,11 +22,97 @@
 @define-color scenedeck_program_fg #ffffff;
 @define-color scenedeck_preview #176845;
 @define-color scenedeck_preview_fg #ffffff;
-@define-color scenedeck_focus @accent_bg_color;
+@define-color scenedeck_focus #174fb5;
 @define-color scenedeck_image_fg #ffffff;
 @define-color scenedeck_image_scrim #111820;
 @define-color scenedeck_image_fallback #28323e;
 @define-color scenedeck_shadow #000000;
+
+/* ── libadwaita bridge ─────────────────────────────────────────────────────
+   Stock widgets (check buttons, switches, entries, sliders, progress bars,
+   list selection, links, dialogs, popovers, toasts) read libadwaita's named
+   colors. libadwaita 1.4 reads them directly; 1.6+ seeds its --*-color
+   variables from them. Named colors are global, so this reaches every
+   toplevel, not only `.scenedeck-root`. Themes override @scenedeck_* only.
+   Keep this block to @define-color: var(), color-mix() and custom properties
+   fail to parse on GTK before 4.16, which drops the whole stylesheet.
+   Text on semantic fills uses @scenedeck_window, which every family keeps at
+   4.5:1 or better against its success, warning and error colors.
+   accent_color is read only by libadwaita 1.4 and 1.5; 1.6+ derives its
+   standalone accent from accent_bg_color, so links and selection text there
+   use a lightness-adjusted @scenedeck_accent. */
+@define-color accent_bg_color @scenedeck_accent;
+@define-color accent_fg_color @scenedeck_accent_fg;
+@define-color accent_color @scenedeck_focus;
+@define-color destructive_bg_color @scenedeck_error;
+@define-color destructive_fg_color @scenedeck_window;
+@define-color destructive_color @scenedeck_error;
+@define-color success_bg_color @scenedeck_success;
+@define-color success_fg_color @scenedeck_window;
+@define-color success_color @scenedeck_success;
+@define-color warning_bg_color @scenedeck_warning;
+@define-color warning_fg_color @scenedeck_window;
+@define-color warning_color @scenedeck_warning;
+@define-color error_bg_color @scenedeck_error;
+@define-color error_fg_color @scenedeck_window;
+@define-color error_color @scenedeck_error;
+@define-color window_bg_color @scenedeck_window;
+@define-color window_fg_color @scenedeck_fg;
+@define-color view_bg_color @scenedeck_surface;
+@define-color view_fg_color @scenedeck_fg;
+@define-color headerbar_bg_color @scenedeck_header;
+@define-color headerbar_fg_color @scenedeck_fg;
+@define-color headerbar_border_color @scenedeck_fg;
+@define-color headerbar_backdrop_color @scenedeck_window;
+@define-color sidebar_bg_color @scenedeck_sidebar;
+@define-color sidebar_fg_color @scenedeck_fg;
+@define-color sidebar_backdrop_color @scenedeck_sidebar;
+@define-color secondary_sidebar_bg_color @scenedeck_sidebar;
+@define-color secondary_sidebar_fg_color @scenedeck_fg;
+@define-color secondary_sidebar_backdrop_color @scenedeck_sidebar;
+@define-color card_bg_color @scenedeck_card;
+@define-color card_fg_color @scenedeck_fg;
+@define-color dialog_bg_color @scenedeck_card;
+@define-color dialog_fg_color @scenedeck_fg;
+@define-color popover_bg_color @scenedeck_card;
+@define-color popover_fg_color @scenedeck_fg;
+@define-color thumbnail_bg_color @scenedeck_card;
+@define-color thumbnail_fg_color @scenedeck_fg;
+
+/* libadwaita paints the checked switch handle a fixed white, which drops below
+   3:1 on the light accents of the dark families. accent_fg is the palette's
+   readable color on the accent track. */
+switch:checked > slider {
+    background-color: @scenedeck_accent_fg;
+}
+
+/* Keyboard focus rings use the palette focus color on every widget instead of
+   libadwaita's accent-derived ring. Specific rules below (scene cards,
+   inventory rows) still win on specificity. libadwaita draws a scale's ring on
+   its slider, not on the scale itself. */
+*:focus-visible,
+scale:focus-visible > trough > slider,
+expander-widget:focus-visible > box > title,
+entry:focus-within,
+spinbutton:focus-within,
+row.entry.focused,
+row.spin.focused {
+    outline-color: @scenedeck_focus;
+}
+
+/* libadwaita paints toasts in a fixed dark grey. */
+toast {
+    background-color: @scenedeck_header;
+    color: @scenedeck_fg;
+}
+
+/* libadwaita paints tooltips from literal colors that no named color reaches.
+   Tooltips are their own surfaces, outside any `.scenedeck-root` window. */
+tooltip.background {
+    background-color: @scenedeck_header;
+    color: @scenedeck_fg;
+    border-color: @scenedeck_border;
+}
 
 /* Informational captions use an opaque, contrast-checked semantic foreground. */
 .scenedeck-root .dim-label,
@@ -37,6 +128,13 @@
 .scenedeck-split {
     background-color: @scenedeck_window;
     color: @scenedeck_fg;
+}
+
+/* Every toplevel carries `.scenedeck-root`; keep message dialogs on the dialog
+   surface the bridge gives them instead of the shell background. */
+window.messagedialog.scenedeck-root,
+window.dialog.message.scenedeck-root {
+    background-color: @scenedeck_card;
 }
 
 .scenedeck-content-toolbar,
@@ -107,26 +205,34 @@
     color: @scenedeck_fg;
 }
 
-.scenedeck-combo-row popover {
+.scenedeck-combo-row popover,
+row.combo popover {
     background-color: transparent;
 }
 
 .scenedeck-combo-row popover contents,
+row.combo popover contents,
 .scenedeck-combo-row popover scrolledwindow,
+row.combo popover scrolledwindow,
 .scenedeck-combo-row popover list,
-.scenedeck-combo-row popover listview {
+row.combo popover list,
+.scenedeck-combo-row popover listview,
+row.combo popover listview {
     background-color: @scenedeck_card;
     color: @scenedeck_fg;
 }
 
-.scenedeck-combo-row popover contents {
+.scenedeck-combo-row popover contents,
+row.combo popover contents {
     border: 1px solid alpha(@scenedeck_accent, 0.35);
     border-radius: 12px;
     padding: 6px;
 }
 
 .scenedeck-combo-row popover list row,
-.scenedeck-combo-row popover listview row {
+row.combo popover list row,
+.scenedeck-combo-row popover listview row,
+row.combo popover listview row {
     background-color: transparent;
     color: @scenedeck_fg;
     border-radius: 6px;
@@ -134,12 +240,16 @@
 }
 
 .scenedeck-combo-row popover list row:hover,
-.scenedeck-combo-row popover listview row:hover {
+row.combo popover list row:hover,
+.scenedeck-combo-row popover listview row:hover,
+row.combo popover listview row:hover {
     background-color: alpha(@scenedeck_accent, 0.12);
 }
 
 .scenedeck-combo-row popover list row:selected,
-.scenedeck-combo-row popover listview row:selected {
+row.combo popover list row:selected,
+.scenedeck-combo-row popover listview row:selected,
+row.combo popover listview row:selected {
     background-color: alpha(@scenedeck_accent, 0.22);
 }
 
@@ -490,6 +600,10 @@ window.scenedeck-about-window preferencesgroup row {
     border-radius: 8px;
 }
 
+.source-item-selected {
+    background-color: alpha(@scenedeck_accent, 0.22);
+}
+
 .source-detail-section {
     padding: 8px 0;
 }
@@ -602,13 +716,13 @@ window.scenedeck-about-window preferencesgroup row {
     min-height: 26px;
     margin: -6px;
     border-radius: 8px;
-    border: 1px solid alpha(black, 0.22);
-    background-image: linear-gradient(to bottom, #ffffff, #ededed);
-    box-shadow: 0 1px 3px alpha(black, 0.40);
+    border: 1px solid @scenedeck_border;
+    background-image: linear-gradient(to bottom, mix(@scenedeck_card, @scenedeck_fg, 0.12), @scenedeck_card);
+    box-shadow: 0 1px 3px alpha(@scenedeck_shadow, 0.40);
 }
 
 .audio-volume-fader:hover slider {
-    background-image: linear-gradient(to bottom, #ffffff, #f7f7f7);
+    background-image: linear-gradient(to bottom, mix(@scenedeck_card, @scenedeck_fg, 0.20), mix(@scenedeck_card, @scenedeck_fg, 0.06));
 }
 
 .audio-volume-fader:disabled trough,
@@ -617,7 +731,9 @@ window.scenedeck-about-window preferencesgroup row {
 }
 
 .audio-volume-fader:disabled slider {
-    background-image: linear-gradient(to bottom, #d8d8d8, #c4c4c4);
+    background-image: none;
+    background-color: @scenedeck_card;
+    border-color: alpha(@scenedeck_border, 0.45);
     box-shadow: none;
 }
 

@@ -935,6 +935,7 @@ app-persistence-drain-timeout = Pending saves have not finished. Retry waits aga
 app-persistence-drain-worker-failed = A background operation failed. Changes may not have reached disk. Cancel keeps the application open so you can check and save again. Retry waits for later saves but cannot recover the failed operation. Close anyway acknowledges that its changes may be lost; other pending saves will still be completed.
 app-persistence-close-anyway = Close anyway (changes may be lost)
 theme-custom-css-dependencies-forbidden = Custom CSS must be self-contained: @import, image url() dependencies, and malformed or excessively nested rules are not allowed. Inline the styles and use gradients or colors instead of external images.
+theme-custom-css-color-loop = Custom CSS was not applied: its named colors form a loop ({ $colors }), which GTK would render as plain white or black. Define SceneDeck palette colors from literal values or other @scenedeck_* colors, not from libadwaita names such as @window_bg_color.
 
 # Topology readiness: no structural verdict before a complete observation.
 topology-missing-title = Scene topology not observed
